@@ -1,4 +1,4 @@
-FROM php:8.5-fpm AS base
+FROM php:8.6-fpm AS base
 
 
 RUN apt-get update && apt-get install -y \

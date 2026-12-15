@@ -49,14 +49,24 @@ class TwitchGqlService
         return $out;
     }
 
+    /** @return list<array{setID: string, version: string, imageURL: ?string}> */
+    private function badgeList(mixed $list): array
+    {
+        if (! is_array($list)) {
+            return [];
+        }
+
+        return array_values(array_filter($list, fn ($b) => is_array($b) && isset($b['setID'], $b['version'])));
+    }
+
     /** @return array{global: list<array{setID: string, version: string, imageURL: ?string}>, channel: list<array{setID: string, version: string, imageURL: ?string}>} */
     public function getBadges(string $channelId): array
     {
         $data = $this->gql->query(GqlQueries::BADGES, ['id' => $channelId]);
 
         return [
-            'global' => array_values($data['badges'] ?? []),
-            'channel' => array_values($data['user']['broadcastBadges'] ?? []),
+            'global' => $this->badgeList($data['badges'] ?? null),
+            'channel' => $this->badgeList($data['user']['broadcastBadges'] ?? null),
         ];
     }
 

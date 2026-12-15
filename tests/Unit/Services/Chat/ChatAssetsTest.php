@@ -127,3 +127,35 @@ test('emotes are cached', function () {
 
     expect(count(Http::recorded()))->toBe($count);
 });
+
+test('malformed provider bodies are skipped and do not break the others', function (string $pattern, array $body) {
+    Http::fake([
+        $pattern => Http::response($body),
+        '*betterttv.net/3/cached/emotes/global' => Http::response([['id' => 'b1', 'code' => 'Only']]),
+        '*' => Http::response(['emotes' => [], 'sets' => [], 'channelEmotes' => [], 'sharedEmotes' => [], 'emote_set' => ['emotes' => []]]),
+    ]);
+
+    expect(app(ChatAssets::class)->emotes('1000'))->toHaveKey('Only');
+})->with([
+    'ffz' => ['*frankerfacez.com/v1/set/global', ['sets' => 'x']],
+    'bttv user' => ['*betterttv.net/3/cached/users/twitch/*', ['channelEmotes' => 5]],
+    '7tv' => ['*7tv.io/v3/users/twitch/*', ['emote_set' => ['emotes' => 'x']]],
+]);
+
+test('malformed badges yield empty lists', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(['data' => ['badges' => 'x', 'user' => ['broadcastBadges' => 5]]])]);
+
+    expect(app(ChatAssets::class)->badges('1000'))->toBe([]);
+});
+
+test('object prototype names are dropped', function () {
+    Http::fake([
+        '*betterttv.net/3/cached/emotes/global' => Http::response([
+            ['id' => 'a', 'code' => '__proto__'], ['id' => 'b', 'code' => 'constructor'],
+            ['id' => 'c', 'code' => 'toString'], ['id' => 'd', 'code' => 'Fine'],
+        ]),
+        '*' => Http::response(['emotes' => [], 'sets' => [], 'channelEmotes' => [], 'sharedEmotes' => [], 'emote_set' => ['emotes' => []]]),
+    ]);
+
+    expect(array_keys(app(ChatAssets::class)->emotes('1000')))->toBe(['Fine']);
+});

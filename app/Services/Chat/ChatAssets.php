@@ -14,6 +14,12 @@ class ChatAssets
 
     private const FAILED_TTL = 300;
 
+    /** Names that would collide with Object.prototype members once emitted as JS object keys. */
+    private const RESERVED_NAMES = [
+        '__proto__', 'prototype', 'constructor', 'toString', 'toLocaleString', 'valueOf', 'hasOwnProperty',
+        'isPrototypeOf', 'propertyIsEnumerable', '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__',
+    ];
+
     public function __construct(private TwitchGqlService $twitch, private ImageRelay $images) {}
 
     /** @return array<string, string> "{set}/{version}" => relayed url */
@@ -69,7 +75,11 @@ class ChatAssets
             return $cached;
         }
 
-        $result = $provider();
+        try {
+            $result = $provider();
+        } catch (Throwable) {
+            $result = null;
+        }
         Cache::put($key, $result ?? [], $result === null ? self::FAILED_TTL : self::TTL);
 
         return $result ?? [];
@@ -96,7 +106,7 @@ class ChatAssets
         $out = [];
         foreach ($pairs as [$name, $url]) {
             $relayed = $this->images->url($url);
-            if (is_string($name) && $name !== '' && $relayed !== null) {
+            if (is_string($name) && $name !== '' && ! in_array($name, self::RESERVED_NAMES, true) && $relayed !== null) {
                 $out[$name] = $relayed;
             }
         }

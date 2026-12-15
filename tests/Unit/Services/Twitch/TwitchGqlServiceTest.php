@@ -100,16 +100,6 @@ test('streamPlaybackToken sends a device id and returns value and signature', fu
         && $r['variables']['playerType'] === 'site');
 });
 
-test('testConnection reports success', function () {
-    Http::fake(['gql.twitch.tv/*' => Http::response(['data' => ['user' => ['id' => '12826']]])]);
-    expect(app(TwitchGqlService::class)->testConnection()['success'])->toBeTrue();
-});
-
-test('testConnection reports failure', function () {
-    Http::fake(['gql.twitch.tv/*' => Http::response('nope', 500)]);
-    expect(app(TwitchGqlService::class)->testConnection()['success'])->toBeFalse();
-});
-
 test('failures surface as TwitchUnavailable', function () {
     Http::fake(['gql.twitch.tv/*' => Http::response('nope', 500)]);
     expect(fn () => app(TwitchGqlService::class)->getUsers(['a']))->toThrow(TwitchUnavailable::class);

@@ -46,8 +46,8 @@ class UpdateSettingsRequest extends FormRequest
     public static function settingRules(): array
     {
         return [
-            'twitch_client_id' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9_\-]+$/'],
-            'twitch_client_secret' => ['nullable', 'string', 'max:255'],
+            'twitch_gql_client_id' => ['nullable', 'regex:/^[a-z0-9]{30}$/'],
+            'twitch_playback_hash' => ['nullable', 'regex:/^[a-f0-9]{64}$/'],
             'auto_sync_enabled' => ['nullable', 'boolean'],
             'sync_frequency_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
             'global_min_viewers' => ['nullable', 'integer', 'min:0', 'max:100000000'],

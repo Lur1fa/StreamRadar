@@ -5,7 +5,7 @@ use App\Models\BlacklistRule;
 use App\Models\Category;
 use App\Models\Setting;
 use App\Models\TrackedChannel;
-use App\Services\Twitch\TwitchGqlService;
+use App\Services\Twitch\TwitchHealthCheck;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -19,13 +19,13 @@ test('GET /settings returns 200 with settings', function () {
 });
 
 test('GET /settings exposes only a mask and a flag for secrets', function () {
-    Setting::set('twitch_client_secret', 'my_super_secret_key_123');
+    Setting::set('smtp_password', 'my_super_secret_key_123');
 
     $this->get('/settings')
         ->assertInertia(fn ($page) => $page
-            ->where('settings.twitch_client_secret_set', true)
-            ->where('settings.twitch_client_secret_masked', fn ($val) => str_ends_with($val, '_123') && ! str_contains($val, 'super'))
-            ->missing('settings.twitch_client_secret')
+            ->where('settings.smtp_password_set', true)
+            ->where('settings.smtp_password_masked', fn ($val) => str_ends_with($val, '_123') && ! str_contains($val, 'super'))
+            ->missing('settings.smtp_password')
         );
 });
 
@@ -61,16 +61,16 @@ test('PUT /settings normalises booleans and validates numbers', function () {
 });
 
 test('PUT /settings does not overwrite a secret with its mask or an empty value', function () {
-    Setting::set('twitch_client_secret', 'real_secret');
+    Setting::set('smtp_password', 'real_secret');
 
-    $this->put('/settings', ['twitch_client_secret' => '••••••••cret']);
-    expect(Setting::get('twitch_client_secret'))->toBe('real_secret');
+    $this->put('/settings', ['smtp_password' => '••••••••cret']);
+    expect(Setting::get('smtp_password'))->toBe('real_secret');
 
-    $this->put('/settings', ['twitch_client_secret' => '']);
-    expect(Setting::get('twitch_client_secret'))->toBe('real_secret');
+    $this->put('/settings', ['smtp_password' => '']);
+    expect(Setting::get('smtp_password'))->toBe('real_secret');
 
-    $this->put('/settings', ['twitch_client_secret' => 'new_secret_value']);
-    expect(Setting::get('twitch_client_secret'))->toBe('new_secret_value');
+    $this->put('/settings', ['smtp_password' => 'new_secret_value']);
+    expect(Setting::get('smtp_password'))->toBe('new_secret_value');
 });
 
 test('PUT /settings can explicitly clear a secret', function () {
@@ -153,9 +153,9 @@ test('POST /settings/import rejects invalid JSON', function () {
     $this->post('/settings/import', ['file' => $file])->assertRedirect()->assertSessionHas('error');
 });
 
-test('POST /settings/test-twitch calls testConnection', function () {
-    $this->mock(TwitchGqlService::class, function ($mock) {
-        $mock->shouldReceive('testConnection')->once()->andReturn(['success' => true, 'message' => 'Connection successful']);
+test('POST /settings/test-twitch runs the health check', function () {
+    $this->mock(TwitchHealthCheck::class, function ($mock) {
+        $mock->shouldReceive('run')->once()->andReturn([['check' => 'graphql', 'ok' => true, 'detail' => 'OK']]);
     });
 
     $this->postJson('/settings/test-twitch')->assertOk()->assertJson(['success' => true]);

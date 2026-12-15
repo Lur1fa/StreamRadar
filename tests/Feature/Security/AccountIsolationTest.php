@@ -420,15 +420,15 @@ test('an account\'s destinations are stored encrypted and only ever shown masked
 });
 
 test('a regular account can neither read nor change the installation settings', function () {
-    Setting::set('twitch_client_id', 'installationclientid');
-    Setting::set('twitch_client_secret', 'installation-secret-value');
+    Setting::set('twitch_gql_client_id', 'installationclientid');
+    Setting::set('smtp_password', 'installation-secret-value');
     Setting::set('smtp_host', 'smtp.internal.example');
     Setting::set('sync_frequency_minutes', '5');
 
     $response = $this->actingAs($this->bob)->get('/settings');
     $response->assertInertia(fn ($page) => $page
-        ->missing('settings.twitch_client_id')
-        ->missing('settings.twitch_client_secret_set')
+        ->missing('settings.twitch_gql_client_id')
+        ->missing('settings.smtp_password_set')
         ->missing('settings.smtp_host')
         ->missing('settings.sync_frequency_minutes')
         ->where('activeCategoriesCount', 0)
@@ -436,17 +436,17 @@ test('a regular account can neither read nor change the installation settings', 
     expect($response->getContent())->not->toContain('installationclientid')->not->toContain('smtp.internal.example');
 
     $this->put('/settings', [
-        'twitch_client_id' => 'hijacked',
-        'twitch_client_secret' => 'hijacked-secret',
+        'twitch_gql_client_id' => str_repeat('b2', 15),
+        'smtp_password' => 'hijacked-secret',
         'smtp_host' => 'evil.example.com',
         'sync_frequency_minutes' => 1440,
         'auto_sync_enabled' => false,
-        'clear_secrets' => ['twitch_client_secret', 'smtp_password'],
+        'clear_secrets' => ['smtp_password'],
         'global_min_viewers' => 7,
     ])->assertSessionHasNoErrors();
 
-    expect(Setting::get('twitch_client_id'))->toBe('installationclientid')
-        ->and(Setting::get('twitch_client_secret'))->toBe('installation-secret-value')
+    expect(Setting::get('twitch_gql_client_id'))->toBe('installationclientid')
+        ->and(Setting::get('smtp_password'))->toBe('installation-secret-value')
         ->and(Setting::get('smtp_host'))->toBe('smtp.internal.example')
         ->and(Setting::get('sync_frequency_minutes'))->toBe('5')
         ->and(Setting::get('auto_sync_enabled'))->toBeNull()

@@ -31,7 +31,6 @@ class Setting extends Model
      * with the destination (NotificationDestination).
      */
     public const SECRET_KEYS = [
-        'twitch_client_secret',
         'smtp_password',
     ];
 
@@ -42,10 +41,16 @@ class Setting extends Model
         'setup_token_expires_at',
     ];
 
+    /**
+     * Keys older versions stored (Twitch API credentials). They are deleted on
+     * upgrade and ignored when an old backup is imported.
+     */
+    public const RETIRED_KEYS = ['twitch_client_id', 'twitch_client_secret'];
+
     /** Installation-wide settings; only administrators can read or write them. */
     public const SERVER_KEYS = [
-        'twitch_client_id',
-        'twitch_client_secret',
+        'twitch_gql_client_id',
+        'twitch_playback_hash',
         'auto_sync_enabled',
         'sync_frequency_minutes',
         'smtp_host',

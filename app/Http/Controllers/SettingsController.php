@@ -14,7 +14,8 @@ use App\Models\UserSetting;
 use App\Services\ConfigImportService;
 use App\Services\Mail\SmtpSettings;
 use App\Services\Notifications\DestinationType;
-use App\Services\Twitch\TwitchGqlService;
+use App\Services\Twitch\GqlClient;
+use App\Services\Twitch\TwitchHealthCheck;
 use App\Support\Redactor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -28,7 +29,7 @@ use Inertia\Response;
  * The Settings page serves two audiences. Every account reads and writes its
  * own settings (default filters, appearance) and manages where its alerts go
  * (NotificationDestinationController). The installation's settings (Twitch
- * API keys, scanning, SMTP server), the Twitch test and the backup are
+ * connection, scanning, SMTP server), the Twitch test and the backup are
  * administrator-only (see routes/web.php and UpdateSettingsRequest).
  *
  * Secret handling: secrets never leave the server. The page receives only
@@ -55,6 +56,11 @@ class SettingsController extends Controller
             // Internal host names: shown in the administrators' Access section only.
             'webhookAllowedHosts' => $user->isAdmin() ? (array) config('security.webhook.allowed_hosts', []) : [],
             'emailAvailable' => SmtpSettings::configured(),
+            // What an empty override means: shown as placeholders in the Advanced section.
+            'twitchDefaults' => $user->isAdmin() ? [
+                'client_id' => GqlClient::DEFAULT_CLIENT_ID,
+                'playback_hash' => GqlClient::DEFAULT_PLAYBACK_HASH,
+            ] : null,
             // Lists the page would otherwise keep its own copy of.
             'serverKeys' => Setting::SERVER_KEYS,
             'destinationTypes' => DestinationType::forBrowser(),
@@ -110,7 +116,7 @@ class SettingsController extends Controller
             'format' => 3,
             'app' => 'StreamRadar',
             'exported_at' => now()->toIso8601String(),
-            // Never includes secrets (Twitch secret, SMTP password, destination credentials).
+            // Never includes secrets (SMTP password, destination credentials).
             'settings' => [
                 ...Setting::getMany(array_values(array_intersect($exportable, Setting::SERVER_KEYS))),
                 ...UserSetting::getMany($user, array_values(array_intersect($exportable, Setting::ACCOUNT_KEYS))),
@@ -161,15 +167,19 @@ class SettingsController extends Controller
 
     // ── Test endpoints (generic results only; details go to the log, scrubbed) ──
 
-    public function testTwitch(TwitchGqlService $twitch): JsonResponse
+    public function testTwitch(TwitchHealthCheck $health): JsonResponse
     {
-        $result = $twitch->testConnection();
+        $checks = $health->run();
+        $success = collect($checks)->every(fn (array $check) => $check['ok']);
 
-        if (! ($result['success'] ?? false)) {
-            Log::info('Twitch connection test failed', ['error' => Redactor::message($result['message'] ?? '')]);
-            $result['message'] = 'Connection failed. Twitch did not answer.';
+        if (! $success) {
+            Log::info('Twitch connection test failed', ['checks' => Redactor::array($checks)]);
         }
 
-        return response()->json($result);
+        return response()->json([
+            'success' => $success,
+            'message' => $success ? 'Connection successful' : 'Connection failed. See the checks below.',
+            'checks' => $checks,
+        ]);
     }
 }

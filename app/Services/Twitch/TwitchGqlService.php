@@ -14,18 +14,6 @@ class TwitchGqlService
 
     public function __construct(private GqlClient $gql) {}
 
-    /** @return array{success: bool, message: string} */
-    public function testConnection(): array
-    {
-        try {
-            $this->gql->query('query { user(login: "twitch") { id } }');
-
-            return ['success' => true, 'message' => 'Connection successful'];
-        } catch (TwitchUnavailable $e) {
-            return ['success' => false, 'message' => $e->getMessage()];
-        }
-    }
-
     /** @return array<int, array{id: string, name: string, box_art_url: ?string}> */
     public function searchCategories(string $query, int $limit = 20): array
     {

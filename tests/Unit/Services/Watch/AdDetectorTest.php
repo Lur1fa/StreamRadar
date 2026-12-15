@@ -59,3 +59,30 @@ test('adBreak is null when the playlist ends on live chunks', function () {
     expect(AdDetector::adBreak(MediaPlaylist::parse(file_get_contents(base_path('tests/Fixtures/twitch/hls/media_live.m3u8')))))->toBeNull()
         ->and(AdDetector::adBreak(new MediaPlaylist(6, 0, false, null, [], [])))->toBeNull();
 });
+
+test('a live chunk exactly at START-DATE + DURATION is not an ad', function () {
+    $r = [new DateRange('a', 'twitch-stitched-ad', '2026-12-15T20:03:27.511Z', 30.334)];
+
+    expect(AdDetector::isAd(seg('live', '2026-12-15T20:03:57.845Z'), $r))->toBeFalse()
+        ->and(AdDetector::isAd(seg('live', '2026-12-15T20:03:57.844Z'), $r))->toBeTrue();
+});
+
+test('range boundary is exact for many millisecond values', function () {
+    for ($i = 0; $i < 200; $i++) {
+        $startMs = 1797364000000 + $i * 7919 + ($i * 37) % 1000;
+        $durMs = 15000 + ($i * 331) % 15999;
+        $fmt = fn (int $ms) => gmdate('Y-m-d\TH:i:s', intdiv($ms, 1000)).sprintf('.%03dZ', $ms % 1000);
+        $r = [new DateRange('a', 'twitch-stitched-ad', $fmt($startMs), $durMs / 1000)];
+
+        expect(AdDetector::isAd(seg('live', $fmt($startMs + $durMs)), $r))->toBeFalse("boundary $i")
+            ->and(AdDetector::isAd(seg('live', $fmt($startMs + $durMs - 1)), $r))->toBeTrue("before boundary $i");
+    }
+});
+
+test('adBreak remaining is exact for whole-second differences', function () {
+    $r = new DateRange('a', 'twitch-stitched-ad', '2026-12-15T20:03:27.511Z', 30.334);
+    // last chunk ends at 20:03:39.845 -> exactly 18 s left
+    $p = new MediaPlaylist(6, 0, false, null, [seg('x', '2026-12-15T20:03:37.845Z')], [$r]);
+
+    expect(AdDetector::adBreak($p))->toBe(['remaining' => 18]);
+});

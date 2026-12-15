@@ -35,10 +35,10 @@ final class AdDetector
             return ['remaining' => null];
         }
 
-        $rangeEnd = self::time($range->startDate) + $range->duration;
-        $lastEnd = self::time($last->programDateTime) + $last->duration;
+        $rangeEnd = self::time($range->startDate) + self::ms($range->duration);
+        $lastEnd = self::time($last->programDateTime) + self::ms($last->duration);
 
-        return ['remaining' => max(0, (int) ceil($rangeEnd - $lastEnd))];
+        return ['remaining' => max(0, intdiv($rangeEnd - $lastEnd + 999, 1000))];
     }
 
     /**
@@ -59,7 +59,7 @@ final class AdDetector
                 continue;
             }
             $start = self::time($r->startDate);
-            if ($start !== null && $t >= $start && $t < $start + $r->duration) {
+            if ($start !== null && $t >= $start && $t < $start + self::ms($r->duration)) {
                 return $r;
             }
         }
@@ -67,13 +67,21 @@ final class AdDetector
         return null;
     }
 
-    private static function time(?string $iso): ?float
+    private static function ms(float $seconds): int
+    {
+        return (int) round($seconds * 1000);
+    }
+
+    /** Epoch milliseconds, or null when unparseable. */
+    private static function time(?string $iso): ?int
     {
         if ($iso === null) {
             return null;
         }
         try {
-            return (float) CarbonImmutable::parse($iso)->format('U.u');
+            $c = CarbonImmutable::parse($iso);
+
+            return $c->getTimestamp() * 1000 + (int) $c->format('v');
         } catch (\Throwable) {
             return null;
         }

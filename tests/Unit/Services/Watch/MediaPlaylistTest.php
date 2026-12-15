@@ -49,3 +49,23 @@ test('detects ENDLIST and map uri', function () {
 test('rejects text that is not a playlist', function () {
     MediaPlaylist::parse('<html></html>');
 })->throws(InvalidArgumentException::class);
+
+test('discontinuity and program date time attach to the next segment', function () {
+    $p = MediaPlaylist::parse("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:10\n#EXTINF:2.0,live\na.ts\n#EXT-X-DISCONTINUITY\n#EXT-X-PROGRAM-DATE-TIME:2026-01-01T00:00:02.000Z\n#EXTINF:2.0,ad\nb.ts\n#EXTINF:2.0,ad\nc.ts\n");
+
+    expect($p->segments[0]->discontinuity)->toBeFalse()
+        ->and($p->segments[0]->programDateTime)->toBeNull()
+        ->and($p->segments[1]->discontinuity)->toBeTrue()
+        ->and($p->segments[1]->programDateTime)->toBe('2026-01-01T00:00:02.000Z')
+        ->and($p->segments[2]->discontinuity)->toBeFalse()
+        ->and($p->segments[2]->programDateTime)->toBeNull();
+});
+
+test('parses CRLF line endings', function () {
+    $p = MediaPlaylist::parse("#EXTM3U\r\n#EXT-X-TARGETDURATION:6\r\n#EXT-X-MEDIA-SEQUENCE:3\r\n#EXTINF:2.0,live\r\na.ts\r\n");
+
+    expect($p->targetDuration)->toBe(6)
+        ->and($p->segments)->toHaveCount(1)
+        ->and($p->segments[0]->uri)->toBe('a.ts')
+        ->and($p->segments[0]->title)->toBe('live');
+});

@@ -98,3 +98,20 @@ test('the nginx video location accepts what VideoRelay signs', function () {
         ->and($g['rpath'])->toBe('v1/segment/Cn_A-9.ts')
         ->and(preg_match($regex, '/relay/v/AAAAAAAAAAAAAAAAAAAAAA/1797360000/evil.example/x'))->toBe(0);
 });
+
+test('every relay location turns an upstream redirect into a 502', function () {
+    $template = file_get_contents(base_path('docker/nginx.conf.template'));
+
+    // Each relay location block, from its opening line to the closing brace at four spaces.
+    preg_match_all('#^    location ~ "\^/relay/[^\n]*\{\n(.*?)^    \}#ms', $template, $blocks);
+    expect($blocks[1])->toHaveCount(3);
+
+    foreach ($blocks[1] as $body) {
+        expect($body)->toContain('proxy_intercept_errors on;')
+            ->and($body)->toContain('error_page 301 302 303 307 308 =502 @relay_bad_gateway;')
+            ->and($body)->not->toContain('error_page 4')
+            ->and($body)->not->toContain('error_page 5');
+    }
+
+    expect($template)->toMatch('#location @relay_bad_gateway \{\s*return 502;\s*\}#');
+});

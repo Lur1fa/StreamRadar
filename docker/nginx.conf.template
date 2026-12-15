@@ -32,6 +32,9 @@ server {
         proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
         proxy_hide_header Set-Cookie;
         proxy_ignore_headers Set-Cookie;
+        # Never hand an upstream redirect (and its Location) to the browser.
+        proxy_intercept_errors on;
+        error_page 301 302 303 307 308 =502 @relay_bad_gateway;
         proxy_cache relay_img;
         proxy_cache_key "$rhost/$rpath";
         proxy_cache_valid 200 60s;
@@ -55,6 +58,9 @@ server {
         proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
         proxy_hide_header Set-Cookie;
         proxy_ignore_headers Set-Cookie;
+        # Never hand an upstream redirect (and its Location) to the browser.
+        proxy_intercept_errors on;
+        error_page 301 302 303 307 308 =502 @relay_bad_gateway;
         proxy_cache relay_img;
         proxy_cache_key "$rhost/$rpath";
         proxy_cache_valid 200 1d;
@@ -79,8 +85,16 @@ server {
         proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
         proxy_hide_header Set-Cookie;
         proxy_ignore_headers Set-Cookie;
+        # Never hand an upstream redirect (and its Location) to the browser.
+        proxy_intercept_errors on;
+        error_page 301 302 303 307 308 =502 @relay_bad_gateway;
         proxy_hide_header Cache-Control;
         add_header Cache-Control "private, max-age=60";
+    }
+
+    # Upstream redirects end here: the browser only ever talks to this origin.
+    location @relay_bad_gateway {
+        return 502;
     }
 
     location / {

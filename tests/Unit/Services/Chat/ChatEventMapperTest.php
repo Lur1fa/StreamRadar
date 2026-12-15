@@ -83,3 +83,13 @@ test('fixture lines parse without throwing', function () {
         $this->mapper->map($m);
     }
 });
+
+test('USERNOTICE message takes login from the login tag when the prefix has none', function () {
+    $e = ($this->map)('@display-name=Viewer_Two;id=n3;login=viewer2;msg-id=resub;system-msg=Viewer_Two\ssubscribed :tmi.twitch.tv USERNOTICE #chan :thanks all');
+    expect($e['message'])->toMatchArray(['login' => 'viewer2', 'name' => 'Viewer_Two', 'text' => 'thanks all']);
+});
+
+test('USERNOTICE message name falls back to the login tag', function () {
+    $e = ($this->map)('@display-name=;id=n4;login=Viewer2;msg-id=resub;system-msg=x :tmi.twitch.tv USERNOTICE #chan :hi');
+    expect($e['message'])->toMatchArray(['login' => 'viewer2', 'name' => 'viewer2']);
+});

@@ -52,7 +52,7 @@ final class ChatEventMapper
             $text = $a[1];
         }
 
-        $login = $m->login() ?? '';
+        $login = $m->login() ?? strtolower($m->tags['login'] ?? '');
         $name = ($m->tags['display-name'] ?? '') !== '' ? $m->tags['display-name'] : $login;
         $replyLogin = $m->tags['reply-parent-user-login'] ?? '';
 

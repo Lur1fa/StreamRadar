@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Services\Relay\ImageRelay;
 use App\Services\Relay\RelaySigner;
+use App\Services\Relay\VideoRelay;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -28,6 +31,52 @@ class RelayController extends Controller
         return response($upstream->body(), 200, [
             'Content-Type' => $upstream->header('Content-Type'),
             'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
+
+    /** Same checks as the nginx /relay/v/ location: signature (with the session cookie), then expiry. */
+    public function video(Request $request, string $sig, string $expires, string $host, string $path, VideoRelay $videos): Response
+    {
+        $token = $request->cookies->get(config('relay.cookie'));
+        // The raw query, as nginx's $args: Symfony's getQueryString() normalises it.
+        $query = (string) $request->server->get('QUERY_STRING', '');
+        $hostPathQuery = "{$host}/{$path}".($query !== '' ? "?{$query}" : '');
+
+        if (! is_string($token) || $token === '' || ! $videos->verify($sig, (int) $expires, $hostPathQuery, $token)) {
+            abort(403);
+        }
+        if ((int) $expires < now()->timestamp) {
+            abort(410);
+        }
+
+        try {
+            $upstream = Http::withHeaders(['User-Agent' => config('relay.user_agent')])
+                ->withoutRedirecting()
+                ->withOptions(['stream' => true])
+                ->connectTimeout(3)
+                ->timeout(15)
+                ->get("https://{$hostPathQuery}");
+        } catch (ConnectionException) {
+            return response('', 502);
+        }
+
+        if ($upstream->clientError() || $upstream->serverError()) {
+            return response('', $upstream->status());
+        }
+        if (! $upstream->successful()) {
+            return response('', 502);
+        }
+
+        $body = $upstream->toPsrResponse()->getBody();
+
+        return response()->stream(function () use ($body) {
+            while (! $body->eof()) {
+                echo $body->read(65536);
+                flush();
+            }
+        }, 200, [
+            'Content-Type' => $upstream->header('Content-Type') ?: 'application/octet-stream',
+            'Cache-Control' => 'private, max-age=60',
         ]);
     }
 }

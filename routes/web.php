@@ -14,6 +14,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SyncController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WatchController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -93,6 +94,16 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/account', [AccountController::class, 'show'])->name('account.show');
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
+
+    // Live playback: playlists for the player (chunks go through /relay/v/).
+    // master.m3u8 must precede the {variant}.m3u8 route.
+    Route::middleware('throttle:watch')
+        ->where(['login' => '[A-Za-z0-9_]{1,25}', 'variant' => '[a-z0-9_]{1,32}'])
+        ->group(function () {
+            Route::get('/watch/live/{login}/master.m3u8', [WatchController::class, 'master'])->name('watch.master');
+            Route::get('/watch/live/{login}/state', [WatchController::class, 'state'])->name('watch.state');
+            Route::get('/watch/live/{login}/{variant}.m3u8', [WatchController::class, 'variant'])->name('watch.variant');
+        });
 });
 
 /*
@@ -126,4 +137,11 @@ if (config('relay.php_fallback')) {
         ->where('sig', '[A-Za-z0-9_-]{22}')
         ->where('host', implode('|', array_map('preg_quote', config('relay.image_hosts'))))
         ->name('relay.image');
+
+    Route::get('/relay/v/{sig}/{expires}/{host}/{path}', [RelayController::class, 'video'])
+        ->where('path', '.+')
+        ->where('sig', '[A-Za-z0-9_-]{22}')
+        ->where('expires', '[0-9]{10}')
+        ->where('host', '[a-z0-9-]+(?:\.[a-z0-9-]+)*'.preg_quote(config('relay.video_host_suffix')))
+        ->name('relay.video');
 }

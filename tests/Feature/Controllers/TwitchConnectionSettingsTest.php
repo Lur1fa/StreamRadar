@@ -61,14 +61,25 @@ test('non-admins cannot change the Twitch connection', function () {
 });
 
 test('the test button reports each check', function () {
-    Http::fake(['gql.twitch.tv/*' => Http::sequence()
-        ->push(['data' => ['user' => ['id' => '12826']]])
-        ->push(json_decode(file_get_contents(base_path('tests/Fixtures/twitch/gql/playback_token.json')), true))]);
+    $fixture = fn (string $name) => file_get_contents(base_path("tests/Fixtures/twitch/{$name}"));
+    $token = json_decode($fixture('gql/playback_token.json'), true);
+    Http::fake([
+        'gql.twitch.tv/*' => Http::sequence()
+            ->push(['data' => ['user' => ['id' => '12826']]])
+            ->push($token)
+            ->push(json_decode($fixture('gql/category_streams.json'), true))
+            ->push($token),
+        'usher.ttvnw.net/*' => Http::response($fixture('hls/master.m3u8')),
+        '*.playlist.ttvnw.net/*' => Http::response($fixture('hls/media_live.m3u8')),
+        '*.hls.ttvnw.net/*' => Http::response('chunk'),
+    ]);
 
     $this->postJson('/settings/test-twitch')->assertOk()
         ->assertJsonPath('success', true)
         ->assertJsonPath('checks.0.check', 'graphql')
-        ->assertJsonPath('checks.1.check', 'playback_token');
+        ->assertJsonPath('checks.1.check', 'playback_token')
+        ->assertJsonPath('checks.2.check', 'playlist')
+        ->assertJsonPath('checks.3.check', 'chunk');
 });
 
 test('a failed check makes the whole test fail', function () {

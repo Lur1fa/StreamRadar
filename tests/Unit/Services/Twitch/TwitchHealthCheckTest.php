@@ -14,13 +14,56 @@ function healthTokenBody(): array
     return json_decode(file_get_contents(base_path('tests/Fixtures/twitch/gql/playback_token.json')), true);
 }
 
+function healthFixture(string $name): string
+{
+    return file_get_contents(base_path("tests/Fixtures/twitch/{$name}"));
+}
+
+/** Twitch answering every step: GraphQL, token, category streams, usher, media playlist, chunk. */
+function fakeHealthyTwitch(): void
+{
+    Http::fake([
+        'gql.twitch.tv/*' => Http::sequence()
+            ->push(['data' => ['user' => ['id' => '12826']]])
+            ->push(healthTokenBody())
+            ->push(json_decode(healthFixture('gql/category_streams.json'), true))
+            ->push(healthTokenBody()),
+        'usher.ttvnw.net/*' => Http::response(healthFixture('hls/master.m3u8')),
+        '*.playlist.ttvnw.net/*' => Http::response(healthFixture('hls/media_live.m3u8')),
+        '*.hls.ttvnw.net/*' => Http::response('chunk', 200, ['Content-Type' => 'video/mp2t']),
+    ]);
+}
+
 test('every check passes when Twitch answers', function () {
-    Http::fake(['gql.twitch.tv/*' => Http::sequence()->push(['data' => ['user' => ['id' => '12826']]])->push(healthTokenBody())]);
+    fakeHealthyTwitch();
 
     $checks = app(TwitchHealthCheck::class)->run();
 
-    expect(array_column($checks, 'check'))->toBe(['graphql', 'playback_token'])
-        ->and(array_column($checks, 'ok'))->toBe([true, true]);
+    expect(array_column($checks, 'check'))->toBe(['graphql', 'playback_token', 'playlist', 'chunk'])
+        ->and(array_column($checks, 'ok'))->toBe([true, true, true, true]);
+
+    Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://usher.ttvnw.net/api/v2/channel/hls/tumblurr.m3u8'));
+    Http::assertSent(fn ($r) => $r->url() === 'https://use23.playlist.ttvnw.net/v1/playlist/REDACTED-1.m3u8');
+    Http::assertSent(fn ($r) => $r->url() === 'https://dacaf1fd2c05.j.cloudfront.hls.ttvnw.net/v1/segment/REDACTED-1.ts?dna=REDACTED'
+        && $r->header('User-Agent') === [config('relay.user_agent')] && ! $r->hasHeader('Cookie'));
+});
+
+test('a failing chunk fails only the chunk check', function () {
+    Http::fake([
+        'gql.twitch.tv/*' => Http::sequence()
+            ->push(['data' => ['user' => ['id' => '12826']]])
+            ->push(healthTokenBody())
+            ->push(json_decode(healthFixture('gql/category_streams.json'), true))
+            ->push(healthTokenBody()),
+        'usher.ttvnw.net/*' => Http::response(healthFixture('hls/master.m3u8')),
+        '*.playlist.ttvnw.net/*' => Http::response(healthFixture('hls/media_live.m3u8')),
+        '*.hls.ttvnw.net/*' => Http::response('https://secret.example/raw', 403),
+    ]);
+
+    $checks = app(TwitchHealthCheck::class)->run();
+
+    expect(array_column($checks, 'ok'))->toBe([true, true, true, false])
+        ->and($checks[3]['detail'])->toBe('Video chunk request failed');
 });
 
 test('failures are reported without raw error text', function () {
@@ -28,8 +71,10 @@ test('failures are reported without raw error text', function () {
 
     $checks = app(TwitchHealthCheck::class)->run();
 
-    expect(array_column($checks, 'ok'))->toBe([false, false])
-        ->and($checks[0]['detail'])->toBe('Twitch did not answer');
+    expect(array_column($checks, 'ok'))->toBe([false, false, false, false])
+        ->and($checks[0]['detail'])->toBe('Twitch did not answer')
+        ->and($checks[2]['detail'])->toBe('Live playlist request failed')
+        ->and($checks[3]['detail'])->toBe('Video chunk request failed');
 });
 
 test('twitch:check prints one line per check and fails when one fails', function () {
@@ -41,7 +86,7 @@ test('twitch:check prints one line per check and fails when one fails', function
 });
 
 test('twitch:check succeeds when all checks pass', function () {
-    Http::fake(['gql.twitch.tv/*' => Http::sequence()->push(['data' => ['user' => ['id' => '12826']]])->push(healthTokenBody())]);
+    fakeHealthyTwitch();
 
     $this->artisan('twitch:check')->expectsOutputToContain('[OK] graphql')->assertExitCode(0);
 });

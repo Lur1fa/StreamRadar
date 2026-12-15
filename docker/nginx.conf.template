@@ -62,6 +62,27 @@ server {
         add_header X-Relay-Cache $upstream_cache_status;
     }
 
+    # Live video chunks: signed per session (sr_relay cookie) and expiring. Not cached here.
+    location ~ "^/relay/v/(?<rsig>[A-Za-z0-9_-]{22})/(?<rexp>[0-9]{10})/(?<rhost>[a-z0-9-]+(\.[a-z0-9-]+)*\.ttvnw\.net)/(?<rpath>.+)$" {
+        secure_link $rsig,$rexp;
+        secure_link_md5 "$rexp$rhost/$rpath$is_args$args $cookie_sr_relay __RELAY_SECRET__";
+        if ($secure_link = "") { return 403; }
+        if ($secure_link = "0") { return 410; }
+        proxy_pass https://$rhost/$rpath$is_args$args;
+        proxy_pass_request_headers off;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header User-Agent "__USER_AGENT__";
+        proxy_set_header Accept "*/*";
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_hide_header Set-Cookie;
+        proxy_ignore_headers Set-Cookie;
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control "private, max-age=60";
+    }
+
     location / {
         try_files $uri $uri/ /index.php?$query_string;
     }

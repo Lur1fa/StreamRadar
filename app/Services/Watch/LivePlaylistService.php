@@ -1,0 +1,152 @@
+<?php
+
+namespace App\Services\Watch;
+
+use App\Services\Relay\VideoRelay;
+use App\Services\Twitch\TwitchUnavailable;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
+use InvalidArgumentException;
+
+/**
+ * Per-variant live playlists: one upstream fetch per second per variant,
+ * shared by every viewer, rendered with chunk URLs signed for each session.
+ */
+class LivePlaylistService
+{
+    private const STATE_TTL = 60;
+
+    private const AD_TTL = 10;
+
+    private const MIN_FETCH_INTERVAL = 1.0;
+
+    public function __construct(
+        private PlaybackService $playback,
+        private VideoRelay $relay,
+        private AdDetector $ads,
+    ) {}
+
+    /** @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable */
+    public function variant(string $login, string $variant, string $sessionToken): string
+    {
+        try {
+            $timeline = Cache::lock("watch:live:{$login}:{$variant}:lock", 5)
+                ->block(3, fn () => $this->refreshed($login, $variant));
+        } catch (LockTimeoutException) {
+            // Another request is fetching: show what we have.
+            $timeline = LiveTimeline::fromState(Cache::get($this->stateKey($login, $variant))['timeline'] ?? null);
+        }
+
+        $expires = now()->timestamp + (int) config('relay.live_chunk_ttl');
+
+        try {
+            return $timeline->render(fn (string $uri) => $this->relay->chunkUrl($uri, $sessionToken, $expires));
+        } catch (InvalidArgumentException) {
+            throw new TwitchUnavailable('Upstream chunk URL cannot be relayed');
+        }
+    }
+
+    /** @return array{ad_break: ?array{remaining: ?int}} */
+    public function state(string $login): array
+    {
+        $ad = Cache::get("watch:live:{$login}:ad");
+
+        return ['ad_break' => is_array($ad) ? $ad : null];
+    }
+
+    private function refreshed(string $login, string $variant): LiveTimeline
+    {
+        $key = $this->stateKey($login, $variant);
+        $entry = Cache::get($key);
+        $timeline = LiveTimeline::fromState(is_array($entry) && is_array($entry['timeline'] ?? null) ? $entry['timeline'] : null);
+        $fetchedAt = is_array($entry) && is_numeric($entry['fetched_at'] ?? null) ? (float) $entry['fetched_at'] : 0.0;
+
+        $now = $this->now();
+        if ($now - $fetchedAt <= self::MIN_FETCH_INTERVAL) {
+            return $timeline;
+        }
+
+        try {
+            $upstream = $this->fetch($login, $variant);
+        } catch (TwitchUnavailable $e) {
+            // Fail open: keep playing what we have; the player retries.
+            if ($timeline->isEmpty()) {
+                throw $e;
+            }
+
+            return $timeline;
+        }
+
+        if ($upstream === null) {
+            $state = $timeline->toState();
+            $state['ended'] = true;
+            $state['ad'] = null;
+            $timeline = LiveTimeline::fromState($state);
+        } else {
+            $timeline->ingest($upstream, $this->ads);
+        }
+
+        Cache::put($key, ['fetched_at' => $now, 'timeline' => $timeline->toState()], self::STATE_TTL);
+        Cache::put("watch:live:{$login}:ad", $timeline->adBreak(), self::AD_TTL);
+
+        return $timeline;
+    }
+
+    /**
+     * The upstream media playlist, or null when the channel has gone offline.
+     *
+     * @throws ChannelOffline when the channel never had this variant
+     * @throws TwitchUnavailable when the playlist cannot be fetched or read
+     */
+    private function fetch(string $login, string $variant): ?MediaPlaylist
+    {
+        try {
+            $variants = $this->playback->liveVariants($login);
+        } catch (ChannelOffline) {
+            return null;
+        }
+        $response = $this->playback->get($this->variantUrl($variants, $variant));
+
+        if (in_array($response->status(), [403, 404, 410], true)) {
+            // The token behind the variant URL has expired or the stream restarted.
+            try {
+                $variants = $this->playback->liveVariants($login, refresh: true);
+            } catch (ChannelOffline) {
+                return null;
+            }
+            $response = $this->playback->get($this->variantUrl($variants, $variant));
+        }
+
+        if (! $response->successful()) {
+            throw new TwitchUnavailable("Media playlist answered {$response->status()}");
+        }
+
+        try {
+            return MediaPlaylist::parse($response->body());
+        } catch (InvalidArgumentException $e) {
+            throw new TwitchUnavailable('Media playlist unreadable', 0, $e);
+        }
+    }
+
+    /** @param  list<Variant>  $variants */
+    private function variantUrl(array $variants, string $name): string
+    {
+        foreach ($variants as $v) {
+            if ($v->name === $name) {
+                return $v->url;
+            }
+        }
+
+        throw new ChannelOffline("No variant {$name}");
+    }
+
+    private function stateKey(string $login, string $variant): string
+    {
+        return "watch:live:{$login}:{$variant}";
+    }
+
+    private function now(): float
+    {
+        return (float) now()->format('U.u');
+    }
+}

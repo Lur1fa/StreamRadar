@@ -121,9 +121,9 @@ class SettingsController extends Controller
                 ...Setting::getMany(array_values(array_intersect($exportable, Setting::SERVER_KEYS))),
                 ...UserSetting::getMany($user, array_values(array_intersect($exportable, Setting::ACCOUNT_KEYS))),
             ],
-            'categories' => Category::ownedBy($user)->get(Category::EXPORT_COLUMNS)->toArray(),
-            'channels' => TrackedChannel::ownedBy($user)->get(TrackedChannel::EXPORT_COLUMNS)->toArray(),
-            'blacklist' => BlacklistRule::ownedBy($user)->get(BlacklistRule::EXPORT_COLUMNS)->toArray(),
+            'categories' => Category::ownedBy($user)->get(Category::EXPORT_COLUMNS)->map(fn ($row) => $row->only(Category::EXPORT_COLUMNS))->all(),
+            'channels' => TrackedChannel::ownedBy($user)->get(TrackedChannel::EXPORT_COLUMNS)->map(fn ($row) => $row->only(TrackedChannel::EXPORT_COLUMNS))->all(),
+            'blacklist' => BlacklistRule::ownedBy($user)->get(BlacklistRule::EXPORT_COLUMNS)->map(fn ($row) => $row->only(BlacklistRule::EXPORT_COLUMNS))->all(),
             'tag_filters' => TagFilter::ownedBy($user)->get(TagFilter::EXPORT_COLUMNS)->toArray(),
             // Without their secrets: a restored destination may need its token or URL again.
             'destinations' => NotificationDestination::ownedBy($user)->orderBy('id')->get()->map(fn (NotificationDestination $d) => [

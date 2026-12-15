@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOwner;
+use App\Models\Concerns\RelaysImages;
 use App\Support\Twitch;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
-    use BelongsToOwner, HasFactory;
+    use BelongsToOwner, HasFactory, RelaysImages;
+
+    /** @var array<int, string> */
+    protected array $relayedImages = ['box_art_url'];
 
     /** Columns in a configuration backup. */
     public const EXPORT_COLUMNS = ['twitch_id', 'name', 'box_art_url', 'is_active', 'notifications_enabled', 'use_global_filters', 'filter_source', 'min_viewers', 'min_avg_viewers', 'languages', 'keywords', 'tags'];

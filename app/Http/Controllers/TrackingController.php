@@ -7,10 +7,12 @@ use App\Models\Stream;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Models\UserSetting;
+use App\Services\Relay\ImageRelay;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\TwitchUserLookup;
 use App\Support\Redactor;
+use App\Support\Twitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,7 +49,7 @@ class TrackingController extends Controller
         ]);
     }
 
-    public function searchCategories(Request $request, TwitchGqlService $twitch): JsonResponse
+    public function searchCategories(Request $request, TwitchGqlService $twitch, ImageRelay $images): JsonResponse
     {
         $request->validate(['query' => 'required|string|min:1']);
 
@@ -56,7 +58,8 @@ class TrackingController extends Controller
             $trackedIds = Category::ownedBy($request->user())->pluck('twitch_id')->toArray();
             $queryLower = strtolower($request->input('query'));
 
-            $results = array_map(function ($cat) use ($trackedIds) {
+            $results = array_map(function ($cat) use ($trackedIds, $images) {
+                $cat['box_art_url'] = $images->url($cat['box_art_url'] ?? null);
                 $cat['is_tracked'] = in_array($cat['id'], $trackedIds);
 
                 return $cat;
@@ -89,7 +92,7 @@ class TrackingController extends Controller
         }
     }
 
-    public function storeCategory(Request $request, SyncService $sync): RedirectResponse
+    public function storeCategory(Request $request, SyncService $sync, ImageRelay $images): RedirectResponse
     {
         $user = $request->user();
 
@@ -98,6 +101,10 @@ class TrackingController extends Controller
             'name' => 'required|string|max:255',
             'box_art_url' => 'nullable|string',
         ]);
+
+        // The browser holds relay URLs; the database keeps the Twitch CDN URL.
+        $validated['box_art_url'] = $images->unwrap($validated['box_art_url'] ?? null)
+            ?? Twitch::boxArtTemplate($validated['twitch_id']);
 
         $category = Category::createFor($user, [
             ...$validated,

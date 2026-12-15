@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\OidcController;
 use App\Http\Controllers\Auth\SetupController;
 use App\Http\Controllers\BlacklistController;
 use App\Http\Controllers\ChannelController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\NotificationDestinationController;
@@ -108,6 +109,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/watch/live/{login}/master.m3u8', [WatchController::class, 'master'])->name('watch.master');
             Route::get('/watch/live/{login}/state', [WatchController::class, 'state'])->name('watch.state');
             Route::get('/watch/live/{login}/{variant}.m3u8', [WatchController::class, 'variant'])->name('watch.variant');
+        });
+
+    // Chat: bootstrap (badges, emotes, recent messages) and presence heartbeat.
+    Route::middleware('throttle:chat')
+        ->where(['login' => '[A-Za-z0-9_]{1,25}'])
+        ->group(function () {
+            Route::get('/chat/{login}/bootstrap', [ChatController::class, 'bootstrap'])->name('chat.bootstrap');
+            Route::post('/chat/{login}/presence', [ChatController::class, 'presence'])->name('chat.presence');
         });
 });
 

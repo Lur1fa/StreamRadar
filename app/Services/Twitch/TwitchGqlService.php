@@ -49,6 +49,17 @@ class TwitchGqlService
         return $out;
     }
 
+    /** @return array{global: list<array{setID: string, version: string, imageURL: ?string}>, channel: list<array{setID: string, version: string, imageURL: ?string}>} */
+    public function getBadges(string $channelId): array
+    {
+        $data = $this->gql->query(GqlQueries::BADGES, ['id' => $channelId]);
+
+        return [
+            'global' => array_values($data['badges'] ?? []),
+            'channel' => array_values($data['user']['broadcastBadges'] ?? []),
+        ];
+    }
+
     /**
      * Streams of a category, most viewed first, following cursors.
      *

@@ -1,0 +1,9 @@
+{
+    "messages": [
+        "@badge-info=;badges=subscriber/0;display-name=Alice;emotes=;id=rm-1;room-id=1000;tmi-sent-ts=1700000000000 :alice!alice@alice.tmi.twitch.tv PRIVMSG #testchan :hello there",
+        "@id=rm-2;msg-id=sub;system-msg=Bob\\ssubscribed;login=bob;room-id=1000;tmi-sent-ts=1700000001000 :tmi.twitch.tv USERNOTICE #testchan",
+        "@room-id=1000;tmi-sent-ts=1700000002000 :tmi.twitch.tv CLEARCHAT #testchan"
+    ],
+    "error": null,
+    "error_code": null
+}

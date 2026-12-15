@@ -1,0 +1,78 @@
+proxy_cache_path /var/cache/nginx/relay-img levels=1:2 keys_zone=relay_img:20m max_size=1g inactive=7d use_temp_path=off;
+
+map $relay_img_path $relay_img_key {
+    "~^(?<pfx>.+)-[0-9]+x[0-9]+(?<ext>\.[A-Za-z0-9]+)$" "${pfx}-{width}x{height}${ext}";
+    default $relay_img_path;
+}
+
+server {
+    listen 80 default_server;
+    server_name _;
+    root /app/public;
+    index index.php;
+
+    client_max_body_size 10M;
+
+    resolver __RESOLVER__ ipv6=off valid=300s;
+
+    # Live previews: short cache. Must come before the general image location.
+    location ~ "^/relay/img/(?<rsig>[A-Za-z0-9_-]{22})/(?<rhost>static-cdn\.jtvnw\.net)/(?<rpath>previews-ttv/.+)$" {
+        set $relay_img_path "$rhost/$rpath";
+        secure_link $rsig;
+        secure_link_md5 "$relay_img_key __RELAY_SECRET__";
+        if ($secure_link = "") { return 403; }
+        proxy_pass https://$rhost/$rpath;
+        proxy_pass_request_headers off;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header User-Agent "__USER_AGENT__";
+        proxy_set_header Accept "*/*";
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_hide_header Set-Cookie;
+        proxy_ignore_headers Set-Cookie;
+        proxy_cache relay_img;
+        proxy_cache_key "$rhost/$rpath";
+        proxy_cache_valid 200 60s;
+        proxy_cache_valid 404 10m;
+        add_header X-Relay-Cache $upstream_cache_status;
+    }
+
+    location ~ "^/relay/img/(?<rsig>[A-Za-z0-9_-]{22})/(?<rhost>static-cdn\.jtvnw\.net|cdn\.betterttv\.net|cdn\.frankerfacez\.com|cdn\.7tv\.app)/(?<rpath>.+)$" {
+        set $relay_img_path "$rhost/$rpath";
+        secure_link $rsig;
+        secure_link_md5 "$relay_img_key __RELAY_SECRET__";
+        if ($secure_link = "") { return 403; }
+        proxy_pass https://$rhost/$rpath;
+        proxy_pass_request_headers off;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header User-Agent "__USER_AGENT__";
+        proxy_set_header Accept "*/*";
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_hide_header Set-Cookie;
+        proxy_ignore_headers Set-Cookie;
+        proxy_cache relay_img;
+        proxy_cache_key "$rhost/$rpath";
+        proxy_cache_valid 200 1d;
+        proxy_cache_valid 404 10m;
+        add_header X-Relay-Cache $upstream_cache_status;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass 127.0.0.1:9000;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    location ~ /\.(?!well-known) {
+        deny all;
+    }
+}

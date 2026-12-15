@@ -18,6 +18,9 @@ if [ -z "$APP_KEY" ] && ! grep -q "^APP_KEY=." /app/.env 2>/dev/null; then
     exit 1
 fi
 
+# Render the nginx site config (relay secret and DNS resolver are only known now)
+php /app/artisan relay:render-nginx /app/docker/nginx.conf.template /etc/nginx/sites-available/default
+
 # Refuse to start with debug output in production; the app also enforces this at runtime.
 if [ "${APP_ENV:-production}" = "production" ] && [ "${APP_DEBUG:-false}" = "true" ]; then
     echo "  WARNING: APP_DEBUG=true is ignored in production." >&2

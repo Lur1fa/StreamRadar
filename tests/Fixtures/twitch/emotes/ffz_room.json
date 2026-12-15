@@ -1,0 +1,728 @@
+{
+    "room": {
+        "_id": 1267308,
+        "twitch_id": 77827128,
+        "youtube_id": null,
+        "id": "tumblurr",
+        "is_group": false,
+        "display_name": "Tumblurr",
+        "set": 1267330,
+        "moderator_badge": null,
+        "vip_badge": null,
+        "mod_urls": null,
+        "user_badges": [],
+        "user_badge_ids": [],
+        "css": null
+    },
+    "sets": {
+        "1267330": {
+            "id": 1267330,
+            "_type": 1,
+            "icon": null,
+            "title": "Channel: Tumblurr",
+            "css": null,
+            "emoticons": [
+                {
+                    "id": 128054,
+                    "name": "OMEGALUL",
+                    "height": 32,
+                    "width": 31,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 40215,
+                        "name": "dourgent",
+                        "display_name": "DourGent"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/128054/1",
+                        "2": "https://cdn.frankerfacez.com/emote/128054/2",
+                        "4": "https://cdn.frankerfacez.com/emote/128054/4"
+                    },
+                    "status": 1,
+                    "usage_count": 213099,
+                    "created_at": "2016-09-10T21:18:46.045Z",
+                    "last_updated": "2016-09-11T01:11:24.046Z"
+                },
+                {
+                    "id": 214681,
+                    "name": "monkaW",
+                    "height": 32,
+                    "width": 32,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 102274,
+                        "name": "voparos_",
+                        "display_name": "voparoS_"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/214681/1",
+                        "2": "https://cdn.frankerfacez.com/emote/214681/2",
+                        "4": "https://cdn.frankerfacez.com/emote/214681/4"
+                    },
+                    "status": 1,
+                    "usage_count": 144875,
+                    "created_at": "2017-09-26T23:24:43.345Z",
+                    "last_updated": "2017-09-27T05:56:47.462Z"
+                },
+                {
+                    "id": 64785,
+                    "name": "PepeLaugh",
+                    "height": 29,
+                    "width": 30,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 21074,
+                        "name": "lukas_wergutz",
+                        "display_name": "Lukas_Wergutz"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/64785/1",
+                        "2": "https://cdn.frankerfacez.com/emote/64785/2",
+                        "4": "https://cdn.frankerfacez.com/emote/64785/4"
+                    },
+                    "status": 1,
+                    "usage_count": 113424,
+                    "created_at": "2015-11-12T18:58:14.452Z",
+                    "last_updated": "2015-11-14T05:03:36.204Z"
+                },
+                {
+                    "id": 515367,
+                    "name": "fainaW",
+                    "height": 28,
+                    "width": 28,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 494845,
+                        "name": "l0rack",
+                        "display_name": "L0RACK"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/515367/1",
+                        "2": "https://cdn.frankerfacez.com/emote/515367/2",
+                        "4": "https://cdn.frankerfacez.com/emote/515367/4"
+                    },
+                    "status": 1,
+                    "usage_count": 6,
+                    "created_at": "2020-09-15T01:14:24.804Z",
+                    "last_updated": "2020-09-15T10:29:29.974Z"
+                },
+                {
+                    "id": 507766,
+                    "name": "Prayge",
+                    "height": 20,
+                    "width": 28,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 826833,
+                        "name": "prayge_boi",
+                        "display_name": "prayge_boi"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/507766/1",
+                        "2": "https://cdn.frankerfacez.com/emote/507766/2",
+                        "4": "https://cdn.frankerfacez.com/emote/507766/4"
+                    },
+                    "status": 1,
+                    "usage_count": 29220,
+                    "created_at": "2020-08-24T13:22:48.207Z",
+                    "last_updated": "2020-08-25T17:16:26.736Z"
+                },
+                {
+                    "id": 218530,
+                    "name": "PepoG",
+                    "height": 26,
+                    "width": 32,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 33722,
+                        "name": "ludw1g",
+                        "display_name": "Ludw1G"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/218530/1",
+                        "2": "https://cdn.frankerfacez.com/emote/218530/2",
+                        "4": "https://cdn.frankerfacez.com/emote/218530/4"
+                    },
+                    "status": 1,
+                    "usage_count": 55114,
+                    "created_at": "2017-10-20T06:07:16.866Z",
+                    "last_updated": "2017-10-20T06:48:53.904Z"
+                },
+                {
+                    "id": 185890,
+                    "name": "EZY",
+                    "height": 26,
+                    "width": 28,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 57906,
+                        "name": "baxx",
+                        "display_name": "baxx"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/185890/1",
+                        "2": "https://cdn.frankerfacez.com/emote/185890/2",
+                        "4": "https://cdn.frankerfacez.com/emote/185890/4"
+                    },
+                    "status": 1,
+                    "usage_count": 79083,
+                    "created_at": "2017-05-25T20:22:11.762Z",
+                    "last_updated": "2017-05-27T06:35:42.444Z"
+                },
+                {
+                    "id": 243789,
+                    "name": "Pepega",
+                    "height": 25,
+                    "width": 32,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 219625,
+                        "name": "adew",
+                        "display_name": "adew"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/243789/1",
+                        "2": "https://cdn.frankerfacez.com/emote/243789/2",
+                        "4": "https://cdn.frankerfacez.com/emote/243789/4"
+                    },
+                    "status": 1,
+                    "usage_count": 152839,
+                    "created_at": "2018-04-08T07:47:30.449Z",
+                    "last_updated": "2018-04-09T04:36:22.677Z"
+                },
+                {
+                    "id": 19972,
+                    "name": "DICKS",
+                    "height": 20,
+                    "width": 100,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 2913,
+                        "name": "thefierceforce",
+                        "display_name": "TheFierceForce"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/19972/1",
+                        "2": "https://cdn.frankerfacez.com/emote/19972/2",
+                        "4": "https://cdn.frankerfacez.com/emote/19972/4"
+                    },
+                    "status": 1,
+                    "usage_count": 18315,
+                    "created_at": "2014-06-13T02:57:32.893Z",
+                    "last_updated": "2015-09-28T16:45:07.470Z"
+                },
+                {
+                    "id": 139407,
+                    "name": "LULW",
+                    "height": 32,
+                    "width": 28,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 53544,
+                        "name": "ian678",
+                        "display_name": "Ian678"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/139407/1",
+                        "2": "https://cdn.frankerfacez.com/emote/139407/2",
+                        "4": "https://cdn.frankerfacez.com/emote/139407/4"
+                    },
+                    "status": 1,
+                    "usage_count": 153060,
+                    "created_at": "2016-11-02T14:52:50.395Z",
+                    "last_updated": "2016-11-08T21:26:39.377Z"
+                },
+                {
+                    "id": 425196,
+                    "name": "Sadge",
+                    "height": 22,
+                    "width": 28,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 420091,
+                        "name": "vicneei",
+                        "display_name": "vicneeI"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/425196/1",
+                        "2": "https://cdn.frankerfacez.com/emote/425196/2",
+                        "4": "https://cdn.frankerfacez.com/emote/425196/4"
+                    },
+                    "status": 1,
+                    "usage_count": 103311,
+                    "created_at": "2020-01-09T00:58:32.504Z",
+                    "last_updated": "2020-01-14T09:55:59.618Z"
+                },
+                {
+                    "id": 231552,
+                    "name": "PepeHands",
+                    "height": 32,
+                    "width": 32,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 73302,
+                        "name": "igoresque",
+                        "display_name": "igoresque"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/231552/1",
+                        "2": "https://cdn.frankerfacez.com/emote/231552/2",
+                        "4": "https://cdn.frankerfacez.com/emote/231552/4"
+                    },
+                    "status": 1,
+                    "usage_count": 172125,
+                    "created_at": "2018-01-16T18:11:16.933Z",
+                    "last_updated": "2018-01-21T00:49:13.221Z"
+                },
+                {
+                    "id": 469448,
+                    "name": "OkayK",
+                    "height": 32,
+                    "width": 32,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 494845,
+                        "name": "l0rack",
+                        "display_name": "L0RACK"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/469448/1",
+                        "2": "https://cdn.frankerfacez.com/emote/469448/2",
+                        "4": "https://cdn.frankerfacez.com/emote/469448/4"
+                    },
+                    "status": 1,
+                    "usage_count": 4,
+                    "created_at": "2020-05-16T22:39:09.413Z",
+                    "last_updated": "2020-05-18T00:30:28.033Z"
+                },
+                {
+                    "id": 261915,
+                    "name": "HYPERDANSGAME",
+                    "height": 32,
+                    "width": 26,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 146891,
+                        "name": "hawk_eye",
+                        "display_name": "Hawk_Eye"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/261915/1",
+                        "2": "https://cdn.frankerfacez.com/emote/261915/2",
+                        "4": "https://cdn.frankerfacez.com/emote/261915/4"
+                    },
+                    "status": 1,
+                    "usage_count": 10436,
+                    "created_at": "2018-06-30T14:22:54.481Z",
+                    "last_updated": "2018-07-06T02:30:08.121Z"
+                },
+                {
+                    "id": 346289,
+                    "name": "widepeepoHappy",
+                    "height": 19,
+                    "width": 80,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 442375,
+                        "name": "kvnl",
+                        "display_name": "kvnl"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/346289/1",
+                        "2": "https://cdn.frankerfacez.com/emote/346289/2",
+                        "4": "https://cdn.frankerfacez.com/emote/346289/4"
+                    },
+                    "status": 1,
+                    "usage_count": 15851,
+                    "created_at": "2019-04-28T19:14:38.371Z",
+                    "last_updated": "2019-05-01T15:53:05.007Z"
+                },
+                {
+                    "id": 174942,
+                    "name": "PepoThink",
+                    "height": 31,
+                    "width": 32,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 65873,
+                        "name": "taliiz",
+                        "display_name": "Taliiz"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/174942/1",
+                        "2": "https://cdn.frankerfacez.com/emote/174942/2",
+                        "4": "https://cdn.frankerfacez.com/emote/174942/4"
+                    },
+                    "status": 1,
+                    "usage_count": 71658,
+                    "created_at": "2017-04-16T23:03:44.052Z",
+                    "last_updated": "2017-04-18T19:11:59.657Z"
+                },
+                {
+                    "id": 145947,
+                    "name": "FeelsOkayMan",
+                    "height": 27,
+                    "width": 28,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 24455,
+                        "name": "nitrousgranola",
+                        "display_name": "nitrousgranola"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/145947/1",
+                        "2": "https://cdn.frankerfacez.com/emote/145947/2",
+                        "4": "https://cdn.frankerfacez.com/emote/145947/4"
+                    },
+                    "status": 1,
+                    "usage_count": 84710,
+                    "created_at": "2016-12-05T20:37:33.955Z",
+                    "last_updated": "2016-12-06T11:01:36.084Z"
+                },
+                {
+                    "id": 239504,
+                    "name": "5Head",
+                    "height": 32,
+                    "width": 26,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 209159,
+                        "name": "sublimedtv",
+                        "display_name": "SublimedTV"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/239504/1",
+                        "2": "https://cdn.frankerfacez.com/emote/239504/2",
+                        "4": "https://cdn.frankerfacez.com/emote/239504/4"
+                    },
+                    "status": 1,
+                    "usage_count": 137396,
+                    "created_at": "2018-03-14T21:31:15.783Z",
+                    "last_updated": "2018-03-15T00:45:56.710Z"
+                },
+                {
+                    "id": 395453,
+                    "name": "KEKW",
+                    "height": 32,
+                    "width": 32,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 258764,
+                        "name": "leonvossi",
+                        "display_name": "LeonVossi"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/395453/1",
+                        "2": "https://cdn.frankerfacez.com/emote/395453/2",
+                        "4": "https://cdn.frankerfacez.com/emote/395453/4"
+                    },
+                    "status": 1,
+                    "usage_count": 5486,
+                    "created_at": "2019-10-02T16:59:31.446Z",
+                    "last_updated": "2019-10-02T18:39:47.763Z"
+                },
+                {
+                    "id": 210748,
+                    "name": "Pog",
+                    "height": 28,
+                    "width": 28,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 69782,
+                        "name": "teyn",
+                        "display_name": "Teyn"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/210748/1",
+                        "2": "https://cdn.frankerfacez.com/emote/210748/2",
+                        "4": "https://cdn.frankerfacez.com/emote/210748/4"
+                    },
+                    "status": 1,
+                    "usage_count": 194051,
+                    "created_at": "2017-09-06T20:54:45.366Z",
+                    "last_updated": "2017-09-06T21:16:26.771Z"
+                },
+                {
+                    "id": 303899,
+                    "name": "widepeepoSad",
+                    "height": 20,
+                    "width": 80,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 242338,
+                        "name": "rsherms",
+                        "display_name": "rSHERMS"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/303899/1",
+                        "2": "https://cdn.frankerfacez.com/emote/303899/2",
+                        "4": "https://cdn.frankerfacez.com/emote/303899/4"
+                    },
+                    "status": 1,
+                    "usage_count": 110800,
+                    "created_at": "2018-12-13T02:59:03.443Z",
+                    "last_updated": "2018-12-24T22:12:10.262Z"
+                },
+                {
+                    "id": 243681,
+                    "name": "monkaChrist",
+                    "height": 28,
+                    "width": 28,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 127048,
+                        "name": "lightstreamm",
+                        "display_name": "lightstreamm"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/243681/1",
+                        "2": "https://cdn.frankerfacez.com/emote/243681/2",
+                        "4": "https://cdn.frankerfacez.com/emote/243681/4"
+                    },
+                    "status": 1,
+                    "usage_count": 12782,
+                    "created_at": "2018-04-07T22:30:21.783Z",
+                    "last_updated": "2018-04-08T06:55:04.449Z"
+                },
+                {
+                    "id": 214129,
+                    "name": "POGGERS",
+                    "height": 32,
+                    "width": 32,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 38853,
+                        "name": "klotzi",
+                        "display_name": "Klotzi"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/214129/1",
+                        "2": "https://cdn.frankerfacez.com/emote/214129/2",
+                        "4": "https://cdn.frankerfacez.com/emote/214129/4"
+                    },
+                    "status": 1,
+                    "usage_count": 133586,
+                    "created_at": "2017-09-24T16:39:39.995Z",
+                    "last_updated": "2017-09-25T19:41:48.951Z"
+                },
+                {
+                    "id": 260557,
+                    "name": "monkaSpeed",
+                    "height": 30,
+                    "width": 32,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 156364,
+                        "name": "soq_",
+                        "display_name": "SOQ_"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/260557/1",
+                        "2": "https://cdn.frankerfacez.com/emote/260557/2",
+                        "4": "https://cdn.frankerfacez.com/emote/260557/4"
+                    },
+                    "status": 1,
+                    "usage_count": 8448,
+                    "created_at": "2018-06-23T11:51:28.881Z",
+                    "last_updated": "2018-06-25T01:03:22.857Z"
+                },
+                {
+                    "id": 246878,
+                    "name": "WideHard",
+                    "height": 20,
+                    "width": 50,
+                    "public": true,
+                    "hidden": false,
+                    "modifier": false,
+                    "modifier_flags": 0,
+                    "offset": null,
+                    "margins": null,
+                    "css": null,
+                    "owner": {
+                        "_id": 54361,
+                        "name": "fabulouspotato69",
+                        "display_name": "FabulousPotato69"
+                    },
+                    "artist": null,
+                    "urls": {
+                        "1": "https://cdn.frankerfacez.com/emote/246878/1",
+                        "2": "https://cdn.frankerfacez.com/emote/246878/2",
+                        "4": "https://cdn.frankerfacez.com/emote/246878/4"
+                    },
+                    "status": 1,
+                    "usage_count": 19480,
+                    "created_at": "2018-04-22T12:42:02.167Z",
+                    "last_updated": "2018-04-22T22:52:32.554Z"
+                }
+            ]
+        }
+    }
+}

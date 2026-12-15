@@ -1,0 +1,48 @@
+{
+    "data": {
+        "users": [
+            {
+                "id": "12826",
+                "login": "twitch",
+                "displayName": "Twitch",
+                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/af7f1cbd-d1a8-4688-bc45-b0758e932e18-profile_image-300x300.png",
+                "stream": null
+            },
+            {
+                "id": "77827128",
+                "login": "tumblurr",
+                "displayName": "Tumblurr",
+                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/76689ba7-8a3a-4369-bb9b-6ec7c54e4648-profile_image-300x300.png",
+                "stream": {
+                    "id": "319815750374",
+                    "title": "🏡🏆IL TORNEO IMPOSSIBILISTICO IRL🏆🏡 [GIORNO 2]",
+                    "viewersCount": 39676,
+                    "language": "IT",
+                    "createdAt": "2026-12-15T19:22:32Z",
+                    "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_tumblurr-440x248.jpg",
+                    "freeformTags": [
+                        {
+                            "name": "Italiano"
+                        },
+                        {
+                            "name": "DropAbilitati"
+                        }
+                    ],
+                    "game": {
+                        "id": "509658",
+                        "name": "Just Chatting"
+                    },
+                    "broadcaster": {
+                        "id": "77827128",
+                        "login": "tumblurr",
+                        "displayName": "Tumblurr",
+                        "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/76689ba7-8a3a-4369-bb9b-6ec7c54e4648-profile_image-300x300.png",
+                        "broadcastSettings": {
+                            "isMature": false
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

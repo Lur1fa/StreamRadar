@@ -1,0 +1,51 @@
+{
+    "data": {
+        "user": {
+            "id": "77827128",
+            "login": "tumblurr",
+            "displayName": "Tumblurr",
+            "description": "Provo a portare una nuova visione di Cod qui in Italia,o almeno ci provo!",
+            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/76689ba7-8a3a-4369-bb9b-6ec7c54e4648-profile_image-300x300.png",
+            "followers": {
+                "totalCount": 2068421
+            },
+            "lastBroadcast": {
+                "startedAt": "2026-12-15T19:22:38.336151Z",
+                "title": "🏡🏆IL TORNEO IMPOSSIBILISTICO IRL🏆🏡 [GIORNO 2]",
+                "game": {
+                    "id": "509658",
+                    "name": "Just Chatting"
+                }
+            },
+            "stream": {
+                "id": "319815750374",
+                "title": "🏡🏆IL TORNEO IMPOSSIBILISTICO IRL🏆🏡 [GIORNO 2]",
+                "viewersCount": 39676,
+                "language": "IT",
+                "createdAt": "2026-12-15T19:22:32Z",
+                "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_tumblurr-440x248.jpg",
+                "freeformTags": [
+                    {
+                        "name": "Italiano"
+                    },
+                    {
+                        "name": "DropAbilitati"
+                    }
+                ],
+                "game": {
+                    "id": "509658",
+                    "name": "Just Chatting"
+                },
+                "broadcaster": {
+                    "id": "77827128",
+                    "login": "tumblurr",
+                    "displayName": "Tumblurr",
+                    "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/76689ba7-8a3a-4369-bb9b-6ec7c54e4648-profile_image-300x300.png",
+                    "broadcastSettings": {
+                        "isMature": false
+                    }
+                }
+            }
+        }
+    }
+}

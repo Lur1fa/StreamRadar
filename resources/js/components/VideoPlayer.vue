@@ -27,6 +27,8 @@ const hls = ref<Hls | null>(null);
 
 const loading = ref(true);
 const failed = ref(false);
+const failureMessage = ref('Playback failed');
+const failureRetry = ref(true);
 const playing = ref(false);
 const adBreak = ref<{ remaining: number | null } | null>(null);
 const levels = ref<LevelOption[]>([]);
@@ -40,6 +42,10 @@ const muted = ref(saved.muted === true);
 const theatre = ref(readStored<boolean>('player.theatre', false) === true);
 
 let rebuilds = 0;
+let endChecks = 0; // rebuilds caused by an ended playlist while the master stayed up
+let checkingEnd = false;
+let unavailable = false; // the last master probe answered 503
+let stableTimer: number | undefined;
 let generation = 0; // bumped on every (re)build and on unmount so stale async work stops
 let timers: number[] = [];
 let statePoll: number | undefined;
@@ -60,6 +66,7 @@ function levelLabel(name: string | undefined, height: number | undefined, index:
 }
 
 function destroyHls() {
+    clearTimeout(stableTimer);
     hls.value?.destroy();
     hls.value = null;
     levels.value = [];
@@ -72,6 +79,8 @@ async function start() {
     destroyHls();
     loading.value = true;
     failed.value = false;
+    failureMessage.value = 'Playback failed';
+    failureRetry.value = true;
 
     const el = video.value;
     if (!el) return;
@@ -85,7 +94,19 @@ async function start() {
             emit('offline');
             return;
         }
-        if (!res.ok) throw new Error(`master ${res.status}`);
+        if (res.status === 403) {
+            // Not playable here (geo, subscriber-only): retrying cannot help.
+            const body = await res.json().catch(() => null);
+            if (mine !== generation) return;
+            const reason = typeof body?.message === 'string' ? body.message : typeof body?.reason === 'string' ? body.reason : '';
+            giveUp(reason ? `This stream can't be played here: ${reason}` : "This stream can't be played here");
+            return;
+        }
+        if (!res.ok) {
+            if (res.status === 503) unavailable = true;
+            throw new Error(`master ${res.status}`);
+        }
+        unavailable = false;
     } catch {
         if (mine === generation) scheduleRebuild();
         return;
@@ -103,8 +124,11 @@ async function start() {
                 .map((level, index) => ({ index, label: levelLabel(level.name, level.height, index), bitrate: level.bitrate }))
                 .sort((a, b) => b.bitrate - a.bitrate)
                 .map(({ index, label }) => ({ index, label }));
-            rebuilds = 0;
             play();
+        });
+
+        instance.on(HlsLib.Events.LEVEL_UPDATED, (_event, data) => {
+            if (mine === generation && data.details.live === false) checkEnded();
         });
 
         instance.on(HlsLib.Events.ERROR, (_event, data) => {
@@ -124,16 +148,54 @@ async function start() {
         el.src = url;
         play();
     } else {
-        failed.value = true;
-        loading.value = false;
+        giveUp('This browser cannot play the stream', false);
     }
+}
+
+function giveUp(message: string, canRetry = true) {
+    failureMessage.value = message;
+    failureRetry.value = canRetry;
+    failed.value = true;
+    loading.value = false;
+}
+
+/** The stream ended or went away: ask the master once more. 404 means offline. */
+async function checkEnded() {
+    if (checkingEnd) return;
+    checkingEnd = true;
+    const mine = generation;
+    try {
+        await probeEnded(mine);
+    } finally {
+        checkingEnd = false;
+    }
+}
+
+async function probeEnded(mine: number) {
+    try {
+        const res = await fetch(`${base.value}/master.m3u8`, { credentials: 'same-origin' });
+        if (mine !== generation) return;
+        if (res.status === 404) {
+            destroyHls();
+            emit('offline');
+            return;
+        }
+    } catch {
+        if (mine !== generation) return;
+    }
+    // Still live: rebuild once; if it ends again, fall back to the bounded retry path.
+    if (endChecks >= 1) {
+        scheduleRebuild();
+        return;
+    }
+    endChecks++;
+    start();
 }
 
 function scheduleRebuild() {
     destroyHls();
     if (rebuilds >= MAX_REBUILDS) {
-        failed.value = true;
-        loading.value = false;
+        giveUp(unavailable ? 'Twitch is not answering right now' : 'Playback failed');
         return;
     }
     rebuilds++;
@@ -155,6 +217,14 @@ function play() {
         muted.value = true;
         el.play().catch(() => {});
     });
+}
+
+function onPlaying() {
+    loading.value = false;
+    playing.value = true;
+    // Only playback that holds for a while counts as recovered.
+    clearTimeout(stableTimer);
+    stableTimer = window.setTimeout(() => { rebuilds = 0; endChecks = 0; }, 10000);
 }
 
 function togglePlay() {
@@ -231,6 +301,7 @@ onBeforeUnmount(() => {
     generation++;
     clearTimers();
     clearInterval(statePoll);
+    clearTimeout(stableTimer);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     destroyHls();
 });
@@ -243,8 +314,9 @@ onBeforeUnmount(() => {
             class="w-full h-full"
             playsinline
             @click="togglePlay"
-            @playing="loading = false; playing = true"
+            @playing="onPlaying"
             @pause="playing = false"
+            @ended="checkEnded"
             @waiting="loading = true"
         ></video>
 
@@ -257,8 +329,8 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-if="failed" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
-            <p class="text-sm font-medium">Playback failed</p>
-            <button type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-purple-600 hover:bg-purple-500 transition-colors" @click="retry">Retry</button>
+            <p class="text-sm font-medium">{{ failureMessage }}</p>
+            <button v-if="failureRetry" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-purple-600 hover:bg-purple-500 transition-colors" @click="retry">Retry</button>
         </div>
 
         <div class="absolute inset-x-0 bottom-0 flex items-center gap-2 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white opacity-0 group-hover/player:opacity-100 focus-within:opacity-100 transition-opacity">

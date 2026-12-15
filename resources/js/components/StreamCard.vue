@@ -42,17 +42,21 @@ function timeSince(dateStr: string | null): string {
             <div v-else class="w-8 h-8 rounded-full bg-purple-100 dark:bg-purple-500/10"></div>
         </Link>
 
-        <Link :href="channelUrl" class="min-w-0 flex-1 hover:opacity-80 transition-opacity">
+        <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-                <Pin v-if="isPinned" class="w-3 h-3 text-amber-500 shrink-0" />
-                <span v-if="isNew" class="px-1.5 py-0.5 text-[9px] font-bold bg-green-500 text-white rounded uppercase leading-none">new</span>
-                <span v-if="stream.is_mature" class="px-1.5 py-0.5 text-[9px] font-bold bg-red-900 text-red-200 rounded uppercase leading-none">Mature</span>
-                <span class="font-medium text-sm text-gray-900 dark:text-white truncate">{{ stream.user_name }}</span>
+                <Link :href="channelUrl" class="flex items-center gap-2 min-w-0 hover:opacity-80 transition-opacity">
+                    <Pin v-if="isPinned" class="w-3 h-3 text-amber-500 shrink-0" />
+                    <span v-if="isNew" class="px-1.5 py-0.5 text-[9px] font-bold bg-green-500 text-white rounded uppercase leading-none">new</span>
+                    <span v-if="stream.is_mature" class="px-1.5 py-0.5 text-[9px] font-bold bg-red-900 text-red-200 rounded uppercase leading-none">Mature</span>
+                    <span class="font-medium text-sm text-gray-900 dark:text-white truncate">{{ stream.user_name }}</span>
+                </Link>
                 <LanguageFlag v-if="stream.language" :code="stream.language" class="hidden md:inline-block" />
                 <a v-if="categoryName" :href="twitchCategoryUrl(categoryName)" target="_blank" class="text-xs text-purple-600 dark:text-purple-400 truncate hover:underline">{{ categoryName }}</a>
             </div>
-            <p class="text-xs text-gray-500 dark:text-zinc-500 truncate">{{ stream.title }}</p>
-        </Link>
+            <Link :href="channelUrl" class="block hover:opacity-80 transition-opacity">
+                <p class="text-xs text-gray-500 dark:text-zinc-500 truncate">{{ stream.title }}</p>
+            </Link>
+        </div>
 
         <div class="flex items-center gap-3 shrink-0">
             <div class="flex items-center gap-1 text-sm font-semibold text-red-500">

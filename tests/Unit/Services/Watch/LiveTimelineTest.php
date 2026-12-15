@@ -7,12 +7,14 @@ use App\Services\Watch\MediaPlaylist;
 /**
  * @param  list<array{0: 'live'|'ad', 1: int}>  $chunks  kind and PDT offset in seconds (null offset = no PDT)
  */
-function playlist(array $chunks, int $mediaSequence = 100, bool $ended = false, bool $pdt = true): MediaPlaylist
+function ltPlaylist(array $chunks, int $mediaSequence = 100, bool $ended = false, bool $pdt = true, ?string $rawPdt = null): MediaPlaylist
 {
     $base = new DateTimeImmutable('2026-01-01T00:00:00.000Z');
     $lines = ['#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-TARGETDURATION:2', "#EXT-X-MEDIA-SEQUENCE:{$mediaSequence}"];
     foreach ($chunks as $i => [$kind, $offset]) {
-        if ($pdt) {
+        if ($rawPdt !== null) {
+            $lines[] = '#EXT-X-PROGRAM-DATE-TIME:'.$rawPdt;
+        } elseif ($pdt) {
             $lines[] = '#EXT-X-PROGRAM-DATE-TIME:'.$base->modify("+{$offset} seconds")->format('Y-m-d\TH:i:s.000\Z');
         }
         $title = $kind === 'ad' ? 'Amazon|1' : 'live';
@@ -27,30 +29,30 @@ function playlist(array $chunks, int $mediaSequence = 100, bool $ended = false, 
 }
 
 /** @return list<array{0: 'live'|'ad', 1: int}> */
-function chunks(string $kind, int $from, int $count): array
+function ltChunks(string $kind, int $from, int $count): array
 {
     return array_map(fn ($i) => [$kind, ($from + $i) * 2], range(0, $count - 1));
 }
 
-function timeline(): LiveTimeline
+function ltTimeline(): LiveTimeline
 {
     return LiveTimeline::fromState(null);
 }
 
-function rendered(LiveTimeline $t): string
+function ltRendered(LiveTimeline $t): string
 {
     return $t->render(fn (string $u) => $u);
 }
 
-function lines(string $text): array
+function ltLines(string $text): array
 {
     return explode("\n", trim($text));
 }
 
 test('first ingest of five live chunks starts at sequence 0 without discontinuities', function () {
-    $t = timeline();
-    $t->ingest(playlist(chunks('live', 0, 5)), new AdDetector);
-    $out = rendered($t);
+    $t = ltTimeline();
+    $t->ingest(ltPlaylist(ltChunks('live', 0, 5)), new AdDetector);
+    $out = ltRendered($t);
 
     expect($out)->toContain('#EXT-X-MEDIA-SEQUENCE:0')
         ->and($out)->toContain('#EXT-X-TARGETDURATION:2')
@@ -64,10 +66,10 @@ test('first ingest of five live chunks starts at sequence 0 without discontinuit
 });
 
 test('re-ingesting an overlapping playlist adds only new chunks', function () {
-    $t = timeline();
-    $t->ingest(playlist(chunks('live', 0, 5)), new AdDetector);
-    $t->ingest(playlist(chunks('live', 2, 5), 102), new AdDetector);
-    $out = rendered($t);
+    $t = ltTimeline();
+    $t->ingest(ltPlaylist(ltChunks('live', 0, 5)), new AdDetector);
+    $t->ingest(ltPlaylist(ltChunks('live', 2, 5), 102), new AdDetector);
+    $out = ltRendered($t);
 
     expect(substr_count($out, '#EXTINF'))->toBe(7)
         ->and($out)->toContain('#EXT-X-MEDIA-SEQUENCE:0')
@@ -76,10 +78,10 @@ test('re-ingesting an overlapping playlist adds only new chunks', function () {
 });
 
 test('ads in the middle are removed and a discontinuity marks the return', function () {
-    $t = timeline();
-    $mix = [...chunks('live', 0, 3), ...chunks('ad', 3, 2), ...chunks('live', 5, 2)];
-    $t->ingest(playlist($mix), new AdDetector);
-    $l = lines(rendered($t));
+    $t = ltTimeline();
+    $mix = [...ltChunks('live', 0, 3), ...ltChunks('ad', 3, 2), ...ltChunks('live', 5, 2)];
+    $t->ingest(ltPlaylist($mix), new AdDetector);
+    $l = ltLines(ltRendered($t));
 
     expect(substr_count(implode("\n", $l), '#EXT-X-DISCONTINUITY'."\n"))->toBe(1)
         ->and(count(array_filter($l, fn ($x) => str_starts_with($x, '#EXTINF'))))->toBe(5);
@@ -93,17 +95,17 @@ test('ads in the middle are removed and a discontinuity marks the return', funct
 });
 
 test('all-ads first ingest renders an empty playlist and an ad break', function () {
-    $t = timeline();
-    $t->ingest(playlist(chunks('ad', 0, 3)), new AdDetector);
-    $out = rendered($t);
+    $t = ltTimeline();
+    $t->ingest(ltPlaylist(ltChunks('ad', 0, 3)), new AdDetector);
+    $out = ltRendered($t);
 
     expect($out)->not->toContain('#EXTINF')
         ->and($out)->toContain('#EXT-X-MEDIA-SEQUENCE:0')
         ->and($t->adBreak())->not->toBeNull()
         ->and($t->isEmpty())->toBeTrue();
 
-    $t->ingest(playlist([...chunks('ad', 0, 3), ...chunks('live', 3, 2)]), new AdDetector);
-    $out = rendered($t);
+    $t->ingest(ltPlaylist([...ltChunks('ad', 0, 3), ...ltChunks('live', 3, 2)]), new AdDetector);
+    $out = ltRendered($t);
 
     expect(substr_count($out, '#EXTINF'))->toBe(2)
         ->and($out)->not->toContain('#EXT-X-DISCONTINUITY'."\n")
@@ -111,62 +113,110 @@ test('all-ads first ingest renders an empty playlist and an ad break', function 
 });
 
 test('the window keeps fifteen chunks and counts discontinuities that slide out', function () {
-    $t = timeline();
-    $t->ingest(playlist([...chunks('live', 0, 2), ...chunks('ad', 2, 1), ...chunks('live', 3, 19)]), new AdDetector);
+    $t = ltTimeline();
+    $t->ingest(ltPlaylist([...ltChunks('live', 0, 2), ...ltChunks('ad', 2, 1), ...ltChunks('live', 3, 19)]), new AdDetector);
     $state = $t->toState();
 
     expect(LiveTimeline::WINDOW)->toBe(15)
         ->and($state['segments'])->toHaveCount(15)
         ->and($state['segments'][0]['seq'])->toBe(6)
         ->and($state['disc_seq'])->toBe(1)
-        ->and(rendered($t))->toContain('#EXT-X-MEDIA-SEQUENCE:6')
-        ->and(rendered($t))->toContain('#EXT-X-DISCONTINUITY-SEQUENCE:1');
+        ->and(ltRendered($t))->toContain('#EXT-X-MEDIA-SEQUENCE:6')
+        ->and(ltRendered($t))->toContain('#EXT-X-DISCONTINUITY-SEQUENCE:1');
 });
 
 test('chunks without PDT are deduplicated by upstream sequence', function () {
-    $t = timeline();
-    $t->ingest(playlist(chunks('live', 0, 4), 50, pdt: false), new AdDetector);
-    $t->ingest(playlist(chunks('live', 2, 4), 52, pdt: false), new AdDetector);
-    $out = rendered($t);
+    $t = ltTimeline();
+    $t->ingest(ltPlaylist(ltChunks('live', 0, 4), 50, pdt: false), new AdDetector);
+    $t->ingest(ltPlaylist(ltChunks('live', 2, 4), 52, pdt: false), new AdDetector);
+    $out = ltRendered($t);
 
     expect(substr_count($out, '#EXTINF'))->toBe(6)
         ->and($out)->not->toContain('#EXT-X-PROGRAM-DATE-TIME');
 });
 
 test('an ended upstream renders ENDLIST', function () {
-    $t = timeline();
-    $t->ingest(playlist(chunks('live', 0, 2), ended: true), new AdDetector);
+    $t = ltTimeline();
+    $t->ingest(ltPlaylist(ltChunks('live', 0, 2), ended: true), new AdDetector);
 
-    expect(rendered($t))->toEndWith("#EXT-X-ENDLIST\n");
+    expect(ltRendered($t))->toEndWith("#EXT-X-ENDLIST\n");
 
-    $t2 = timeline();
-    $t2->ingest(playlist(chunks('live', 0, 2)), new AdDetector);
-    expect(rendered($t2))->not->toContain('#EXT-X-ENDLIST');
+    $t2 = ltTimeline();
+    $t2->ingest(ltPlaylist(ltChunks('live', 0, 2)), new AdDetector);
+    expect(ltRendered($t2))->not->toContain('#EXT-X-ENDLIST');
 });
 
 test('state round-trips', function () {
-    $t = timeline();
-    $t->ingest(playlist([...chunks('live', 0, 3), ...chunks('ad', 3, 2)]), new AdDetector);
+    $t = ltTimeline();
+    $t->ingest(ltPlaylist([...ltChunks('live', 0, 3), ...ltChunks('ad', 3, 2)]), new AdDetector);
     $state = $t->toState();
     $copy = LiveTimeline::fromState(json_decode(json_encode($state), true));
 
     expect($copy->toState())->toBe($state)
-        ->and(rendered($copy))->toBe(rendered($t))
+        ->and(ltRendered($copy))->toBe(ltRendered($t))
         ->and($copy->adBreak())->toBe($t->adBreak());
 
-    $copy->ingest(playlist([...chunks('live', 0, 3), ...chunks('ad', 3, 2), ...chunks('live', 5, 1)]), new AdDetector);
+    $copy->ingest(ltPlaylist([...ltChunks('live', 0, 3), ...ltChunks('ad', 3, 2), ...ltChunks('live', 5, 1)]), new AdDetector);
     expect($copy->toState()['pending_disc'])->toBeFalse()
-        ->and(substr_count(rendered($copy), '#EXTINF'))->toBe(4)
-        ->and(rendered($copy))->toContain('#EXT-X-DISCONTINUITY'."\n");
+        ->and(substr_count(ltRendered($copy), '#EXTINF'))->toBe(4)
+        ->and(ltRendered($copy))->toContain('#EXT-X-DISCONTINUITY'."\n");
 });
 
 test('renders the same sequence numbers for different signers', function () {
-    $t = timeline();
-    $t->ingest(playlist(chunks('live', 0, 4)), new AdDetector);
-    $a = lines($t->render(fn ($u) => "/relay/a/{$u}"));
-    $b = lines($t->render(fn ($u) => "/relay/b/{$u}"));
+    $t = ltTimeline();
+    $t->ingest(ltPlaylist(ltChunks('live', 0, 4)), new AdDetector);
+    $a = ltLines($t->render(fn ($u) => "/relay/a/{$u}"));
+    $b = ltLines($t->render(fn ($u) => "/relay/b/{$u}"));
     $pick = fn (array $l) => array_values(array_filter($l, fn ($x) => str_starts_with($x, '#EXTINF') || str_starts_with($x, '#EXT-X-MEDIA-SEQUENCE')));
 
     expect($pick($a))->toBe($pick($b))
         ->and($a)->not->toBe($b);
+});
+
+test('an upstream restart without PDT is appended with one discontinuity', function () {
+    $t = ltTimeline();
+    $t->ingest(ltPlaylist(ltChunks('live', 0, 4), 500, pdt: false), new AdDetector);
+    $t->ingest(ltPlaylist(ltChunks('live', 0, 3), 7, pdt: false), new AdDetector);
+    $out = ltRendered($t);
+
+    expect(array_column($t->toState()['segments'], 'seq'))->toBe([0, 1, 2, 3, 4, 5, 6])
+        ->and(substr_count($out, '#EXT-X-DISCONTINUITY'."\n"))->toBe(1)
+        ->and(array_column($t->toState()['segments'], 'disc'))->toBe([false, false, false, false, true, false, false]);
+
+    $t->ingest(ltPlaylist(ltChunks('live', 0, 3), 7, pdt: false), new AdDetector);
+    expect($t->toState()['next_seq'])->toBe(7);
+});
+
+test('a PDT gap marks a discontinuity and consecutive chunks do not', function () {
+    $t = ltTimeline();
+    $t->ingest(ltPlaylist(ltChunks('live', 0, 3)), new AdDetector);
+    expect(substr_count(ltRendered($t), '#EXT-X-DISCONTINUITY'."\n"))->toBe(0);
+
+    $t->ingest(ltPlaylist([...ltChunks('live', 0, 3), ...ltChunks('live', 18, 2)]), new AdDetector);
+    expect(array_column($t->toState()['segments'], 'disc'))->toBe([false, false, false, true, false]);
+});
+
+test('malformed state falls back to a fresh timeline', function () {
+    $fresh = ltTimeline()->toState();
+    $good = ltTimeline();
+    $good->ingest(ltPlaylist(ltChunks('live', 0, 2)), new AdDetector);
+    $broken = $good->toState();
+    unset($broken['segments'][1]['uri']);
+
+    foreach ([['segments' => 'x'], $broken, [], ['next_seq' => 'a', 'disc_seq' => 0, 'segments' => []]] as $bad) {
+        expect(LiveTimeline::fromState($bad)->toState())->toBe($fresh);
+    }
+    expect(LiveTimeline::fromState(null)->toState())->toBe($fresh);
+});
+
+test('an empty or unparseable PDT is deduplicated by sequence', function () {
+    foreach (['', 'garbage'] as $raw) {
+        $t = ltTimeline();
+        $p = ltPlaylist(ltChunks('live', 0, 1), 10, rawPdt: $raw);
+        $t->ingest($p, new AdDetector);
+        $t->ingest($p, new AdDetector);
+
+        expect($t->toState()['next_seq'])->toBe(1)
+            ->and($t->toState()['last_pdt'])->toBeNull();
+    }
 });

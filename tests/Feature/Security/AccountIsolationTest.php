@@ -15,7 +15,7 @@ use App\Models\User;
 use App\Models\UserSetting;
 use App\Services\Http\OutboundUrlGuard;
 use App\Services\SyncService;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 use App\Services\TwitchTrackerService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -223,7 +223,7 @@ test('clearing the history and blacklisting only affect the own account', functi
 // ── Sync ─────────────────────────────────────────────────────────────
 
 test('a sync asks Twitch once per category and gives each account its own filtered streams', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     Category::factory()->for($this->alice, 'owner')->create(['twitch_id' => '777']);
@@ -253,7 +253,7 @@ test('a sync asks Twitch once per category and gives each account its own filter
 });
 
 test('a sync fetches the tracked channels of all accounts in one request', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $tracker = $this->mock(TwitchTrackerService::class);
     $tracker->shouldReceive('getAvgViewers')->andReturn(null);
 
@@ -276,7 +276,7 @@ test('a sync fetches the tracked channels of all accounts in one request', funct
 });
 
 test('a disabled account is not synced', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     $this->bob->forceFill(['disabled_at' => now()])->save();
@@ -294,13 +294,12 @@ test('a disabled account is not synced', function () {
 });
 
 test('"sync now" refreshes only the signed-in account', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     Category::factory()->for($this->alice, 'owner')->create(['twitch_id' => '777']);
     Category::factory()->for($this->bob, 'owner')->create(['twitch_id' => '888']);
 
-    $twitch->shouldReceive('isConfigured')->andReturn(true);
     $twitch->shouldReceive('getAllStreamsForCategory')->once()->with('888')->andReturn([liveStream()]);
     $twitch->shouldReceive('getUsersByIds')->andReturn([]);
 
@@ -316,7 +315,7 @@ test('"sync now" refreshes only the signed-in account', function () {
 test('an alert fires only for its own account and is delivered to that account\'s destinations', function () {
     Http::fake();
     Mail::fake();
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     Category::factory()->for($this->alice, 'owner')->create(['twitch_id' => '777']);
@@ -346,7 +345,7 @@ test('an alert fires only for its own account and is delivered to that account\'
 test('two accounts with the same alert are each notified at their own destination', function () {
     Http::fake();
     Mail::fake();
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     foreach ([$this->alice, $this->bob] as $account) {

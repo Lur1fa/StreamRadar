@@ -229,9 +229,13 @@ test('a destination can be deleted', function () {
 test('a failed test passes on the server\'s reason but never an HTML page', function () {
     $destination = destination('telegram', ['chat_id' => '42'], ['bot_token' => '123456:ABCDEFghijklmnopqrstuvwxyz']);
 
-    Http::fake(['*' => Http::sequence()
+    // The sample alert looks up avatars on Twitch first; only Telegram answers from the sequence.
+    $telegram = Http::sequence()
         ->push(['ok' => false, 'error_code' => 400, 'description' => 'Bad Request: chat not found'], 400)
-        ->push('<html><body>502 Bad Gateway</body></html>', 502)]);
+        ->push('<html><body>502 Bad Gateway</body></html>', 502);
+    Http::fake(fn ($request) => str_contains($request->url(), 'gql.twitch.tv')
+        ? Http::response(['data' => ['users' => []]])
+        : $telegram(...));
 
     $this->postJson("/settings/destinations/{$destination->id}/test")
         ->assertJson(['message' => 'Telegram answered with HTTP 400 (Bad Request: chat not found). Check the bot token and chat ID.']);

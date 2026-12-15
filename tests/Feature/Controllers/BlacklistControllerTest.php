@@ -2,7 +2,7 @@
 
 use App\Models\BlacklistRule;
 use App\Models\Stream;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 
 test('GET /blacklist returns 200 and lists rules by type', function () {
     BlacklistRule::factory()->channel()->count(2)->create();
@@ -18,8 +18,8 @@ test('GET /blacklist returns 200 and lists rules by type', function () {
 });
 
 test('POST /blacklist creates a channel rule lowercased', function () {
-    $this->mock(TwitchApiService::class, function ($mock) {
-        $mock->shouldReceive('isConfigured')->andReturn(false);
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getUsers')->andReturn([]);
     });
 
     $this->post('/blacklist', [
@@ -49,8 +49,8 @@ test('POST /blacklist creates a tag rule', function () {
 });
 
 test('POST /blacklist deletes matching streams for channel', function () {
-    $this->mock(TwitchApiService::class, function ($mock) {
-        $mock->shouldReceive('isConfigured')->andReturn(false);
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getUsers')->andReturn([]);
     });
 
     Stream::factory()->create(['user_login' => 'baduser']);
@@ -82,8 +82,8 @@ test('DELETE /blacklist/{id} deletes the rule', function () {
 });
 
 test('POST /blacklist handles duplicate gracefully', function () {
-    $this->mock(TwitchApiService::class, function ($mock) {
-        $mock->shouldReceive('isConfigured')->andReturn(false);
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getUsers')->andReturn([]);
     });
 
     BlacklistRule::factory()->channel('existing')->create();

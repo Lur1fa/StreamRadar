@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\Setting;
 use App\Services\SyncService;
-use App\Services\TwitchApiService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 
@@ -14,14 +13,8 @@ class SyncStreamsCommand extends Command
 
     protected $description = 'Sync live streams from tracked Twitch categories';
 
-    public function handle(SyncService $sync, TwitchApiService $twitch): int
+    public function handle(SyncService $sync): int
     {
-        if (! $twitch->isConfigured()) {
-            $this->error(TwitchApiService::NOT_CONFIGURED.' Please set them in Settings.');
-
-            return self::FAILURE;
-        }
-
         // Check if auto sync is enabled (skip if --force)
         if (! $this->option('force') && Setting::get('auto_sync_enabled', '1') === '0') {
             $this->line('Auto sync is disabled.');

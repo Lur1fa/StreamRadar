@@ -5,7 +5,7 @@ use App\Models\BlacklistRule;
 use App\Models\Category;
 use App\Models\Setting;
 use App\Models\TrackedChannel;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -154,7 +154,7 @@ test('POST /settings/import rejects invalid JSON', function () {
 });
 
 test('POST /settings/test-twitch calls testConnection', function () {
-    $this->mock(TwitchApiService::class, function ($mock) {
+    $this->mock(TwitchGqlService::class, function ($mock) {
         $mock->shouldReceive('testConnection')->once()->andReturn(['success' => true, 'message' => 'Connection successful']);
     });
 

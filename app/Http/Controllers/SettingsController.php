@@ -14,7 +14,7 @@ use App\Models\UserSetting;
 use App\Services\ConfigImportService;
 use App\Services\Mail\SmtpSettings;
 use App\Services\Notifications\DestinationType;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 use App\Support\Redactor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -161,15 +161,13 @@ class SettingsController extends Controller
 
     // ── Test endpoints (generic results only; details go to the log, scrubbed) ──
 
-    public function testTwitch(TwitchApiService $twitch): JsonResponse
+    public function testTwitch(TwitchGqlService $twitch): JsonResponse
     {
         $result = $twitch->testConnection();
 
         if (! ($result['success'] ?? false)) {
             Log::info('Twitch connection test failed', ['error' => Redactor::message($result['message'] ?? '')]);
-            if (($result['reason'] ?? null) !== 'not_configured') {
-                $result['message'] = 'Connection failed. Check the client ID and secret.';
-            }
+            $result['message'] = 'Connection failed. Twitch did not answer.';
         }
 
         return response()->json($result);

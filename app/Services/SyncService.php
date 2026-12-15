@@ -11,6 +11,7 @@ use App\Models\Setting;
 use App\Models\Stream;
 use App\Models\TrackedChannel;
 use App\Models\User;
+use App\Services\Twitch\TwitchGqlService;
 use App\Support\Redactor;
 use App\Support\Text;
 use App\Support\Twitch;
@@ -47,7 +48,7 @@ class SyncService
     private ?array $sharedChannelStreams = null;
 
     public function __construct(
-        private TwitchApiService $twitch,
+        private TwitchGqlService $twitch,
         private AlertService $alerts,
         private TwitchTrackerService $tracker,
     ) {}

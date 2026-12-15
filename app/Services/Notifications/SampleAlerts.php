@@ -4,7 +4,7 @@ namespace App\Services\Notifications;
 
 use App\Models\AlertRule;
 use App\Models\Stream;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 use Throwable;
 
 /**
@@ -13,7 +13,7 @@ use Throwable;
  */
 class SampleAlerts
 {
-    public function __construct(private TwitchApiService $twitch) {}
+    public function __construct(private TwitchGqlService $twitch) {}
 
     /**
      * @return array<array{rule: AlertRule, stream: Stream}>
@@ -75,10 +75,6 @@ class SampleAlerts
     private function avatars(array $logins): array
     {
         try {
-            if (! $this->twitch->isConfigured()) {
-                return [];
-            }
-
             return collect($this->twitch->getUsers($logins))
                 ->mapWithKeys(fn ($u) => [$u['login'] => $u['profile_image_url'] ?? null])
                 ->all();

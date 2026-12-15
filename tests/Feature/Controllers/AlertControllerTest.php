@@ -6,7 +6,7 @@ use App\Models\Stream;
 use App\Models\StreamAlertTracking;
 use App\Models\TrackedChannel;
 use App\Services\Notifications\DestinationType;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 
 test('GET /alerts returns 200 and lists alert rules', function () {
     AlertRule::factory()->count(3)->create();
@@ -65,8 +65,7 @@ test('POST /alerts seeds tracking for existing streams', function () {
 });
 
 test('POST /alerts with streamer_login auto-tracks the channel', function () {
-    $this->mock(TwitchApiService::class, function ($mock) {
-        $mock->shouldReceive('isConfigured')->andReturn(true);
+    $this->mock(TwitchGqlService::class, function ($mock) {
         $mock->shouldReceive('getUsers')->andReturn([
             ['id' => '123', 'login' => 'shroud', 'display_name' => 'shroud', 'profile_image_url' => 'https://example.com/avatar.jpg'],
         ]);

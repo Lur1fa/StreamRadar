@@ -7,7 +7,7 @@ use App\Models\Setting;
 use App\Models\Stream;
 use App\Services\AlertService;
 use App\Services\SyncService;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
@@ -44,7 +44,7 @@ test('one failing provider does not stop the others', function () {
 });
 
 test('a notification failure never aborts the sync bookkeeping', function () {
-    $this->mock(TwitchApiService::class, function ($mock) {
+    $this->mock(TwitchGqlService::class, function ($mock) {
         $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
         $mock->shouldReceive('getStreamsByUsers')->andReturn([]);
         $mock->shouldReceive('getUsersByIds')->andReturn([]);

@@ -4,7 +4,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Services\Http\OutboundUrlGuard;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 use App\Support\RedactingEntriesRepository;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -19,7 +19,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(TwitchApiService::class);
+        $this->app->singleton(TwitchGqlService::class);
         $this->app->singleton(OutboundUrlGuard::class, fn () => new OutboundUrlGuard);
 
         // Inertia DevTools: store entries only after pattern/value based redaction.

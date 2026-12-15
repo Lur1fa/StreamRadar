@@ -3,8 +3,8 @@
 use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TrackedChannel;
-use App\Services\SyncService;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
+use App\Services\TwitchTrackerService;
 
 test('GET /tracking returns 200 with categories and channels', function () {
     Category::factory()->count(2)->create();
@@ -30,8 +30,7 @@ test('GET /tracking sorts categories by name by default', function () {
 });
 
 test('GET /tracking/search searches Twitch categories', function () {
-    $this->mock(TwitchApiService::class, function ($mock) {
-        $mock->shouldReceive('isConfigured')->andReturn(true);
+    $this->mock(TwitchGqlService::class, function ($mock) {
         $mock->shouldReceive('searchCategories')->andReturn([
             ['id' => '33214', 'name' => 'Fortnite', 'box_art_url' => 'https://example.com/art.jpg'],
         ]);
@@ -42,18 +41,9 @@ test('GET /tracking/search searches Twitch categories', function () {
         ->assertJsonCount(1);
 });
 
-test('GET /tracking/search returns error when Twitch not configured', function () {
-    $this->mock(TwitchApiService::class, function ($mock) {
-        $mock->shouldReceive('isConfigured')->andReturn(false);
-    });
-
-    $this->getJson('/tracking/search?query=test')
-        ->assertStatus(422);
-});
-
 test('POST /tracking/categories creates a new category', function () {
-    $this->mock(TwitchApiService::class, function ($mock) {
-        $mock->shouldReceive('isConfigured')->andReturn(false);
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
     });
 
     $this->post('/tracking/categories', [
@@ -68,8 +58,8 @@ test('POST /tracking/categories creates a new category', function () {
 test('POST /tracking/categories validates unique twitch_id', function () {
     Category::factory()->create(['twitch_id' => '12345']);
 
-    $this->mock(TwitchApiService::class, function ($mock) {
-        $mock->shouldReceive('isConfigured')->andReturn(false);
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
     });
 
     $this->from('/tracking')
@@ -104,12 +94,11 @@ test('DELETE /tracking/categories/{id} deletes category and streams', function (
 });
 
 test('POST /tracking/categories/{id}/sync syncs category', function () {
-    $this->mock(TwitchApiService::class, function ($mock) {
-        $mock->shouldReceive('isConfigured')->andReturn(true);
+    $this->mock(TwitchGqlService::class, function ($mock) {
         $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
         $mock->shouldReceive('getUsersByIds')->andReturn([]);
     });
-    $this->mock(\App\Services\TwitchTrackerService::class);
+    $this->mock(TwitchTrackerService::class);
 
     $category = Category::factory()->create();
 
@@ -117,12 +106,11 @@ test('POST /tracking/categories/{id}/sync syncs category', function () {
 });
 
 test('POST /tracking/categories/{id}/sync removes stale streams that no longer pass filters', function () {
-    $this->mock(TwitchApiService::class, function ($mock) {
-        $mock->shouldReceive('isConfigured')->andReturn(true);
+    $this->mock(TwitchGqlService::class, function ($mock) {
         $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
         $mock->shouldReceive('getUsersByIds')->andReturn([]);
     });
-    $this->mock(\App\Services\TwitchTrackerService::class);
+    $this->mock(TwitchTrackerService::class);
 
     $category = Category::factory()->create(['filter_source' => 'custom', 'use_global_filters' => false, 'min_viewers' => 100]);
     // Old stream that no longer passes filter (API returns empty → no stream_ids)
@@ -134,8 +122,7 @@ test('POST /tracking/categories/{id}/sync removes stale streams that no longer p
 });
 
 test('POST /tracking/channels creates a tracked channel', function () {
-    $this->mock(TwitchApiService::class, function ($mock) {
-        $mock->shouldReceive('isConfigured')->andReturn(true);
+    $this->mock(TwitchGqlService::class, function ($mock) {
         $mock->shouldReceive('getUsers')->andReturn([
             ['id' => '123', 'login' => 'shroud', 'display_name' => 'shroud', 'profile_image_url' => 'https://example.com/avatar.jpg'],
         ]);

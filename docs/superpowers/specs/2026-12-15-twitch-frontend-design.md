@@ -66,6 +66,8 @@ Decided by the owner in the brainstorming conversation:
 2. **Full browsing, built in phases**: first watching (channel page with
    player and chat), then browse and search, then past broadcasts and clips.
 3. **Laravel all the way** (approach 1 below).
+4. **The blacklist applies everywhere**, not only to the radar (details in
+   6.7, phase 2).
 
 Proposed in the conversation and not objected to (treat as decided):
 
@@ -365,6 +367,21 @@ the same way. The builder confirms the current clip hosts.
 - `/search?q=`: channels, categories and live streams.
 - The dashboard stays the home page; the nav gains Browse and Search. The
   live tracked channels are reachable as "Following".
+- **Blacklist (owner's decision):** the account's blacklisted channels, title
+  keywords and tags are hidden from Browse, category pages and search, the
+  same way the sync hides them today (`SyncService::isBlacklisted`; reuse it
+  rather than duplicating it). Opening a blacklisted channel's page directly
+  still works, with a small note that it is blacklisted and a way to remove
+  it from the blacklist **(the note is the author's call)**.
+- **Default filters are not applied to browsing.** The required-keywords
+  filter would empty most listings, and minimum average viewers needs a
+  twitchtracker lookup per channel. The only carry-over: a category page's
+  language filter starts on the account's default languages and can be
+  changed **(author's call)**.
+- Because filtering happens on the server after Twitch returns a page,
+  pages can come back short. "Load more" keeps fetching Twitch pages until
+  it has a full page or Twitch has no more, with a cap on Twitch requests per
+  click.
 
 **Phase 3: past broadcasts and clips**
 

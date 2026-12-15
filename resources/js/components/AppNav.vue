@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Link, usePage, router } from '@inertiajs/vue3';
 import { computed, ref, onMounted, nextTick } from 'vue';
-import { Radio, Bell, LayoutGrid, ShieldBan, Clock, Settings, Users } from 'lucide-vue-next';
+import { Radio, Bell, LayoutGrid, ShieldBan, Clock, Settings, Users, Search } from 'lucide-vue-next';
 import { useAuth } from '@/composables/useAuth';
+import { usePageErrors } from '@/composables/usePageErrors';
 import type { Stats } from '@/types';
 
 const props = defineProps<{
@@ -36,6 +37,16 @@ function badgeClass(match: string): string {
     return isActive(match)
         ? 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300'
         : 'bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400';
+}
+
+// Channel search: open any channel by its login
+const searchLogin = ref('');
+const errors = usePageErrors();
+
+function searchChannel() {
+    const login = searchLogin.value.trim();
+    if (!login) return;
+    router.get('/channel', { login });
 }
 
 // Sliding underline
@@ -79,6 +90,22 @@ router.on('navigate', () => {
 <template>
     <!-- Mobile vertical nav -->
     <nav v-if="mobile" class="space-y-1">
+        <form class="px-3 pb-2" role="search" @submit.prevent="searchChannel">
+        <label class="sr-only" for="nav-channel-search-mobile">Open a channel</label>
+        <div class="relative">
+            <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 dark:text-zinc-500" />
+            <input
+                id="nav-channel-search-mobile"
+                v-model="searchLogin"
+                type="search"
+                maxlength="25"
+                placeholder="Open channel…"
+                autocomplete="off"
+                class="w-full pl-8 pr-2.5 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 border border-transparent focus:border-purple-500 focus:outline-none"
+            />
+        </div>
+        <p v-if="errors.login" class="mt-1 text-xs text-red-500">{{ errors.login }}</p>
+    </form>
         <Link
             v-for="tab in tabs"
             :key="tab.href"
@@ -104,7 +131,8 @@ router.on('navigate', () => {
     <!-- Desktop horizontal nav -->
     <nav v-else class="bg-white dark:bg-zinc-900">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div ref="navContainer" class="relative flex gap-1 overflow-x-auto scrollbar-hide">
+            <div class="flex items-center gap-3">
+            <div ref="navContainer" class="relative flex flex-1 gap-1 overflow-x-auto scrollbar-hide">
                 <!-- Sliding indicator -->
                 <div
                     ref="indicatorEl"
@@ -133,6 +161,23 @@ router.on('navigate', () => {
                         {{ tab.count }}
                     </span>
                 </Link>
+            </div>
+            <form class="shrink-0 w-48" role="search" @submit.prevent="searchChannel">
+        <label class="sr-only" for="nav-channel-search">Open a channel</label>
+        <div class="relative">
+            <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 dark:text-zinc-500" />
+            <input
+                id="nav-channel-search"
+                v-model="searchLogin"
+                type="search"
+                maxlength="25"
+                placeholder="Open channel…"
+                autocomplete="off"
+                class="w-full pl-8 pr-2.5 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 border border-transparent focus:border-purple-500 focus:outline-none"
+            />
+        </div>
+        <p v-if="errors.login" class="mt-1 text-xs text-red-500">{{ errors.login }}</p>
+    </form>
             </div>
         </div>
     </nav>

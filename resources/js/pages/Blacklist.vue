@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { ShieldBan, User, Type, Tag, Trash2, Plus } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { formatDate, twitchChannelUrl } from '@/utils';
+import { formatDate, channelUrl } from '@/utils';
 import type { BlacklistRule } from '@/types';
 
 const props = defineProps<{
@@ -120,7 +120,7 @@ function removeRule(rule: BlacklistRule) {
                 </div>
 
                 <div class="flex-1 min-w-0">
-                    <a v-if="item.type === 'channel'" :href="twitchChannelUrl(item.value)" target="_blank" class="text-sm font-medium text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ item.value }}</a>
+                    <Link v-if="item.type === 'channel'" :href="channelUrl(item.value)" class="text-sm font-medium text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ item.value }}</Link>
                     <p v-else class="text-sm font-medium text-gray-900 dark:text-white">{{ item.value }}</p>
                 </div>
                 <span class="text-xs text-gray-400 dark:text-zinc-600 shrink-0 hidden sm:block">{{ formatDate(item.created_at, { year: 'numeric', month: 'short', day: 'numeric' }) }}</span>

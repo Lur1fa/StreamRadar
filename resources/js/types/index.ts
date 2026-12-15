@@ -254,3 +254,23 @@ export interface NotificationDestination {
     missing: string[];
     updated_at: string | null;
 }
+
+export interface ChannelStream {
+    title: string;
+    category: { id: string; name: string } | null;
+    viewers: number;
+    started_at: string | null;
+    tags: string[];
+    is_mature: boolean;
+}
+
+export interface Channel {
+    id: string;
+    login: string;
+    display_name: string;
+    description: string;
+    profile_image_url: string | null;
+    followers: number;
+    stream: ChannelStream | null;
+    last_broadcast: { started_at: string | null; title: string; category: string | null } | null;
+}

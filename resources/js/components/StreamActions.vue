@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { ExternalLink, ShieldBan, UserMinus, UserPlus, Pin, PinOff } from 'lucide-vue-next';
-import { twitchChannelUrl } from '@/utils';
+import { channelUrl } from '@/utils';
 
 /**
  * Pin, open, track/untrack and blacklist buttons of a stream. `labelled`
@@ -25,6 +25,8 @@ interface Action {
     label: string;
     tooltip: string;
     href?: string;
+    /** An in-app page: an Inertia link instead of a new tab. */
+    inApp?: boolean;
     run?: () => void;
     /** Hover colour of the icon button. */
     iconClass: string;
@@ -49,8 +51,9 @@ const actions = computed<Action[]>(() => [
         key: 'open',
         icon: ExternalLink,
         label: 'Watch',
-        tooltip: 'Open on Twitch',
-        href: twitchChannelUrl(props.login),
+        tooltip: 'Watch here',
+        href: channelUrl(props.login),
+        inApp: true,
         iconClass: 'hover:text-purple-500 dark:hover:text-purple-400',
         labelledClass: 'text-purple-600 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-500/10',
     },
@@ -87,11 +90,11 @@ const actions = computed<Action[]>(() => [
 <template>
     <div :class="['flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity', labelled && 'mt-2 pt-2 border-t border-gray-100/60 dark:border-zinc-800/60']">
         <component
-            :is="action.href ? 'a' : 'button'"
+            :is="action.inApp ? Link : action.href ? 'a' : 'button'"
             v-for="action in actions"
             :key="action.key"
             :href="action.href"
-            :target="action.href ? '_blank' : undefined"
+            :target="action.href && !action.inApp ? '_blank' : undefined"
             :type="action.href ? undefined : 'button'"
             v-tooltip="labelled ? null : action.tooltip"
             :class="labelled

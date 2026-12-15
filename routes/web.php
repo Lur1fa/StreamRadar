@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OidcController;
 use App\Http\Controllers\Auth\SetupController;
 use App\Http\Controllers\BlacklistController;
+use App\Http\Controllers\ChannelController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\NotificationDestinationController;
@@ -94,6 +95,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/account', [AccountController::class, 'show'])->name('account.show');
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
+
+    // Channel page (search must precede {login})
+    Route::get('/channel', [ChannelController::class, 'search'])->name('channel.search');
+    Route::get('/channel/{login}', [ChannelController::class, 'show'])->name('channel.show');
 
     // Live playback: playlists for the player (chunks go through /relay/v/).
     // master.m3u8 must precede the {variant}.m3u8 route.

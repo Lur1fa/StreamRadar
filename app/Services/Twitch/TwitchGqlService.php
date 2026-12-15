@@ -97,6 +97,49 @@ class TwitchGqlService
         return $all;
     }
 
+    /**
+     * One channel with its live stream and last broadcast. Null when the user does not exist.
+     *
+     * @return ?array{id: string, login: string, display_name: string, description: string, profile_image_url: ?string, followers: int, stream: ?array{title: string, category: ?array{id: string, name: string}, viewers: int, started_at: ?string, tags: array<int, string>, is_mature: bool}, last_broadcast: ?array{started_at: ?string, title: string, category: ?string}}
+     */
+    public function getChannel(string $login): ?array
+    {
+        $u = $this->gql->query(GqlQueries::CHANNEL, ['login' => strtolower($login)])['user'] ?? null;
+        if (empty($u)) {
+            return null;
+        }
+
+        $stream = null;
+        if (! empty($u['stream'])) {
+            $s = StreamMapper::toHelix($u['stream']);
+            $stream = [
+                'title' => $s['title'],
+                'category' => $s['game_id'] !== null ? ['id' => $s['game_id'], 'name' => (string) $s['game_name']] : null,
+                'viewers' => $s['viewer_count'],
+                'started_at' => $s['started_at'],
+                'tags' => $s['tags'],
+                'is_mature' => $s['is_mature'],
+            ];
+        }
+
+        $last = $u['lastBroadcast'] ?? null;
+
+        return [
+            'id' => (string) $u['id'],
+            'login' => $u['login'],
+            'display_name' => $u['displayName'] ?? $u['login'],
+            'description' => (string) ($u['description'] ?? ''),
+            'profile_image_url' => $u['profileImageURL'] ?? null,
+            'followers' => (int) ($u['followers']['totalCount'] ?? 0),
+            'stream' => $stream,
+            'last_broadcast' => empty($last) ? null : [
+                'started_at' => $last['startedAt'] ?? null,
+                'title' => (string) ($last['title'] ?? ''),
+                'category' => $last['game']['name'] ?? null,
+            ],
+        ];
+    }
+
     /** @return array<int, array{id: string, login: string, display_name: string, profile_image_url: ?string}> */
     public function getUsers(array $logins): array
     {

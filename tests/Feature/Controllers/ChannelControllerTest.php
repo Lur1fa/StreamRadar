@@ -1,0 +1,93 @@
+<?php
+
+use App\Models\TrackedChannel;
+use App\Models\User;
+use Illuminate\Support\Facades\Http;
+
+function channelFixture(string $name): array
+{
+    return json_decode(file_get_contents(base_path("tests/Fixtures/twitch/gql/{$name}.json")), true);
+}
+
+test('shows a live channel', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(channelFixture('channel_live'))]);
+
+    $response = $this->get('/channel/tumblurr')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Channel')
+            ->where('channel.login', 'tumblurr')
+            ->where('channel.display_name', 'Tumblurr')
+            ->whereNot('channel.stream', null)
+            ->where('channel.stream.category.name', 'Just Chatting')
+            ->where('channel.stream.tags', ['Italiano', 'DropAbilitati'])
+            ->where('tracked', false)
+            ->where('twitchUrl', 'https://www.twitch.tv/tumblurr')
+        );
+
+    expect($response->inertiaProps('channel.profile_image_url'))->toStartWith('/relay/img/');
+    assertNoThirdPartyImageUrls($response->inertiaProps());
+});
+
+test('shows an offline channel with its last broadcast', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(channelFixture('channel_offline'))]);
+
+    $this->get('/channel/twitch')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Channel')
+            ->where('channel.stream', null)
+            ->where('channel.last_broadcast.title', 'Gifting subs and donating to charity! #Twitchmas')
+            ->where('channel.last_broadcast.category', 'Just Chatting')
+        );
+});
+
+test('unknown channels are 404', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(['data' => ['user' => null]])]);
+
+    $this->get('/channel/nosuchuser')->assertNotFound();
+});
+
+test('invalid logins are 404', function () {
+    Http::fake();
+
+    $this->get('/channel/'.str_repeat('a', 26))->assertNotFound();
+    $this->get('/channel/bad-name')->assertNotFound();
+    Http::assertNothingSent();
+});
+
+test('mixed case redirects to lowercase', function () {
+    Http::fake();
+
+    $this->get('/channel/TumBlurr')->assertStatus(301)->assertRedirect('/channel/tumblurr');
+    Http::assertNothingSent();
+});
+
+test('twitch being unavailable is 503', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response('nope', 500)]);
+
+    $this->get('/channel/tumblurr')->assertStatus(503);
+});
+
+test('tracked reflects only the signed-in account\'s channels', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(channelFixture('channel_live'))]);
+
+    $other = User::factory()->create();
+    TrackedChannel::factory()->create(['user_login' => 'tumblurr', 'owner_id' => $other->id]);
+
+    $this->get('/channel/tumblurr')->assertInertia(fn ($page) => $page->where('tracked', false));
+
+    TrackedChannel::factory()->create(['user_login' => 'tumblurr']);
+
+    $this->get('/channel/tumblurr')->assertInertia(fn ($page) => $page->where('tracked', true));
+});
+
+test('nav search redirects to the channel', function () {
+    $this->get('/channel?login=TumBlurr')->assertRedirect('/channel/tumblurr');
+});
+
+test('nav search rejects invalid names', function () {
+    $this->from('/history')->get('/channel?login=not+a+name')
+        ->assertRedirect('/history')
+        ->assertSessionHasErrors(['login' => 'Not a Twitch channel name.']);
+});

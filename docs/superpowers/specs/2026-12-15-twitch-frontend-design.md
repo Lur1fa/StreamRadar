@@ -43,6 +43,8 @@ Twitch, no leaving the app to watch what the radar found.
 - A guarantee that no ads ever play. Ad removal is best effort (section 6.4).
 - Live updates of 7TV emote sets while a chat is open, Twitch extensions,
   downloads, multi-stream view.
+- Third-party user badges (FFZ, BTTV, 7TV) and 7TV name paints. Chat shows
+  Twitch badges plus third-party *emotes* only **(author's call)**.
 - Relaying images inside alert notifications (e-mail, Discord, Telegram,
   ntfy). Those are opened outside StreamRadar and keep Twitch CDN images.
 
@@ -305,7 +307,8 @@ the same way. The builder confirms the current clip hosts.
   the server, so a newly opened chat isn't empty.
 - **Emotes and badges:** Twitch emotes by ID (from IRC tags); Twitch global and
   channel badges via GraphQL; BTTV, FFZ and 7TV global and channel emote
-  sets, fetched by the server and cached (about 1 hour). The browser receives
+  sets, fetched by the server and cached (about 1 hour). No third-party user
+  badges or name paints (see non-goals). The browser receives
   emote lists from a Laravel JSON endpoint, with relayed image URLs.
 - Read-only: there is no input box.
 
@@ -321,6 +324,10 @@ the same way. The builder confirms the current clip hosts.
   and VOD thumbnail hosts the builder finds.
 - Like video, only server-produced URLs are fetched (signed). Image
   signatures have no expiry, so the cache works.
+- **Fonts and flags:** the app loads its font from `fonts.bunny.net`
+  (`resources/views/app.blade.php`) and language flags from `flagcdn.com`
+  (`LanguageFlag.vue`). Both are self-hosted in phase 1 (fonts via npm or
+  committed files, flags as bundled assets) **(author's call)**.
 - Size templates: today the browser fills in `{width}x{height}` itself
   (`sizedImage()` in `resources/js/utils/index.ts`). With signed URLs the
   server has to produce final sized URLs for the sizes the UI uses. The
@@ -400,9 +407,10 @@ dark/light theme and Lucide icons.
   **(author's call)**.
 - Rate limits on the watch and chat-heartbeat endpoints. They must be
   generous enough for playlist reloads every 2 s.
-- The relay secret and Reverb credentials are derived from `APP_KEY` and
-  rendered into the nginx config at container start, never stored in the
-  database or sent to the browser.
+- The relay secret and the Reverb app secret are derived from `APP_KEY` and
+  rendered into config at container start, never stored in the database or
+  sent to the browser. The Reverb app *key* is public by design in the
+  Pusher protocol and is sent to the browser.
 - Outbound requests go only to fixed Twitch and emote-service hosts, never
   to a host taken from user input.
 
@@ -420,6 +428,13 @@ dark/light theme and Lucide icons.
 
 ### 6.11 Testing
 
+- **Fixtures first.** The development environment reaches all the Twitch
+  hosts used here (every check in section 5 ran from it). Phase 1 starts with
+  a small capture script that records the fixtures below: GraphQL responses
+  for every row of the table in 6.2, master and media playlists (including
+  one during an ad break), VOD and clip playlists with their hosts, and raw
+  IRC lines. Everything else is built against those recordings
+  **(author's call)**.
 - Unit tests (Pest), from fixtures recorded from real responses:
   - GraphQL responses → Helix-shaped arrays (every row of the table in 6.2).
   - Playlist rewriting and ad removal: a real media playlist captured
@@ -432,18 +447,20 @@ dark/light theme and Lucide icons.
   - IRC line parsing (`PRIVMSG` with emotes, badges and reply; `USERNOTICE`;
     `CLEARCHAT`; `CLEARMSG`; `ROOMSTATE`).
 - Existing tests that fake Helix HTTP calls move to GraphQL fakes.
-- Feature tests: watch and chat endpoints require sign-in, and no page's
-  Inertia props contain a `jtvnw.net`, `ttvnw.net`, `twitch.tv` or emote-CDN
-  URL except the explicit "open on Twitch" link.
+- Feature tests: watch and chat endpoints require sign-in, and no image,
+  video or emote URL in any page's Inertia props points at a host other than
+  StreamRadar. Plain links to twitch.tv (the "open on Twitch" link, links
+  inside users' alert templates) are allowed.
 - A live smoke check (not in CI, and the same code as the admin Test button)
   runs the real anonymous flow end to end: a GraphQL query, a token, a
   playlist, one chunk, a chat join.
 
 ## 7. Phases
 
-1. **Watching.** GraphQL client replacing Helix (and the key settings),
-   video relay with ad removal, chat relay, image relay for all pages,
-   channel page, in-app links, CSP, README.
+1. **Watching.** Fixture capture, GraphQL client replacing Helix (and the
+   key settings), video relay with ad removal, chat relay, image relay for
+   all pages, self-hosted fonts and flags, channel page, in-app links, CSP,
+   README.
 2. **Browsing.** Browse, category and search pages, category links in-app,
    "Following".
 3. **Past broadcasts and clips.** Channel tabs, VOD and clip players, chat

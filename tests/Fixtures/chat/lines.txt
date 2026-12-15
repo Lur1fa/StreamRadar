@@ -1,0 +1,4 @@
+@badge-info=subscriber/5;badges=subscriber/3,moderator/1;color=#FF4500;display-name=Viewer_One;emotes=25:0-4,12-16/1902:6-10;id=msg-0001;room-id=1000;tmi-sent-ts=1700000000123 :viewer_one!viewer_one@viewer_one.tmi.twitch.tv PRIVMSG #testchan :Kappa Keepo Kappa
+@display-name=Viewer2;emotes=25:0-4;id=msg-0002;tmi-sent-ts=1700000000456 :viewer2!viewer2@viewer2.tmi.twitch.tv PRIVMSG #testchan :ACTION Kappa waves
+:tmi.twitch.tv 001 justinfan1 :Welcome, GLHF!
+PING :tmi.twitch.tv

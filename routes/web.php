@@ -9,6 +9,7 @@ use App\Http\Controllers\BlacklistController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\NotificationDestinationController;
+use App\Http\Controllers\RelayController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SyncController;
 use App\Http\Controllers\TrackingController;
@@ -112,3 +113,17 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
     Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Local-development relay (nginx serves /relay/ in production)
+|--------------------------------------------------------------------------
+| No auth middleware, like nginx: the signature is the guard.
+*/
+if (config('relay.php_fallback')) {
+    Route::get('/relay/img/{sig}/{host}/{path}', [RelayController::class, 'image'])
+        ->where('path', '.*')
+        ->where('sig', '[A-Za-z0-9_-]{22}')
+        ->where('host', implode('|', array_map('preg_quote', config('relay.image_hosts'))))
+        ->name('relay.image');
+}

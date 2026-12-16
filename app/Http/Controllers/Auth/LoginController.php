@@ -8,6 +8,7 @@ use App\Services\Auth\LoginRateLimiter;
 use App\Services\Auth\OidcService;
 use App\Services\Auth\SessionLogin;
 use App\Services\Auth\SetupTokenService;
+use App\Services\Relay\RelaySession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,6 +33,7 @@ class LoginController extends Controller
         private LoginRateLimiter $limiter,
         private OidcService $oidc,
         private SetupTokenService $setup,
+        private RelaySession $relay,
     ) {}
 
     public function show(Request $request): Response|RedirectResponse
@@ -113,11 +115,19 @@ class LoginController extends Controller
         if ($provider === SessionLogin::PROVIDER_OIDC) {
             $endSession = $this->oidc->endSessionUrl(is_string($idToken) ? $idToken : null, route('login'));
             if ($endSession) {
-                return Inertia::location($endSession);
+                return $this->withoutRelayCookie(Inertia::location($endSession));
             }
         }
 
-        return Inertia::location(route('login'));
+        return $this->withoutRelayCookie(Inertia::location(route('login')));
+    }
+
+    /** The relay cookie must not outlive the session in a shared browser. */
+    private function withoutRelayCookie(SymfonyResponse $response): SymfonyResponse
+    {
+        $response->headers->setCookie($this->relay->forget());
+
+        return $response;
     }
 
     private function humanSeconds(int $seconds): string

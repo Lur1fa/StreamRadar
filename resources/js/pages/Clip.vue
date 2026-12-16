@@ -36,29 +36,77 @@ function label(q: ClipQuality): string {
     return /^\d+$/.test(q.quality) ? `${q.quality}p${fps}` : q.quality;
 }
 
-async function load() {
-    if (!props.clip) return;
-    state.value = 'loading';
+type Fetched = { status: 'ok'; qualities: ClipQuality[] } | { status: 'missing' | 'down' };
+
+// The response also re-sets the relay cookie, so it doubles as the recovery call.
+async function fetchQualities(): Promise<Fetched> {
+    if (!props.clip) return { status: 'down' };
     try {
         const response = await fetch(`/watch/clip/${encodeURIComponent(props.clip.slug)}`, {
             headers: { Accept: 'application/json' },
             credentials: 'same-origin',
         });
-        if (response.status === 404) {
-            state.value = 'missing';
-            return;
-        }
-        if (!response.ok) {
-            state.value = 'down';
-            return;
-        }
+        if (response.status === 404) return { status: 'missing' };
+        if (!response.ok) return { status: 'down' };
         const body = (await response.json()) as { qualities: ClipQuality[] };
-        qualities.value = body.qualities ?? [];
-        selected.value = 0;
-        state.value = qualities.value.length > 0 ? 'ready' : 'down';
+        const list = body.qualities ?? [];
+        return list.length > 0 ? { status: 'ok', qualities: list } : { status: 'down' };
     } catch {
-        state.value = 'down';
+        return { status: 'down' };
     }
+}
+
+async function load() {
+    if (!props.clip) return;
+    state.value = 'loading';
+    recovering = false;
+    const result = await fetchQualities();
+    if (result.status === 'ok') {
+        qualities.value = result.qualities;
+        selected.value = 0;
+        state.value = 'ready';
+    } else {
+        state.value = result.status;
+    }
+}
+
+// A signed MP4 URL or the relay cookie can lapse while the page stays open (a
+// clip paused for hours). One refetch gets fresh URLs and cookie; the quality,
+// position and playing state carry over. A second failure shows the error.
+let recovering = false;
+function recovered() {
+    recovering = false;
+}
+async function recover() {
+    const el = video.value;
+    if (!el || recovering) {
+        if (recovering) state.value = 'down';
+        return;
+    }
+    recovering = true;
+    const time = el.currentTime;
+    const wasPlaying = !el.paused && !el.ended;
+    const quality = current.value?.quality;
+    const result = await fetchQualities();
+    if (result.status !== 'ok') {
+        state.value = 'down';
+        return;
+    }
+    qualities.value = result.qualities;
+    const index = result.qualities.findIndex((q) => q.quality === quality);
+    selected.value = index >= 0 ? index : 0;
+    await nextTick();
+    const fresh = video.value;
+    if (!fresh) return;
+    fresh.addEventListener(
+        'loadedmetadata',
+        () => {
+            fresh.currentTime = Math.min(time, fresh.duration || time);
+            if (wasPlaying) void fresh.play().catch(() => {});
+        },
+        { once: true },
+    );
+    fresh.load();
 }
 
 // Switching quality swaps the source; keep the position and the playing/paused state.
@@ -114,6 +162,8 @@ watch(() => props.clip?.slug, load, { immediate: true });
                         playsinline
                         preload="metadata"
                         class="w-full h-full"
+                        @error="recover"
+                        @playing="recovered"
                     ></video>
                     <div v-else-if="state === 'loading'" class="absolute inset-0 flex items-center justify-center text-sm text-zinc-400">Loading clip...</div>
                     <div v-else class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm text-zinc-300">

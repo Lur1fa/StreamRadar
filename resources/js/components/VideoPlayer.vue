@@ -99,6 +99,8 @@ async function start() {
     // Resuming after a rebuild is not a viewer seek; opening at `startAt` is.
     userSeekAt = 0;
     if (!props.live && lastTime <= 0 && startPosition > 0) expectUserSeek();
+    // Until the player has reached the start position, `time` would report 0 and look like a jump.
+    startPending = !props.live && startPosition > 0 ? { position: startPosition, until: Date.now() + START_PENDING_MS } : null;
 
     // A channel that is offline answers 404 (a gone video too); hls.js would only retry forever.
     try {
@@ -326,6 +328,8 @@ function syncTime() {
  * media `seeked` event; a registration nobody consumed expires.
  */
 const USER_SEEK_WINDOW_MS = 10_000;
+const START_PENDING_MS = 15_000;
+let startPending: { position: number; until: number } | null = null;
 let userSeekAt = 0;
 
 function expectUserSeek() {
@@ -400,6 +404,10 @@ onMounted(() => {
             const el = video.value;
             if (!el || el.paused || el.ended) return;
             syncTime();
+            if (startPending) {
+                if (el.currentTime < startPending.position - 2 && Date.now() < startPending.until) return;
+                startPending = null;
+            }
             emit('time', el.currentTime);
         }, TIME_EMIT_MS);
     }

@@ -28,7 +28,8 @@ const room = ref<{ slow: number; subs_only: boolean; emote_only: boolean; follow
 const scroller = ref<HTMLElement | null>(null);
 const pinned = ref(true);
 const unread = ref(false);
-const connected = ref(true);
+const connected = ref(false);
+const everConnected = ref(false);
 
 let presenceTimer: ReturnType<typeof setInterval> | null = null;
 let channelName: string | null = null;
@@ -153,8 +154,10 @@ function start() {
 
     const connection = echo.connector.pusher.connection;
     connected.value = connection.state === 'connected';
+    if (connected.value) everConnected.value = true;
     stateListener = (s) => {
         connected.value = s.current === 'connected';
+        if (connected.value) everConnected.value = true;
     };
     connection.bind('state_change', stateListener);
 }
@@ -201,7 +204,7 @@ onBeforeUnmount(() => {
             <button type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg text-white bg-purple-600 hover:bg-purple-500" @click="retry">Retry</button>
         </div>
         <div v-else class="relative flex-1 min-h-0">
-            <div v-if="page.props.realtime && !connected" class="absolute top-0 inset-x-0 z-10 px-2 py-1 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">
+            <div v-if="page.props.realtime && everConnected && !connected" class="absolute top-0 inset-x-0 z-10 px-2 py-1 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">
                 Live chat disconnected — reconnecting…
             </div>
             <div ref="scroller" class="h-full overflow-y-auto py-1" @scroll.passive="onScroll">

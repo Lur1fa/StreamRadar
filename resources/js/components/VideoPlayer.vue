@@ -55,6 +55,7 @@ let unavailable = false; // the last master probe answered 503
 let stableTimer: number | undefined;
 let generation = 0; // bumped on every (re)build and on unmount so stale async work stops
 let timers: number[] = [];
+let scrubbing = false; // the seek thumb is being dragged
 let timeTimer: number | undefined;
 let lastTime = 0; // where a rebuilt VOD player resumes
 
@@ -298,7 +299,7 @@ function onFullscreenChange() {
 function syncTime() {
     const el = video.value;
     if (!el) return;
-    currentTime.value = el.currentTime;
+    if (!scrubbing) currentTime.value = el.currentTime;
     duration.value = Number.isFinite(el.duration) ? el.duration : 0;
     if (el.currentTime > 0) lastTime = el.currentTime;
 }
@@ -317,7 +318,14 @@ function seekTo(seconds: number) {
     syncTime();
 }
 
+/** While dragging, only the displayed position follows the thumb; the seek (and its `seeked`) happens once, on release. */
 function onSeekInput(e: Event) {
+    scrubbing = true;
+    currentTime.value = Number((e.target as HTMLInputElement).value);
+}
+
+function onSeekCommit(e: Event) {
+    scrubbing = false;
     seekTo(Number((e.target as HTMLInputElement).value));
 }
 
@@ -346,12 +354,14 @@ onMounted(() => {
     emit('theatre', theatre.value);
     document.addEventListener('fullscreenchange', onFullscreenChange);
     if (props.live) startPolling();
-    timeTimer = window.setInterval(() => {
-        const el = video.value;
-        if (!el || el.paused || el.ended) return;
-        syncTime();
-        if (!props.live) emit('time', el.currentTime);
-    }, TIME_EMIT_MS);
+    if (!props.live) {
+        timeTimer = window.setInterval(() => {
+            const el = video.value;
+            if (!el || el.paused || el.ended) return;
+            syncTime();
+            emit('time', el.currentTime);
+        }, TIME_EMIT_MS);
+    }
     start();
 });
 
@@ -398,7 +408,7 @@ onBeforeUnmount(() => {
         <div class="absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white opacity-0 group-hover/player:opacity-100 focus-within:opacity-100 transition-opacity">
             <div v-if="!live" class="flex items-center gap-2 text-xs tabular-nums">
                 <span>{{ formatTime(currentTime) }}</span>
-                <input type="range" min="0" :max="duration || 0" step="1" :value="currentTime" :disabled="!duration" aria-label="Seek" class="flex-1 accent-purple-500" @input="onSeekInput" />
+                <input type="range" min="0" :max="duration || 0" step="1" :value="currentTime" :disabled="!duration" aria-label="Seek" class="flex-1 accent-purple-500" @input="onSeekInput" @change="onSeekCommit" />
                 <span>{{ formatTime(duration) }}</span>
             </div>
             <div class="flex items-center gap-2">

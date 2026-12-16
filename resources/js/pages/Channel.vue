@@ -121,7 +121,7 @@ function toggleTrack() {
                 <VideoPlayer :key="channel.login" :src="`/watch/live/${encodeURIComponent(channel.login.toLowerCase())}/master.m3u8`" :live="true" @offline="wentOffline = true" @theatre="theatre = $event" />
             </div>
             <aside v-show="!theatre" data-chat-slot class="lg:w-[340px] lg:shrink-0">
-                <ChatPanel :key="channel.login" :src="`/watch/live/${encodeURIComponent(channel.login.toLowerCase())}/master.m3u8`" :live="true" />
+                <ChatPanel :key="channel.login" :login="channel.login" />
             </aside>
         </div>
 

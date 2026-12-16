@@ -9,6 +9,9 @@ class TwitchGqlService
     /** Logins or ids per users query. */
     private const BATCH_SIZE = 100;
 
+    /** Results per searchFor section request (matches the limit in the query). */
+    private const SEARCH_PAGE_SIZE = 20;
+
     /** Category aliases per query. */
     private const CATEGORY_BATCH_SIZE = 50;
 
@@ -22,11 +25,152 @@ class TwitchGqlService
         $out = [];
         foreach ($data['searchCategories']['edges'] ?? [] as $edge) {
             if (! empty($edge['node'])) {
-                $out[] = $this->category($edge['node']);
+                $out[] = $this->categoryItem($edge['node']);
             }
         }
 
         return $out;
+    }
+
+    /** @return array{items: list<array{id: string, name: string, slug: string, viewers: int, box_art_url: ?string}>, cursor: ?string} */
+    public function topCategories(?string $cursor, int $first = 30): array
+    {
+        $data = $this->gql->query(GqlQueries::TOP_CATEGORIES, $this->paging($first, $cursor));
+
+        return $this->edgesPage($data['games'] ?? null, $this->browseCategory(...), 'node');
+    }
+
+    /** @return ?array{id: string, name: string, slug: string, viewers: int, followers: int, box_art_url: ?string} the category by slug, else by name */
+    public function category(string $slug, ?string $name = null): ?array
+    {
+        $game = $this->gql->query(GqlQueries::CATEGORY_BY_SLUG, ['slug' => $slug])['game'] ?? null;
+        if (empty($game) && $name !== null) {
+            $game = $this->gql->query(GqlQueries::CATEGORY_BY_NAME, ['name' => $name])['game'] ?? null;
+        }
+        if (empty($game)) {
+            return null;
+        }
+
+        return $this->browseCategory($game) + ['followers' => (int) ($game['followersCount'] ?? 0)];
+    }
+
+    /**
+     * @param  list<string>  $languages  language codes, sent as Twitch's uppercase enum
+     * @param  list<string>  $tags
+     * @return array{items: list<array<string, mixed>>, cursor: ?string}
+     */
+    public function categoryStreams(string $id, array $languages, array $tags, ?string $cursor, int $first = 30): array
+    {
+        $variables = ['id' => $id] + $this->paging($first, $cursor);
+        if ($languages !== []) {
+            $variables['languages'] = array_values(array_map('strtoupper', $languages));
+        }
+        if ($tags !== []) {
+            $variables['tags'] = array_values($tags);
+        }
+
+        $data = $this->gql->query(GqlQueries::CATEGORY_STREAMS_FILTERED, $variables);
+
+        return $this->edgesPage($data['game']['streams'] ?? null, StreamMapper::toCard(...), 'node');
+    }
+
+    /** @return array{items: list<array{id: string, login: string, display_name: string, profile_image_url: ?string, live: bool, viewers: ?int, category: ?string}>, cursor: ?string} */
+    public function searchChannels(string $q, ?string $cursor): array
+    {
+        $data = $this->gql->query(GqlQueries::SEARCH_CHANNELS, $this->searchVariables($q, $cursor));
+
+        return $this->searchPage($data['searchFor']['channels'] ?? null, fn (array $u) => [
+            'id' => (string) $u['id'],
+            'login' => $u['login'],
+            'display_name' => $u['displayName'] ?? $u['login'],
+            'profile_image_url' => $u['profileImageURL'] ?? null,
+            'live' => ! empty($u['stream']),
+            'viewers' => empty($u['stream']) ? null : (int) ($u['stream']['viewersCount'] ?? 0),
+            'category' => $u['stream']['game']['name'] ?? null,
+        ]);
+    }
+
+    /** @return array{items: list<array{id: string, name: string, slug: string, viewers: int, box_art_url: ?string}>, cursor: ?string} */
+    public function searchCategoriesPage(string $q, ?string $cursor): array
+    {
+        $data = $this->gql->query(GqlQueries::SEARCH_GAMES, $this->searchVariables($q, $cursor));
+
+        return $this->searchPage($data['searchFor']['games'] ?? null, $this->browseCategory(...));
+    }
+
+    /** @return array{items: list<array<string, mixed>>, cursor: ?string} */
+    public function searchStreams(string $q, ?string $cursor, int $first = 30): array
+    {
+        $data = $this->gql->query(GqlQueries::SEARCH_STREAMS, ['q' => $q] + $this->paging($first, $cursor));
+
+        return $this->edgesPage($data['searchStreams'] ?? null, StreamMapper::toCard(...), 'node');
+    }
+
+    /** @return array<string, mixed> */
+    private function paging(int $first, ?string $cursor): array
+    {
+        return ['first' => $first] + ($cursor !== null ? ['after' => $cursor] : []);
+    }
+
+    /** @return array<string, mixed> */
+    private function searchVariables(string $q, ?string $cursor): array
+    {
+        return ['q' => $q] + ($cursor !== null ? ['cursor' => $cursor] : []);
+    }
+
+    /**
+     * A connection with pageInfo: the next cursor is the last edge's, and only when Twitch says there is more.
+     *
+     * @return array{items: list<array>, cursor: ?string}
+     */
+    private function edgesPage(?array $connection, callable $map, string $key): array
+    {
+        $edges = $connection['edges'] ?? [];
+        $items = [];
+        foreach ($edges as $edge) {
+            if (! empty($edge[$key])) {
+                $items[] = $map($edge[$key]);
+            }
+        }
+
+        $last = $edges === [] ? null : (end($edges)['cursor'] ?? null);
+        $more = ($connection['pageInfo']['hasNextPage'] ?? false) && $last !== null && $last !== '';
+
+        return ['items' => $items, 'cursor' => $more ? $last : null];
+    }
+
+    /**
+     * A searchFor section has a cursor but no pageInfo: there is a next page only when the
+     * cursor is non-empty and a full page (SEARCH_PAGE_SIZE) came back.
+     *
+     * @return array{items: list<array>, cursor: ?string}
+     */
+    private function searchPage(?array $section, callable $map): array
+    {
+        $edges = $section['edges'] ?? [];
+        $items = [];
+        foreach ($edges as $edge) {
+            if (! empty($edge['item'])) {
+                $items[] = $map($edge['item']);
+            }
+        }
+
+        $cursor = $section['cursor'] ?? null;
+        $more = is_string($cursor) && $cursor !== '' && count($edges) >= self::SEARCH_PAGE_SIZE;
+
+        return ['items' => $items, 'cursor' => $more ? $cursor : null];
+    }
+
+    /** @return array{id: string, name: string, slug: string, viewers: int, box_art_url: ?string} */
+    private function browseCategory(array $n): array
+    {
+        return [
+            'id' => (string) $n['id'],
+            'name' => $n['name'],
+            'slug' => (string) ($n['slug'] ?? ''),
+            'viewers' => (int) ($n['viewersCount'] ?? 0),
+            'box_art_url' => Twitch::templateFromSized($n['boxArtURL'] ?? null),
+        ];
     }
 
     /** @return array<int, array{id: string, name: string, box_art_url: ?string}> in input order */
@@ -41,7 +185,7 @@ class TwitchGqlService
             $data = $this->gql->query(GqlQueries::categoriesById(count($chunk)), $variables);
             foreach (array_keys($chunk) as $i) {
                 if (! empty($data["c{$i}"])) {
-                    $out[] = $this->category($data["c{$i}"]);
+                    $out[] = $this->categoryItem($data["c{$i}"]);
                 }
             }
         }
@@ -217,7 +361,7 @@ class TwitchGqlService
         ];
     }
 
-    private function category(array $n): array
+    private function categoryItem(array $n): array
     {
         return [
             'id' => (string) $n['id'],

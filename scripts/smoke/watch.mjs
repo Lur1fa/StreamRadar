@@ -1,11 +1,23 @@
 // End-to-end watch check. Run by hand, not in CI. Playwright is not a project dependency; install it once:
 //   npm i --no-save playwright && npx playwright install chromium
-// Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login>
+// Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login> [--browse] [--extra-host host:port]
+//   --browse      also open /browse, one category page and /search?q=minecraft (same host and CSP checks)
+//   --extra-host  additionally allow this host:port in the host check (repeatable; default none), e.g.
+//                 127.0.0.1:8080 for a Reverb server used by chat in a dev setup
 import { chromium } from 'playwright';
 
-const [baseUrl, email, password, login] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const browse = args.includes('--browse');
+const extraHosts = [];
+const positional = [];
+for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--browse') continue;
+    if (args[i] === '--extra-host') extraHosts.push(args[++i]);
+    else positional.push(args[i]);
+}
+const [baseUrl, email, password, login] = positional;
 if (!baseUrl || !email || !password || !login) {
-    console.error('Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login>');
+    console.error('Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login> [--browse] [--extra-host host:port]');
     process.exit(2);
 }
 
@@ -51,6 +63,24 @@ try {
 
     console.log(`video.currentTime: ${currentTime.toFixed(1)}`);
     console.log(`chat lines: ${chatLines}`);
+
+    if (browse) {
+        const visit = async (path, ready, label) => {
+            await page.goto(new URL(path, origin).href);
+            try {
+                await page.waitForSelector(ready, { timeout: 30000 });
+            } catch {
+                failures.push(`${label}: nothing rendered within 30 s`);
+            }
+        };
+        await visit('/browse', 'a[href^="/category/"]', 'browse');
+        const href = await page.getAttribute('a[href^="/category/"]', 'href');
+        if (href) {
+            await visit(href, 'a[href^="/channel/"]', 'category page');
+        }
+        await visit('/search?q=minecraft', 'a[href^="/channel/"], a[href^="/category/"]', 'search');
+        console.log(`browse pages checked: /browse, ${href}, /search?q=minecraft`);
+    }
 } finally {
     await browser.close();
 }
@@ -66,7 +96,7 @@ for (const url of requests) {
     }
     if (!schemes.includes(u.protocol)) continue; // blob:, data:
     hosts.add(u.host);
-    if (u.host !== origin.host) failures.push(`request to foreign host: ${url}`);
+    if (u.host !== origin.host && !extraHosts.includes(u.host)) failures.push(`request to foreign host: ${url}`);
 }
 for (const m of consoleMessages) {
     if (m.includes('Content-Security-Policy')) failures.push(`CSP message: ${m}`);

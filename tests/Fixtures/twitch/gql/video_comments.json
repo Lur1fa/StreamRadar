@@ -1,0 +1,1675 @@
+{
+    "data": {
+        "video": {
+            "comments": {
+                "edges": [
+                    {
+                        "node": {
+                            "id": "76cf42e0-c6d7-4507-bf29-274c89821550",
+                            "contentOffsetSeconds": 530,
+                            "commenter": {
+                                "login": "sp33dy4l",
+                                "displayName": "sp33dy4l"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "prob abused one of those gold farming spots ",
+                                        "emote": null
+                                    },
+                                    {
+                                        "text": "LUL",
+                                        "emote": {
+                                            "emoteID": "425618"
+                                        }
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "the-blood-of-dawnwalker-launch",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#1E90FF"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "6c91deda-ce5b-4e0f-a7de-01093fcfbdd3",
+                            "contentOffsetSeconds": 530,
+                            "commenter": {
+                                "login": "itsjacksonloro",
+                                "displayName": "itsjacksonloro"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "HeyGuys",
+                                        "emote": {
+                                            "emoteID": "30259"
+                                        }
+                                    }
+                                ],
+                                "userBadges": [],
+                                "userColor": "#FF0000"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "daf2cbd6-07ce-4001-a53a-a660e2e01ab0",
+                            "contentOffsetSeconds": 536,
+                            "commenter": {
+                                "login": "bownsy_",
+                                "displayName": "bownsy_"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "!drops",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [],
+                                "userColor": "#F353E7"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "a33edd70-f762-4f11-af34-c08261c7771d",
+                            "contentOffsetSeconds": 536,
+                            "commenter": {
+                                "login": "fossabot",
+                                "displayName": "Fossabot"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "Shroud's drops are enabled. Twitch drops can be buggy. If you are not seeing the drops, try !dropshelp for suggestions. Also ensure you are not looking for an exclusive drop that may only be available on specific channels. peepoVanish",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "moderator",
+                                        "version": "1"
+                                    },
+                                    {
+                                        "setID": "bot-badge",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#1976D2"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "5063979b-171f-48b6-a124-7f3d3debae60",
+                            "contentOffsetSeconds": 538,
+                            "commenter": {
+                                "login": "ilactatingcow",
+                                "displayName": "ILactatingcow"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "ILactatingcow subscribed with Prime. ",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "subscriber",
+                                        "version": "0"
+                                    },
+                                    {
+                                        "setID": "premium",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": null
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "88bdf609-eb4a-46ff-b014-fc08fccfbe3c",
+                            "contentOffsetSeconds": 554,
+                            "commenter": {
+                                "login": "bownsy_",
+                                "displayName": "bownsy_"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "!dropshelp",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [],
+                                "userColor": "#F353E7"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "1050a6e9-4285-453a-8242-1aa977db077f",
+                            "contentOffsetSeconds": 554,
+                            "commenter": {
+                                "login": "fossabot",
+                                "displayName": "Fossabot"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "@bownsy_ Twitch drops can be very buggy. Try reloading your browser and make sure you only have one stream open. If that doesn't work, try clearing your cache and cookies and offer a sacrifice to the powers that be. Good luck! NODDERS",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "moderator",
+                                        "version": "1"
+                                    },
+                                    {
+                                        "setID": "bot-badge",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#1976D2"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "0c985a59-7fcb-400e-bcb8-42b82acea8ff",
+                            "contentOffsetSeconds": 554,
+                            "commenter": {
+                                "login": "meatwad6923",
+                                "displayName": "Meatwad6923"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "meatwa8PartyTime",
+                                        "emote": {
+                                            "emoteID": "emotesv2_fa7be0c8a0f04829b69944ecb6ece6d3"
+                                        }
+                                    },
+                                    {
+                                        "text": " ",
+                                        "emote": null
+                                    },
+                                    {
+                                        "text": "meatwa8PartyTime",
+                                        "emote": {
+                                            "emoteID": "emotesv2_fa7be0c8a0f04829b69944ecb6ece6d3"
+                                        }
+                                    },
+                                    {
+                                        "text": " ",
+                                        "emote": null
+                                    },
+                                    {
+                                        "text": "meatwa8PartyTime",
+                                        "emote": {
+                                            "emoteID": "emotesv2_fa7be0c8a0f04829b69944ecb6ece6d3"
+                                        }
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "pentakill-fan",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#FF0000"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "d6cb9a57-20f1-4631-8ffc-ea82019f65f7",
+                            "contentOffsetSeconds": 555,
+                            "commenter": {
+                                "login": "hunney",
+                                "displayName": "hunney"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "@sp33dy4l i didn't..",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "moderator",
+                                        "version": "1"
+                                    },
+                                    {
+                                        "setID": "",
+                                        "version": ""
+                                    },
+                                    {
+                                        "setID": "horde",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#A14BE9"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "5853405e-0c7c-451d-b720-5a4a906d014a",
+                            "contentOffsetSeconds": 559,
+                            "commenter": {
+                                "login": "ilactatingcow",
+                                "displayName": "ILactatingcow"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "what class are you jw?",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "subscriber",
+                                        "version": "0"
+                                    },
+                                    {
+                                        "setID": "premium",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": null
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "5bb031e1-62be-4eed-953b-0149024d8a90",
+                            "contentOffsetSeconds": 569,
+                            "commenter": {
+                                "login": "itsjacksonloro",
+                                "displayName": "itsjacksonloro"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "Did you beat gta6 yet?",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [],
+                                "userColor": "#FF0000"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "ec08a45c-534f-4f0e-b8df-92b95295b05a",
+                            "contentOffsetSeconds": 578,
+                            "commenter": {
+                                "login": "balearic",
+                                "displayName": "Balearic"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "Where's my boop? FeelsBadMan",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "",
+                                        "version": ""
+                                    },
+                                    {
+                                        "setID": "welcome-2-miami",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#F9BC01"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "5d292a57-1b3e-48d9-a721-d80237829a90",
+                            "contentOffsetSeconds": 583,
+                            "commenter": {
+                                "login": "champ0089",
+                                "displayName": "champ0089"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "champ0089 subscribed at Tier 1. They've subscribed for 20 months! Heyy",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "",
+                                        "version": ""
+                                    }
+                                ],
+                                "userColor": null
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "7fd4ac63-114c-4b63-9be6-6430f53f308d",
+                            "contentOffsetSeconds": 599,
+                            "commenter": {
+                                "login": "stpk4",
+                                "displayName": "stpk4"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "stpk4 subscribed with Prime. ",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "subscriber",
+                                        "version": "0"
+                                    },
+                                    {
+                                        "setID": "premium",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": null
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "7369766b-c6ac-4d0b-960d-f855d01d0f73",
+                            "contentOffsetSeconds": 603,
+                            "commenter": {
+                                "login": "hunney",
+                                "displayName": "hunney"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "@Balearic my bad i missed it!! ",
+                                        "emote": null
+                                    },
+                                    {
+                                        "text": "bnansBoop",
+                                        "emote": {
+                                            "emoteID": "emotesv2_fd0d80cac5ea43ca83bd3a9d609564db"
+                                        }
+                                    },
+                                    {
+                                        "text": " ",
+                                        "emote": null
+                                    },
+                                    {
+                                        "text": "bnansBoop",
+                                        "emote": {
+                                            "emoteID": "emotesv2_fd0d80cac5ea43ca83bd3a9d609564db"
+                                        }
+                                    },
+                                    {
+                                        "text": " ",
+                                        "emote": null
+                                    },
+                                    {
+                                        "text": "bnansBoop",
+                                        "emote": {
+                                            "emoteID": "emotesv2_fd0d80cac5ea43ca83bd3a9d609564db"
+                                        }
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "moderator",
+                                        "version": "1"
+                                    },
+                                    {
+                                        "setID": "",
+                                        "version": ""
+                                    },
+                                    {
+                                        "setID": "horde",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#A14BE9"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "6c7d806e-dbd0-4f0d-bcc5-6709249d20de",
+                            "contentOffsetSeconds": 605,
+                            "commenter": {
+                                "login": "pokebali",
+                                "displayName": "pokebalI"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "What act",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "gingko-leaf",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#8D0C0C"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "17556f84-46ee-46fc-a9ce-f476e71d039b",
+                            "contentOffsetSeconds": 609,
+                            "commenter": {
+                                "login": "dreammemeskekw",
+                                "displayName": "dreammemeskekw"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "thats not a passive skill thats a fucking solar system",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [],
+                                "userColor": null
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "32e026b5-9519-431b-9cfb-154558a54b2b",
+                            "contentOffsetSeconds": 615,
+                            "commenter": {
+                                "login": "balearic",
+                                "displayName": "Balearic"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "@hunney There we gooo! ",
+                                        "emote": null
+                                    },
+                                    {
+                                        "text": "shroudLove",
+                                        "emote": {
+                                            "emoteID": "300714463"
+                                        }
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "",
+                                        "version": ""
+                                    },
+                                    {
+                                        "setID": "welcome-2-miami",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#F9BC01"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "21384bec-1ecc-4e5a-ad14-c1ea78b69e59",
+                            "contentOffsetSeconds": 622,
+                            "commenter": {
+                                "login": "nicklovessnow",
+                                "displayName": "nicklovessnow"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "thoughts on shadow?",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "charmander",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#FF69B4"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "fc96f894-a4ba-479d-9f69-e73076cc75d8",
+                            "contentOffsetSeconds": 623,
+                            "commenter": {
+                                "login": "hunney",
+                                "displayName": "hunney"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "YASS",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "moderator",
+                                        "version": "1"
+                                    },
+                                    {
+                                        "setID": "",
+                                        "version": ""
+                                    },
+                                    {
+                                        "setID": "horde",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#A14BE9"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "46686207-cd74-4f19-8139-5477e3768a75",
+                            "contentOffsetSeconds": 638,
+                            "commenter": {
+                                "login": "tron_28",
+                                "displayName": "tron_28"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "im in act 2, lets see if i can complete camp with bleed stuff",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "subscriber",
+                                        "version": "0"
+                                    },
+                                    {
+                                        "setID": "no_video",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#0000FF"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "17ceca6f-e332-43f0-87bc-48dde795e385",
+                            "contentOffsetSeconds": 653,
+                            "commenter": {
+                                "login": "doggowick",
+                                "displayName": "doggowick"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "merc is fun af with the lighting chain and crossbow",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "ewc-2026-gold",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#DAA520"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "ba14a7c9-120a-4935-b52d-4f9d0fb0a97b",
+                            "contentOffsetSeconds": 671,
+                            "commenter": {
+                                "login": "thebuzz_ard",
+                                "displayName": "TheBuzz_ard"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "TheBuzz_ard subscribed with Prime. ",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "subscriber",
+                                        "version": "0"
+                                    },
+                                    {
+                                        "setID": "raging-wolf-helm",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#00FF7F"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "9392342a-2387-409c-bd60-32b6b8492460",
+                            "contentOffsetSeconds": 688,
+                            "commenter": {
+                                "login": "champ0089",
+                                "displayName": "champ0089"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "bloody hell",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "",
+                                        "version": ""
+                                    }
+                                ],
+                                "userColor": null
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "30d34dae-5ccc-4abc-9b36-d4efcb722adb",
+                            "contentOffsetSeconds": 696,
+                            "commenter": {
+                                "login": "champ0089",
+                                "displayName": "champ0089"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "hehe",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "",
+                                        "version": ""
+                                    }
+                                ],
+                                "userColor": null
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "59e7e0c2-8dd1-45bb-aedd-7ea4c521a1c7",
+                            "contentOffsetSeconds": 704,
+                            "commenter": {
+                                "login": "bownsy_",
+                                "displayName": "bownsy_"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "bownsy_ is gifting 2 Tier 1 Subs to shroud's community! They've gifted a total of 2 in the channel! ",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [],
+                                "userColor": "#F353E7"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "d92dc57e-3d90-4fb1-9312-9735b48b4464",
+                            "contentOffsetSeconds": 705,
+                            "commenter": {
+                                "login": "bownsy_",
+                                "displayName": "bownsy_"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "bownsy_ gifted a Tier 1 sub to EXlZE! ",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "sub-gift-leader",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#F353E7"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "3e73a219-4d8b-44da-bda2-7e9c0d14278c",
+                            "contentOffsetSeconds": 705,
+                            "commenter": {
+                                "login": "bownsy_",
+                                "displayName": "bownsy_"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "bownsy_ gifted a Tier 1 sub to ohgodmasky! ",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "sub-gift-leader",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#F353E7"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "daed2757-609f-43b9-b1fe-04a39c574e36",
+                            "contentOffsetSeconds": 706,
+                            "commenter": {
+                                "login": "itsjawji",
+                                "displayName": "itsjawji"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "Damn cyclone looks good if you can cook something mmHmm",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "share-the-love",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#FF4500"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "81eeefdb-6242-4dc1-8eb4-aba1e9f3484c",
+                            "contentOffsetSeconds": 717,
+                            "commenter": {
+                                "login": "wikedray",
+                                "displayName": "WikedRay"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "whats up shroudy",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "lego-batman-legacy-of-the-dark-knight",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#0087CE"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "2643f1d9-0ab5-499f-9816-e4be8e4cc0e1",
+                            "contentOffsetSeconds": 718,
+                            "commenter": {
+                                "login": "thebuzz_ard",
+                                "displayName": "TheBuzz_ard"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "TheBuzz_ard is gifting 2 Tier 1 Subs to shroud's community! They've gifted a total of 2 in the channel! ",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "subscriber",
+                                        "version": "0"
+                                    },
+                                    {
+                                        "setID": "raging-wolf-helm",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#00FF7F"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "56d8151e-33b0-40a4-935a-ed21e194a5c9",
+                            "contentOffsetSeconds": 719,
+                            "commenter": {
+                                "login": "thebuzz_ard",
+                                "displayName": "TheBuzz_ard"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "TheBuzz_ard gifted a Tier 1 sub to cytamaaa! ",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "subscriber",
+                                        "version": "0"
+                                    },
+                                    {
+                                        "setID": "sub-gift-leader",
+                                        "version": "2"
+                                    }
+                                ],
+                                "userColor": "#00FF7F"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "f1c8abd0-af61-4b21-9840-db8d3ff5dfe4",
+                            "contentOffsetSeconds": 719,
+                            "commenter": {
+                                "login": "thebuzz_ard",
+                                "displayName": "TheBuzz_ard"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "TheBuzz_ard gifted a Tier 1 sub to Minding_! ",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "subscriber",
+                                        "version": "0"
+                                    },
+                                    {
+                                        "setID": "sub-gift-leader",
+                                        "version": "2"
+                                    }
+                                ],
+                                "userColor": "#00FF7F"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "347738b4-3a29-4088-81e5-aff316ac610f",
+                            "contentOffsetSeconds": 759,
+                            "commenter": {
+                                "login": "doggowick",
+                                "displayName": "doggowick"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "why no skill on left click? im new",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "ewc-2026-gold",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#DAA520"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "e6b0ed13-de5f-4b81-8618-ba99e0ace364",
+                            "contentOffsetSeconds": 761,
+                            "commenter": {
+                                "login": "lethalpianowire",
+                                "displayName": "LethalPianoWire"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "Hi Shroud, why is your LMB empty for skill?",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "marvels-wolverine",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#0DFF00"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "234aa7f2-7bbd-4943-a991-2ccf65442967",
+                            "contentOffsetSeconds": 771,
+                            "commenter": {
+                                "login": "ramzgolive",
+                                "displayName": "RamzGoLive"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "@shroud why dont u play rob run? u would shit on everyone",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "no_audio",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#FF0000"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "b400d62d-a7e4-4576-a53d-345ed42e5a68",
+                            "contentOffsetSeconds": 775,
+                            "commenter": {
+                                "login": "dagg0r3200",
+                                "displayName": "dagg0r3200"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "chat does anyone know if Shroud has tried HUNGER yet and if so what he thought about it?",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "hunt-white",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#00FF7F"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "fe616dc2-46af-4819-84db-17def8a25cde",
+                            "contentOffsetSeconds": 775,
+                            "commenter": {
+                                "login": "lethalpianowire",
+                                "displayName": "LethalPianoWire"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "heh Doggo",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "marvels-wolverine",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#0DFF00"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "1cae742e-68a0-4d56-a7f3-202d714bb7d9",
+                            "contentOffsetSeconds": 865,
+                            "commenter": {
+                                "login": "itsjawji",
+                                "displayName": "itsjawji"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "Brutality maybe?",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "share-the-love",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#FF4500"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "b3f55023-5b45-4fc2-9335-be357c526b07",
+                            "contentOffsetSeconds": 885,
+                            "commenter": {
+                                "login": "hunney",
+                                "displayName": "hunney"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "bnansFam",
+                                        "emote": {
+                                            "emoteID": "emotesv2_5e4ca4ad46b248bd886af1296133c6ac"
+                                        }
+                                    },
+                                    {
+                                        "text": " ",
+                                        "emote": null
+                                    },
+                                    {
+                                        "text": "bnansFam",
+                                        "emote": {
+                                            "emoteID": "emotesv2_5e4ca4ad46b248bd886af1296133c6ac"
+                                        }
+                                    },
+                                    {
+                                        "text": " ",
+                                        "emote": null
+                                    },
+                                    {
+                                        "text": "bnansFam",
+                                        "emote": {
+                                            "emoteID": "emotesv2_5e4ca4ad46b248bd886af1296133c6ac"
+                                        }
+                                    },
+                                    {
+                                        "text": " ",
+                                        "emote": null
+                                    },
+                                    {
+                                        "text": "bnansFam",
+                                        "emote": {
+                                            "emoteID": "emotesv2_5e4ca4ad46b248bd886af1296133c6ac"
+                                        }
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "moderator",
+                                        "version": "1"
+                                    },
+                                    {
+                                        "setID": "",
+                                        "version": ""
+                                    },
+                                    {
+                                        "setID": "horde",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#A14BE9"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "80704069-c076-4c02-a03a-b9093322b0e0",
+                            "contentOffsetSeconds": 895,
+                            "commenter": {
+                                "login": "the_paid_actor",
+                                "displayName": "The_Paid_Actor"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "@LethalPianoWire LMB for interactions and picking loot off the ground",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "miami-chain",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#FF0000"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "4bc7dcb9-9408-4c69-94e2-1b1dd27b28fe",
+                            "contentOffsetSeconds": 902,
+                            "commenter": {
+                                "login": "mrlyfe",
+                                "displayName": "mrlyfe"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "HenloThere",
+                                        "emote": {
+                                            "emoteID": "emotesv2_18479de9ad48456aab82a8c9e24e864b"
+                                        }
+                                    },
+                                    {
+                                        "text": " ",
+                                        "emote": null
+                                    },
+                                    {
+                                        "text": "IAmClap",
+                                        "emote": {
+                                            "emoteID": "emotesv2_ef45742769dc4bcdbf92d1e11cacf211"
+                                        }
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "marathon-reveal-runner",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#9ACD32"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "4e60bf74-6812-41a2-9d32-26863404384a",
+                            "contentOffsetSeconds": 910,
+                            "commenter": {
+                                "login": "mrlyfe",
+                                "displayName": "mrlyfe"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "PewPewPew",
+                                        "emote": {
+                                            "emoteID": "emotesv2_587405136a8147148c77df74baaa1bf4"
+                                        }
+                                    },
+                                    {
+                                        "text": " ",
+                                        "emote": null
+                                    },
+                                    {
+                                        "text": "TwitchConHYPE",
+                                        "emote": {
+                                            "emoteID": "emotesv2_13b6dd7f3a3146ef8dc10f66d8b42a96"
+                                        }
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "marathon-reveal-runner",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#9ACD32"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "b93018b3-e2ff-4224-b383-9539f95319ce",
+                            "contentOffsetSeconds": 922,
+                            "commenter": {
+                                "login": "lethalpianowire",
+                                "displayName": "LethalPianoWire"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "yeah, but you can also bind it to a skill @The_Paid_Actor",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "marvels-wolverine",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#0DFF00"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "c3157a60-5729-4d16-a219-dc3b4104cd09",
+                            "contentOffsetSeconds": 923,
+                            "commenter": {
+                                "login": "itsjawji",
+                                "displayName": "itsjawji"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "sipp",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "share-the-love",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#FF4500"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "f24e75f3-8abf-4bac-b68c-a37a1c35dba6",
+                            "contentOffsetSeconds": 931,
+                            "commenter": {
+                                "login": "ichnks",
+                                "displayName": "ichnks"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "First",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [],
+                                "userColor": "#FF0000"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "4e500b64-eb53-4018-b404-fa36b685a966",
+                            "contentOffsetSeconds": 952,
+                            "commenter": {
+                                "login": "the_paid_actor",
+                                "displayName": "The_Paid_Actor"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "@LethalPianoWire its a preference, it can conflict with the action you are trying to do, I leave my LMB empty as well",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "miami-chain",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#FF0000"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "47ba6d1b-41d3-4e15-9cf4-0ac12cc2afdb",
+                            "contentOffsetSeconds": 967,
+                            "commenter": {
+                                "login": "doggowick",
+                                "displayName": "doggowick"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "ahhhhhhh",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "ewc-2026-gold",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#DAA520"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "eefa010f-44e2-4844-9f47-2fad953a7b3e",
+                            "contentOffsetSeconds": 987,
+                            "commenter": {
+                                "login": "wazzlaa",
+                                "displayName": "wazzlaa"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "@shroud what sound settings or preset do you use for your headset",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "diamond-chain",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#FF4500"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "85571df7-6d88-412d-8f0f-ee06f3f60491",
+                            "contentOffsetSeconds": 1013,
+                            "commenter": {
+                                "login": "limbovii",
+                                "displayName": "Limbovii"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "wat spec is shroud",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [],
+                                "userColor": "#2146AB"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "5f22c3a2-14c5-4c64-b99b-85df2a0d4b23",
+                            "contentOffsetSeconds": 1015,
+                            "commenter": {
+                                "login": "tron_28",
+                                "displayName": "tron_28"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "did you refresh ur character on poeninja?",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "subscriber",
+                                        "version": "0"
+                                    },
+                                    {
+                                        "setID": "no_video",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#0000FF"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "e3babc50-08b2-4cb4-99ed-29e972df18c7",
+                            "contentOffsetSeconds": 1021,
+                            "commenter": {
+                                "login": "geoneo_86",
+                                "displayName": "geoneo_86"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "Close combat",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "premium",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": null
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "5e4c0c0a-3a81-42b0-a69e-58ad8fabd5c6",
+                            "contentOffsetSeconds": 1037,
+                            "commenter": {
+                                "login": "pokksay",
+                                "displayName": "pokksay"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "pokksay subscribed at Tier 1. They've subscribed for 103 months! ",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "",
+                                        "version": ""
+                                    },
+                                    {
+                                        "setID": "turbo",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#009E15"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "e8a67e7e-cbc8-4859-a234-faa7162608e6",
+                            "contentOffsetSeconds": 1051,
+                            "commenter": {
+                                "login": "fossabot",
+                                "displayName": "Fossabot"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "Socials: x.com/Shroud | youtube.com/shroud | reddit.com/r/Shroud/ | instagram.com/shroud",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "moderator",
+                                        "version": "1"
+                                    },
+                                    {
+                                        "setID": "bot-badge",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#1976D2"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "8c77c7a8-7dea-48b5-98dc-f96f5e5e0074",
+                            "contentOffsetSeconds": 1077,
+                            "commenter": {
+                                "login": "blurttv",
+                                "displayName": "blurTTV"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "shroudWave",
+                                        "emote": {
+                                            "emoteID": "emotesv2_a6448ed4eb2a438e99f577bd147e4d75"
+                                        }
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "",
+                                        "version": ""
+                                    },
+                                    {
+                                        "setID": "hornet",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#008000"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "5ff73d57-2ce9-4816-81f4-d080561a3d26",
+                            "contentOffsetSeconds": 1089,
+                            "commenter": {
+                                "login": "mrlyfe",
+                                "displayName": "mrlyfe"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "BeholdThis",
+                                        "emote": {
+                                            "emoteID": "emotesv2_cef4e35f8d134fbc8172fe622bc51bfe"
+                                        }
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "marathon-reveal-runner",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#9ACD32"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "7b24a18c-e918-4b55-99d6-99288090710e",
+                            "contentOffsetSeconds": 1102,
+                            "commenter": {
+                                "login": "raptorcsgo",
+                                "displayName": "raptorcsgo"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "raptorcsgo watched 240 consecutive streams and sparked a watch streak! ",
+                                        "emote": null
+                                    },
+                                    {
+                                        "text": "PewPewPew",
+                                        "emote": {
+                                            "emoteID": "emotesv2_587405136a8147148c77df74baaa1bf4"
+                                        }
+                                    }
+                                ],
+                                "userBadges": [],
+                                "userColor": "#0000FF"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "32712834-7ef8-491e-8e13-658bb45f661c",
+                            "contentOffsetSeconds": 1109,
+                            "commenter": {
+                                "login": "renshoff",
+                                "displayName": "Renshoff"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "Renshoff is gifting 1 Tier 1 Subs to shroud's community! They've gifted a total of 2 in the channel! ",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "subscriber",
+                                        "version": "0"
+                                    },
+                                    {
+                                        "setID": "golden-iguana",
+                                        "version": "1"
+                                    }
+                                ],
+                                "userColor": "#FF4500"
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "id": "166fe15e-ec75-4a18-9676-f4589f1550b3",
+                            "contentOffsetSeconds": 1109,
+                            "commenter": {
+                                "login": "renshoff",
+                                "displayName": "Renshoff"
+                            },
+                            "message": {
+                                "fragments": [
+                                    {
+                                        "text": "Renshoff gifted a Tier 1 sub to Joshua85! ",
+                                        "emote": null
+                                    }
+                                ],
+                                "userBadges": [
+                                    {
+                                        "setID": "subscriber",
+                                        "version": "0"
+                                    },
+                                    {
+                                        "setID": "sub-gift-leader",
+                                        "version": "3"
+                                    }
+                                ],
+                                "userColor": "#FF4500"
+                            }
+                        }
+                    }
+                ],
+                "pageInfo": {
+                    "hasNextPage": true
+                }
+            }
+        }
+    }
+}

@@ -15,7 +15,7 @@ use function Ratchet\Client\connect;
 
 class CaptureTwitchFixturesCommand extends Command
 {
-    protected $signature = 'twitch:capture-fixtures {--out=tests/Fixtures/twitch} {--ad-wait=120} {--only= : Capture one group only (browse)}';
+    protected $signature = 'twitch:capture-fixtures {--out=tests/Fixtures/twitch} {--ad-wait=120} {--only= : Capture one group only (browse, vods)}';
 
     protected $description = 'Record scrubbed test fixtures from real Twitch (GraphQL, HLS, emote services)';
 
@@ -40,6 +40,9 @@ class CaptureTwitchFixturesCommand extends Command
             $this->captureBrowse($gql, $out);
 
             return 0;
+        }
+        if ($this->option('only') === 'vods') {
+            return $this->captureVods($gql, $out) ? 0 : 1;
         }
 
         // GraphQL
@@ -125,6 +128,56 @@ class CaptureTwitchFixturesCommand extends Command
         $this->saveGql($out, 'search_channels', $gql->query(GqlQueries::SEARCH_CHANNELS, ['q' => 'minecraft']));
         $this->saveGql($out, 'search_games', $gql->query(GqlQueries::SEARCH_GAMES, ['q' => 'minecraft']));
         $this->saveGql($out, 'search_streams', $gql->query(GqlQueries::SEARCH_STREAMS, ['q' => 'minecraft', 'first' => 30]));
+    }
+
+    /** Past broadcasts, clips and chat replay of a channel with archives, plus the VOD playlists. */
+    private function captureVods(GqlClient $gql, string $out): bool
+    {
+        $login = 'shroud';
+        $videos = $gql->query(GqlQueries::CHANNEL_VIDEOS, ['login' => $login, 'first' => 5, 'type' => 'ARCHIVE', 'sort' => 'TIME']);
+        $this->saveGql($out, 'channel_videos', $videos);
+        $id = $videos['user']['videos']['edges'][0]['node']['id'] ?? null;
+        if ($id === null) {
+            $this->error("No VOD found for {$login}");
+
+            return false;
+        }
+
+        $this->saveGql($out, 'channel_clips', $gql->query(GqlQueries::CHANNEL_CLIPS, ['login' => $login, 'first' => 5, 'period' => 'LAST_WEEK']));
+        $this->saveGql($out, 'category_clips', $gql->query(GqlQueries::CATEGORY_CLIPS, ['id' => '509658', 'first' => 5, 'period' => 'LAST_WEEK']));
+        $this->saveGql($out, 'video', $gql->query(GqlQueries::VIDEO, ['id' => $id]));
+
+        $tokenData = $gql->query(GqlQueries::VIDEO_TOKEN, ['id' => $id]);
+        $this->saveGql($out, 'video_token', $tokenData);
+        $this->saveGql($out, 'video_comments', $gql->query(GqlQueries::VIDEO_COMMENTS, ['id' => $id, 'offset' => 600]));
+
+        $slug = $gql->query(GqlQueries::CHANNEL_CLIPS, ['login' => $login, 'first' => 1, 'period' => 'LAST_WEEK'])['user']['clips']['edges'][0]['node']['slug'] ?? null;
+        if ($slug === null) {
+            $this->error("No clip found for {$login}");
+
+            return false;
+        }
+        $this->saveGql($out, 'clip', $gql->query(GqlQueries::CLIP, ['slug' => $slug]));
+
+        $token = $tokenData['videoPlaybackAccessToken'];
+        $master = $this->plain()->get("https://usher.ttvnw.net/vod/v2/{$id}.m3u8", [
+            'sig' => $token['signature'],
+            'token' => $token['value'],
+            'allow_source' => 'true',
+        ])->throw()->body();
+        $this->saveText("{$out}/hls/vod_master.m3u8", $master);
+        $this->line('hls/vod_master.m3u8');
+
+        $variantUrl = $this->pickVariant($master);
+        if ($variantUrl === null) {
+            $this->error('No variant playlist in VOD master');
+
+            return false;
+        }
+        $this->saveText("{$out}/hls/vod_media.m3u8", $this->plain()->get($variantUrl)->throw()->body());
+        $this->line('hls/vod_media.m3u8');
+
+        return true;
     }
 
     private function plain()

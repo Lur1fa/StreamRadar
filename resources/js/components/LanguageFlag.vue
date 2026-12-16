@@ -1,6 +1,13 @@
 <script setup lang="ts">
 defineProps<{ code: string; size?: number }>();
 
+// Flags are bundled with the app (flag-icons, MIT): the browser never contacts a flag host.
+const flagFiles = import.meta.glob<string>('../../images/flags/*.svg', {
+    eager: true,
+    query: '?url',
+    import: 'default',
+});
+
 const langToCountry: Record<string, string> = {
     en: 'gb', pl: 'pl', de: 'de', fr: 'fr', es: 'es', pt: 'br', it: 'it',
     ru: 'ru', ja: 'jp', ko: 'kr', zh: 'cn', tr: 'tr', nl: 'nl', sv: 'se',
@@ -13,7 +20,7 @@ const langToCountry: Record<string, string> = {
 function flagUrl(lang: string): string | null {
     const country = langToCountry[lang.toLowerCase()];
     if (!country) return null;
-    return `https://flagcdn.com/w40/${country}.png`;
+    return flagFiles[`../../images/flags/${country}.svg`] ?? null;
 }
 </script>
 

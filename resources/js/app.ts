@@ -1,6 +1,10 @@
 import '../css/app.css';
 import './bootstrap';
 import 'floating-vue/dist/style.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
 
 import { createApp, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';

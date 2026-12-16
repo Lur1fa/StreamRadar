@@ -9,6 +9,7 @@ use App\Http\Controllers\BlacklistController;
 use App\Http\Controllers\BrowseController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ChannelController;
+use App\Http\Controllers\ClipController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FollowingController;
@@ -125,6 +126,9 @@ Route::middleware('auth')->group(function () {
 
     // Past broadcast page
     Route::get('/videos/{id}', [VideoController::class, 'show'])->where('id', '[0-9]{1,20}')->name('video.show');
+
+    // Clip page
+    Route::get('/clip/{slug}', [ClipController::class, 'show'])->where('slug', '[A-Za-z0-9_-]{1,100}')->name('clip.show');
 
     // Live playback: playlists for the player (chunks go through /relay/v/).
     // master.m3u8 must precede the {variant}.m3u8 route.

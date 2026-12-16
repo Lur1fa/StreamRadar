@@ -63,7 +63,12 @@ class ClipService
         return ['qualities' => $qualities];
     }
 
-    private function clip(string $slug): ?array
+    /**
+     * The GraphQL clip, cached 60 s by slug and shared with the page. Holds the playback token: never give it to a page.
+     *
+     * @throws TwitchUnavailable
+     */
+    public function clip(string $slug): ?array
     {
         $key = 'watch:clip:'.$slug;
         $cached = Cache::get($key);

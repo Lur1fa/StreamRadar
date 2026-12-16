@@ -79,8 +79,13 @@ class PlaybackService
         return $variants;
     }
 
-    /** @param  list<Variant>  $variants */
-    public function renderMaster(string $login, array $variants): string
+    /**
+     * The master playlist for the player: each variant points at
+     * "{$urlPrefix}/{name}.m3u8" (e.g. /watch/live/{login}).
+     *
+     * @param  list<Variant>  $variants
+     */
+    public function renderMaster(string $urlPrefix, array $variants): string
     {
         $out = ['#EXTM3U'];
         foreach ($variants as $v) {
@@ -97,7 +102,7 @@ class PlaybackService
             $attributes[] = 'NAME="'.$v->name.'"';
 
             $out[] = '#EXT-X-STREAM-INF:'.implode(',', $attributes);
-            $out[] = "/watch/live/{$login}/{$v->name}.m3u8";
+            $out[] = "{$urlPrefix}/{$v->name}.m3u8";
         }
 
         return implode("\n", $out)."\n";

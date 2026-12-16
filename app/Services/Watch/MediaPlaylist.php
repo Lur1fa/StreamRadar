@@ -17,6 +17,7 @@ final readonly class MediaPlaylist
         public ?string $mapUri,
         public array $segments,
         public array $dateRanges,
+        public ?string $playlistType = null,
     ) {}
 
     public static function parse(string $text): self
@@ -30,6 +31,7 @@ final readonly class MediaPlaylist
         $mediaSequence = 0;
         $ended = false;
         $mapUri = null;
+        $playlistType = null;
         $segments = [];
         $dateRanges = [];
         $pdt = null;
@@ -57,6 +59,8 @@ final readonly class MediaPlaylist
                 $targetDuration = (int) substr($line, 22);
             } elseif (str_starts_with($line, '#EXT-X-MEDIA-SEQUENCE:')) {
                 $mediaSequence = (int) substr($line, 22);
+            } elseif (str_starts_with($line, '#EXT-X-PLAYLIST-TYPE:')) {
+                $playlistType = trim(substr($line, 21));
             } elseif ($line === '#EXT-X-ENDLIST') {
                 $ended = true;
             } elseif (str_starts_with($line, '#EXT-X-MAP:')) {
@@ -82,6 +86,6 @@ final readonly class MediaPlaylist
             }
         }
 
-        return new self($targetDuration, $mediaSequence, $ended, $mapUri, $segments, $dateRanges);
+        return new self($targetDuration, $mediaSequence, $ended, $mapUri, $segments, $dateRanges, $playlistType);
     }
 }

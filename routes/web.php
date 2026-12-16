@@ -130,6 +130,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/watch/live/{login}/{variant}.m3u8', [WatchController::class, 'variant'])->name('watch.variant');
         });
 
+    // Past broadcasts (VODs): playlists for the player; master.m3u8 precedes {variant}.m3u8.
+    Route::middleware('throttle:watch')
+        ->where(['id' => '[0-9]{1,20}', 'variant' => '[a-z0-9_]{1,32}'])
+        ->group(function () {
+            Route::get('/watch/video/{id}/master.m3u8', [WatchController::class, 'vodMaster'])->name('watch.vod.master');
+            Route::get('/watch/video/{id}/{variant}.m3u8', [WatchController::class, 'vodVariant'])->name('watch.vod.variant');
+        });
+
     // Chat: bootstrap (badges, emotes, recent messages) and presence heartbeat.
     Route::middleware('throttle:chat')
         ->where(['login' => '[A-Za-z0-9_]{1,25}'])

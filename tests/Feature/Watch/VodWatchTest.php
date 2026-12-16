@@ -1,0 +1,202 @@
+<?php
+
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+
+beforeEach(function () {
+    config(['relay.secret' => 'test-secret']);
+    Cache::flush();
+    $this->travelTo(CarbonImmutable::createFromTimestamp(1797364980));
+});
+
+function vodWatchFixture(string $name): string
+{
+    return file_get_contents(base_path("tests/Fixtures/twitch/{$name}"));
+}
+
+/** The video token response, optionally with changes to the token value. */
+function vodWatchToken(array $value = []): array
+{
+    $body = json_decode(vodWatchFixture('gql/video_token.json'), true);
+    $token = json_decode($body['data']['videoPlaybackAccessToken']['value'], true);
+    $body['data']['videoPlaybackAccessToken']['value'] = json_encode(array_replace_recursive($token, $value));
+
+    return $body;
+}
+
+function vodWatchSignIn(): void
+{
+    test()->actingAs(User::factory()->create());
+}
+
+function vodWatchFake(array $overrides = []): void
+{
+    Http::fake($overrides + [
+        '*gql.twitch.tv/*' => Http::response(vodWatchToken()),
+        '*usher.ttvnw.net/*' => Http::response(vodWatchFixture('hls/vod_master.m3u8')),
+        '*.cloudfront.net/*' => Http::response(vodWatchFixture('hls/vod_media.m3u8')),
+    ]);
+}
+
+function vodWatchRequests(string $needle): int
+{
+    return count(Http::recorded(fn (ClientRequest $r) => str_contains($r->url(), $needle)));
+}
+
+test('guests are redirected', function () {
+    $this->get('/watch/video/2958742009/master.m3u8')->assertRedirect();
+    $this->get('/watch/video/2958742009/720p60.m3u8')->assertRedirect();
+});
+
+test('the master lists StreamRadar URLs and sets the relay cookie', function () {
+    vodWatchSignIn();
+    vodWatchFake();
+
+    $response = $this->get('/watch/video/2958742009/master.m3u8')
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/vnd.apple.mpegurl')
+        ->assertPlainCookie('sr_relay');
+    expect($response->headers->get('Cache-Control'))->toContain('no-store');
+
+    $body = $response->getContent();
+    expect($body)->toStartWith("#EXTM3U\n")
+        ->and($body)->toContain('/watch/video/2958742009/1080p60.m3u8')
+        ->and($body)->toContain('/watch/video/2958742009/160p30.m3u8')
+        ->and($body)->not->toContain('cloudfront.net');
+
+    Http::assertSent(function (ClientRequest $r) {
+        if (! str_contains($r->url(), 'usher.ttvnw.net')) {
+            return false;
+        }
+        parse_str((string) parse_url($r->url(), PHP_URL_QUERY), $q);
+
+        return str_starts_with($r->url(), 'https://usher.ttvnw.net/vod/v2/2958742009.m3u8?')
+            && $q['allow_source'] === 'true' && ! empty($q['sig']) && ! empty($q['token']) && isset($q['p']);
+    });
+});
+
+test('the master is cached', function () {
+    vodWatchSignIn();
+    vodWatchFake();
+
+    $this->get('/watch/video/2958742009/master.m3u8')->assertOk();
+    $this->get('/watch/video/2958742009/master.m3u8')->assertOk();
+
+    expect(vodWatchRequests('usher.ttvnw.net'))->toBe(1);
+});
+
+test('a variant has only relay URIs expiring in six hours', function () {
+    vodWatchSignIn();
+    vodWatchFake();
+
+    $response = $this->get('/watch/video/2958742009/720p60.m3u8')
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/vnd.apple.mpegurl')
+        ->assertPlainCookie('sr_relay');
+    $body = $response->getContent();
+    $uris = array_values(array_filter(explode("\n", $body), fn ($l) => $l !== '' && $l[0] !== '#'));
+
+    expect($uris)->toHaveCount(2050)
+        ->and(collect($uris)->every(fn ($u) => str_starts_with($u, '/relay/v/')))->toBeTrue()
+        ->and($body)->toContain('#EXT-X-MAP:URI="/relay/v/')
+        ->and($body)->toContain('#EXT-X-ENDLIST')
+        ->and($body)->toContain('/'.(1797364980 + 21600).'/d2vi6trrdongqn.cloudfront.net/')
+        ->and($body)->toContain('/720p60/0.mp4')
+        ->and($body)->toContain('/720p60/init-0.mp4');
+});
+
+test('unfinished VOD playlists are cached briefly', function () {
+    vodWatchSignIn();
+    $unfinished = str_replace("#EXT-X-ENDLIST\n", '', vodWatchFixture('hls/vod_media.m3u8'));
+    vodWatchFake(['*.cloudfront.net/*' => Http::response($unfinished)]);
+
+    $this->get('/watch/video/2958742009/720p60.m3u8')->assertOk()->assertDontSee('ENDLIST');
+    $this->get('/watch/video/2958742009/720p60.m3u8')->assertOk();
+    expect(vodWatchRequests('cloudfront.net'))->toBe(1);
+
+    $this->travel(11)->seconds();
+    $this->get('/watch/video/2958742009/720p60.m3u8')->assertOk();
+    expect(vodWatchRequests('cloudfront.net'))->toBe(2);
+});
+
+test('finished VOD playlists are cached for ten minutes', function () {
+    vodWatchSignIn();
+    vodWatchFake();
+
+    $this->get('/watch/video/2958742009/720p60.m3u8')->assertOk();
+    $this->travel(599)->seconds();
+    $this->get('/watch/video/2958742009/720p60.m3u8')->assertOk();
+    expect(vodWatchRequests('cloudfront.net'))->toBe(1);
+
+    $this->travel(2)->seconds();
+    $this->get('/watch/video/2958742009/720p60.m3u8')->assertOk();
+    expect(vodWatchRequests('cloudfront.net'))->toBe(2);
+});
+
+test('an expired variant URL refreshes the master once', function () {
+    vodWatchSignIn();
+    vodWatchFake(['*.cloudfront.net/*' => Http::sequence()
+        ->push('denied', 403)
+        ->push(vodWatchFixture('hls/vod_media.m3u8'))]);
+
+    $this->get('/watch/video/2958742009/720p60.m3u8')->assertOk();
+
+    expect(vodWatchRequests('usher.ttvnw.net'))->toBe(2)->and(vodWatchRequests('cloudfront.net'))->toBe(2);
+});
+
+test('a still failing variant is unavailable after one refresh', function () {
+    vodWatchSignIn();
+    vodWatchFake(['*.cloudfront.net/*' => Http::response('gone', 404)]);
+
+    $this->get('/watch/video/2958742009/720p60.m3u8')->assertNotFound()->assertExactJson(['error' => 'unavailable']);
+
+    expect(vodWatchRequests('cloudfront.net'))->toBe(2);
+});
+
+test('an unknown variant is unavailable', function () {
+    vodWatchSignIn();
+    vodWatchFake();
+
+    $this->get('/watch/video/2958742009/nope.m3u8')->assertNotFound()->assertExactJson(['error' => 'unavailable']);
+});
+
+test('a forbidden video returns 403 with the reason and does not retry', function () {
+    vodWatchSignIn();
+    vodWatchFake(['*gql.twitch.tv/*' => Http::response(vodWatchToken(['authorization' => ['forbidden' => true, 'reason' => 'This video is only available to subscribers']]))]);
+
+    $this->get('/watch/video/2958742009/master.m3u8')->assertForbidden()
+        ->assertExactJson(['error' => 'forbidden', 'reason' => 'This video is only available to subscribers']);
+
+    expect(vodWatchRequests('usher.ttvnw.net'))->toBe(0)->and(vodWatchRequests('gql.twitch.tv'))->toBe(1);
+});
+
+test('usher 403 is forbidden', function () {
+    vodWatchSignIn();
+    vodWatchFake(['*usher.ttvnw.net/*' => Http::response('[{"error_code":"vod_manifest_restricted"}]', 403)]);
+
+    $this->get('/watch/video/2958742009/master.m3u8')->assertForbidden()
+        ->assertExactJson(['error' => 'forbidden', 'reason' => 'vod_manifest_restricted']);
+});
+
+test('usher 404 means the video is unavailable', function () {
+    vodWatchSignIn();
+    vodWatchFake(['*usher.ttvnw.net/*' => Http::response('[{"error":"not found"}]', 404)]);
+
+    $this->get('/watch/video/2958742009/master.m3u8')->assertNotFound()->assertExactJson(['error' => 'unavailable']);
+});
+
+test('Twitch being down returns 503', function () {
+    vodWatchSignIn();
+    Http::fake(['*gql.twitch.tv/*' => Http::response('nope', 500)]);
+
+    $this->get('/watch/video/2958742009/master.m3u8')->assertStatus(503)->assertExactJson(['error' => 'unavailable']);
+});
+
+test('ids must be numeric', function () {
+    vodWatchSignIn();
+
+    $this->get('/watch/video/abc/master.m3u8')->assertNotFound();
+});

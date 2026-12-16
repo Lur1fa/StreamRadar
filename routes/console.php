@@ -1,8 +1,22 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('streams:sync')
     ->everyMinute()
     ->withoutOverlapping()
     ->runInBackground();
+
+// Laravel's database cache store deletes an expired row only when that same key
+// is read again, so rows for keys that are never requested again (chat replay
+// windows, playlists) would stay forever.
+Schedule::call(function () {
+    DB::connection(config('cache.stores.database.connection'))
+        ->table(config('cache.stores.database.table', 'cache'))
+        ->where('expiration', '<=', now()->timestamp)
+        ->delete();
+})
+    ->name('cache:prune-expired')
+    ->hourly()
+    ->when(fn () => config('cache.default') === 'database');

@@ -200,3 +200,12 @@ test('ids must be numeric', function () {
 
     $this->get('/watch/video/abc/master.m3u8')->assertNotFound();
 });
+
+test('an unknown video id is unavailable without asking usher', function () {
+    vodWatchSignIn();
+    vodWatchFake(['*gql.twitch.tv/*' => Http::response(['data' => ['videoPlaybackAccessToken' => null, 'video' => null]])]);
+
+    $this->get('/watch/video/1/master.m3u8')->assertNotFound()->assertExactJson(['error' => 'unavailable']);
+
+    expect(vodWatchRequests('gql.twitch.tv'))->toBe(1)->and(vodWatchRequests('usher.ttvnw.net'))->toBe(0);
+});

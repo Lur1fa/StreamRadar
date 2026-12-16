@@ -40,6 +40,9 @@ class VodPlaybackService
         }
 
         $token = $this->twitch->videoPlaybackToken($videoId, bin2hex(random_bytes(16)));
+        if ($token === null) {
+            throw new VideoUnavailable("Video {$videoId} not found");
+        }
         $value = json_decode($token['value'], true);
         if (! is_array($value)) {
             throw new TwitchUnavailable('Unreadable playback token');

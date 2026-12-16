@@ -406,12 +406,18 @@ class TwitchGqlService
         return $this->videoItem($v) + ['owner' => $this->user($v['owner'])];
     }
 
-    /** @return array{value: string, signature: string} */
-    public function videoPlaybackToken(string $id, string $deviceId): array
+    /**
+     * @return ?array{value: string, signature: string} null when the video does not exist
+     *                                                  (Twitch answers a null token without errors)
+     */
+    public function videoPlaybackToken(string $id, string $deviceId): ?array
     {
         $data = $this->gql->query(GqlQueries::VIDEO_TOKEN, ['id' => $id], ['X-Device-Id' => $deviceId]);
 
         $token = $data['videoPlaybackAccessToken'] ?? null;
+        if ($token === null) {
+            return null;
+        }
         if (! is_array($token) || empty($token['value']) || empty($token['signature'])) {
             throw new TwitchUnavailable('Twitch returned no video playback token');
         }

@@ -158,8 +158,14 @@ test('videoPlaybackToken sends a device id and returns value and signature', fun
     Http::assertSent(fn ($r) => $r->header('X-Device-Id') === ['dev123'] && $r['variables'] === ['id' => '2958742009']);
 });
 
-test('videoPlaybackToken without a token is unavailable', function () {
-    vodFake(['data' => ['videoPlaybackAccessToken' => null]]);
+test('videoPlaybackToken is null for a video that does not exist', function () {
+    vodFake(['data' => ['videoPlaybackAccessToken' => null, 'video' => null]]);
+
+    expect(app(TwitchGqlService::class)->videoPlaybackToken('1', 'dev'))->toBeNull();
+});
+
+test('videoPlaybackToken with an empty token is unavailable', function () {
+    vodFake(['data' => ['videoPlaybackAccessToken' => ['value' => '', 'signature' => '']]]);
     app(TwitchGqlService::class)->videoPlaybackToken('1', 'dev');
 })->throws(TwitchUnavailable::class);
 

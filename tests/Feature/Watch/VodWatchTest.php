@@ -245,3 +245,15 @@ test('a windowed IVS media playlist logs a warning', function () {
 
     Log::shouldHaveReceived('warning')->once()->withArgs(fn ($m) => str_contains($m, 'windowed VOD format'));
 });
+
+test('a failing log channel during the windowed-format warning does not break playback', function () {
+    vodWatchSignIn();
+    vodWatchFake([
+        '*usher.ttvnw.net/*' => Http::response(vodWatchFixture('hls/vod_master_ivs.m3u8')),
+        '*playlist.ttvnw.net/*' => Http::response("#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXT-X-IVS-TOTALDURATION:9870.000\n#EXTINF:10.000,\n5.ts\n"),
+    ]);
+    Log::shouldReceive('warning')->andThrow(new RuntimeException('log channel failed'));
+
+    $this->get('/watch/video/2958742009/master.m3u8')->assertOk();
+    $this->get('/watch/video/2958742009/720p60.m3u8')->assertOk();
+});

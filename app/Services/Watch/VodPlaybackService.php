@@ -123,17 +123,19 @@ class VodPlaybackService
             throw new TwitchUnavailable("Media playlist answered {$response->status()}");
         }
 
+        $body = $response->body();
+
         try {
-            $playlist = MediaPlaylist::parse($response->body());
+            $playlist = MediaPlaylist::parse($body);
         } catch (InvalidArgumentException $e) {
             throw new TwitchUnavailable('Media playlist unreadable', 0, $e);
         }
 
-        if (str_contains($response->body(), '#EXT-X-IVS-TOTALDURATION') || str_contains($response->body(), '#EXT-X-TWITCH-LIVE-SEQUENCE')) {
+        if (str_contains($body, '#EXT-X-IVS-TOTALDURATION') || str_contains($body, '#EXT-X-TWITCH-LIVE-SEQUENCE')) {
             $this->warnWindowedFormat('a media playlist is a sliding window');
         }
 
-        Cache::put($key, ['body' => $response->body(), 'url' => $url], $playlist->ended ? self::FINISHED_TTL : self::UNFINISHED_TTL);
+        Cache::put($key, ['body' => $body, 'url' => $url], $playlist->ended ? self::FINISHED_TTL : self::UNFINISHED_TTL);
 
         return ['playlist' => $playlist, 'baseUrl' => $url];
     }
@@ -141,8 +143,12 @@ class VodPlaybackService
     /** Logged at most once an hour so operators can report it without flooding the log. */
     private function warnWindowedFormat(string $detail): void
     {
-        if (Cache::add('watch:vod:windowed-format-warned', true, 3600)) {
-            Log::warning("Twitch served the windowed VOD format (IVS); playback will stop after about 30 s: {$detail}.");
+        try {
+            if (Cache::add('watch:vod:windowed-format-warned', true, 3600)) {
+                Log::warning("Twitch served the windowed VOD format (IVS); playback will stop after about 30 s: {$detail}.");
+            }
+        } catch (\Throwable) {
+            // A failing cache or log must never break playback.
         }
     }
 

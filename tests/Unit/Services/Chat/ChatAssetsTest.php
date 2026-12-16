@@ -159,3 +159,21 @@ test('object prototype names are dropped', function () {
 
     expect(array_keys(app(ChatAssets::class)->emotes('1000')))->toBe(['Fine']);
 });
+
+test('numeric emote names survive merging and stay keyed by their exact name', function () {
+    fakeEmoteProviders([
+        'betterttv.net/3/cached/emotes/global' => [['id' => 'b1984', 'code' => '1984']],
+        '7tv.io/v3/emote-sets/global' => ['emotes' => [
+            ['name' => 'Pog', 'data' => ['host' => ['url' => '//cdn.7tv.app/emote/pog']]],
+        ]],
+    ]);
+
+    $emotes = app(ChatAssets::class)->emotes('1000');
+
+    expect($emotes)->toHaveCount(2)
+        ->and($emotes[1984])->toContain('cdn.betterttv.net/emote/b1984/1x')
+        ->and($emotes['Pog'])->toContain('cdn.7tv.app/emote/pog/1x.webp')
+        ->and(array_key_exists(0, $emotes))->toBeFalse()
+        ->and(array_key_exists(1, $emotes))->toBeFalse()
+        ->and(json_encode((object) $emotes))->toContain('"1984":');
+});

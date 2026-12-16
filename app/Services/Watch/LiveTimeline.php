@@ -128,6 +128,8 @@ final class LiveTimeline
             $this->pendingDisc = true;
         }
 
+        $titlesTrusted = $ads->titlesTrusted($upstream);
+
         foreach ($upstream->segments as $s) {
             $ms = self::time($s->programDateTime);
 
@@ -147,7 +149,7 @@ final class LiveTimeline
             $this->lastUseq = $s->sequence;
             $prevDurMs = (int) round($s->duration * 1000);
 
-            if ($ads->isAd($s, $upstream->dateRanges)) {
+            if ($ads->isAd($s, $upstream->dateRanges, $titlesTrusted)) {
                 $this->pendingDisc = true;
 
                 continue;

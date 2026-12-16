@@ -61,7 +61,7 @@ class ChatAssets
 
         $out = [];
         foreach ($providers as $key => $provider) {
-            $out = array_merge($out, $this->cachedProvider("chat:emotes:{$key}", $provider));
+            $out = array_replace($out, $this->cachedProvider("chat:emotes:{$key}", $provider));
         }
 
         return $out;

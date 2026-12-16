@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { ArrowDown } from 'lucide-vue-next';
 import ChatLine from '@/components/ChatLine.vue';
+import { xsrfToken } from '@/csrf';
 import { getEcho } from '@/echo';
 import type { ChatBootstrap, ChatEvent, ChatMessage, ChatNotice } from '@/types';
 
@@ -27,10 +28,12 @@ const room = ref<{ slow: number; subs_only: boolean; emote_only: boolean; follow
 const scroller = ref<HTMLElement | null>(null);
 const pinned = ref(true);
 const unread = ref(false);
+const connected = ref(true);
 
 let presenceTimer: ReturnType<typeof setInterval> | null = null;
 let channelName: string | null = null;
 let disposed = false;
+let stateListener: ((s: { current: string }) => void) | null = null;
 
 const chips = computed(() => {
     const out: string[] = [];
@@ -43,14 +46,10 @@ const chips = computed(() => {
     return out;
 });
 
-function csrf(): string {
-    return document.querySelector<HTMLMetaElement>('meta[name=csrf-token]')?.content ?? '';
-}
-
 function sendPresence() {
     fetch(`/chat/${encodeURIComponent(props.login)}/presence`, {
         method: 'POST',
-        headers: { 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+        headers: { 'X-XSRF-TOKEN': xsrfToken(), 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
         credentials: 'same-origin',
     }).catch(() => {});
 }
@@ -145,14 +144,28 @@ function start() {
     const key = page.props.realtime?.key;
     if (!key) return;
     channelName = `chat.${props.login}`;
-    getEcho(key)
-        .private(channelName)
-        .listen('.chat', (payload: { events: ChatEvent[] }) => apply(payload.events ?? []));
+    const echo = getEcho(key);
+    echo.private(channelName)
+        .listen('.chat', (payload: { events: ChatEvent[] }) => apply(payload.events ?? []))
+        .error(() => {
+            if (!disposed) state.value = 'unavailable';
+        });
+
+    const connection = echo.connector.pusher.connection;
+    connected.value = connection.state === 'connected';
+    stateListener = (s) => {
+        connected.value = s.current === 'connected';
+    };
+    connection.bind('state_change', stateListener);
 }
 
 function stop() {
     if (presenceTimer) clearInterval(presenceTimer);
     presenceTimer = null;
+    if (stateListener) {
+        getEcho(page.props.realtime?.key ?? '').connector.pusher.connection.unbind('state_change', stateListener);
+        stateListener = null;
+    }
     if (channelName) {
         getEcho(page.props.realtime?.key ?? '').leave(channelName);
         channelName = null;
@@ -188,6 +201,9 @@ onBeforeUnmount(() => {
             <button type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg text-white bg-purple-600 hover:bg-purple-500" @click="retry">Retry</button>
         </div>
         <div v-else class="relative flex-1 min-h-0">
+            <div v-if="page.props.realtime && !connected" class="absolute top-0 inset-x-0 z-10 px-2 py-1 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">
+                Live chat disconnected — reconnecting…
+            </div>
             <div ref="scroller" class="h-full overflow-y-auto py-1" @scroll.passive="onScroll">
                 <template v-for="item in items" :key="item.id || undefined">
                     <ChatLine v-if="item.type === 'message'" :message="item" :badges="badges" :emotes="emotes" />

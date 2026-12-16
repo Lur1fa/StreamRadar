@@ -50,7 +50,7 @@ test('adBreak on the real ad fixture', function () {
 });
 
 test('adBreak has null remaining without a covering range', function () {
-    $p = new MediaPlaylist(6, 0, false, null, [seg('Amazon|1', '2026-01-01T00:00:10.000Z')], []);
+    $p = new MediaPlaylist(6, 0, false, null, [seg('live', '2026-01-01T00:00:08.000Z'), seg('Amazon|1', '2026-01-01T00:00:10.000Z')], []);
 
     expect(AdDetector::adBreak($p))->toBe(['remaining' => null]);
 });
@@ -85,4 +85,19 @@ test('adBreak remaining is exact for whole-second differences', function () {
     $p = new MediaPlaylist(6, 0, false, null, [seg('x', '2026-12-15T20:03:37.845Z')], [$r]);
 
     expect(AdDetector::adBreak($p))->toBe(['remaining' => 18]);
+});
+
+test('titles are only trusted when the playlist has a live chunk or a stitched-ad range', function () {
+    $r = new DateRange('a', 'twitch-stitched-ad', '2026-01-01T00:00:00.000Z', 30.0);
+
+    expect(AdDetector::titlesTrusted(new MediaPlaylist(6, 0, false, null, [seg('segment'), seg('segment')], [])))->toBeFalse()
+        ->and(AdDetector::titlesTrusted(new MediaPlaylist(6, 0, false, null, [seg('segment'), seg('live')], [])))->toBeTrue()
+        ->and(AdDetector::titlesTrusted(new MediaPlaylist(6, 0, false, null, [seg('segment')], [$r])))->toBeTrue();
+});
+
+test('with untrusted titles only the DATERANGE rule applies, in isAd and adBreak', function () {
+    $p = new MediaPlaylist(6, 0, false, null, [seg('segment', '2026-01-01T00:00:10.000Z')], []);
+
+    expect(AdDetector::isAd($p->segments[0], [], titlesTrusted: false))->toBeFalse()
+        ->and(AdDetector::adBreak($p))->toBeNull();
 });

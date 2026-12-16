@@ -11,6 +11,12 @@ function ltPlaylist(array $chunks, int $mediaSequence = 100, bool $ended = false
 {
     $base = new DateTimeImmutable('2026-01-01T00:00:00.000Z');
     $lines = ['#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-TARGETDURATION:2', "#EXT-X-MEDIA-SEQUENCE:{$mediaSequence}"];
+    // Real Twitch always announces stitched ads with a DATERANGE.
+    $adOffsets = array_map(fn ($c) => $c[1], array_filter($chunks, fn ($c) => $c[0] === 'ad'));
+    if ($adOffsets && $pdt && $rawPdt === null) {
+        $start = $base->modify('+'.min($adOffsets).' seconds')->format('Y-m-d\TH:i:s.000\Z');
+        $lines[] = '#EXT-X-DATERANGE:ID="stitched-ad-1",CLASS="twitch-stitched-ad",START-DATE="'.$start.'",DURATION='.(max($adOffsets) - min($adOffsets) + 2).'.000';
+    }
     foreach ($chunks as $i => [$kind, $offset]) {
         if ($rawPdt !== null) {
             $lines[] = '#EXT-X-PROGRAM-DATE-TIME:'.$rawPdt;
@@ -219,4 +225,21 @@ test('an empty or unparseable PDT is deduplicated by sequence', function () {
         expect($t->toState()['next_seq'])->toBe(1)
             ->and($t->toState()['last_pdt'])->toBeNull();
     }
+});
+
+test('unknown chunk titles with no stitched-ad range are all kept (fail open)', function () {
+    $lines = ['#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-TARGETDURATION:2', '#EXT-X-MEDIA-SEQUENCE:5'];
+    foreach (range(0, 3) as $i) {
+        $lines[] = '#EXT-X-PROGRAM-DATE-TIME:2026-01-01T00:00:0'.($i * 2).'.000Z';
+        $lines[] = '#EXTINF:2.000,segment';
+        $lines[] = "https://video.example/s{$i}.ts";
+    }
+    $p = MediaPlaylist::parse(implode("\n", $lines)."\n");
+
+    $t = ltTimeline();
+    $t->ingest($p, new AdDetector);
+
+    expect(AdDetector::titlesTrusted($p))->toBeFalse()
+        ->and(substr_count(ltRendered($t), '#EXTINF'))->toBe(4)
+        ->and($t->adBreak())->toBeNull();
 });

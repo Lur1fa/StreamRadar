@@ -9,11 +9,34 @@ final class AdDetector
     private const AD_CLASS = 'twitch-stitched-ad';
 
     /**
-     * @param  list<DateRange>  $dateRanges
+     * Chunk titles are only evidence of an ad when this playlist shows they are
+     * meaningful: it has a stitched-ad DATERANGE or at least one `live` chunk.
+     * Otherwise (e.g. Twitch renames its live titles) only DATERANGEs count, so
+     * detection fails open and never drops the whole stream.
      */
-    public static function isAd(Segment $s, array $dateRanges): bool
+    public static function titlesTrusted(MediaPlaylist $p): bool
     {
-        if ($s->title !== '' && ! str_starts_with($s->title, 'live')) {
+        foreach ($p->dateRanges as $r) {
+            if ($r->class === self::AD_CLASS) {
+                return true;
+            }
+        }
+        foreach ($p->segments as $s) {
+            if (str_starts_with($s->title, 'live')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  list<DateRange>  $dateRanges
+     * @param  bool  $titlesTrusted  see titlesTrusted(); pass false to use DATERANGEs only
+     */
+    public static function isAd(Segment $s, array $dateRanges, bool $titlesTrusted = true): bool
+    {
+        if ($titlesTrusted && $s->title !== '' && ! str_starts_with($s->title, 'live')) {
             return true;
         }
 
@@ -26,7 +49,7 @@ final class AdDetector
     public static function adBreak(MediaPlaylist $p): ?array
     {
         $last = $p->segments[array_key_last($p->segments)] ?? null;
-        if ($last === null || ! self::isAd($last, $p->dateRanges)) {
+        if ($last === null || ! self::isAd($last, $p->dateRanges, self::titlesTrusted($p))) {
             return null;
         }
 

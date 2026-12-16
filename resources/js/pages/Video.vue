@@ -11,7 +11,7 @@ import type { VideoDetail } from '@/types';
 
 defineOptions({ layout: AppLayout });
 
-defineProps<{
+const props = defineProps<{
     video: VideoDetail | null;
     startAt: number;
     twitchUrl: string;
@@ -21,9 +21,12 @@ defineProps<{
 const now = useNow(60_000);
 const theatre = ref(false);
 // Player position in seconds, for the chat replay.
-const time = ref(0);
+const time = ref(props.startAt > 0 ? props.startAt : 0);
 // Last position the viewer jumped to; the replay restarts there.
-const seekTarget = ref<number | null>(null);
+// It starts at the opening position, so the panel's first request is made there, not at 0.
+const seekTarget = ref<number | null>(props.startAt > 0 ? props.startAt : null);
+// The player's live duration: an unfinished VOD grows past the length known at page load.
+const duration = ref(0);
 
 // The player only reports `time` while playing, so a seek while paused moves it here.
 function onSeeked(seconds: number) {
@@ -62,6 +65,7 @@ function retry() {
                         @theatre="theatre = $event"
                         @time="time = $event"
                         @seeked="onSeeked"
+                        @duration="duration = $event"
                     />
                 </div>
                 <aside v-show="!theatre" data-chat-slot class="lg:w-[340px] lg:shrink-0">
@@ -71,7 +75,7 @@ function retry() {
                         :login="video.owner.login"
                         :time="time"
                         :seek-target="seekTarget"
-                        :length="video.length_seconds"
+                        :length="Math.max(video.length_seconds, duration)"
                     />
                 </aside>
             </div>

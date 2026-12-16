@@ -256,8 +256,8 @@
 
 **Files:**
 - Create: `app/Services/Chat/ReplayChat.php`, `resources/js/components/ReplayChatPanel.vue`
-- Modify: `app/Http/Controllers/ChatController.php`, `routes/web.php`, `resources/js/pages/Video.vue`
-- Test: `tests/Unit/Services/Chat/ReplayChatTest.php`, `tests/Feature/Controllers/ReplayChatTest.php`
+- Modify: `app/Http/Controllers/ChatController.php`, `app/Providers/AppServiceProvider.php`, `routes/web.php`, `resources/js/pages/Video.vue`
+- Test: `tests/Unit/Services/Chat/ReplayChatTest.php`, `tests/Feature/Controllers/ReplayChatEndpointTest.php`
 
 **Interfaces:**
 - Consumes: `TwitchGqlService::videoComments`, `ImageRelay`, the existing `chat.bootstrap` (badges and third-party emotes for the VOD owner's login), `ChatLine.vue`, `tokenize`.
@@ -266,8 +266,8 @@
     - Messages in the phase-1 chat `message` event shape (`id, login, name, color, badges, text, action: false, emotes, reply: null, ts`), plus `offset` (seconds).
     - Twitch emote fragments become `emotes` ranges (code points into the joined `text`, `url` relayed).
     - Sorted by offset, then id.
-    - Cached 300 s per (id, offset rounded down to 30 s).
-  - `GET /chat/video/{id}?offset=N` (`throttle:chat`) → JSON `{messages}`.
+    - Cached 300 s per (id, exact offset): the exact integer offset is used for the upstream call and the cache key. The client pages from its furthest fetched message and steps 30 s only when a window brings nothing newer.
+  - `GET /chat/video/{id}?offset=N` (`throttle:replay`, 180/min per user, defined beside the other limiters in `AppServiceProvider` so that replay cannot starve live chat) → JSON `{messages}`.
   - `ReplayChatPanel.vue`:
     - props `{ videoId: string; login: string; time: number }`, plus a `seek` event from the page;
     - bootstraps badges and emotes once;
@@ -279,7 +279,8 @@
 - [ ] **Step 1: Write the failing tests:**
   - fragments → text and emote ranges, including emoji before an emote (code points)
   - relayed emote URLs
-  - offset rounding in the cache key
+  - the exact offset in the cache key
+  - the `replay` limiter (180/min, separate from `chat`)
   - the endpoint requires auth and validates `offset` (int ≥ 0)
   - TwitchUnavailable → 503
 - [ ] **Step 2: Run them to verify they fail, implement, then run them to verify they pass**: `php artisan test --filter=ReplayChat`. `npm run build`: OK.

@@ -12,6 +12,7 @@ const emit = defineEmits<{
     theatre: [on: boolean];
     time: [seconds: number];
     seeked: [seconds: number];
+    duration: [seconds: number];
 }>();
 
 const SEEK_STEP = 10;
@@ -95,6 +96,9 @@ async function start() {
     if (!el) return;
     const url = props.src;
     const startPosition = props.live ? -1 : lastTime > 0 ? lastTime : (props.startAt ?? -1);
+    // Resuming after a rebuild is not a viewer seek; opening at `startAt` is.
+    userSeekAt = 0;
+    if (!props.live && lastTime <= 0 && startPosition > 0) expectUserSeek();
 
     // A channel that is offline answers 404 (a gone video too); hls.js would only retry forever.
     try {
@@ -168,11 +172,18 @@ function forbiddenLive(reason: string): string {
     return reason ? `This stream can't be played here: ${reason}` : "This stream can't be played here";
 }
 
-/** An empty reason or a bare Twitch code (e.g. "vod_manifest_restricted") reads badly; use a plain message. */
+/**
+ * Twitch gives either a sentence (shown as is) or a bare code. Codes for subscriber-only VODs
+ * (an empty reason, vod_manifest_restricted, anything naming subscribers) get a plain message;
+ * any other code (geo or similar) must not be mislabelled.
+ */
 function forbiddenVod(reason: string): string {
     const text = reason.trim();
-    if (text === '' || /^[a-z0-9_]+$/i.test(text)) return 'This video is only available to subscribers';
-    return text;
+    if (/\s/.test(text)) return text;
+    if (text === '' || text.toLowerCase() === 'vod_manifest_restricted' || /sub(scriber)?s?(_|only|$)|^sub_?only/i.test(text)) {
+        return 'This video is only available to subscribers';
+    }
+    return "This video can't be played here";
 }
 
 function giveUp(message: string, canRetry = true) {
@@ -300,20 +311,40 @@ function syncTime() {
     const el = video.value;
     if (!el) return;
     if (!scrubbing) currentTime.value = el.currentTime;
-    duration.value = Number.isFinite(el.duration) ? el.duration : 0;
+    const length = Number.isFinite(el.duration) ? el.duration : 0;
+    if (length !== duration.value) {
+        duration.value = length;
+        if (!props.live && length > 0) emit('duration', length);
+    }
     if (el.currentTime > 0) lastTime = el.currentTime;
+}
+
+/**
+ * `seeked` is for the viewer's jumps only (seek bar, keyboard, the start position). The media
+ * element also seeks by itself (hls.js nudges, gap jumps, resuming after a rebuild), and those
+ * must not restart the chat replay. A user seek is registered here and consumed by the next
+ * media `seeked` event; a registration nobody consumed expires.
+ */
+const USER_SEEK_WINDOW_MS = 10_000;
+let userSeekAt = 0;
+
+function expectUserSeek() {
+    userSeekAt = Date.now();
 }
 
 function onSeeked() {
     const el = video.value;
     if (!el || props.live) return;
     syncTime();
-    emit('seeked', el.currentTime);
+    const expected = userSeekAt > 0 && Date.now() - userSeekAt < USER_SEEK_WINDOW_MS;
+    userSeekAt = 0;
+    if (expected) emit('seeked', el.currentTime);
 }
 
 function seekTo(seconds: number) {
     const el = video.value;
     if (!el || !duration.value) return;
+    expectUserSeek();
     el.currentTime = Math.min(duration.value, Math.max(0, seconds));
     syncTime();
 }

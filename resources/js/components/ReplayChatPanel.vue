@@ -3,7 +3,9 @@
 // centred on the requested offset. The panel requests at the exact offset of the furthest message
 // it holds, so a busy chat advances a few seconds per request and nothing is skipped; a quiet chat
 // (no message beyond the furthest) steps 30 s instead. It fetches only while the player is within
-// 20 s of the furthest offset, one request in flight at a time, and never past the video length.
+// 20 s of the furthest offset, one request in flight at a time, and never past the video length
+// (the player's live duration, since an unfinished VOD keeps growing). A 429 pauses requests for
+// Retry-After (at least 5 s, doubling), other failures are retried a few times, then reported.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { ArrowDown } from 'lucide-vue-next';
 import ChatLine from '@/components/ChatLine.vue';
@@ -17,6 +19,11 @@ const PREFETCH_SECONDS = 20;
 /** Step forward when a window holds no message beyond the furthest one (quiet chat). */
 const STEP_SECONDS = 30;
 const MAX_RETRIES = 3;
+/** After a 429 without Retry-After wait at least this long, doubling per consecutive 429. */
+const BACKOFF_BASE_MS = 5000;
+const BACKOFF_MAX_MS = 5 * 60_000;
+/** A seek target this close to where the panel already is changes nothing. */
+const SEEK_IGNORE_SECONDS = 2;
 
 const props = defineProps<{
     videoId: string;
@@ -46,6 +53,10 @@ let furthest = 0;
 let fetching = false;
 let finished = false;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
+// Rate limiting (429): nothing is requested before `nextAllowedAt`, across seeks too.
+let nextAllowedAt = 0;
+let rateLimited = 0;
+let wakeTimer: ReturnType<typeof setTimeout> | null = null;
 let disposed = false;
 
 const visible = computed(() => {
@@ -119,6 +130,14 @@ function needsMore(): boolean {
     return props.time >= furthest - PREFETCH_SECONDS;
 }
 
+/** Honour Retry-After (seconds), otherwise wait 5 s, doubling for each consecutive 429. */
+function backOff(retryAfter: string | null) {
+    const seconds = retryAfter !== null && /^\d+$/.test(retryAfter.trim()) ? Number(retryAfter) * 1000 : 0;
+    const delay = Math.min(BACKOFF_MAX_MS, Math.max(seconds, BACKOFF_BASE_MS * 2 ** Math.min(rateLimited, 6)));
+    rateLimited++;
+    nextAllowedAt = Date.now() + delay;
+}
+
 async function fetchWindow(gen: number): Promise<ReplayMessage[] | null> {
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         try {
@@ -127,8 +146,15 @@ async function fetchWindow(gen: number): Promise<ReplayMessage[] | null> {
                 credentials: 'same-origin',
             });
             if (gen !== generation) return null;
-            if (res.ok) return ((await res.json()) as { messages: ReplayMessage[] }).messages ?? [];
-            if (res.status !== 503) return null;
+            if (res.ok) {
+                rateLimited = 0;
+                return ((await res.json()) as { messages: ReplayMessage[] }).messages ?? [];
+            }
+            if (res.status === 429) {
+                backOff(res.headers.get('Retry-After'));
+                return null;
+            }
+            // Any other failure (503, 500, 422, ...) is retried a few times, then reported.
         } catch {
             if (gen !== generation) return null;
         }
@@ -143,11 +169,21 @@ async function fetchWindow(gen: number): Promise<ReplayMessage[] | null> {
 }
 
 async function pump() {
-    if (fetching || !needsMore()) return;
-    if (props.length != null && requestOffset > props.length) {
-        finished = true;
+    if (fetching) return;
+    const wait = nextAllowedAt - Date.now();
+    if (wait > 0) {
+        // Rate limited: come back when allowed (the player may be paused and send no more ticks).
+        if (!wakeTimer && !disposed && !finished && !unavailable.value) {
+            wakeTimer = setTimeout(() => {
+                wakeTimer = null;
+                pump();
+            }, wait);
+        }
         return;
     }
+    if (!needsMore()) return;
+    // The length can grow while an unfinished VOD is watched, so this does not latch.
+    if (props.length != null && requestOffset > props.length) return;
     fetching = true;
     const gen = generation;
     const fetched = await fetchWindow(gen);
@@ -187,6 +223,8 @@ watch(
             return;
         }
         jumpedTo = null;
+        // Not a real jump (a media seek the player nudged itself): keep what is loaded.
+        if (Math.abs(target - lastTime) < SEEK_IGNORE_SECONDS) return;
         lastTime = target;
         restart(target);
     },
@@ -213,6 +251,7 @@ onBeforeUnmount(() => {
     disposed = true;
     generation++;
     if (retryTimer) clearTimeout(retryTimer);
+    if (wakeTimer) clearTimeout(wakeTimer);
 });
 </script>
 

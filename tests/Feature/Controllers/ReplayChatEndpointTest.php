@@ -43,3 +43,25 @@ test('503 when twitch is unavailable', function () {
 
     $this->actingAs(User::factory()->create())->getJson('/chat/video/99?offset=0')->assertStatus(503)->assertJson(['error' => 'unavailable']);
 });
+
+test('replay requests do not use up the live chat budget', function () {
+    $this->mock(ReplayChat::class)->shouldReceive('at')->andReturn([]);
+    $this->actingAs(User::factory()->create());
+
+    foreach (range(1, 61) as $i) {
+        $this->getJson('/chat/video/99')->assertOk();
+    }
+
+    expect($this->getJson('/chat/somechannel/bootstrap')->status())->not->toBe(429);
+});
+
+test('replay answers 429 after 180 requests a minute', function () {
+    $this->mock(ReplayChat::class)->shouldReceive('at')->andReturn([]);
+    $this->actingAs(User::factory()->create());
+
+    foreach (range(1, 180) as $i) {
+        $this->getJson('/chat/video/99')->assertOk();
+    }
+
+    $this->getJson('/chat/video/99')->assertStatus(429);
+});

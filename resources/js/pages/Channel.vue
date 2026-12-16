@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, Clock, ExternalLink, UserMinus, UserPlus, Users } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import ChatPanel from '@/components/ChatPanel.vue';
 import { useNow } from '@/composables/useNow';
-import { relativeTime, twitchCategoryUrl } from '@/utils';
+import { relativeTime, categoryUrl } from '@/utils';
 import type { Channel } from '@/types';
 
 defineOptions({ layout: AppLayout });
@@ -60,7 +60,7 @@ function toggleTrack() {
                 </div>
                 <p v-if="stream" class="text-sm text-gray-700 dark:text-zinc-300 truncate" :title="stream.title">{{ stream.title }}</p>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5 text-xs text-gray-500 dark:text-zinc-400">
-                    <a v-if="stream?.category" :href="twitchCategoryUrl(stream.category.name)" target="_blank" class="text-purple-600 dark:text-purple-400 hover:underline">{{ stream.category.name }}</a>
+                    <Link v-if="stream?.category" :href="categoryUrl(stream.category.name)" class="text-purple-600 dark:text-purple-400 hover:underline">{{ stream.category.name }}</Link>
                     <span v-if="stream" class="inline-flex items-center gap-1 font-semibold text-red-500"><Eye class="w-3.5 h-3.5" />{{ stream.viewers.toLocaleString() }}</span>
                     <span v-if="stream" class="inline-flex items-center gap-1"><Clock class="w-3.5 h-3.5" />{{ uptime }}</span>
                     <span class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ channel.followers.toLocaleString() }} followers</span>

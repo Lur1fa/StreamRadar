@@ -1,0 +1,214 @@
+<?php
+
+use App\Models\BlacklistRule;
+use App\Models\Category;
+use App\Models\User;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+
+function categoryFixture(string $name): array
+{
+    return json_decode(file_get_contents(base_path("tests/Fixtures/twitch/gql/{$name}.json")), true);
+}
+
+function fakeCategory(?array $streams = null, bool $known = true): void
+{
+    $streams ??= categoryFixture('category_streams_filtered');
+
+    Http::fake(['gql.twitch.tv/*' => function ($request) use ($streams, $known) {
+        $body = $request->body();
+        if (str_contains($body, 'game(slug')) {
+            return Http::response($known ? categoryFixture('category_by_slug') : ['data' => ['game' => null]]);
+        }
+        if (str_contains($body, 'game(name')) {
+            return Http::response(categoryFixture('category_by_slug'));
+        }
+
+        return Http::response($streams);
+    }]);
+}
+
+function streamRequests(): int
+{
+    return Http::recorded(fn ($request) => str_contains($request->body(), 'broadcasterLanguages'))->count();
+}
+
+beforeEach(fn () => Cache::flush());
+
+test('renders the category with relayed images', function () {
+    fakeCategory();
+
+    $response = $this->get('/category/just-chatting')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Category')
+            ->where('category.name', 'Just Chatting')
+            ->where('category.followers', 53395071)
+            ->where('tracked', false)
+            ->where('filters.languages', [])
+            ->where('filters.tag', null)
+            ->has('availableLanguages')
+            ->has('streams.items', 30)
+            ->where('streams.items.0.login', 'klupatwins')
+        );
+
+    expect($response->inertiaProps('category.box_art_url'))->toStartWith('/relay/img/');
+    expect($response->inertiaProps('streams.items.0.profile_image_url'))->toStartWith('/relay/img/');
+    expect($response->inertiaProps('streams.items.0.thumbnail_url'))->toStartWith('/relay/img/');
+    assertNoThirdPartyImageUrls($response->inertiaProps());
+});
+
+test('filters out blacklisted channels, keywords and tags', function () {
+    fakeCategory();
+    BlacklistRule::factory()->channel('KlupaTwins')->create();
+    BlacklistRule::factory()->create(['type' => 'keyword', 'value' => 'DEAL-STREAM']);
+    BlacklistRule::factory()->create(['type' => 'tag', 'value' => 'metzger']);
+
+    $response = $this->get('/category/just-chatting')->assertOk();
+    $logins = collect($response->inertiaProps('streams.items'))->pluck('login');
+
+    expect($logins)->not->toContain('klupatwins', 'mydealz', 'metzgermeisterroegele')
+        ->and($logins)->toContain('torimiisu');
+});
+
+test('language filter starts on the account global languages', function () {
+    setAccountSetting('global_languages', json_encode(['de', 'pl']));
+    fakeCategory();
+
+    $this->get('/category/just-chatting')
+        ->assertInertia(fn ($page) => $page->where('filters.languages', ['de', 'pl']));
+
+    Http::assertSent(fn ($r) => str_contains($r->body(), 'broadcasterLanguages') && $r['variables']['languages'] === ['DE', 'PL']);
+});
+
+test('languages in the query override the account default and are validated', function () {
+    setAccountSetting('global_languages', json_encode(['de']));
+    fakeCategory();
+
+    $this->get('/category/just-chatting?languages[]=en&languages[]=ASL&languages[]=x&languages[]=toolong&languages[]=1a')
+        ->assertInertia(fn ($page) => $page->where('filters.languages', ['en', 'asl']));
+
+    Http::assertSent(fn ($r) => str_contains($r->body(), 'broadcasterLanguages') && $r['variables']['languages'] === ['EN', 'ASL']);
+});
+
+test('an empty language selection in the query is not replaced by the default', function () {
+    setAccountSetting('global_languages', json_encode(['de']));
+    fakeCategory();
+
+    $this->get('/category/just-chatting?languages[]=')
+        ->assertInertia(fn ($page) => $page->where('filters.languages', []));
+});
+
+test('the tag is passed to Twitch and over-long tags are ignored', function () {
+    fakeCategory();
+
+    $this->get('/category/just-chatting?tag='.urlencode('  Speedrun '))
+        ->assertInertia(fn ($page) => $page->where('filters.tag', 'Speedrun'));
+    Http::assertSent(fn ($r) => str_contains($r->body(), 'broadcasterLanguages') && ($r['variables']['tags'] ?? null) === ['Speedrun']);
+
+    $this->get('/category/just-chatting?tag='.str_repeat('a', 51))
+        ->assertInertia(fn ($page) => $page->where('filters.tag', null));
+});
+
+test('falls back to the name when the slug is unknown', function () {
+    Http::fake(['gql.twitch.tv/*' => function ($request) {
+        $body = $request->body();
+        if (str_contains($body, 'game(slug')) {
+            return Http::response(['data' => ['game' => null]]);
+        }
+        if (str_contains($body, 'game(name')) {
+            return Http::response(categoryFixture('category_by_slug'));
+        }
+
+        return Http::response(categoryFixture('category_streams_filtered'));
+    }]);
+
+    $this->get('/category/pokemon?name='.urlencode('Pokémon'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('category.name', 'Just Chatting'));
+});
+
+test('an unknown category is a 404', function () {
+    fakeCategory(known: false);
+
+    $this->get('/category/nope')->assertNotFound();
+});
+
+test('an invalid slug is a 404', function () {
+    Http::fake();
+
+    $this->get('/category/Bad_Slug!')->assertNotFound();
+    Http::assertNothingSent();
+});
+
+test('category with every stream blacklisted shows an empty state', function () {
+    fakeCategory();
+    BlacklistRule::factory()->create(['type' => 'tag', 'value' => 'deutsch']);
+
+    $this->get('/category/just-chatting')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('streams.items', 0));
+
+    expect(streamRequests())->toBeLessThanOrEqual(5);
+});
+
+test('twitch pages are cached and shared, the blacklist is per user', function () {
+    fakeCategory();
+    $other = User::factory()->create();
+    BlacklistRule::factory()->channel('klupatwins')->create();
+
+    $this->get('/category/just-chatting')->assertOk();
+    $first = streamRequests();
+
+    $this->actingAs($other)->get('/category/just-chatting')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('streams.items.0.login', 'klupatwins'));
+
+    expect(streamRequests())->toBe($first);
+});
+
+test('more returns the next filtered page', function () {
+    fakeCategory();
+    BlacklistRule::factory()->channel('klupatwins')->create();
+
+    $response = $this->getJson('/category/just-chatting/more?cursor=abc&languages[]=de&tag=Cozy')
+        ->assertOk()
+        ->assertJsonStructure(['items' => [['id', 'login', 'name', 'title', 'viewers', 'language', 'started_at', 'tags', 'is_mature', 'category', 'thumbnail_url', 'profile_image_url']], 'cursor']);
+
+    expect(collect($response->json('items'))->pluck('login'))->not->toContain('klupatwins');
+    assertNoThirdPartyImageUrls($response->json());
+    Http::assertSent(fn ($r) => str_contains($r->body(), 'abc') && $r['variables']['languages'] === ['DE'] && $r['variables']['tags'] === ['Cozy']);
+});
+
+test('more requires a cursor and a known category', function () {
+    fakeCategory(known: false);
+
+    $this->getJson('/category/just-chatting/more')->assertUnprocessable();
+    $this->getJson('/category/just-chatting/more?cursor=abc')->assertNotFound();
+});
+
+test('more reports Twitch being unavailable', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response('', 500)]);
+
+    $this->getJson('/category/just-chatting/more?cursor=abc')->assertStatus(503);
+});
+
+test('tracked reflects only this account', function () {
+    fakeCategory();
+    $other = User::factory()->create();
+    Category::factory()->create(['twitch_id' => '509658', 'owner_id' => $other->id]);
+
+    $this->get('/category/just-chatting')->assertInertia(fn ($page) => $page->where('tracked', false));
+
+    $mine = Category::factory()->create(['twitch_id' => '509658']);
+    $this->get('/category/just-chatting')->assertInertia(fn ($page) => $page
+        ->where('tracked', true)
+        ->where('trackedId', $mine->id));
+});
+
+test('guests are redirected', function () {
+    auth()->logout();
+
+    $this->get('/category/just-chatting')->assertRedirect('/login');
+    $this->getJson('/category/just-chatting/more?cursor=a')->assertUnauthorized();
+});

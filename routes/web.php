@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\OidcController;
 use App\Http\Controllers\Auth\SetupController;
 use App\Http\Controllers\BlacklistController;
 use App\Http\Controllers\BrowseController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ChannelController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
@@ -101,6 +102,10 @@ Route::middleware('auth')->group(function () {
     // Browse top categories
     Route::get('/browse', [BrowseController::class, 'index'])->name('browse.index');
     Route::get('/browse/more', [BrowseController::class, 'more'])->middleware('throttle:browse')->name('browse.more');
+
+    // Category page with language and tag filters
+    Route::get('/category/{slug}', [CategoryController::class, 'show'])->where('slug', '[a-z0-9-]{1,100}')->name('category.show');
+    Route::get('/category/{slug}/more', [CategoryController::class, 'more'])->where('slug', '[a-z0-9-]{1,100}')->middleware('throttle:browse')->name('category.more');
 
     // Channel page (search must precede {login})
     Route::get('/channel', [ChannelController::class, 'search'])->name('channel.search');

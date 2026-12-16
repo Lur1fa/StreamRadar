@@ -345,3 +345,23 @@ export interface Paged<T> {
     items: T[];
     cursor: string | null;
 }
+
+/** A live stream in a browsing listing (images already behind the relay). */
+export interface LiveStream {
+    id: string;
+    login: string;
+    name: string;
+    title: string;
+    viewers: number;
+    language: string;
+    started_at: string | null;
+    tags: string[];
+    is_mature: boolean;
+    category: string | null;
+    thumbnail_url: string | null;
+    profile_image_url: string | null;
+}
+
+export interface CategoryDetail extends CategoryItem {
+    followers: number;
+}

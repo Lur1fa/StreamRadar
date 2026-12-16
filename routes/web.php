@@ -119,6 +119,8 @@ Route::middleware('auth')->group(function () {
     // Channel page (search must precede {login})
     Route::get('/channel', [ChannelController::class, 'search'])->name('channel.search');
     Route::get('/channel/{login}', [ChannelController::class, 'show'])->name('channel.show');
+    Route::get('/channel/{login}/videos', [ChannelController::class, 'moreVideos'])->middleware('throttle:browse')->name('channel.videos');
+    Route::get('/channel/{login}/clips', [ChannelController::class, 'moreClips'])->middleware('throttle:browse')->name('channel.clips');
 
     // Live playback: playlists for the player (chunks go through /relay/v/).
     // master.m3u8 must precede the {variant}.m3u8 route.

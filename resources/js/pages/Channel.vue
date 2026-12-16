@@ -5,14 +5,25 @@ import { Eye, Clock, ExternalLink, UserMinus, UserPlus, Users } from 'lucide-vue
 import AppLayout from '@/layouts/AppLayout.vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import ChatPanel from '@/components/ChatPanel.vue';
+import VideoTile from '@/components/VideoTile.vue';
+import ClipTile from '@/components/ClipTile.vue';
+import LoadMore from '@/components/LoadMore.vue';
+import { usePagedList } from '@/composables/usePagedList';
 import { useNow } from '@/composables/useNow';
-import { relativeTime, categoryUrl } from '@/utils';
-import type { Channel } from '@/types';
+import { relativeTime, categoryUrl, channelUrl } from '@/utils';
+import type { RequestPayload } from '@inertiajs/core';
+import type { Channel, ClipItem, Paged, VideoItem } from '@/types';
 
 defineOptions({ layout: AppLayout });
 
 const props = defineProps<{
     channel: Channel;
+    tab: 'live' | 'videos' | 'clips';
+    videos?: Paged<VideoItem>;
+    videoFilters?: { type: string; sort: string };
+    clips?: Paged<ClipItem>;
+    clipFilters?: { period: string };
+    tabUnavailable?: boolean;
     tracked: boolean;
     twitchUrl: string;
     blacklistRuleId: number | null;
@@ -34,6 +45,53 @@ const uptime = computed(() => {
     const s = diff % 60;
     return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(s).padStart(2, '0')}s`;
 });
+
+const tabs = [
+    { key: 'live', label: 'Live' },
+    { key: 'videos', label: 'Videos' },
+    { key: 'clips', label: 'Clips' },
+] as const;
+
+const videoTypes = [
+    { value: 'archive', label: 'Past broadcasts' },
+    { value: 'highlight', label: 'Highlights' },
+    { value: 'upload', label: 'Uploads' },
+];
+const videoSorts = [
+    { value: 'time', label: 'Newest' },
+    { value: 'views', label: 'Most viewed' },
+];
+const clipPeriods = [
+    { value: 'day', label: 'Last 24 hours' },
+    { value: 'week', label: 'Last 7 days' },
+    { value: 'month', label: 'Last 30 days' },
+    { value: 'all', label: 'All time' },
+];
+
+const EMPTY = { items: [], cursor: null } as Paged<never>;
+
+async function fetchPage<T>(path: string, params: URLSearchParams): Promise<Paged<T>> {
+    const res = await fetch(`${channelUrl(props.channel.login)}/${path}?${params}`, { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.json();
+}
+
+const videoList = usePagedList<VideoItem>(
+    () => props.videos ?? EMPTY,
+    (cursor) => fetchPage('videos', new URLSearchParams({ cursor, ...(props.videoFilters ?? {}) })),
+);
+const clipList = usePagedList<ClipItem>(
+    () => props.clips ?? EMPTY,
+    (cursor) => fetchPage('clips', new URLSearchParams({ cursor, ...(props.clipFilters ?? {}) })),
+);
+
+function setFilters(query: Record<string, string>) {
+    router.get(channelUrl(props.channel.login), { tab: props.tab, ...query } as RequestPayload, { replace: true, preserveScroll: true, preserveState: true });
+}
+
+function retry() {
+    router.reload();
+}
 
 const removing = ref(false);
 
@@ -116,7 +174,63 @@ function toggleTrack() {
             </button>
         </div>
 
-        <div v-if="stream" class="flex flex-col lg:flex-row gap-4">
+        <nav class="flex gap-1 border-b border-gray-200 dark:border-zinc-800" aria-label="Channel sections">
+            <Link
+                v-for="t in tabs"
+                :key="t.key"
+                :href="`${channelUrl(channel.login)}?tab=${t.key}`"
+                preserve-state
+                preserve-scroll
+                :aria-current="tab === t.key ? 'page' : undefined"
+                :class="['px-4 py-2 text-sm font-medium -mb-px border-b-2 transition-colors',
+                    tab === t.key
+                        ? 'border-purple-600 text-purple-600 dark:border-purple-400 dark:text-purple-400'
+                        : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white']"
+            >
+                {{ t.label }}
+            </Link>
+        </nav>
+
+        <template v-if="tab === 'videos' || tab === 'clips'">
+            <div class="flex flex-wrap items-center gap-2">
+                <template v-if="tab === 'videos' && videoFilters">
+                    <select :value="videoFilters.type" aria-label="Video type" class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none" @change="setFilters({ type: ($event.target as HTMLSelectElement).value, sort: videoFilters.sort })">
+                        <option v-for="o in videoTypes" :key="o.value" :value="o.value">{{ o.label }}</option>
+                    </select>
+                    <select :value="videoFilters.sort" aria-label="Sort videos" class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none" @change="setFilters({ type: videoFilters.type, sort: ($event.target as HTMLSelectElement).value })">
+                        <option v-for="o in videoSorts" :key="o.value" :value="o.value">{{ o.label }}</option>
+                    </select>
+                </template>
+                <select v-else-if="tab === 'clips' && clipFilters" :value="clipFilters.period" aria-label="Clip period" class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none" @change="setFilters({ period: ($event.target as HTMLSelectElement).value })">
+                    <option v-for="o in clipPeriods" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+            </div>
+
+            <div v-if="tabUnavailable" class="p-4 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400">
+                Twitch is not answering right now.
+                <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
+            </div>
+
+            <template v-else-if="tab === 'videos'">
+                <p v-if="!videoList.items.value.length" class="py-8 text-center text-sm text-gray-500 dark:text-zinc-400">No videos found.</p>
+                <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <VideoTile v-for="video in videoList.items.value" :key="video.id" :video="video" :now="now" />
+                </div>
+                <p v-if="videoList.failed.value" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
+                <LoadMore :loading="videoList.loading.value" :done="videoList.done.value" @more="videoList.loadMore" />
+            </template>
+
+            <template v-else>
+                <p v-if="!clipList.items.value.length" class="py-8 text-center text-sm text-gray-500 dark:text-zinc-400">No clips found.</p>
+                <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" :now="now" />
+                </div>
+                <p v-if="clipList.failed.value" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
+                <LoadMore :loading="clipList.loading.value" :done="clipList.done.value" @more="clipList.loadMore" />
+            </template>
+        </template>
+
+        <div v-else-if="stream" class="flex flex-col lg:flex-row gap-4">
             <div class="min-w-0 flex-1">
                 <VideoPlayer :key="channel.login" :src="`/watch/live/${encodeURIComponent(channel.login.toLowerCase())}/master.m3u8`" :live="true" @offline="wentOffline = true" @theatre="theatre = $event" />
             </div>

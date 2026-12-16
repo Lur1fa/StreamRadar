@@ -275,6 +275,32 @@ export interface Channel {
     last_broadcast: { started_at: string | null; title: string; category: string | null } | null;
 }
 
+/** A past broadcast in a channel's Videos tab (thumbnail already behind the relay, still a `{width}x{height}` template). */
+export interface VideoItem {
+    id: string;
+    title: string;
+    length_seconds: number;
+    views: number;
+    published_at: string | null;
+    type: string;
+    thumbnail_url: string | null;
+    category: { id: string; name: string } | null;
+}
+
+/** A clip (thumbnail already behind the relay, still a `{width}x{height}` template). */
+export interface ClipItem {
+    id: string;
+    slug: string;
+    title: string;
+    views: number;
+    duration_seconds: number;
+    created_at: string | null;
+    thumbnail_url: string | null;
+    broadcaster: { login: string; display_name: string };
+    curator: { login: string; display_name: string } | null;
+    category: string | null;
+}
+
 export interface ChatBadge {
     set: string;
     version: string;

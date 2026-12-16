@@ -101,7 +101,7 @@ export type AlertTemplateBlock =
     | { type: 'field'; field: AlertTemplateField }
     | { type: 'text'; value: string };
 
-export type AlertTemplateField = 'streamer_name' | 'streamer_login' | 'title' | 'category' | 'viewers' | 'language' | 'url' | 'alert_names' | 'tags' | 'started_at';
+export type AlertTemplateField = 'streamer_name' | 'streamer_login' | 'title' | 'category' | 'viewers' | 'language' | 'url' | 'watch_url' | 'alert_names' | 'tags' | 'started_at';
 
 /** A template field as the token picker shows it (AlertController::templateProps()). */
 export interface AlertTemplateFieldInfo {

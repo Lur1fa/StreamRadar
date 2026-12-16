@@ -77,12 +77,15 @@ function rawUrlEncode(value: string): string {
     return encodeURIComponent(value).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
 }
 
+/** Fields that already are links; like AlertTemplateRenderer::LINK_FIELDS. */
+const LINK_FIELDS: AlertTemplateField[] = ['url', 'watch_url'];
+
 /** Blocks filled in with the sample stream. In a link, field values are URL-encoded (except the Twitch URL). */
 export function renderBlocks(blocks: AlertTemplateBlock[], fields: AlertTemplateFields, link = false): string {
     return blocks.map(b => {
         if (b.type === 'text') return b.value;
         const value = fields[b.field]?.sample ?? '';
-        return link && b.field !== 'url' ? rawUrlEncode(value) : value;
+        return link && !LINK_FIELDS.includes(b.field) ? rawUrlEncode(value) : value;
     }).join('');
 }
 

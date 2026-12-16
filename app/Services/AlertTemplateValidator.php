@@ -31,10 +31,14 @@ class AlertTemplateValidator
         'viewers' => ['label' => 'Viewers', 'description' => 'Current viewer count'],
         'language' => ['label' => 'Language', 'description' => 'Language code of the stream'],
         'url' => ['label' => 'Twitch URL', 'description' => 'Link to the channel on Twitch'],
+        'watch_url' => ['label' => 'StreamRadar URL', 'description' => 'Link to the channel in StreamRadar'],
         'alert_names' => ['label' => 'Alert name', 'description' => 'Alert rules that matched'],
         'tags' => ['label' => 'Tags', 'description' => 'Stream tags, comma separated'],
         'started_at' => ['label' => 'Start time', 'description' => 'When the stream started (ISO 8601)'],
     ];
+
+    /** Link values of a stream that are used as they are in a link (not percent-encoded), with the sample the validator checks. */
+    private const LINK_SAMPLES = ['url' => 'https://www.twitch.tv/sample', 'watch_url' => 'https://streamradar.example/channel/sample'];
 
     /** The built-in message, also used for rules without a custom one. */
     public const DEFAULT_MESSAGE = [
@@ -185,7 +189,7 @@ class AlertTemplateValidator
 
         $sample = '';
         foreach ($blocks as $block) {
-            $sample .= $block['type'] === 'text' ? $block['value'] : ($block['field'] === 'url' ? 'https://www.twitch.tv/sample' : 'sample');
+            $sample .= $block['type'] === 'text' ? $block['value'] : (self::LINK_SAMPLES[$block['field']] ?? 'sample');
         }
 
         if (trim($sample) === '') {

@@ -138,6 +138,12 @@ Route::middleware('auth')->group(function () {
             Route::get('/watch/video/{id}/{variant}.m3u8', [WatchController::class, 'vodVariant'])->name('watch.vod.variant');
         });
 
+    // Clips: relayed MP4 sources as JSON for the native player.
+    Route::get('/watch/clip/{slug}', [WatchController::class, 'clip'])
+        ->middleware('throttle:watch')
+        ->where('slug', '[A-Za-z0-9_-]{1,100}')
+        ->name('watch.clip');
+
     // Chat: bootstrap (badges, emotes, recent messages) and presence heartbeat.
     Route::middleware('throttle:chat')
         ->where(['login' => '[A-Za-z0-9_]{1,25}'])

@@ -6,6 +6,7 @@ use App\Services\Relay\RelaySession;
 use App\Services\Relay\VideoRelay;
 use App\Services\Twitch\TwitchUnavailable;
 use App\Services\Watch\ChannelOffline;
+use App\Services\Watch\ClipService;
 use App\Services\Watch\LivePlaylistService;
 use App\Services\Watch\PlaybackForbidden;
 use App\Services\Watch\PlaybackService;
@@ -70,6 +71,21 @@ class WatchController extends Controller
             }
 
             return $this->playlist($request, $body);
+        });
+    }
+
+    public function clip(Request $request, string $slug, ClipService $clips): Response
+    {
+        return $this->guard(function () use ($request, $slug, $clips) {
+            $token = $this->relaySession->token($request);
+            $sources = $clips->sources($slug, $token);
+            if ($sources === null) {
+                throw new VideoUnavailable("Clip {$slug} not found");
+            }
+
+            return response()->json($sources)
+                ->header('Cache-Control', 'no-store')
+                ->withCookie($this->relaySession->cookie($token));
         });
     }
 

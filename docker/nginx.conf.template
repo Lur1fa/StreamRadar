@@ -124,6 +124,9 @@ server {
         fastcgi_pass 127.0.0.1:9000;
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         include fastcgi_params;
+        # Debian's fastcgi_params sends $host, which drops the port: on http://host:8080 the app would
+        # build asset URLs without it. Pass the client's Host header as sent.
+        fastcgi_param HTTP_HOST $http_host;
     }
 
     location ~ /\.(?!well-known) {

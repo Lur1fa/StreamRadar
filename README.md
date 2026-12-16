@@ -19,6 +19,7 @@ StreamRadar watches the categories and channels you pick, checks for new streams
 - **Track categories** — follow Twitch game categories (e.g. "Just Chatting", "Fortnite")
 - **Track channels** — follow specific Twitch channels regardless of what they stream
 - **Watch** — open any live stream in StreamRadar with its chat, read-only. Video, chat and images are relayed by your server, so Twitch only ever sees your server, never your browser
+- **Past broadcasts and clips** — a channel page has **Live**, **Videos** and **Clips** tabs. Play a past broadcast (VOD) with a seek bar and a read-only **chat replay** that follows the player, or open a clip. Category pages get a **Clips** tab next to **Streams**
 - **Browse** — top categories, category pages with language and tag filters (and a **Track category** button), search for live streams, channels and categories, and a **Following** page for your tracked channels. Your blacklist applies to all of it; a blacklisted channel's page still opens, with a note and a **Remove from blacklist** button
 - **Live dashboard** — see all live streams in one place with sorting, grouping, and filtering
 - **Alerts** — get notified when streams go live via ntfy, email, Discord, Telegram, or generic webhook
@@ -131,7 +132,9 @@ Click a live stream to open `/channel/<login>`: the player and the chat run insi
 - **Ads.** Ads are removed when Twitch marks them in the stream. This is best effort: an unrecognised playlist plays as Twitch sends it, ads included.
 - **Chat.** Chat is read-only. One anonymous connection, held by the server, joins every watched channel, and chat is fanned out to browsers through Laravel Reverb.
 - **Bandwidth.** Each viewer's video passes through the server, so traffic is about the stream bitrate times the number of viewers, both in from Twitch and out to the viewers: roughly 3.4 Mbit/s per viewer at 720p60 and 8.5 Mbit/s at 1080p60.
-- **Browsing.** Browse, category and search pages read the same unofficial API, anonymously and from your server. Images (box art, thumbnails, avatars) are relayed too. "Load more" fetches up to five Twitch pages per click to fill a page of 30, after your blacklist is applied.
+- **Past broadcasts and clips.** The **Videos** tab lists a channel's past broadcasts (not highlights or uploads), and a VOD page (`/videos/<id>`) plays one with chat replay; seeking jumps the chat to the new position. The **Clips** tab lists the channel's most-viewed clips (last month by default, or pick a period), and `/clip/<slug>` plays one with a quality menu. Chat replay is fetched from Twitch on demand. Subscriber-only or deleted videos show a message instead of a player. VODs are not ad-filtered. Past-broadcast and clip links stay valid for 6 hours, so a page left open can be paused and resumed.
+- **Bandwidth for VODs and clips.** Their video passes through the server too, in from Twitch's CDN and out to the viewer. A VOD can be watched at full source quality (several Mbit/s, like a live stream), and seeking or scrubbing fetches more data, so VODs can be heavy on a small server or a metered connection. Clips are short MP4 files and cost much less.
+- **Browsing.** Browse, category (Streams and Clips) and search pages read the same unofficial API, anonymously and from your server. Images (box art, thumbnails, avatars) are relayed too. "Load more" fetches up to five Twitch pages per click to fill a page of 30, after your blacklist is applied.
 - **Connection test.** **Settings → Twitch connection** (admins) checks the whole chain: GraphQL, playback token, playlist, video chunk and chat. `php artisan twitch:check` runs the same checks.
 
 ---

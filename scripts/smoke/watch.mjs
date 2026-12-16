@@ -1,23 +1,26 @@
 // End-to-end watch check. Run by hand, not in CI. Playwright is not a project dependency; install it once:
 //   npm i --no-save playwright && npx playwright install chromium
-// Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login> [--browse] [--extra-host host:port]
+// Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login> [--browse] [--vod] [--extra-host host:port]
 //   --browse      also open /browse, one category page and /search?q=minecraft (same host and CSP checks)
+//   --vod         also open the channel's Videos tab and its first VOD (play 10 s, seek to 50%, chat replay lines),
+//                 then the Clips tab and its first clip (play 5 s). The channel needs VODs and clips
 //   --extra-host  additionally allow this host:port in the host check (repeatable; default none), e.g.
 //                 127.0.0.1:8080 for a Reverb server used by chat in a dev setup
 import { chromium } from 'playwright';
 
 const args = process.argv.slice(2);
 const browse = args.includes('--browse');
+const vod = args.includes('--vod');
 const extraHosts = [];
 const positional = [];
 for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--browse') continue;
+    if (args[i] === '--browse' || args[i] === '--vod') continue;
     if (args[i] === '--extra-host') extraHosts.push(args[++i]);
     else positional.push(args[i]);
 }
 const [baseUrl, email, password, login] = positional;
 if (!baseUrl || !email || !password || !login) {
-    console.error('Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login> [--browse] [--extra-host host:port]');
+    console.error('Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login> [--browse] [--vod] [--extra-host host:port]');
     process.exit(2);
 }
 
@@ -80,6 +83,83 @@ try {
         }
         await visit('/search?q=minecraft', 'a[href^="/channel/"], a[href^="/category/"]', 'search');
         console.log(`browse pages checked: /browse, ${href}, /search?q=minecraft`);
+    }
+    if (vod) {
+        const channelPath = `/channel/${encodeURIComponent(login)}`;
+        const playFor = async (label, seconds) => {
+            // Clips do not autoplay; start playback the way a click on play would.
+            await page.waitForSelector('video', { timeout: 30000 }).catch(() => {});
+            await page.evaluate(() => document.querySelector('video')?.play().catch(() => {}));
+            try {
+                await page.waitForFunction(() => (document.querySelector('video')?.currentTime ?? 0) > 1, null, { timeout: 45000 });
+            } catch {
+                failures.push(`${label}: video did not start within 45 s`);
+                return;
+            }
+            const from = await page.evaluate(() => document.querySelector('video').currentTime);
+            await page.waitForTimeout(seconds * 1000);
+            const to = await page.evaluate(() => document.querySelector('video').currentTime);
+            if (to - from < seconds * 0.6) failures.push(`${label}: played ${(to - from).toFixed(1)} s of ${seconds} s`);
+            console.log(`${label}: played ${(to - from).toFixed(1)} s (currentTime ${to.toFixed(1)})`);
+        };
+
+        // VOD: Videos tab, first video, play, seek, chat replay
+        await page.goto(new URL(`${channelPath}?tab=videos`, origin).href);
+        let vodHref = null;
+        try {
+            await page.waitForSelector('a[href^="/videos/"]', { timeout: 30000 });
+            vodHref = await page.getAttribute('a[href^="/videos/"]', 'href');
+        } catch {
+            failures.push('videos tab: no video tile within 30 s');
+        }
+        if (vodHref) {
+            await Promise.all([page.waitForURL((u) => u.pathname === vodHref, { timeout: 30000 }), page.click(`a[href="${vodHref}"]`)]);
+            await playFor('vod', 10);
+            const duration = await page.evaluate(() => document.querySelector('video').duration);
+            if (!Number.isFinite(duration) || duration < 60) {
+                failures.push(`vod: unusable duration ${duration}`);
+            } else {
+                const target = duration / 2;
+                await page.evaluate((t) => { document.querySelector('video').currentTime = t; }, target);
+                try {
+                    await page.waitForFunction((t) => {
+                        const v = document.querySelector('video');
+                        return Math.abs(v.currentTime - t) < 30 && !v.seeking && v.readyState >= 3;
+                    }, target, { timeout: 45000 });
+                } catch {
+                    failures.push(`vod: no playback after seeking to ${target.toFixed(0)} s`);
+                }
+                const afterSeek = await page.evaluate(() => document.querySelector('video').currentTime);
+                await page.waitForTimeout(3000);
+                const later = await page.evaluate(() => document.querySelector('video').currentTime);
+                if (later <= afterSeek) failures.push('vod: time did not advance after the seek');
+                console.log(`vod seek: target ${target.toFixed(0)} s, after ${afterSeek.toFixed(1)} s, later ${later.toFixed(1)} s`);
+            }
+            let replayLines = 0;
+            const replayDeadline = Date.now() + 30000;
+            while (Date.now() < replayDeadline) {
+                replayLines = await page.evaluate(() => document.querySelectorAll('[data-chat-line]').length);
+                if (replayLines >= 1) break;
+                await page.waitForTimeout(500);
+            }
+            if (replayLines < 1) failures.push('vod: no chat replay line within 30 s');
+            console.log(`vod chat replay lines: ${replayLines}`);
+        }
+
+        // Clip: Clips tab, first clip, play
+        await page.goto(new URL(`${channelPath}?tab=clips`, origin).href);
+        let clipHref = null;
+        try {
+            await page.waitForSelector('a[href^="/clip/"]', { timeout: 30000 });
+            clipHref = await page.getAttribute('a[href^="/clip/"]', 'href');
+        } catch {
+            failures.push('clips tab: no clip tile within 30 s');
+        }
+        if (clipHref) {
+            await Promise.all([page.waitForURL((u) => u.pathname === clipHref, { timeout: 30000 }), page.click(`a[href="${clipHref}"]`)]);
+            await playFor('clip', 5);
+        }
+        console.log(`vod pages checked: ${vodHref}, ${clipHref}`);
     }
 } finally {
     await browser.close();

@@ -11,6 +11,7 @@ use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
 use App\Support\SettingValue;
+use App\Support\Twitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -24,12 +25,6 @@ class CategoryController extends Controller
     private const TABS = ['streams', 'clips'];
 
     private const CLIP_PERIODS = ['day', 'week', 'month', 'all'];
-
-    /** Language codes Twitch's `Language` enum accepts (checked against gql.twitch.tv); anything else fails validation upstream. */
-    private const LANGUAGES = [
-        'ar', 'asl', 'bg', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fi', 'fr', 'hi', 'hu', 'id', 'it', 'ja', 'ko',
-        'ms', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'sk', 'sv', 'th', 'tl', 'tr', 'uk', 'vi', 'zh',
-    ];
 
     public function __construct(
         private readonly TwitchGqlService $twitch,
@@ -91,7 +86,7 @@ class CategoryController extends Controller
             ...$common,
             'streams' => $streams,
             'filters' => ['languages' => $languages, 'tag' => $tag],
-            'availableLanguages' => self::LANGUAGES,
+            'availableLanguages' => Twitch::LANGUAGES,
             'unavailable' => $unavailable,
         ]);
     }
@@ -140,7 +135,7 @@ class CategoryController extends Controller
             ...$props,
             'streams' => $empty,
             'filters' => ['languages' => $languages, 'tag' => $this->tag($request)],
-            'availableLanguages' => self::LANGUAGES,
+            'availableLanguages' => Twitch::LANGUAGES,
         ]);
     }
 
@@ -232,7 +227,7 @@ class CategoryController extends Controller
             }
         }
 
-        return array_values(array_intersect(array_keys($codes), self::LANGUAGES));
+        return array_values(array_intersect(array_keys($codes), Twitch::LANGUAGES));
     }
 
     /** @return list<string> */
@@ -242,7 +237,7 @@ class CategoryController extends Controller
 
         return array_values(array_filter(
             array_map(fn ($c) => strtolower((string) $c), $stored),
-            fn (string $c) => in_array($c, self::LANGUAGES, true),
+            fn (string $c) => in_array($c, Twitch::LANGUAGES, true),
         ));
     }
 

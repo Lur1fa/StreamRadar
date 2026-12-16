@@ -160,3 +160,40 @@ test('POST /settings/test-twitch runs the health check', function () {
 
     $this->postJson('/settings/test-twitch')->assertOk()->assertJson(['success' => true]);
 });
+
+test('PUT /settings saves default languages Twitch accepts', function () {
+    $this->put('/settings', ['global_languages' => json_encode(['de', 'pl', 'asl'])])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(json_decode(getAccountSetting('global_languages'), true))->toBe(['de', 'pl', 'asl']);
+});
+
+test('PUT /settings rejects default languages Twitch does not accept', function (string $value) {
+    $this->from('/settings')->put('/settings', ['global_languages' => $value])->assertSessionHasErrors('global_languages');
+
+    expect(getAccountSetting('global_languages'))->toBeNull();
+})->with([
+    'unknown code' => [json_encode(['de', 'xx'])],
+    'not a code' => [json_encode(['german'])],
+    'not a list of strings' => [json_encode([['de']])],
+    'not a list' => [json_encode('de')],
+]);
+
+test('POST /settings/import drops unknown default languages with a warning', function () {
+    $file = UploadedFile::fake()->createWithContent('backup.json', json_encode([
+        'settings' => ['global_languages' => json_encode(['de', 'xx', 'pl', 'yy'])],
+    ]));
+
+    $this->post('/settings/import', ['file' => $file])
+        ->assertSessionHas('success', fn ($message) => str_contains($message, 'xx, yy'));
+
+    expect(json_decode(getAccountSetting('global_languages'), true))->toBe(['de', 'pl']);
+});
+
+test('POST /settings/import keeps valid default languages without a warning', function () {
+    $file = UploadedFile::fake()->createWithContent('backup.json', json_encode([
+        'settings' => ['global_languages' => json_encode(['de'])],
+    ]));
+
+    $this->post('/settings/import', ['file' => $file])
+        ->assertSessionHas('success', fn ($message) => ! str_contains($message, 'language'));
+});

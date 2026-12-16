@@ -162,7 +162,12 @@ class SettingsController extends Controller
 
         $summary = collect($counts)->filter()->map(fn ($n, $k) => "{$n} ".str_replace('_', ' ', $k))->implode(', ');
 
-        return back()->with('success', 'Configuration imported successfully'.($summary ? " ({$summary})." : '.'));
+        $notes = collect($importer->warnings())->map(fn (string $warning) => " {$warning}")->implode('');
+        if ($notes !== '') {
+            Log::warning('Configuration import left something out', ['warnings' => $importer->warnings()]);
+        }
+
+        return back()->with('success', 'Configuration imported successfully'.($summary ? " ({$summary})." : '.').$notes);
     }
 
     // ── Test endpoints (generic results only; details go to the log, scrubbed) ──

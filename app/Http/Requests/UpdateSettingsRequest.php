@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Rules\TwitchLanguageList;
 use App\Support\SettingValue;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -52,7 +53,7 @@ class UpdateSettingsRequest extends FormRequest
             'sync_frequency_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
             'global_min_viewers' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'global_min_avg_viewers' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'global_languages' => ['nullable', 'json', 'max:2000'],
+            'global_languages' => ['nullable', 'json', 'max:2000', new TwitchLanguageList],
             'global_keywords' => ['nullable', 'json', 'max:5000'],
             'theme' => ['nullable', 'in:light,dark,system'],
             'history_retention_days' => ['nullable', 'integer', 'in:0,7,30,90,365'],

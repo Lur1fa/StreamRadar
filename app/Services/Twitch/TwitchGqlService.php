@@ -15,6 +15,12 @@ class TwitchGqlService
     /** Category aliases per query. */
     private const CATEGORY_BATCH_SIZE = 50;
 
+    private const VIDEO_TYPES = ['archive' => 'ARCHIVE', 'highlight' => 'HIGHLIGHT', 'upload' => 'UPLOAD'];
+
+    private const VIDEO_SORTS = ['time' => 'TIME', 'views' => 'VIEWS'];
+
+    private const CLIP_PERIODS = ['day' => 'LAST_DAY', 'week' => 'LAST_WEEK', 'month' => 'LAST_MONTH', 'all' => 'ALL_TIME'];
+
     public function __construct(private GqlClient $gql) {}
 
     /** @return array<int, array{id: string, name: string, box_art_url: ?string}> */
@@ -347,6 +353,175 @@ class TwitchGqlService
         }
 
         return ['value' => $token['value'], 'signature' => $token['signature']];
+    }
+
+    /**
+     * @param  string  $type  archive|highlight|upload
+     * @param  string  $sort  time|views
+     * @return array{items: list<array{id: string, title: string, length_seconds: int, views: int, published_at: ?string, type: string, thumbnail_url: ?string, category: ?array{id: string, name: string}}>, cursor: ?string}
+     */
+    public function channelVideos(string $login, string $type, string $sort, ?string $cursor, int $first = 30): array
+    {
+        $variables = ['login' => strtolower($login)] + $this->paging($first, $cursor) + [
+            'type' => self::VIDEO_TYPES[$type] ?? throw new \InvalidArgumentException("Unknown video type {$type}"),
+            'sort' => self::VIDEO_SORTS[$sort] ?? throw new \InvalidArgumentException("Unknown video sort {$sort}"),
+        ];
+        $data = $this->gql->query(GqlQueries::CHANNEL_VIDEOS, $variables);
+
+        return $this->edgesPage($data['user']['videos'] ?? null, $this->videoItem(...), 'node');
+    }
+
+    /**
+     * @param  string  $period  day|week|month|all
+     * @return array{items: list<array<string, mixed>>, cursor: ?string}
+     */
+    public function channelClips(string $login, string $period, ?string $cursor, int $first = 30): array
+    {
+        $variables = ['login' => strtolower($login)] + $this->paging($first, $cursor) + ['period' => $this->clipPeriod($period)];
+        $data = $this->gql->query(GqlQueries::CHANNEL_CLIPS, $variables);
+
+        return $this->edgesPage($data['user']['clips'] ?? null, $this->clipItem(...), 'node');
+    }
+
+    /**
+     * @param  string  $period  day|week|month|all
+     * @return array{items: list<array<string, mixed>>, cursor: ?string}
+     */
+    public function categoryClips(string $categoryId, string $period, ?string $cursor, int $first = 30): array
+    {
+        $variables = ['id' => $categoryId] + $this->paging($first, $cursor) + ['period' => $this->clipPeriod($period)];
+        $data = $this->gql->query(GqlQueries::CATEGORY_CLIPS, $variables);
+
+        return $this->edgesPage($data['game']['clips'] ?? null, $this->clipItem(...), 'node');
+    }
+
+    /** @return ?array{id: string, title: string, length_seconds: int, views: int, published_at: ?string, type: string, thumbnail_url: ?string, category: ?array{id: string, name: string}, owner: array{id: string, login: string, display_name: string, profile_image_url: ?string}} */
+    public function video(string $id): ?array
+    {
+        $v = $this->gql->query(GqlQueries::VIDEO, ['id' => $id])['video'] ?? null;
+        if (empty($v) || empty($v['owner'])) {
+            return null;
+        }
+
+        return $this->videoItem($v) + ['owner' => $this->user($v['owner'])];
+    }
+
+    /** @return array{value: string, signature: string} */
+    public function videoPlaybackToken(string $id, string $deviceId): array
+    {
+        $data = $this->gql->query(GqlQueries::VIDEO_TOKEN, ['id' => $id], ['X-Device-Id' => $deviceId]);
+
+        $token = $data['videoPlaybackAccessToken'] ?? null;
+        if (! is_array($token) || empty($token['value']) || empty($token['signature'])) {
+            throw new TwitchUnavailable('Twitch returned no video playback token');
+        }
+
+        return ['value' => $token['value'], 'signature' => $token['signature']];
+    }
+
+    /** @return ?array<string, mixed> the clip with its playback token and MP4 qualities */
+    public function clip(string $slug): ?array
+    {
+        $c = $this->gql->query(GqlQueries::CLIP, ['slug' => $slug])['clip'] ?? null;
+        if (empty($c)) {
+            return null;
+        }
+
+        $token = $c['playbackAccessToken'] ?? null;
+        $qualities = [];
+        foreach ($c['videoQualities'] ?? [] as $q) {
+            if (! empty($q['sourceURL'])) {
+                $qualities[] = [
+                    'quality' => (string) ($q['quality'] ?? ''),
+                    'frame_rate' => (float) ($q['frameRate'] ?? 0),
+                    'source_url' => $q['sourceURL'],
+                ];
+            }
+        }
+
+        return $this->clipItem($c) + [
+            'token' => ['value' => (string) ($token['value'] ?? ''), 'signature' => (string) ($token['signature'] ?? '')],
+            'qualities' => $qualities,
+        ];
+    }
+
+    /**
+     * About 60 chat messages around an offset. Cursor paging needs an integrity token, so replay moves by offset.
+     *
+     * @return list<array{id: string, offset: int, login: string, name: string, color: ?string, badges: list<array{set: string, version: string}>, fragments: list<array{text: string, emote_id: ?string}>}>
+     */
+    public function videoComments(string $id, int $offsetSeconds): array
+    {
+        $data = $this->gql->query(GqlQueries::VIDEO_COMMENTS, ['id' => $id, 'offset' => $offsetSeconds]);
+
+        $out = [];
+        foreach ($data['video']['comments']['edges'] ?? [] as $edge) {
+            $n = $edge['node'] ?? null;
+            if (empty($n)) {
+                continue;
+            }
+            $message = $n['message'] ?? [];
+            $out[] = [
+                'id' => (string) $n['id'],
+                'offset' => (int) ($n['contentOffsetSeconds'] ?? 0),
+                'login' => (string) ($n['commenter']['login'] ?? ''),
+                'name' => (string) ($n['commenter']['displayName'] ?? $n['commenter']['login'] ?? ''),
+                'color' => $message['userColor'] ?? null,
+                'badges' => array_map(
+                    fn ($b) => ['set' => (string) $b['setID'], 'version' => (string) $b['version']],
+                    array_values(array_filter($message['userBadges'] ?? [], fn ($b) => isset($b['setID'], $b['version']))),
+                ),
+                'fragments' => array_map(
+                    fn ($f) => ['text' => (string) ($f['text'] ?? ''), 'emote_id' => isset($f['emote']['emoteID']) ? (string) $f['emote']['emoteID'] : null],
+                    array_values($message['fragments'] ?? []),
+                ),
+            ];
+        }
+
+        return $out;
+    }
+
+    private function clipPeriod(string $period): string
+    {
+        return self::CLIP_PERIODS[$period] ?? throw new \InvalidArgumentException("Unknown clip period {$period}");
+    }
+
+    /** @return array{id: string, name: string}|null */
+    private function gameRef(mixed $game): ?array
+    {
+        return empty($game['id']) ? null : ['id' => (string) $game['id'], 'name' => (string) ($game['name'] ?? '')];
+    }
+
+    private function videoItem(array $v): array
+    {
+        return [
+            'id' => (string) $v['id'],
+            'title' => (string) ($v['title'] ?? ''),
+            'length_seconds' => (int) ($v['lengthSeconds'] ?? 0),
+            'views' => (int) ($v['viewCount'] ?? 0),
+            'published_at' => $v['publishedAt'] ?? null,
+            'type' => (string) ($v['broadcastType'] ?? ''),
+            'thumbnail_url' => Twitch::templateFromSized($v['previewThumbnailURL'] ?? null),
+            'category' => $this->gameRef($v['game'] ?? null),
+        ];
+    }
+
+    private function clipItem(array $c): array
+    {
+        $person = fn (mixed $u) => empty($u['login']) ? null : ['login' => $u['login'], 'display_name' => $u['displayName'] ?? $u['login']];
+
+        return [
+            'id' => (string) $c['id'],
+            'slug' => (string) ($c['slug'] ?? ''),
+            'title' => (string) ($c['title'] ?? ''),
+            'views' => (int) ($c['viewCount'] ?? 0),
+            'duration_seconds' => (int) round((float) ($c['durationSeconds'] ?? 0)),
+            'created_at' => $c['createdAt'] ?? null,
+            'thumbnail_url' => Twitch::templateFromSized($c['thumbnailURL'] ?? null),
+            'broadcaster' => $person($c['broadcaster'] ?? null) ?? ['login' => '', 'display_name' => ''],
+            'curator' => $person($c['curator'] ?? null),
+            'category' => $c['game']['name'] ?? null,
+        ];
     }
 
     /** @return array<int, array<string, mixed>> raw user nodes, BATCH_SIZE per request */

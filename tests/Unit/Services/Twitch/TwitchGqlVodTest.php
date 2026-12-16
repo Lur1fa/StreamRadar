@@ -1,0 +1,216 @@
+<?php
+
+use App\Services\Twitch\TwitchGqlService;
+use App\Services\Twitch\TwitchUnavailable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
+
+function vodFixture(string $name): array
+{
+    return json_decode(file_get_contents(base_path("tests/Fixtures/twitch/gql/{$name}.json")), true);
+}
+
+function vodFake(array $body): void
+{
+    Http::swap(new Factory);
+    Http::fake(['gql.twitch.tv/*' => Http::response($body)]);
+}
+
+function vodKeys(array $a): array
+{
+    $k = array_keys($a);
+    sort($k);
+
+    return $k;
+}
+
+const VIDEO_ITEM_KEYS = ['category', 'id', 'length_seconds', 'published_at', 'thumbnail_url', 'title', 'type', 'views'];
+const CLIP_ITEM_KEYS = ['broadcaster', 'category', 'created_at', 'curator', 'duration_seconds', 'id', 'slug', 'thumbnail_url', 'title', 'views'];
+
+beforeEach(fn () => Cache::flush());
+
+test('channelVideos maps videos with template thumbnails and the last edge cursor', function () {
+    $fixture = vodFixture('channel_videos');
+    vodFake($fixture);
+    $edges = $fixture['data']['user']['videos']['edges'];
+
+    $page = app(TwitchGqlService::class)->channelVideos('Shroud', 'archive', 'time', null);
+
+    expect($page['items'])->toHaveCount(count($edges))
+        ->and(vodKeys($page['items'][0]))->toBe(VIDEO_ITEM_KEYS)
+        ->and($page['items'][0]['id'])->toBeString()
+        ->and($page['items'][0]['length_seconds'])->toBeInt()
+        ->and($page['items'][0]['views'])->toBeInt()
+        ->and($page['items'][0]['type'])->toBe('ARCHIVE')
+        ->and($page['items'][0]['thumbnail_url'])->toEndWith('thumb0-{width}x{height}.jpg')
+        ->and($page['items'][0]['thumbnail_url'])->toContain('//thumb/')
+        ->and($page['items'][0]['category'])->toBe(['id' => '1702520304', 'name' => 'Path of Exile 2'])
+        ->and($page['cursor'])->toBe(end($edges)['cursor']);
+});
+
+test('channelVideos maps type and sort to Twitch enums and lowercases the login', function () {
+    vodFake(vodFixture('channel_videos'));
+    app(TwitchGqlService::class)->channelVideos('Shroud', 'highlight', 'views', 'abc', 10);
+
+    Http::assertSent(fn ($r) => $r['variables'] === ['login' => 'shroud', 'first' => 10, 'after' => 'abc', 'type' => 'HIGHLIGHT', 'sort' => 'VIEWS']);
+
+    vodFake(vodFixture('channel_videos'));
+    app(TwitchGqlService::class)->channelVideos('shroud', 'upload', 'time', null);
+    Http::assertSent(fn ($r) => $r['variables']['type'] === 'UPLOAD' && $r['variables']['sort'] === 'TIME' && ! isset($r['variables']['after']));
+});
+
+test('channelVideos has no cursor on the last page and none for an unknown channel', function () {
+    $fixture = vodFixture('channel_videos');
+    $fixture['data']['user']['videos']['pageInfo']['hasNextPage'] = false;
+    vodFake($fixture);
+    expect(app(TwitchGqlService::class)->channelVideos('shroud', 'archive', 'time', null)['cursor'])->toBeNull();
+
+    vodFake(['data' => ['user' => null]]);
+    expect(app(TwitchGqlService::class)->channelVideos('nobody', 'archive', 'time', null))->toBe(['items' => [], 'cursor' => null]);
+});
+
+test('channelVideos rejects an unknown type or sort', function () {
+    app(TwitchGqlService::class)->channelVideos('shroud', 'bogus', 'time', null);
+})->throws(InvalidArgumentException::class);
+
+test('channelClips maps clips and takes the cursor from the last edge, not the null first one', function () {
+    $fixture = vodFixture('channel_clips');
+    vodFake($fixture);
+    $edges = $fixture['data']['user']['clips']['edges'];
+
+    $page = app(TwitchGqlService::class)->channelClips('shroud', 'week', null);
+
+    expect($edges[0]['cursor'])->toBeNull()
+        ->and($page['items'])->toHaveCount(count($edges))
+        ->and(vodKeys($page['items'][0]))->toBe(CLIP_ITEM_KEYS)
+        ->and($page['items'][0]['thumbnail_url'])->toEndWith('thumb-0000000000-{width}x{height}.jpg')
+        ->and($page['items'][0]['broadcaster'])->toBe(['login' => 'shroud', 'display_name' => 'shroud'])
+        ->and($page['items'][0]['curator'])->toBe(['login' => 'sirstyx98', 'display_name' => 'SirStyx98'])
+        ->and($page['items'][0]['category'])->toBe('Path of Exile 2')
+        ->and($page['cursor'])->toBe(end($edges)['cursor'])->toBe('NQ==');
+});
+
+test('channelClips maps the period', function (string $period, string $enum) {
+    vodFake(vodFixture('channel_clips'));
+    app(TwitchGqlService::class)->channelClips('shroud', $period, null);
+    Http::assertSent(fn ($r) => $r['variables']['period'] === $enum && $r['variables']['first'] === 30);
+})->with([['day', 'LAST_DAY'], ['week', 'LAST_WEEK'], ['month', 'LAST_MONTH'], ['all', 'ALL_TIME']]);
+
+test('channelClips rejects an unknown period', function () {
+    app(TwitchGqlService::class)->channelClips('shroud', 'year', null);
+})->throws(InvalidArgumentException::class);
+
+test('channelClips tolerates a missing curator and category', function () {
+    $fixture = vodFixture('channel_clips');
+    $fixture['data']['user']['clips']['edges'][0]['node']['curator'] = null;
+    $fixture['data']['user']['clips']['edges'][0]['node']['game'] = null;
+    vodFake($fixture);
+
+    $item = app(TwitchGqlService::class)->channelClips('shroud', 'week', null)['items'][0];
+
+    expect($item['curator'])->toBeNull()->and($item['category'])->toBeNull();
+});
+
+test('categoryClips queries the game by id', function () {
+    $fixture = vodFixture('category_clips');
+    vodFake($fixture);
+    $edges = $fixture['data']['game']['clips']['edges'];
+
+    $page = app(TwitchGqlService::class)->categoryClips('509658', 'week', null, 5);
+
+    expect(vodKeys($page['items'][0]))->toBe(CLIP_ITEM_KEYS)
+        ->and($page['cursor'])->toBe(end($edges)['cursor']);
+    Http::assertSent(fn ($r) => $r['variables'] === ['id' => '509658', 'first' => 5, 'period' => 'LAST_WEEK']);
+});
+
+test('categoryClips for an unknown category is empty', function () {
+    vodFake(['data' => ['game' => null]]);
+    expect(app(TwitchGqlService::class)->categoryClips('0', 'day', null))->toBe(['items' => [], 'cursor' => null]);
+});
+
+test('video maps the video and its owner', function () {
+    vodFake(vodFixture('video'));
+    $v = app(TwitchGqlService::class)->video('2958742009');
+
+    expect(vodKeys($v))->toBe(['category', 'id', 'length_seconds', 'owner', 'published_at', 'thumbnail_url', 'title', 'type', 'views'])
+        ->and(vodKeys($v['owner']))->toBe(['display_name', 'id', 'login', 'profile_image_url'])
+        ->and($v['id'])->toBe('2958742009')
+        ->and($v['owner']['login'])->toBe('shroud')
+        ->and($v['thumbnail_url'])->toEndWith('{width}x{height}.jpg');
+    Http::assertSent(fn ($r) => $r['variables'] === ['id' => '2958742009']);
+});
+
+test('video returns null for an unknown id', function () {
+    vodFake(['data' => ['video' => null]]);
+    expect(app(TwitchGqlService::class)->video('1'))->toBeNull();
+});
+
+test('videoPlaybackToken sends a device id and returns value and signature', function () {
+    vodFake(vodFixture('video_token'));
+    $t = app(TwitchGqlService::class)->videoPlaybackToken('2958742009', 'dev123');
+
+    expect(vodKeys($t))->toBe(['signature', 'value'])
+        ->and(json_decode($t['value'], true)['authorization']['forbidden'])->toBeFalse();
+    Http::assertSent(fn ($r) => $r->header('X-Device-Id') === ['dev123'] && $r['variables'] === ['id' => '2958742009']);
+});
+
+test('videoPlaybackToken without a token is unavailable', function () {
+    vodFake(['data' => ['videoPlaybackAccessToken' => null]]);
+    app(TwitchGqlService::class)->videoPlaybackToken('1', 'dev');
+})->throws(TwitchUnavailable::class);
+
+test('clip maps details, token and qualities', function () {
+    vodFake(vodFixture('clip'));
+    $c = app(TwitchGqlService::class)->clip('AgreeableOnerousButterCurseLit-y2omuy9MyuHi7q6e');
+
+    expect(vodKeys($c))->toBe(['broadcaster', 'category', 'created_at', 'curator', 'duration_seconds', 'id', 'qualities', 'slug', 'thumbnail_url', 'title', 'token', 'views'])
+        ->and(vodKeys($c['token']))->toBe(['signature', 'value'])
+        ->and($c['qualities'])->not->toBeEmpty()
+        ->and($c['qualities'][0])->toBe([
+            'quality' => '1080',
+            'frame_rate' => 60.0,
+            'source_url' => 'https://d1ndex63qxojbr.cloudfront.net/nauth/3e48bfde-9752-49df-867d-6c48398603ab/landscape/h264/1080/index.mp4',
+        ])
+        ->and($c['broadcaster']['login'])->toBe('shroud');
+    Http::assertSent(fn ($r) => $r['variables'] === ['slug' => 'AgreeableOnerousButterCurseLit-y2omuy9MyuHi7q6e']);
+});
+
+test('clip returns null for an unknown slug', function () {
+    vodFake(['data' => ['clip' => null]]);
+    expect(app(TwitchGqlService::class)->clip('nope'))->toBeNull();
+});
+
+test('videoComments maps messages around an offset', function () {
+    $fixture = vodFixture('video_comments');
+    vodFake($fixture);
+    $nodes = array_column($fixture['data']['video']['comments']['edges'], 'node');
+
+    $list = app(TwitchGqlService::class)->videoComments('2958742009', 600);
+
+    expect($list)->toHaveCount(count($nodes))
+        ->and(vodKeys($list[0]))->toBe(['badges', 'color', 'fragments', 'id', 'login', 'name', 'offset'])
+        ->and($list[0]['offset'])->toBeInt()
+        ->and($list[0]['fragments'])->toBe([
+            ['text' => 'prob abused one of those gold farming spots ', 'emote_id' => null],
+            ['text' => 'LUL', 'emote_id' => '425618'],
+        ])
+        ->and($list[0]['badges'])->toBe([['set' => 'the-blood-of-dawnwalker-launch', 'version' => '1']])
+        ->and($list[0]['color'])->toBe('#1E90FF');
+    Http::assertSent(fn ($r) => $r['variables'] === ['id' => '2958742009', 'offset' => 600]);
+});
+
+test('videoComments tolerates a deleted commenter and no color, and unknown videos are empty', function () {
+    $fixture = vodFixture('video_comments');
+    $fixture['data']['video']['comments']['edges'][0]['node']['commenter'] = null;
+    $fixture['data']['video']['comments']['edges'][0]['node']['message']['userColor'] = null;
+    vodFake($fixture);
+    $first = app(TwitchGqlService::class)->videoComments('1', 0)[0];
+    expect($first['login'])->toBe('')->and($first['name'])->toBe('')->and($first['color'])->toBeNull();
+
+    vodFake(['data' => ['video' => null]]);
+    expect(app(TwitchGqlService::class)->videoComments('1', 0))->toBe([]);
+});

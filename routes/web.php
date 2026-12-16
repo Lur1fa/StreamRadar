@@ -20,6 +20,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SyncController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VideoController;
 use App\Http\Controllers\WatchController;
 use Illuminate\Support\Facades\Route;
 
@@ -121,6 +122,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/channel/{login}', [ChannelController::class, 'show'])->name('channel.show');
     Route::get('/channel/{login}/videos', [ChannelController::class, 'moreVideos'])->middleware('throttle:browse')->name('channel.videos');
     Route::get('/channel/{login}/clips', [ChannelController::class, 'moreClips'])->middleware('throttle:browse')->name('channel.clips');
+
+    // Past broadcast page
+    Route::get('/videos/{id}', [VideoController::class, 'show'])->where('id', '[0-9]{1,20}')->name('video.show');
 
     // Live playback: playlists for the player (chunks go through /relay/v/).
     // master.m3u8 must precede the {variant}.m3u8 route.

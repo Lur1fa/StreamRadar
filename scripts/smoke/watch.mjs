@@ -1,4 +1,5 @@
-// End-to-end watch check. Run by hand, not in CI. Needs: npm i playwright (already a dev tool here).
+// End-to-end watch check. Run by hand, not in CI. Playwright is not a project dependency; install it once:
+//   npm i --no-save playwright && npx playwright install chromium
 // Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login>
 import { chromium } from 'playwright';
 
@@ -17,6 +18,7 @@ const browser = await chromium.launch();
 try {
     const page = await browser.newPage();
     page.on('request', (r) => requests.push(r.url()));
+    page.on('websocket', (ws) => requests.push(ws.url()));
     page.on('console', (m) => consoleMessages.push(`[${m.type()}] ${m.text()}`));
     page.on('pageerror', (e) => consoleMessages.push(`[pageerror] ${e.message}`));
 

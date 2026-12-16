@@ -76,11 +76,17 @@ location /app/ {
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";
     proxy_set_header Host $host;
-    proxy_read_timeout 120s;
+    proxy_read_timeout 3600s;
 }
 ```
 
-Caddy passes WebSocket upgrades through by default (`reverse_proxy 127.0.0.1:8080`). Disable response buffering for video if your proxy buffers by default.
+Caddy passes WebSocket upgrades through by default:
+
+```
+streamradar.example.com {
+    reverse_proxy 127.0.0.1:8080
+}
+```
 
 With an `https://` `APP_URL`, every link and redirect (including the SSO callback address) is built from that URL and the session cookie is marked `Secure`, so the app is only usable through that address, not by IP over plain HTTP. `TRUSTED_PROXIES` (IPs or CIDR ranges of your proxy) lets the app see the real client IP for login throttling and logs.
 
@@ -123,7 +129,7 @@ Click a live stream to open `/channel/<login>`: the player and the chat run insi
 - **Unofficial API.** StreamRadar reads Twitch's public website API (anonymously, without developer keys). That API is unofficial, using it is against Twitch's terms, and it can break whenever Twitch changes it.
 - **Ads.** Ads are removed when Twitch marks them in the stream. This is best effort: an unrecognised playlist plays as Twitch sends it, ads included.
 - **Chat.** Chat is read-only. One anonymous connection per watched channel is held by the server and fanned out to browsers through Laravel Reverb.
-- **Bandwidth.** The server downloads each watched stream once and sends it to every viewer, so the server's traffic is the Twitch bitrate times the number of viewers, roughly 3.4 Mbit/s per viewer at 720p60 and 8.5 Mbit/s at 1080p60.
+- **Bandwidth.** Each viewer's video passes through the server, so traffic is about the stream bitrate times the number of viewers, both in from Twitch and out to the viewers: roughly 3.4 Mbit/s per viewer at 720p60 and 8.5 Mbit/s at 1080p60.
 - **Connection test.** **Settings → Twitch connection** (admins) checks the whole chain: GraphQL, playback token, playlist, video chunk and chat. `php artisan twitch:check` runs the same checks.
 
 ---

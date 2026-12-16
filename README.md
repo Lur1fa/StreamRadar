@@ -94,6 +94,26 @@ streamradar.example.com {
 
 With an `https://` `APP_URL`, every link and redirect (including the SSO callback address) is built from that URL and the session cookie is marked `Secure`, so the app is only usable through that address, not by IP over plain HTTP. `TRUSTED_PROXIES` (IPs or CIDR ranges of your proxy) lets the app see the real client IP for login throttling and logs.
 
+### Testing an unreleased image
+
+`:latest` and the version tags (for example `:2.0.0`) are releases. Two more tags exist for trying changes before they ship:
+
+- `:main` is rebuilt on every merge to `main`.
+- `:sha-<commit>` is a fixed copy of each of those builds.
+
+To try one, set the image in `.env`, then pull and restart:
+
+```bash
+echo "STREAMRADAR_IMAGE=ghcr.io/lur1fa/streamradar:main" >> .env
+docker compose pull && docker compose up -d
+```
+
+To go back, remove that line (or set it to a release tag) and run the same two commands.
+
+A maintainer can publish any branch from **Actions → docker-publish → Run workflow**; it is tagged `:<branch-name>` with `/` replaced by `-`.
+
+**Back up first.** An unreleased image may run a database migration that cannot be undone, so going back to a release afterwards can fail. Copy `./database` (including the `-wal` and `-shm` files) and your `APP_KEY` as described under *Backing up the database* above.
+
 ---
 
 ## Getting started

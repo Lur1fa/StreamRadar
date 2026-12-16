@@ -128,7 +128,7 @@ Click a live stream to open `/channel/<login>`: the player and the chat run insi
 
 - **Unofficial API.** StreamRadar reads Twitch's public website API (anonymously, without developer keys). That API is unofficial, using it is against Twitch's terms, and it can break whenever Twitch changes it.
 - **Ads.** Ads are removed when Twitch marks them in the stream. This is best effort: an unrecognised playlist plays as Twitch sends it, ads included.
-- **Chat.** Chat is read-only. One anonymous connection per watched channel is held by the server and fanned out to browsers through Laravel Reverb.
+- **Chat.** Chat is read-only. One anonymous connection, held by the server, joins every watched channel, and chat is fanned out to browsers through Laravel Reverb.
 - **Bandwidth.** Each viewer's video passes through the server, so traffic is about the stream bitrate times the number of viewers, both in from Twitch and out to the viewers: roughly 3.4 Mbit/s per viewer at 720p60 and 8.5 Mbit/s at 1080p60.
 - **Connection test.** **Settings → Twitch connection** (admins) checks the whole chain: GraphQL, playback token, playlist, video chunk and chat. `php artisan twitch:check` runs the same checks.
 
@@ -183,6 +183,8 @@ The command lists what it will move and asks before doing it. It refuses if the 
 
 Admins manage accounts under **Users**, or from the command line (`user:create`, `user:password`, `user:role`, `user:list`, `user:delete`). The last administrator can never be demoted, disabled or deleted, so you cannot lock yourself out.
 
+**Upgrading to the Twitch frontend (chat).** An existing host `.env` copied from an older `.env.example` may contain `BROADCAST_CONNECTION=log`, which silently disables live chat. Remove that line or set `BROADCAST_CONNECTION=reverb`, then run `docker compose up -d`.
+
 **First administrator.** Created with the one-time token from `php artisan auth:setup-token` (printed automatically on first Docker start) on the `/setup` page, or directly with `php artisan user:create --admin`. No credentials are ever shipped or defaulted.
 
 **Single sign-on (optional).** StreamRadar speaks OpenID Connect (authorization-code flow with PKCE). Point it at Authentik, Keycloak, Entra ID, Google, etc. with a few environment variables:
@@ -219,7 +221,7 @@ The redirect URI is `https://your-host/auth/oidc/callback`. SSO is additive: loc
 - **Frontend:** Vue 3, Inertia.js 3, Tailwind CSS v4, TypeScript
 - **Icons:** Lucide
 - **Watching:** Twitch web GraphQL API, nginx relay for video and images, hls.js, Laravel Reverb and Echo for chat
-- **Deployment:** Docker (nginx + PHP-FPM + scheduler in one container)
+- **Deployment:** Docker (nginx + PHP-FPM + scheduler + Reverb + chat relay worker in one container)
 
 ## Commands
 

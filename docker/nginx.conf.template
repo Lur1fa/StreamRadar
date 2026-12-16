@@ -40,6 +40,8 @@ server {
         proxy_cache_valid 200 60s;
         proxy_cache_valid 404 10m;
         add_header X-Relay-Cache $upstream_cache_status;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Content-Security-Policy "default-src 'none'; sandbox" always;
     }
 
     location ~ "^/relay/img/(?<rsig>[A-Za-z0-9_-]{22})/(?<rhost>static-cdn\.jtvnw\.net|cdn\.betterttv\.net|cdn\.frankerfacez\.com|cdn\.7tv\.app)/(?<rpath>.+)$" {
@@ -66,6 +68,8 @@ server {
         proxy_cache_valid 200 1d;
         proxy_cache_valid 404 10m;
         add_header X-Relay-Cache $upstream_cache_status;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Content-Security-Policy "default-src 'none'; sandbox" always;
     }
 
     # Live video chunks: signed per session (sr_relay cookie) and expiring. Not cached here.
@@ -90,6 +94,8 @@ server {
         error_page 301 302 303 307 308 =502 @relay_bad_gateway;
         proxy_hide_header Cache-Control;
         add_header Cache-Control "private, max-age=60";
+        add_header X-Content-Type-Options nosniff always;
+        add_header Content-Security-Policy "default-src 'none'; sandbox" always;
     }
 
     # Upstream redirects end here: the browser only ever talks to this origin.

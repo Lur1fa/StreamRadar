@@ -20,6 +20,9 @@ class LivePlaylistService
 
     private const MIN_FETCH_INTERVAL = 1.0;
 
+    /** After a failed upstream fetch, serve what we have for this long without retrying. */
+    private const FAILURE_BACKOFF = 3.0;
+
     public function __construct(
         private PlaybackService $playback,
         private VideoRelay $relay,
@@ -62,6 +65,15 @@ class LivePlaylistService
         $fetchedAt = is_array($entry) && is_numeric($entry['fetched_at'] ?? null) ? (float) $entry['fetched_at'] : 0.0;
 
         $now = $this->now();
+        $failedUntil = is_array($entry) && is_numeric($entry['failed_until'] ?? null) ? (float) $entry['failed_until'] : 0.0;
+        if ($now < $failedUntil) {
+            // Negative cache: the last attempt failed moments ago; do not hammer upstream.
+            if ($timeline->isEmpty()) {
+                throw new TwitchUnavailable('Upstream recently failed');
+            }
+
+            return $timeline;
+        }
         if ($now - $fetchedAt <= self::MIN_FETCH_INTERVAL) {
             return $timeline;
         }
@@ -70,6 +82,11 @@ class LivePlaylistService
             $upstream = $this->fetch($login, $variant);
         } catch (TwitchUnavailable $e) {
             // Fail open: keep playing what we have; the player retries.
+            Cache::put($key, [
+                'fetched_at' => $fetchedAt,
+                'failed_until' => $now + self::FAILURE_BACKOFF,
+                'timeline' => $timeline->toState(),
+            ], self::STATE_TTL);
             if ($timeline->isEmpty()) {
                 throw $e;
             }

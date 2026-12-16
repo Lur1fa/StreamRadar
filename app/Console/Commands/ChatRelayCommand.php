@@ -19,6 +19,9 @@ class ChatRelayCommand extends Command
 
     private const BACKOFF = [1, 2, 4, 8, 16, 30];
 
+    /** A connection must stay up this long before the reconnect backoff starts over. */
+    private const HEALTHY_AFTER = 60;
+
     public function handle(ChatRelay $relay, ChatDemand $demand): int
     {
         $loop = Loop::get();
@@ -29,6 +32,7 @@ class ChatRelayCommand extends Command
         $attempt = 0;
         $reconnectTimer = null;
         $lastReported = 0;
+        $connectedAt = null;
 
         $send = function (array $lines) use (&$conn) {
             foreach ($lines as $line) {
@@ -71,18 +75,25 @@ class ChatRelayCommand extends Command
             });
         };
 
-        $connect = function () use ($connector, $relay, &$conn, &$lastFrameAt, &$attempt, $send, $reconcile, $scheduleReconnect) {
+        $connect = function () use ($connector, $relay, &$conn, &$lastFrameAt, &$connectedAt, $send, $reconcile, $scheduleReconnect) {
             $connector(ChatProbe::URL, [], ['User-Agent' => config('relay.user_agent')])->then(
-                function (WebSocket $ws) use ($relay, &$conn, &$lastFrameAt, &$attempt, $send, $reconcile, $scheduleReconnect) {
+                function (WebSocket $ws) use ($relay, &$conn, &$lastFrameAt, &$connectedAt, $send, $reconcile, $scheduleReconnect) {
                     $conn = $ws;
                     $lastFrameAt = microtime(true);
-                    $attempt = 0;
+                    $connectedAt = $lastFrameAt;
                     $relay->resetConnection();
                     $this->line('connected');
 
                     $ws->on('message', function ($frame) use ($relay, $send, $ws, &$lastFrameAt) {
                         $lastFrameAt = microtime(true);
-                        $send($relay->receive((string) $frame));
+                        try {
+                            $send($relay->receive((string) $frame));
+                        } catch (Throwable $e) {
+                            // One bad frame must not kill the worker (or the connection).
+                            $this->warn('could not process a frame: '.$e::class);
+
+                            return;
+                        }
                         if ($relay->reconnectRequested()) {
                             $ws->close();
                         }
@@ -120,6 +131,12 @@ class ChatRelayCommand extends Command
                 $conn = null;
                 $dead->close();
                 $scheduleReconnect();
+            }
+        });
+        // Only a connection that stayed up resets the backoff, so a flapping one keeps backing off.
+        $loop->addPeriodicTimer(5, function () use (&$conn, &$connectedAt, &$attempt) {
+            if ($conn !== null && $connectedAt !== null && microtime(true) - $connectedAt >= self::HEALTHY_AFTER) {
+                $attempt = 0;
             }
         });
         $loop->addPeriodicTimer(0.25, fn () => $relay->flush());

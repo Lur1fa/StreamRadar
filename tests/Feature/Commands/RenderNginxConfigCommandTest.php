@@ -122,3 +122,19 @@ test('proxies only the Reverb WebSocket path, never the publish API', function (
     expect($template)->toMatch('#location /app/ \{[^}]*proxy_pass http://127\.0\.0\.1:8080;[^}]*proxy_http_version 1\.1;[^}]*Upgrade \$http_upgrade;[^}]*"upgrade";[^}]*proxy_read_timeout 3600s;#s')
         ->and($template)->not->toContain('location /apps');
 });
+
+test('every relay location marks responses nosniff and sandboxed, keeping its own headers', function () {
+    $template = file_get_contents(base_path('docker/nginx.conf.template'));
+    preg_match_all('#^    location ~ "\^/relay/[^\n]*\{\n(.*?)^    \}#ms', $template, $blocks);
+    expect($blocks[1])->toHaveCount(3);
+
+    foreach ($blocks[1] as $body) {
+        expect($body)->toContain('add_header X-Content-Type-Options nosniff always;')
+            ->and($body)->toContain('add_header Content-Security-Policy "default-src \'none\'; sandbox" always;');
+    }
+
+    // add_header in a location replaces inherited ones, so each keeps its own.
+    expect($blocks[1][0])->toContain('add_header X-Relay-Cache')
+        ->and($blocks[1][1])->toContain('add_header X-Relay-Cache')
+        ->and($blocks[1][2])->toContain('add_header Cache-Control "private, max-age=60";');
+});

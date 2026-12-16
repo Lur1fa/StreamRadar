@@ -255,15 +255,44 @@ test('an invalid upstream playlist is not a server error', function () {
     // Nothing to show yet: unavailable.
     $this->get('/watch/live/tumblurr/720p60.m3u8')->assertStatus(503)->assertExactJson(['error' => 'unavailable']);
 
-    $this->travel(2)->seconds();
+    $this->travel(4)->seconds();
     $good = $this->get('/watch/live/tumblurr/720p60.m3u8')->assertOk()->getContent();
 
     // A later bad answer keeps the timeline we have (chunk signatures are fresh).
-    $this->travel(2)->seconds();
+    $this->travel(4)->seconds();
     $stale = $this->get('/watch/live/tumblurr/720p60.m3u8')->assertOk()->getContent();
     $strip = fn (string $body) => preg_replace('#^/relay/v/[A-Za-z0-9_-]{22}/[0-9]{10}/#m', '/relay/v/', $body);
     expect($strip($stale))->toBe($strip($good))
         ->and(mediaRequests())->toBe(3);
+});
+
+test('after an upstream failure, polls within 3 s do not refetch', function () {
+    watchSignIn();
+    Http::fake([
+        '*gql.twitch.tv/*' => Http::response(watchToken()),
+        '*usher.ttvnw.net/*' => Http::response(watchFixture('hls/master.m3u8')),
+        '*.playlist.ttvnw.net/*' => Http::sequence()
+            ->push('nope', 500)
+            ->push(watchFixture('hls/media_live.m3u8'))
+            ->push('nope', 500),
+    ]);
+
+    $this->get('/watch/live/tumblurr/720p60.m3u8')->assertStatus(503);
+    $this->travel(1500)->milliseconds();
+    $this->get('/watch/live/tumblurr/720p60.m3u8')->assertStatus(503);
+    expect(mediaRequests())->toBe(1);
+
+    // Once the failure window has passed upstream is tried again.
+    $this->travel(2)->seconds();
+    $this->get('/watch/live/tumblurr/720p60.m3u8')->assertOk();
+    expect(mediaRequests())->toBe(2);
+
+    // With a good playlist cached, a later failure serves it without refetching.
+    $this->travel(2)->seconds();
+    $this->get('/watch/live/tumblurr/720p60.m3u8')->assertOk();
+    $this->travel(1500)->milliseconds();
+    $this->get('/watch/live/tumblurr/720p60.m3u8')->assertOk();
+    expect(mediaRequests())->toBe(3);
 });
 
 test('the upstream playlist is fetched at most once per second per variant', function () {

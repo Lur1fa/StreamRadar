@@ -163,8 +163,16 @@ class ChatRelay
         return $replies;
     }
 
-    public function flush(): void
+    /** Seconds between "Chat broadcast failed" log lines. */
+    private const WARN_INTERVAL = 30;
+
+    private ?float $lastWarnAt = null;
+
+    private int $suppressedWarnings = 0;
+
+    public function flush(?float $now = null): void
     {
+        $now ??= microtime(true);
         $buffers = $this->buffers;
         $this->buffers = [];
 
@@ -175,7 +183,14 @@ class ChatRelay
                     $this->batches++;
                 } catch (Throwable $e) {
                     // Reverb briefly down or a bad payload: drop this batch, keep the worker alive.
-                    Log::warning('Chat broadcast failed', ['exception' => $e::class]);
+                    // Rate-limited: a Reverb outage would otherwise log on every 0.25 s flush.
+                    if ($this->lastWarnAt === null || $now - $this->lastWarnAt >= self::WARN_INTERVAL) {
+                        Log::warning('Chat broadcast failed', ['exception' => $e::class, 'suppressed' => $this->suppressedWarnings]);
+                        $this->lastWarnAt = $now;
+                        $this->suppressedWarnings = 0;
+                    } else {
+                        $this->suppressedWarnings++;
+                    }
                 }
             }
         }

@@ -21,7 +21,8 @@ return [
                 'scheme' => 'http',
                 'useTLS' => false,
             ],
-            'client_options' => [],
+            // Reverb is on loopback: fail fast so a hung server cannot stall the chat worker.
+            'client_options' => ['timeout' => 2, 'connect_timeout' => 1],
         ],
 
         'log' => [

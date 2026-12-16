@@ -176,3 +176,21 @@ test('sync parts channels no longer wanted and resetConnection forgets joins', f
     $relay->resetConnection();
     expect($relay->sync(['a'], 111.0)['join'])->toBe(['a']);
 });
+
+test('a failing broadcast logs at most once per 30 s and counts the rest', function () {
+    Event::shouldReceive('dispatch')->andThrow(new RuntimeException('down'));
+    $logged = [];
+    Log::shouldReceive('warning')->andReturnUsing(function ($m, $ctx) use (&$logged) {
+        $logged[] = $ctx;
+    });
+
+    $relay = chatRelay();
+    foreach ([100.0, 100.25, 100.5, 130.1] as $now) {
+        $relay->receive(privmsg('chan', 'hello', 'id'.$now));
+        $relay->flush($now);
+    }
+
+    expect($logged)->toHaveCount(2)
+        ->and($logged[0])->toBe(['exception' => RuntimeException::class, 'suppressed' => 0])
+        ->and($logged[1]['suppressed'])->toBe(2);
+});

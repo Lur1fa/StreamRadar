@@ -47,6 +47,9 @@ RUN mkdir -p /var/cache/nginx/relay-img \
     && php artisan relay:render-nginx /app/docker/nginx.conf.template /etc/nginx/sites-available/default --resolver=127.0.0.11 \
     && nginx -t
 
+# PHP-FPM pool sizing: the video relay and chat polls keep several workers busy
+COPY docker/php-fpm-pool.conf /usr/local/etc/php-fpm.d/zz-streamradar.conf
+
 # Configure supervisor
 COPY docker/supervisord.conf /etc/supervisor/conf.d/streampigeon.conf
 

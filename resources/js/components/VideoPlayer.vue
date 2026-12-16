@@ -329,6 +329,16 @@ function onSeekCommit(e: Event) {
     seekTo(Number((e.target as HTMLInputElement).value));
 }
 
+/** A drag can end without a `change` (returned to the start value, focus lost): stop scrubbing and show the real time again. */
+function onSeekEnd() {
+    // Wait so that a `change` from the same release still reads the thumb's value first.
+    later(() => {
+        if (!scrubbing) return;
+        scrubbing = false;
+        syncTime();
+    }, 100);
+}
+
 function onKeydown(e: KeyboardEvent) {
     if (props.live || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
     // Sliders handle their own arrow keys.
@@ -408,7 +418,7 @@ onBeforeUnmount(() => {
         <div class="absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white opacity-0 group-hover/player:opacity-100 focus-within:opacity-100 transition-opacity">
             <div v-if="!live" class="flex items-center gap-2 text-xs tabular-nums">
                 <span>{{ formatTime(currentTime) }}</span>
-                <input type="range" min="0" :max="duration || 0" step="1" :value="currentTime" :disabled="!duration" aria-label="Seek" class="flex-1 accent-purple-500" @input="onSeekInput" @change="onSeekCommit" />
+                <input type="range" min="0" :max="duration || 0" step="1" :value="currentTime" :disabled="!duration" aria-label="Seek" class="flex-1 accent-purple-500" @input="onSeekInput" @change="onSeekCommit" @pointerup="onSeekEnd" @blur="onSeekEnd" />
                 <span>{{ formatTime(duration) }}</span>
             </div>
             <div class="flex items-center gap-2">

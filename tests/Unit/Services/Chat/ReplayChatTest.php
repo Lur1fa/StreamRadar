@@ -1,0 +1,93 @@
+<?php
+
+use App\Services\Chat\ReplayChat;
+use App\Services\Relay\ImageRelay;
+use App\Services\Relay\RelaySigner;
+use App\Services\Twitch\TwitchGqlService;
+use App\Services\Twitch\TwitchUnavailable;
+use Illuminate\Support\Facades\Cache;
+
+beforeEach(function () {
+    Cache::flush();
+    $this->images = new class(app(RelaySigner::class)) extends ImageRelay
+    {
+        public function url(?string $url): ?string
+        {
+            return $url === null ? null : '/relay/test?u='.$url;
+        }
+    };
+});
+
+function replayComment(string $id, int $offset, array $fragments, string $login = 'viewer'): array
+{
+    return ['id' => $id, 'offset' => $offset, 'login' => $login, 'name' => ucfirst($login), 'color' => '#FF0000',
+        'badges' => [['set' => 'subscriber', 'version' => '3']], 'fragments' => $fragments];
+}
+
+test('maps fragments to text and emote ranges', function () {
+    $gql = Mockery::mock(TwitchGqlService::class);
+    $gql->shouldReceive('videoComments')->once()->with('99', 60)->andReturn([
+        replayComment('a', 61, [
+            ['text' => 'hello ', 'emote_id' => null],
+            ['text' => 'Kappa', 'emote_id' => '25'],
+            ['text' => ' and ', 'emote_id' => null],
+            ['text' => 'Keepo', 'emote_id' => '1902'],
+        ]),
+    ]);
+
+    $m = (new ReplayChat($gql, $this->images))->at('99', 60)[0];
+
+    expect($m)->toMatchArray([
+        'id' => 'a', 'login' => 'viewer', 'name' => 'Viewer', 'color' => '#FF0000', 'text' => 'hello Kappa and Keepo',
+        'action' => false, 'reply' => null, 'ts' => 0, 'offset' => 61,
+        'badges' => [['set' => 'subscriber', 'version' => '3']],
+    ]);
+    expect(array_map(fn ($e) => [$e['id'], $e['start'], $e['end']], $m['emotes']))->toBe([['25', 6, 10], ['1902', 16, 20]])
+        ->and($m['emotes'][0]['url'])->toBe('/relay/test?u=https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0');
+});
+
+test('emote ranges count code points, not bytes or UTF-16 units', function () {
+    $gql = Mockery::mock(TwitchGqlService::class);
+    $gql->shouldReceive('videoComments')->andReturn([
+        replayComment('a', 1, [['text' => '😀é ', 'emote_id' => null], ['text' => 'LUL', 'emote_id' => '425618']]),
+    ]);
+
+    $m = (new ReplayChat($gql, $this->images))->at('99', 0)[0];
+
+    expect($m['text'])->toBe('😀é LUL')
+        ->and([$m['emotes'][0]['start'], $m['emotes'][0]['end']])->toBe([3, 5]);
+});
+
+test('sorts by offset then id and names deleted commenters', function () {
+    $gql = Mockery::mock(TwitchGqlService::class);
+    $gql->shouldReceive('videoComments')->andReturn([
+        replayComment('b', 5, [['text' => 'x', 'emote_id' => null]]),
+        replayComment('z', 4, [['text' => 'x', 'emote_id' => null]]),
+        replayComment('a', 5, [['text' => 'x', 'emote_id' => null]], ''),
+    ]);
+
+    $out = (new ReplayChat($gql, $this->images))->at('99', 0);
+
+    expect(array_column($out, 'id'))->toBe(['z', 'a', 'b']);
+});
+
+test('rounds the offset down to 30 seconds for the upstream call and the cache key', function () {
+    $gql = Mockery::mock(TwitchGqlService::class);
+    $gql->shouldReceive('videoComments')->once()->with('99', 90)->andReturn([replayComment('a', 95, [['text' => 'x', 'emote_id' => null]])]);
+    $gql->shouldReceive('videoComments')->once()->with('99', 120)->andReturn([]);
+    $replay = new ReplayChat($gql, $this->images);
+
+    $replay->at('99', 95);
+    expect($replay->at('99', 119))->toHaveCount(1);
+    expect($replay->at('99', 120))->toBe([]);
+});
+
+test('does not cache failures', function () {
+    $gql = Mockery::mock(TwitchGqlService::class);
+    $gql->shouldReceive('videoComments')->twice()->andThrow(new TwitchUnavailable('x'), new TwitchUnavailable('x'));
+    $replay = new ReplayChat($gql, $this->images);
+
+    foreach ([1, 2] as $_) {
+        expect(fn () => $replay->at('99', 0))->toThrow(TwitchUnavailable::class);
+    }
+});

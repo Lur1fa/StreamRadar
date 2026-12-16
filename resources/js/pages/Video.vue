@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, Clock, ExternalLink } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
+import ReplayChatPanel from '@/components/ReplayChatPanel.vue';
 import { useNow } from '@/composables/useNow';
 import { categoryUrl, channelUrl, formatDuration, relativeTime } from '@/utils';
 import type { VideoDetail } from '@/types';
@@ -19,10 +20,16 @@ defineProps<{
 
 const now = useNow(60_000);
 const theatre = ref(false);
-// Player position in seconds, for the chat replay (Task 8).
+// Player position in seconds, for the chat replay.
 const time = ref(0);
 // Last position the viewer jumped to; the replay restarts there.
 const seekTarget = ref<number | null>(null);
+
+// The player only reports `time` while playing, so a seek while paused moves it here.
+function onSeeked(seconds: number) {
+    time.value = seconds;
+    seekTarget.value = seconds;
+}
 
 function retry() {
     router.reload();
@@ -54,11 +61,19 @@ function retry() {
                         :start-at="startAt"
                         @theatre="theatre = $event"
                         @time="time = $event"
-                        @seeked="seekTarget = $event"
+                        @seeked="onSeeked"
                     />
                 </div>
-                <!-- Task 8: ReplayChatPanel -->
-                <aside v-show="!theatre" data-chat-slot class="lg:w-[340px] lg:shrink-0" :data-time="time" :data-seek="seekTarget"></aside>
+                <aside v-show="!theatre" data-chat-slot class="lg:w-[340px] lg:shrink-0">
+                    <ReplayChatPanel
+                        :key="video.id"
+                        :video-id="video.id"
+                        :login="video.owner.login"
+                        :time="time"
+                        :seek-target="seekTarget"
+                        :length="video.length_seconds"
+                    />
+                </aside>
             </div>
 
             <header class="flex flex-wrap items-center gap-3">

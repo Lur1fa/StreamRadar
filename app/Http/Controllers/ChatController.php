@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Services\Chat\ChatAssets;
 use App\Services\Chat\ChatDemand;
 use App\Services\Chat\RecentMessages;
+use App\Services\Chat\ReplayChat;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 
@@ -44,5 +46,17 @@ class ChatController extends Controller
         $demand->touch($login);
 
         return response()->noContent();
+    }
+
+    /** Past chat around an offset (seconds) of a video, for the replay panel. */
+    public function replay(string $id, Request $request, ReplayChat $replay): JsonResponse
+    {
+        $offset = (int) ($request->validate(['offset' => ['nullable', 'integer', 'min:0', 'max:172800']])['offset'] ?? 0);
+
+        try {
+            return response()->json(['messages' => $replay->at($id, $offset)]);
+        } catch (TwitchUnavailable) {
+            return response()->json(['error' => 'unavailable'], 503);
+        }
     }
 }

@@ -410,9 +410,11 @@ class TwitchGqlService
      * @return ?array{value: string, signature: string} null when the video does not exist
      *                                                  (Twitch answers a null token without errors)
      */
-    public function videoPlaybackToken(string $id, string $deviceId): ?array
+    public function videoPlaybackToken(string $id): ?array
     {
-        $data = $this->gql->query(GqlQueries::VIDEO_TOKEN, ['id' => $id], ['X-Device-Id' => $deviceId]);
+        // No X-Device-Id on purpose: Twitch buckets device ids into a new windowed
+        // VOD format (IVS) that plays only ~30 s. Requests without one get the classic playlists.
+        $data = $this->gql->query(GqlQueries::VIDEO_TOKEN, ['id' => $id]);
 
         $token = $data['videoPlaybackAccessToken'] ?? null;
         if ($token === null) {

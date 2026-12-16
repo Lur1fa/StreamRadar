@@ -149,24 +149,24 @@ test('video returns null for an unknown id', function () {
     expect(app(TwitchGqlService::class)->video('1'))->toBeNull();
 });
 
-test('videoPlaybackToken sends a device id and returns value and signature', function () {
+test('videoPlaybackToken sends no device id and returns value and signature', function () {
     vodFake(vodFixture('video_token'));
-    $t = app(TwitchGqlService::class)->videoPlaybackToken('2958742009', 'dev123');
+    $t = app(TwitchGqlService::class)->videoPlaybackToken('2958742009');
 
     expect(vodKeys($t))->toBe(['signature', 'value'])
         ->and(json_decode($t['value'], true)['authorization']['forbidden'])->toBeFalse();
-    Http::assertSent(fn ($r) => $r->header('X-Device-Id') === ['dev123'] && $r['variables'] === ['id' => '2958742009']);
+    Http::assertSent(fn ($r) => ! $r->hasHeader('X-Device-Id') && $r['variables'] === ['id' => '2958742009']);
 });
 
 test('videoPlaybackToken is null for a video that does not exist', function () {
     vodFake(['data' => ['videoPlaybackAccessToken' => null, 'video' => null]]);
 
-    expect(app(TwitchGqlService::class)->videoPlaybackToken('1', 'dev'))->toBeNull();
+    expect(app(TwitchGqlService::class)->videoPlaybackToken('1'))->toBeNull();
 });
 
 test('videoPlaybackToken with an empty token is unavailable', function () {
     vodFake(['data' => ['videoPlaybackAccessToken' => ['value' => '', 'signature' => '']]]);
-    app(TwitchGqlService::class)->videoPlaybackToken('1', 'dev');
+    app(TwitchGqlService::class)->videoPlaybackToken('1');
 })->throws(TwitchUnavailable::class);
 
 test('clip maps details, token and qualities', function () {

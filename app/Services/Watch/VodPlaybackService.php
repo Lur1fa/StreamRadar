@@ -5,6 +5,7 @@ namespace App\Services\Watch;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 /**
@@ -39,7 +40,7 @@ class VodPlaybackService
             return array_map(fn (array $v) => new Variant(...$v), $cached['variants']);
         }
 
-        $token = $this->twitch->videoPlaybackToken($videoId, bin2hex(random_bytes(16)));
+        $token = $this->twitch->videoPlaybackToken($videoId);
         if ($token === null) {
             throw new VideoUnavailable("Video {$videoId} not found");
         }
@@ -72,6 +73,13 @@ class VodPlaybackService
         $variants = MasterPlaylist::parse($response->body());
         if ($variants === []) {
             throw new TwitchUnavailable('Usher returned no variants');
+        }
+        foreach ($variants as $v) {
+            $host = parse_url($v->url, PHP_URL_HOST);
+            if (is_string($host) && str_ends_with(strtolower($host), '.playlist.ttvnw.net')) {
+                $this->warnWindowedFormat('the master lists variants on '.$host);
+                break;
+            }
         }
 
         $ttl = min(self::MAX_CACHE_SECONDS, (int) ($value['expires'] ?? 0) - self::EXPIRY_MARGIN_SECONDS - now()->timestamp);
@@ -121,9 +129,21 @@ class VodPlaybackService
             throw new TwitchUnavailable('Media playlist unreadable', 0, $e);
         }
 
+        if (str_contains($response->body(), '#EXT-X-IVS-TOTALDURATION') || str_contains($response->body(), '#EXT-X-TWITCH-LIVE-SEQUENCE')) {
+            $this->warnWindowedFormat('a media playlist is a sliding window');
+        }
+
         Cache::put($key, ['body' => $response->body(), 'url' => $url], $playlist->ended ? self::FINISHED_TTL : self::UNFINISHED_TTL);
 
         return ['playlist' => $playlist, 'baseUrl' => $url];
+    }
+
+    /** Logged at most once an hour so operators can report it without flooding the log. */
+    private function warnWindowedFormat(string $detail): void
+    {
+        if (Cache::add('watch:vod:windowed-format-warned', true, 3600)) {
+            Log::warning("Twitch served the windowed VOD format (IVS); playback will stop after about 30 s: {$detail}.");
+        }
     }
 
     /** @param  list<Variant>  $variants */

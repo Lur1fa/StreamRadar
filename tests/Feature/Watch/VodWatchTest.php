@@ -5,6 +5,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 beforeEach(function () {
     config(['relay.secret' => 'test-secret']);
@@ -208,4 +209,39 @@ test('an unknown video id is unavailable without asking usher', function () {
     $this->get('/watch/video/1/master.m3u8')->assertNotFound()->assertExactJson(['error' => 'unavailable']);
 
     expect(vodWatchRequests('gql.twitch.tv'))->toBe(1)->and(vodWatchRequests('usher.ttvnw.net'))->toBe(0);
+});
+
+test('the VOD token request carries no X-Device-Id header', function () {
+    vodWatchSignIn();
+    vodWatchFake();
+
+    $this->get('/watch/video/2958742009/master.m3u8')->assertOk();
+
+    Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), 'gql.twitch.tv') && ! $r->hasHeader('X-Device-Id'));
+    expect(Http::recorded(fn (ClientRequest $r) => $r->hasHeader('X-Device-Id')))->toHaveCount(0);
+});
+
+test('a windowed IVS master logs one rate-limited warning and is still served', function () {
+    vodWatchSignIn();
+    vodWatchFake(['*usher.ttvnw.net/*' => Http::response(vodWatchFixture('hls/vod_master_ivs.m3u8'))]);
+    Log::spy();
+
+    $this->get('/watch/video/2958742009/master.m3u8')->assertOk()->assertSee('/watch/video/2958742009/1080p60.m3u8');
+    $this->get('/watch/video/2958742009/master.m3u8?refresh=1')->assertOk();
+    Cache::forget('watch:vod:2958742009:master');
+    $this->get('/watch/video/2958742009/master.m3u8')->assertOk();
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn ($m) => str_contains($m, 'windowed VOD format'));
+});
+
+test('a windowed IVS media playlist logs a warning', function () {
+    vodWatchSignIn();
+    vodWatchFake(['*.cloudfront.net/*' => Http::response(
+        "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:10\n#EXT-X-MEDIA-SEQUENCE:5\n#EXT-X-TWITCH-LIVE-SEQUENCE:5\n#EXT-X-IVS-TOTALDURATION:9870.000\n#EXTINF:10.000,\n5.ts\n"
+    )]);
+    Log::spy();
+
+    $this->get('/watch/video/2958742009/720p60.m3u8')->assertOk();
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn ($m) => str_contains($m, 'windowed VOD format'));
 });

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\BlacklistRule;
 use App\Models\TrackedChannel;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -81,4 +82,15 @@ test('guests are redirected', function () {
     auth()->logout();
 
     $this->get('/following')->assertRedirect('/login');
+});
+
+test('blacklisted tracked channels still appear', function () {
+    TrackedChannel::factory()->create(['user_login' => 'twitch', 'user_name' => 'Twitch']);
+    TrackedChannel::factory()->create(['user_login' => 'tumblurr', 'user_name' => 'Tumblurr']);
+    BlacklistRule::factory()->channel('tumblurr')->create();
+    BlacklistRule::factory()->channel('twitch')->create();
+    Http::fake(['gql.twitch.tv/*' => Http::response(usersFixture())]);
+
+    $this->get('/following')->assertOk()
+        ->assertInertia(fn ($page) => $page->has('live', 1)->has('offline', 1));
 });

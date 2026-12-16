@@ -21,11 +21,10 @@ class CategoryController extends Controller
 {
     private const PAGE_SIZE = 30;
 
-    /** Language codes the filter offers: the ones the app has flags for, plus Twitch's "asl". */
+    /** Language codes Twitch's `Language` enum accepts (checked against gql.twitch.tv); anything else fails validation upstream. */
     private const LANGUAGES = [
-        'ar', 'asl', 'bg', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'et', 'fi', 'fr', 'he', 'hi', 'hr', 'hu', 'id',
-        'it', 'ja', 'ko', 'lt', 'lv', 'ms', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'sk', 'sl', 'sr', 'sv', 'th', 'tl',
-        'tr', 'uk', 'vi', 'zh',
+        'ar', 'asl', 'bg', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fi', 'fr', 'hi', 'hu', 'id', 'it', 'ja', 'ko',
+        'ms', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'sk', 'sv', 'th', 'tl', 'tr', 'uk', 'vi', 'zh',
     ];
 
     public function __construct(
@@ -38,7 +37,11 @@ class CategoryController extends Controller
     {
         $user = $request->user();
         $name = $this->name($request);
-        $category = $this->findCategory($slug, $name);
+        try {
+            $category = $this->findCategory($slug, $name);
+        } catch (TwitchUnavailable) {
+            return $this->unavailablePage($slug, $name, $request);
+        }
 
         $languages = $request->has('languages')
             ? $this->languages($request)
@@ -80,18 +83,32 @@ class CategoryController extends Controller
         return response()->json($page);
     }
 
+    /** The category lookup itself failed: render the page in its unavailable state so it can offer Retry. */
+    private function unavailablePage(string $slug, ?string $name, Request $request): Response
+    {
+        $languages = $request->has('languages') ? $this->languages($request) : $this->defaultLanguages($request->user());
+
+        return Inertia::render('Category', [
+            'category' => null,
+            'slug' => $slug,
+            'name' => $name,
+            'streams' => ['items' => [], 'cursor' => null],
+            'filters' => ['languages' => $languages, 'tag' => $this->tag($request)],
+            'availableLanguages' => self::LANGUAGES,
+            'tracked' => false,
+            'trackedId' => null,
+            'unavailable' => true,
+        ]);
+    }
+
     /** @return array{id: string, name: string, slug: string, viewers: int, followers: int, box_art_url: ?string} */
     private function findCategory(string $slug, ?string $name): array
     {
-        try {
-            $category = Cache::remember(
-                'category:meta:'.sha1($slug.'|'.$name),
-                60,
-                fn () => $this->twitch->category($slug, $name) ?? false,
-            );
-        } catch (TwitchUnavailable) {
-            abort(503, 'Twitch is not answering right now.');
-        }
+        $category = Cache::remember(
+            'category:meta:'.sha1($slug.'|'.$name),
+            60,
+            fn () => $this->twitch->category($slug, $name) ?? false,
+        );
 
         return $category ?: abort(404);
     }
@@ -135,7 +152,7 @@ class CategoryController extends Controller
             }
         }
 
-        return array_keys($codes);
+        return array_values(array_intersect(array_keys($codes), self::LANGUAGES));
     }
 
     /** @return list<string> */
@@ -145,7 +162,7 @@ class CategoryController extends Controller
 
         return array_values(array_filter(
             array_map(fn ($c) => strtolower((string) $c), $stored),
-            fn (string $c) => preg_match('/^[a-z]{2,3}$/', $c) === 1,
+            fn (string $c) => in_array($c, self::LANGUAGES, true),
         ));
     }
 

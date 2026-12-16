@@ -6,7 +6,7 @@ use Closure;
 use InvalidArgumentException;
 
 /**
- * Fetches upstream pages until a filtered page is full, never dropping items.
+ * Fetches upstream pages until a filtered page is full, never dropping distinct items (an id seen twice is returned once).
  */
 final class FilteredPager
 {
@@ -22,6 +22,7 @@ final class FilteredPager
         }
 
         $items = [];
+        $seen = [];
         $requests = 0;
 
         do {
@@ -29,9 +30,18 @@ final class FilteredPager
             $requests++;
 
             foreach ($result['items'] as $item) {
-                if ($keep($item)) {
-                    $items[] = $item;
+                if (! $keep($item)) {
+                    continue;
                 }
+                // Twitch pages are fetched separately, so a stream can show up on two of them.
+                if (isset($item['id'])) {
+                    $key = (string) $item['id'];
+                    if (isset($seen[$key])) {
+                        continue;
+                    }
+                    $seen[$key] = true;
+                }
+                $items[] = $item;
             }
 
             $cursor = $result['cursor'] ?? null;

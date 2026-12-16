@@ -7,11 +7,15 @@ import type { Paged } from '@/types';
  * Items already shown (same id) are not added again, as live listings shift
  * between requests.
  */
+function unique<T extends { id: string | number }>(list: T[], seen = new Set<string | number>()): T[] {
+    return list.filter((item) => !seen.has(item.id) && !!seen.add(item.id));
+}
+
 export function usePagedList<T extends { id: string | number }>(
     initial: () => Paged<T>,
     fetchMore: (cursor: string) => Promise<Paged<T>>,
 ) {
-    const items = ref<T[]>([...initial().items]) as Ref<T[]>;
+    const items = ref<T[]>(unique(initial().items)) as Ref<T[]>;
     const cursor = ref<string | null>(initial().cursor);
     const loading = ref(false);
     const failed = ref(false);
@@ -20,7 +24,7 @@ export function usePagedList<T extends { id: string | number }>(
 
     watch(initial, (page) => {
         generation++;
-        items.value = [...page.items];
+        items.value = unique(page.items);
         cursor.value = page.cursor;
         loading.value = false;
         failed.value = false;
@@ -34,8 +38,7 @@ export function usePagedList<T extends { id: string | number }>(
         try {
             const page = await fetchMore(cursor.value);
             if (started !== generation) return;
-            const seen = new Set(items.value.map((item) => item.id));
-            items.value.push(...page.items.filter((item) => !seen.has(item.id)));
+            items.value.push(...unique(page.items, new Set(items.value.map((item) => item.id))));
             cursor.value = page.cursor;
         } catch {
             if (started === generation) failed.value = true;

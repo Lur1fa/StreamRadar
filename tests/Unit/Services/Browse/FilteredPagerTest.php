@@ -75,3 +75,14 @@ test('rejects non positive size or max requests', function () {
     expect(fn () => app(FilteredPager::class)->page($f, fn () => true, null, 0))->toThrow(InvalidArgumentException::class);
     expect(fn () => app(FilteredPager::class)->page($f, fn () => true, null, 30, 0))->toThrow(InvalidArgumentException::class);
 });
+
+test('an id returned on two upstream pages comes back once', function () {
+    $calls = 0;
+    $pages = [[['id' => 1], ['id' => 2]], [['id' => 2], ['id' => 3], ['title' => 'no id'], ['title' => 'no id']]];
+
+    $result = app(FilteredPager::class)->page(fakeUpstream($pages, $calls), fn () => true, null, 30);
+
+    expect($result['items'])->toHaveCount(5)
+        ->and(array_column($result['items'], 'id'))->toBe([1, 2, 3])
+        ->and($calls)->toBe(2);
+});

@@ -31,7 +31,7 @@ export function twitchCategoryUrl(name: string): string {
 
 /** In-app category page; the name lets the server find categories whose Twitch slug differs. */
 export function categoryUrl(name: string, slug?: string): string {
-    return `/category/${encodeURIComponent(slug ?? routeSlug(name))}?name=${encodeURIComponent(name)}`;
+    return `/category/${encodeURIComponent(slug || routeSlug(name))}?name=${encodeURIComponent(name)}`;
 }
 
 /** Fill a Twitch `{width}` / `{height}` image template; '' when there is none. */

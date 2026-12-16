@@ -14,7 +14,9 @@ import type { CategoryDetail, LiveStream, Paged } from '@/types';
 defineOptions({ layout: AppLayout });
 
 const props = defineProps<{
-    category: CategoryDetail;
+    category: CategoryDetail | null;
+    slug?: string;
+    name?: string | null;
     streams: Paged<LiveStream>;
     filters: { languages: string[]; tag: string | null };
     availableLanguages: string[];
@@ -23,11 +25,12 @@ const props = defineProps<{
     unavailable: boolean;
 }>();
 
-const base = computed(() => `/category/${encodeURIComponent(props.category.slug)}`);
+const base = computed(() => `/category/${encodeURIComponent(props.category?.slug ?? props.slug ?? '-')}`);
+const categoryName = computed(() => props.category?.name ?? props.name ?? '');
 
 function filterQuery(languages: string[], tag: string | null) {
     const query: Record<string, string | string[]> = {};
-    if (props.category.name) query.name = props.category.name;
+    if (categoryName.value) query.name = categoryName.value;
     // An explicit empty selection must beat the account's default languages.
     query.languages = languages.length ? languages : [''];
     if (tag) query.tag = tag;
@@ -37,7 +40,7 @@ function filterQuery(languages: string[], tag: string | null) {
 const { items, loading, failed, done, loadMore } = usePagedList<LiveStream>(
     () => props.streams,
     async (cursor) => {
-        const params = new URLSearchParams({ cursor, name: props.category.name });
+        const params = new URLSearchParams({ cursor, name: categoryName.value });
         props.filters.languages.forEach((l) => params.append('languages[]', l));
         if (props.filters.tag) params.set('tag', props.filters.tag);
         const res = await fetch(`${base.value}/more?${params}`, { headers: { Accept: 'application/json' } });
@@ -53,7 +56,7 @@ watch(() => props.filters.tag, (tag) => { tagInput.value = tag ?? ''; });
 const toggling = ref(false);
 
 function applyFilters(languages: string[], tag: string | null) {
-    router.get(base.value, filterQuery(languages, tag) as RequestPayload, { replace: true, preserveScroll: true });
+    router.get(base.value, filterQuery(languages, tag) as RequestPayload, { replace: true, preserveScroll: true, preserveState: true });
 }
 
 function toggleLanguage(code: string) {
@@ -71,7 +74,7 @@ function clearTag() {
 }
 
 function toggleTracking() {
-    if (toggling.value) return;
+    if (toggling.value || !props.category) return;
     toggling.value = true;
     const options = { preserveScroll: true, only: ['tracked', 'trackedId'], onFinish: () => { toggling.value = false; } };
     if (props.tracked && props.trackedId) {
@@ -91,17 +94,17 @@ function retry() {
 </script>
 
 <template>
-    <Head :title="category.name" />
+    <Head :title="categoryName || 'Category'" />
 
     <div class="space-y-4">
-        <header class="flex flex-wrap items-center gap-4">
+        <header v-if="category" class="flex flex-wrap items-center gap-4">
             <img v-if="category.box_art_url" :src="sizedImage(category.box_art_url, 144, 192)" :alt="category.name" class="w-16 h-[5.333rem] rounded-lg object-cover" />
             <div class="min-w-0 flex-1">
                 <h1 class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{ category.name }}</h1>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-zinc-400">
                     <span class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ category.viewers.toLocaleString() }} viewers</span>
                     <span class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ category.followers.toLocaleString() }} followers</span>
-                    <a :href="`https://www.twitch.tv/directory/category/${category.slug}`" target="_blank" rel="noopener" class="inline-flex items-center gap-1 hover:underline">
+                    <a :href="`https://www.twitch.tv/directory/category/${category.slug}`" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 hover:underline">
                         <ExternalLink class="w-3.5 h-3.5" />Open on Twitch
                     </a>
                 </div>
@@ -116,6 +119,7 @@ function retry() {
                 {{ tracked ? 'Untrack' : 'Track' }}
             </button>
         </header>
+        <h1 v-else class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{ categoryName || 'Category' }}</h1>
 
         <div class="flex flex-wrap items-start gap-3">
             <div class="relative">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { Eye } from 'lucide-vue-next';
-import { sizedImage } from '@/utils';
+import { categoryUrl, sizedImage } from '@/utils';
 import type { CategoryItem } from '@/types';
 
 defineProps<{ category: CategoryItem }>();
@@ -9,7 +9,7 @@ defineProps<{ category: CategoryItem }>();
 
 <template>
     <Link
-        :href="`/category/${encodeURIComponent(category.slug)}?name=${encodeURIComponent(category.name)}`"
+        :href="categoryUrl(category.name, category.slug)"
         class="group block"
     >
         <div class="aspect-[3/4] overflow-hidden rounded-lg bg-gray-100 dark:bg-zinc-800">

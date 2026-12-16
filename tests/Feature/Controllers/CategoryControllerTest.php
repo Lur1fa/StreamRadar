@@ -220,3 +220,60 @@ test('a placeholder slug resolves the category by name', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('category.name', 'Just Chatting'));
 });
+
+test('language codes Twitch does not know never reach Twitch', function () {
+    setAccountSetting('global_languages', json_encode(['us', 'de']));
+    fakeCategory();
+
+    $this->get('/category/just-chatting')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('filters.languages', ['de']));
+
+    $this->get('/category/just-chatting?languages[]=xx&languages[]=en&languages[]=he')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('filters.languages', ['en']));
+
+    Http::assertNotSent(fn ($r) => str_contains($r->body(), 'broadcasterLanguages')
+        && (in_array('US', $r['variables']['languages'] ?? []) || in_array('XX', $r['variables']['languages'] ?? []) || in_array('HE', $r['variables']['languages'] ?? [])));
+});
+
+test('only unknown language codes leave the filter empty', function () {
+    fakeCategory();
+
+    $this->get('/category/just-chatting?languages[]=xx')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('filters.languages', []));
+});
+
+test('the category page degrades when the category lookup fails', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response('', 500)]);
+
+    $this->get('/category/just-chatting?name='.urlencode('Just Chatting'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Category')
+            ->where('category', null)
+            ->where('slug', 'just-chatting')
+            ->where('unavailable', true)
+            ->where('streams.items', []));
+});
+
+test('a stream on two upstream pages is listed once', function () {
+    $streams = categoryFixture('category_streams_filtered');
+    $count = 0;
+    Http::fake(['gql.twitch.tv/*' => function ($request) use ($streams, &$count) {
+        $body = $request->body();
+        if (str_contains($body, 'game(slug')) {
+            return Http::response(categoryFixture('category_by_slug'));
+        }
+        $count++;
+
+        return Http::response($streams);
+    }]);
+    BlacklistRule::factory()->create(['type' => 'tag', 'value' => 'deutsch']);
+
+    $response = $this->get('/category/just-chatting')->assertOk();
+    $ids = collect($response->inertiaProps('streams.items'))->pluck('id');
+
+    expect($ids->unique()->count())->toBe($ids->count());
+});

@@ -177,3 +177,20 @@ test('numeric emote names survive merging and stay keyed by their exact name', f
         ->and(array_key_exists(1, $emotes))->toBeFalse()
         ->and(json_encode((object) $emotes))->toContain('"1984":');
 });
+
+test('badges without a string image url are skipped instead of throwing', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(['data' => [
+        'badges' => [
+            ['setID' => 'bad-array', 'version' => '0', 'imageURL' => ['https://static-cdn.jtvnw.net/badges/v1/x/2']],
+            ['setID' => 'bad-int', 'version' => '0', 'imageURL' => 5],
+            ['setID' => 'bad-null', 'version' => '0', 'imageURL' => null],
+            ['setID' => 'bad-missing', 'version' => '0'],
+            ['setID' => 'moderator', 'version' => '1', 'imageURL' => 'https://static-cdn.jtvnw.net/badges/v1/mod/2'],
+        ],
+        'user' => ['broadcastBadges' => []],
+    ]])]);
+
+    $badges = app(ChatAssets::class)->badges('2000');
+
+    expect(array_keys($badges))->toBe(['moderator/1']);
+});

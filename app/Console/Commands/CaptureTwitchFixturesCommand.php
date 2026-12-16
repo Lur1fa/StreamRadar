@@ -15,7 +15,7 @@ use function Ratchet\Client\connect;
 
 class CaptureTwitchFixturesCommand extends Command
 {
-    protected $signature = 'twitch:capture-fixtures {--out=tests/Fixtures/twitch} {--ad-wait=120}';
+    protected $signature = 'twitch:capture-fixtures {--out=tests/Fixtures/twitch} {--ad-wait=120} {--only= : Capture one group only (browse)}';
 
     protected $description = 'Record scrubbed test fixtures from real Twitch (GraphQL, HLS, emote services)';
 
@@ -35,6 +35,12 @@ class CaptureTwitchFixturesCommand extends Command
         }
         $private = storage_path(self::CAPTURE_DIR);
         @mkdir($private, 0775, true);
+
+        if ($this->option('only') === 'browse') {
+            $this->captureBrowse($gql, $out);
+
+            return 0;
+        }
 
         // GraphQL
         $this->saveGql($out, 'search_categories', $gql->query(GqlQueries::SEARCH_CATEGORIES, ['query' => 'fortnite', 'first' => 10]));
@@ -75,6 +81,8 @@ class CaptureTwitchFixturesCommand extends Command
 
         $this->saveGql($out, 'badges', $gql->query(GqlQueries::BADGES, ['id' => $channelId]));
 
+        $this->captureBrowse($gql, $out);
+
         // Emotes
         $emotes = [
             'bttv_global' => 'https://api.betterttv.net/3/cached/emotes/global',
@@ -98,6 +106,25 @@ class CaptureTwitchFixturesCommand extends Command
         $ok = $this->captureVideo($gql, $liveLogin, "{$out}/hls", $gql->playbackHash(), (int) $this->option('ad-wait'));
 
         return $ok ? 0 : 1;
+    }
+
+    private function captureBrowse(GqlClient $gql, string $out): void
+    {
+        $this->saveGql($out, 'top_categories', $gql->query(GqlQueries::TOP_CATEGORIES, ['first' => 30]));
+
+        $category = $gql->query(GqlQueries::CATEGORY_BY_SLUG, ['slug' => 'just-chatting']);
+        $this->saveGql($out, 'category_by_slug', $category);
+
+        $this->saveGql($out, 'category_streams_filtered', $gql->query(GqlQueries::CATEGORY_STREAMS_FILTERED, [
+            'id' => $category['game']['id'],
+            'first' => 30,
+            'languages' => ['DE'],
+            'tags' => ['Deutsch'],
+        ]));
+
+        $this->saveGql($out, 'search_channels', $gql->query(GqlQueries::SEARCH_CHANNELS, ['q' => 'minecraft']));
+        $this->saveGql($out, 'search_games', $gql->query(GqlQueries::SEARCH_GAMES, ['q' => 'minecraft']));
+        $this->saveGql($out, 'search_streams', $gql->query(GqlQueries::SEARCH_STREAMS, ['q' => 'minecraft', 'first' => 30]));
     }
 
     private function plain()

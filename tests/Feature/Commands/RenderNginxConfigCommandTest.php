@@ -138,3 +138,18 @@ test('every relay location marks responses nosniff and sandboxed, keeping its ow
         ->and($blocks[1][1])->toContain('add_header X-Relay-Cache')
         ->and($blocks[1][2])->toContain('add_header Cache-Control "private, max-age=60";');
 });
+
+test('the nginx video location accepts CloudFront hosts and forwards Range', function () {
+    $template = file_get_contents(base_path('docker/nginx.conf.template'));
+    preg_match('#location ~ "(\^/relay/v/[^"]+)" \{\n(.*?)^    \}#ms', $template, $m);
+    $regex = '#'.str_replace('#', '\#', $m[1]).'#';
+
+    $url = app(VideoRelay::class)->chunkUrl('https://d2nvs31859zcd8.cloudfront.net/abc/chunked/0.mp4', 't', 1797360000);
+
+    expect(preg_match($regex, parse_url($url, PHP_URL_PATH), $g))->toBe(1)
+        ->and($g['rhost'])->toBe('d2nvs31859zcd8.cloudfront.net')
+        ->and(preg_match($regex, '/relay/v/AAAAAAAAAAAAAAAAAAAAAA/1797360000/cloudfront.net.evil.example/x'))->toBe(0)
+        ->and(preg_match($regex, '/relay/v/AAAAAAAAAAAAAAAAAAAAAA/1797360000/a.b.cloudfront.net/x'))->toBe(0)
+        ->and($m[2])->toContain('proxy_set_header Range $http_range;')
+        ->and($m[2])->toContain('proxy_set_header If-Range $http_if_range;');
+});

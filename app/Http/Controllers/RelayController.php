@@ -50,7 +50,7 @@ class RelayController extends Controller
         }
 
         try {
-            $upstream = Http::withHeaders(['User-Agent' => config('relay.user_agent')])
+            $upstream = Http::withHeaders(['User-Agent' => config('relay.user_agent')] + $this->rangeHeaders($request))
                 ->withoutRedirecting()
                 ->withOptions(['stream' => true])
                 ->connectTimeout(3)
@@ -69,14 +69,30 @@ class RelayController extends Controller
 
         $body = $upstream->toPsrResponse()->getBody();
 
+        $headers = [
+            'Content-Type' => $upstream->header('Content-Type') ?: 'application/octet-stream',
+            'Cache-Control' => 'private, max-age=60',
+        ];
+        foreach (['Content-Range', 'Accept-Ranges', 'Content-Length'] as $name) {
+            if ($upstream->hasHeader($name)) {
+                $headers[$name] = $upstream->header($name);
+            }
+        }
+
         return response()->stream(function () use ($body) {
             while (! $body->eof()) {
                 echo $body->read(65536);
                 flush();
             }
-        }, 200, [
-            'Content-Type' => $upstream->header('Content-Type') ?: 'application/octet-stream',
-            'Cache-Control' => 'private, max-age=60',
+        }, $upstream->status() === 206 ? 206 : 200, $headers);
+    }
+
+    /** Only Range and If-Range go upstream, like the nginx location. */
+    private function rangeHeaders(Request $request): array
+    {
+        return array_filter([
+            'Range' => $request->headers->get('Range'),
+            'If-Range' => $request->headers->get('If-Range'),
         ]);
     }
 }

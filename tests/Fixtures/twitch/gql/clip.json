@@ -1,0 +1,50 @@
+{
+    "data": {
+        "clip": {
+            "id": "2454147370",
+            "slug": "AgreeableOnerousButterCurseLit-y2omuy9MyuHi7q6e",
+            "title": "shroud nerfed",
+            "viewCount": 1179,
+            "durationSeconds": 24,
+            "createdAt": "2026-12-12T07:47:35Z",
+            "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/3e48bfde-9752-49df-867d-6c48398603ab/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+            "broadcaster": {
+                "login": "shroud",
+                "displayName": "shroud"
+            },
+            "curator": {
+                "login": "sirstyx98",
+                "displayName": "SirStyx98"
+            },
+            "game": {
+                "name": "Path of Exile 2"
+            },
+            "playbackAccessToken": {
+                "value": "{\"authorization\":{\"forbidden\":false,\"reason\":\"\"},\"clip_slug\":\"AgreeableOnerousButterCurseLit-y2omuy9MyuHi7q6e\",\"device_id\":null,\"expires\":1797488902,\"user_id\":\"\",\"version\":3}",
+                "signature": "0000000000000000000000000000000000000000"
+            },
+            "videoQualities": [
+                {
+                    "quality": "1080",
+                    "frameRate": 60,
+                    "sourceURL": "https://d1ndex63qxojbr.cloudfront.net/nauth/3e48bfde-9752-49df-867d-6c48398603ab/landscape/h264/1080/index.mp4"
+                },
+                {
+                    "quality": "720",
+                    "frameRate": 60.030765533447266,
+                    "sourceURL": "https://d1ndex63qxojbr.cloudfront.net/nauth/3e48bfde-9752-49df-867d-6c48398603ab/landscape/h264/720/index.mp4"
+                },
+                {
+                    "quality": "480",
+                    "frameRate": 30.035621643066406,
+                    "sourceURL": "https://d1ndex63qxojbr.cloudfront.net/nauth/3e48bfde-9752-49df-867d-6c48398603ab/landscape/h264/480/index.mp4"
+                },
+                {
+                    "quality": "360",
+                    "frameRate": 30.035621643066406,
+                    "sourceURL": "https://d1ndex63qxojbr.cloudfront.net/nauth/3e48bfde-9752-49df-867d-6c48398603ab/landscape/h264/360/index.mp4"
+                }
+            ]
+        }
+    }
+}

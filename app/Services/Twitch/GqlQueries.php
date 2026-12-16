@@ -28,6 +28,24 @@ class GqlQueries
 
     public const CATEGORY_STREAMS_FILTERED = 'query($id: ID!, $first: Int, $after: Cursor, $languages: [Language!], $tags: [String!]) { game(id: $id) { streams(first: $first, after: $after, options: { sort: VIEWER_COUNT, broadcasterLanguages: $languages, freeformTags: $tags }) { pageInfo { hasNextPage } edges { cursor node { '.self::STREAM_FIELDS.' } } } } }';
 
+    private const VIDEO_FIELDS = 'id title lengthSeconds viewCount publishedAt broadcastType previewThumbnailURL(width: 320, height: 180) game { id name }';
+
+    private const CLIP_FIELDS = 'id slug title viewCount durationSeconds createdAt thumbnailURL broadcaster { login displayName } curator { login displayName } game { name }';
+
+    public const CHANNEL_VIDEOS = 'query($login: String!, $first: Int, $after: Cursor, $type: BroadcastType, $sort: VideoSort) { user(login: $login) { videos(first: $first, after: $after, type: $type, sort: $sort) { pageInfo { hasNextPage } edges { cursor node { '.self::VIDEO_FIELDS.' } } } } }';
+
+    public const CHANNEL_CLIPS = 'query($login: String!, $first: Int, $after: Cursor, $period: ClipsPeriod) { user(login: $login) { clips(first: $first, after: $after, criteria: { period: $period, sort: VIEWS_DESC }) { pageInfo { hasNextPage } edges { cursor node { '.self::CLIP_FIELDS.' } } } } }';
+
+    public const CATEGORY_CLIPS = 'query($id: ID!, $first: Int, $after: Cursor, $period: ClipsPeriod) { game(id: $id) { clips(first: $first, after: $after, criteria: { period: $period }) { pageInfo { hasNextPage } edges { cursor node { '.self::CLIP_FIELDS.' } } } } }';
+
+    public const VIDEO = 'query($id: ID!) { video(id: $id) { '.self::VIDEO_FIELDS.' owner { id login displayName profileImageURL(width: 300) } } }';
+
+    public const VIDEO_TOKEN = 'query($id: ID!) { videoPlaybackAccessToken(id: $id, params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } }';
+
+    public const CLIP = 'query($slug: ID!) { clip(slug: $slug) { '.self::CLIP_FIELDS.' playbackAccessToken(params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } videoQualities { quality frameRate sourceURL } } }';
+
+    public const VIDEO_COMMENTS = 'query($id: ID!, $offset: Int) { video(id: $id) { comments(contentOffsetSeconds: $offset) { edges { node { id contentOffsetSeconds commenter { login displayName } message { fragments { text emote { emoteID } } userBadges { setID version } userColor } } } pageInfo { hasNextPage } } } }';
+
     public const SEARCH_CHANNELS = 'query($q: String!, $cursor: String) { searchFor(userQuery: $q, platform: "web", target: { index: CHANNEL, cursor: $cursor, limit: 20 }) { channels { cursor edges { item { ... on User { id login displayName profileImageURL(width: 70) stream { id viewersCount game { name } } } } } } } }';
 
     public const SEARCH_GAMES = 'query($q: String!, $cursor: String) { searchFor(userQuery: $q, platform: "web", target: { index: GAME, cursor: $cursor, limit: 20 }) { games { cursor edges { item { ... on Game { id name slug viewersCount boxArtURL(width: 144, height: 192) } } } } } }';

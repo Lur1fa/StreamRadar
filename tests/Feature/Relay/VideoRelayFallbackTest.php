@@ -85,3 +85,32 @@ test('404s a host outside the Twitch video domain (route constraint)', function 
         ->assertNotFound();
     Http::assertNothingSent();
 });
+
+test('forwards Range and passes a 206 through with its range headers', function () {
+    Http::fake(['*d1ndex63qxojbr.cloudfront.net/*' => Http::response('0123456789', 206, [
+        'Content-Type' => 'video/mp4',
+        'Content-Range' => 'bytes 0-1023/5000',
+        'Accept-Ranges' => 'bytes',
+        'Content-Length' => '10',
+    ])]);
+    $url = app(VideoRelay::class)->chunkUrl('https://d1ndex63qxojbr.cloudfront.net/clip.mp4?sig=a&token=%7B%22x%22%3A1%7D', 'tok123', 1797364980 + 21600);
+
+    $response = $this->withUnencryptedCookie('sr_relay', 'tok123')
+        ->withHeaders(['Range' => 'bytes=0-1023', 'If-Range' => '"etag"', 'Referer' => 'http://localhost/x'])
+        ->get($url)
+        ->assertStatus(206)
+        ->assertHeader('Content-Type', 'video/mp4')
+        ->assertHeader('Content-Range', 'bytes 0-1023/5000')
+        ->assertHeader('Accept-Ranges', 'bytes')
+        ->assertHeader('Content-Length', '10');
+
+    expect($response->streamedContent())->toBe('0123456789');
+    Http::assertSent(fn (ClientRequest $r) => $r->header('Range') === ['bytes=0-1023']
+        && $r->header('If-Range') === ['"etag"'] && ! $r->hasHeader('Referer'));
+});
+
+test('sends no Range upstream when the client sent none', function () {
+    Http::fake(['*' => Http::response('x', 200)]);
+    $this->withUnencryptedCookie('sr_relay', 'tok123')->get(videoChunkUrl())->assertOk();
+    Http::assertSent(fn (ClientRequest $r) => ! $r->hasHeader('Range') && ! $r->hasHeader('If-Range'));
+});

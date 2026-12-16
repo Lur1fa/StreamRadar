@@ -73,7 +73,7 @@ server {
     }
 
     # Live video chunks: signed per session (sr_relay cookie) and expiring. Not cached here.
-    location ~ "^/relay/v/(?<rsig>[A-Za-z0-9_-]{22})/(?<rexp>[0-9]{10})/(?<rhost>[a-z0-9-]+(\.[a-z0-9-]+)*\.ttvnw\.net)/(?<rpath>.+)$" {
+    location ~ "^/relay/v/(?<rsig>[A-Za-z0-9_-]{22})/(?<rexp>[0-9]{10})/(?<rhost>[a-z0-9-]+(\.[a-z0-9-]+)*\.ttvnw\.net|[a-z0-9]+\.cloudfront\.net)/(?<rpath>.+)$" {
         secure_link $rsig,$rexp;
         secure_link_md5 "$rexp$rhost/$rpath$is_args$args $cookie_sr_relay __RELAY_SECRET__";
         if ($secure_link = "") { return 403; }
@@ -84,6 +84,9 @@ server {
         proxy_set_header Connection "";
         proxy_set_header User-Agent "__USER_AGENT__";
         proxy_set_header Accept "*/*";
+        # Seeking in clip MP4s needs partial requests; 206 responses pass through untouched.
+        proxy_set_header Range $http_range;
+        proxy_set_header If-Range $http_if_range;
         proxy_ssl_server_name on;
         proxy_ssl_verify on;
         proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
@@ -121,6 +124,9 @@ server {
         fastcgi_pass 127.0.0.1:9000;
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         include fastcgi_params;
+        # Debian's fastcgi_params sends $host, which drops the port: on http://host:8080 the app would
+        # build asset URLs without it. Pass the client's Host header as sent.
+        fastcgi_param HTTP_HOST $http_host;
     }
 
     location ~ /\.(?!well-known) {

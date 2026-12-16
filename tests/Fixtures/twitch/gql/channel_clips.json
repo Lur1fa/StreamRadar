@@ -1,0 +1,128 @@
+{
+    "data": {
+        "user": {
+            "clips": {
+                "pageInfo": {
+                    "hasNextPage": true
+                },
+                "edges": [
+                    {
+                        "cursor": null,
+                        "node": {
+                            "id": "2454147370",
+                            "slug": "AgreeableOnerousButterCurseLit-y2omuy9MyuHi7q6e",
+                            "title": "shroud nerfed",
+                            "viewCount": 1179,
+                            "durationSeconds": 24,
+                            "createdAt": "2026-12-12T07:47:35Z",
+                            "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/3e48bfde-9752-49df-867d-6c48398603ab/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                            "broadcaster": {
+                                "login": "shroud",
+                                "displayName": "shroud"
+                            },
+                            "curator": {
+                                "login": "sirstyx98",
+                                "displayName": "SirStyx98"
+                            },
+                            "game": {
+                                "name": "Path of Exile 2"
+                            }
+                        }
+                    },
+                    {
+                        "cursor": null,
+                        "node": {
+                            "id": "1227000712",
+                            "slug": "FurtiveDignifiedQuailNerfBlueBlaster-0XDDrel_6T68viSW",
+                            "title": "insane views",
+                            "viewCount": 746,
+                            "durationSeconds": 30,
+                            "createdAt": "2026-12-10T20:44:37Z",
+                            "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/5610ad27-bf56-4f0d-94d2-bdb0ea866ba2/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                            "broadcaster": {
+                                "login": "shroud",
+                                "displayName": "shroud"
+                            },
+                            "curator": {
+                                "login": "montyexe404",
+                                "displayName": "MontyExe404"
+                            },
+                            "game": {
+                                "name": "Grand Theft Auto VI"
+                            }
+                        }
+                    },
+                    {
+                        "cursor": null,
+                        "node": {
+                            "id": "667307677",
+                            "slug": "QuaintConsiderateFlyBCouch-7h3ZHdgCJbd1J73M",
+                            "title": "goteem",
+                            "viewCount": 681,
+                            "durationSeconds": 18,
+                            "createdAt": "2026-12-12T20:36:17Z",
+                            "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/606499fa-3b6d-42ec-9a8e-91fcaefca435/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                            "broadcaster": {
+                                "login": "shroud",
+                                "displayName": "shroud"
+                            },
+                            "curator": {
+                                "login": "waterjuggler",
+                                "displayName": "waterjuggler"
+                            },
+                            "game": {
+                                "name": "Path of Exile 2"
+                            }
+                        }
+                    },
+                    {
+                        "cursor": null,
+                        "node": {
+                            "id": "1304810586",
+                            "slug": "SpikyDarlingPterodactylDogFace-8RpKe1dJmd_9T73Z",
+                            "title": "gg",
+                            "viewCount": 439,
+                            "durationSeconds": 11,
+                            "createdAt": "2026-12-10T03:45:30Z",
+                            "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/1d3a0b32-2f11-478c-9c6a-6897984e8a6a/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                            "broadcaster": {
+                                "login": "shroud",
+                                "displayName": "shroud"
+                            },
+                            "curator": {
+                                "login": "bigfrankyx",
+                                "displayName": "BigFrankyx"
+                            },
+                            "game": {
+                                "name": "World of Warcraft"
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "NQ==",
+                        "node": {
+                            "id": "999571599",
+                            "slug": "KathishResourcefulArmadilloPastaThat-qy8oI1ocnpCymNHQ",
+                            "title": "lol (Th, 10-Dec-26)",
+                            "viewCount": 339,
+                            "durationSeconds": 17,
+                            "createdAt": "2026-12-10T19:22:52Z",
+                            "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/3fdb999f-947e-4c98-a0b5-7953f5f6630c/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                            "broadcaster": {
+                                "login": "shroud",
+                                "displayName": "shroud"
+                            },
+                            "curator": {
+                                "login": "splendidz",
+                                "displayName": "splendidz"
+                            },
+                            "game": {
+                                "name": "Grand Theft Auto VI"
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}

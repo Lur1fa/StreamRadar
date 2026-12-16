@@ -42,4 +42,12 @@ test('refuses non-Twitch video hosts', function (string $url) {
     'dot segment' => 'https://abc.hls.ttvnw.net/a/../b',
     'percent escape' => 'https://abc.hls.ttvnw.net/a%2Fb',
     'relative' => '/v1/segment/X',
+    'cloudfront look-alike' => 'https://cloudfront.net.evil.example/x',
+    'cloudfront suffix without a dot' => 'https://evilcloudfront.net/x',
 ]);
+
+test('accepts CloudFront hosts', function () {
+    expect(app(VideoRelay::class)->chunkUrl('https://d2nvs31859zcd8.cloudfront.net/abc_vod/chunked/0.mp4', 'tok123', 1797360000))
+        ->toStartWith('/relay/v/')
+        ->toEndWith('/1797360000/d2nvs31859zcd8.cloudfront.net/abc_vod/chunked/0.mp4');
+});

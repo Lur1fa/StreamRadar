@@ -21,6 +21,10 @@ class CategoryController extends Controller
 {
     private const PAGE_SIZE = 30;
 
+    private const TABS = ['streams', 'clips'];
+
+    private const CLIP_PERIODS = ['day', 'week', 'month', 'all'];
+
     /** Language codes Twitch's `Language` enum accepts (checked against gql.twitch.tv); anything else fails validation upstream. */
     private const LANGUAGES = [
         'ar', 'asl', 'bg', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fi', 'fr', 'hi', 'hu', 'id', 'it', 'ja', 'ko',
@@ -37,10 +41,37 @@ class CategoryController extends Controller
     {
         $user = $request->user();
         $name = $this->name($request);
+        $tab = $this->tab($request);
         try {
             $category = $this->findCategory($slug, $name);
         } catch (TwitchUnavailable) {
-            return $this->unavailablePage($slug, $name, $request);
+            return $this->unavailablePage($slug, $name, $request, $tab);
+        }
+
+        $tracked = Category::ownedBy($user)->where('twitch_id', $category['id'])->first(['id']);
+        $common = [
+            'category' => [...$category, 'box_art_url' => $this->images->url($category['box_art_url'])],
+            'tab' => $tab,
+            'tracked' => $tracked !== null,
+            'trackedId' => $tracked?->id,
+        ];
+
+        if ($tab === 'clips') {
+            $filters = $this->clipFilters($request);
+            try {
+                $clips = $this->clips($category['id'], $filters['period'], null, Blacklist::for($user));
+                $unavailable = false;
+            } catch (TwitchUnavailable) {
+                $clips = ['items' => [], 'cursor' => null];
+                $unavailable = true;
+            }
+
+            return Inertia::render('Category', [
+                ...$common,
+                'clips' => $clips,
+                'clipFilters' => $filters,
+                'unavailable' => $unavailable,
+            ]);
         }
 
         $languages = $request->has('languages')
@@ -56,17 +87,27 @@ class CategoryController extends Controller
             $unavailable = true;
         }
 
-        $tracked = Category::ownedBy($user)->where('twitch_id', $category['id'])->first(['id']);
-
         return Inertia::render('Category', [
-            'category' => [...$category, 'box_art_url' => $this->images->url($category['box_art_url'])],
+            ...$common,
             'streams' => $streams,
             'filters' => ['languages' => $languages, 'tag' => $tag],
             'availableLanguages' => self::LANGUAGES,
-            'tracked' => $tracked !== null,
-            'trackedId' => $tracked?->id,
             'unavailable' => $unavailable,
         ]);
+    }
+
+    public function moreClips(Request $request, string $slug): JsonResponse
+    {
+        $cursor = $request->validate(['cursor' => ['required', 'string', 'max:2000']])['cursor'];
+
+        try {
+            $category = $this->findCategory($slug, $this->name($request));
+            $page = $this->clips($category['id'], $this->clipFilters($request)['period'], $cursor, Blacklist::for($request->user()));
+        } catch (TwitchUnavailable) {
+            return response()->json(['error' => 'unavailable'], 503);
+        }
+
+        return response()->json($page);
     }
 
     public function more(Request $request, string $slug): JsonResponse
@@ -84,20 +125,22 @@ class CategoryController extends Controller
     }
 
     /** The category lookup itself failed: render the page in its unavailable state so it can offer Retry. */
-    private function unavailablePage(string $slug, ?string $name, Request $request): Response
+    private function unavailablePage(string $slug, ?string $name, Request $request, string $tab): Response
     {
+        $empty = ['items' => [], 'cursor' => null];
+        $props = ['category' => null, 'slug' => $slug, 'name' => $name, 'tab' => $tab, 'tracked' => false, 'trackedId' => null, 'unavailable' => true];
+
+        if ($tab === 'clips') {
+            return Inertia::render('Category', [...$props, 'clips' => $empty, 'clipFilters' => $this->clipFilters($request)]);
+        }
+
         $languages = $request->has('languages') ? $this->languages($request) : $this->defaultLanguages($request->user());
 
         return Inertia::render('Category', [
-            'category' => null,
-            'slug' => $slug,
-            'name' => $name,
-            'streams' => ['items' => [], 'cursor' => null],
+            ...$props,
+            'streams' => $empty,
             'filters' => ['languages' => $languages, 'tag' => $this->tag($request)],
             'availableLanguages' => self::LANGUAGES,
-            'tracked' => false,
-            'trackedId' => null,
-            'unavailable' => true,
         ]);
     }
 
@@ -133,6 +176,43 @@ class CategoryController extends Controller
         $page['items'] = array_map(StreamCardData::from(...), $page['items']);
 
         return $page;
+    }
+
+    /** @return array{items: list<array<string, mixed>>, cursor: ?string} */
+    private function clips(string $id, string $period, ?string $cursor, Blacklist $blacklist): array
+    {
+        // Raw upstream pages are cached for all accounts; relaying and the blacklist come after the cache.
+        $fetch = fn (?string $after) => Cache::remember(
+            'category:clips:'.sha1(json_encode([$id, $period, $after])),
+            60,
+            fn () => $this->twitch->categoryClips($id, $period, $after, self::PAGE_SIZE),
+        );
+
+        $keep = fn (array $clip) => ! $blacklist->blocks([
+            'user_login' => $clip['broadcaster']['login'],
+            'title' => $clip['title'],
+            'tags' => [],
+        ]);
+
+        $page = $this->pager->page($fetch, $keep, $cursor, self::PAGE_SIZE);
+        $page['items'] = array_map(fn (array $clip) => [...$clip, 'thumbnail_url' => $this->images->url($clip['thumbnail_url'] ?? null)], $page['items']);
+
+        return $page;
+    }
+
+    private function tab(Request $request): string
+    {
+        $tab = $request->query('tab');
+
+        return is_string($tab) && in_array($tab, self::TABS, true) ? $tab : 'streams';
+    }
+
+    /** @return array{period: string} */
+    private function clipFilters(Request $request): array
+    {
+        $period = $request->query('period');
+
+        return ['period' => is_string($period) && in_array($period, self::CLIP_PERIODS, true) ? $period : 'week'];
     }
 
     private function name(Request $request): ?string

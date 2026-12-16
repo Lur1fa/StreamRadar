@@ -1,0 +1,105 @@
+{
+    "data": {
+        "game": {
+            "clips": {
+                "pageInfo": {
+                    "hasNextPage": true
+                },
+                "edges": [
+                    {
+                        "cursor": null,
+                        "node": {
+                            "id": "2768292419",
+                            "slug": "ExcitedTubularMelonPraiseIt-2AA12gFagvu1g4qR",
+                            "title": "Robert Downey Jr accidentally ends Kai's stream 😂",
+                            "viewCount": 201963,
+                            "durationSeconds": 30,
+                            "createdAt": "2026-12-12T19:26:46Z",
+                            "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/38e81546-5a4f-43ee-a73a-a73b830f52ff/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                            "broadcaster": {
+                                "login": "kaicenat",
+                                "displayName": "KaiCenat"
+                            },
+                            "curator": {
+                                "login": "peaceandjoyvibes",
+                                "displayName": "peaceandjoyvibes"
+                            },
+                            "game": {
+                                "name": "Just Chatting"
+                            }
+                        }
+                    },
+                    {
+                        "cursor": null,
+                        "node": {
+                            "id": "4222366080",
+                            "slug": "CleanImpartialKangarooCoolStoryBob-k_DHO-Th4E_mprJ8",
+                            "title": "реклама",
+                            "viewCount": 51239,
+                            "durationSeconds": 5,
+                            "createdAt": "2026-12-14T19:12:12Z",
+                            "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/35da7b76-9527-4643-89c2-d6448f8b3c3e/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                            "broadcaster": {
+                                "login": "marat_schelkovskyi",
+                                "displayName": "Marat_Schelkovskyi"
+                            },
+                            "curator": {
+                                "login": "wqxn3lmnzv9ui9iflxz2ol",
+                                "displayName": "wqxn3lmnzv9ui9iflxz2ol"
+                            },
+                            "game": {
+                                "name": "Just Chatting"
+                            }
+                        }
+                    },
+                    {
+                        "cursor": null,
+                        "node": {
+                            "id": "2053854670",
+                            "slug": "FairUgliestLlamaFreakinStinkin-HEFzpzEITaqOZPy9",
+                            "title": "pickpocketer attacked girl",
+                            "viewCount": 46489,
+                            "durationSeconds": 50,
+                            "createdAt": "2026-12-11T17:27:50Z",
+                            "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/21a66e33-eded-42de-a461-9cb41ef1a77a/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                            "broadcaster": {
+                                "login": "qoqsik",
+                                "displayName": "qoqsik"
+                            },
+                            "curator": {
+                                "login": "brickibi",
+                                "displayName": "brickibi"
+                            },
+                            "game": {
+                                "name": "Just Chatting"
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "NQ==",
+                        "node": {
+                            "id": "3134344176",
+                            "slug": "DistinctBoringHamburgerTBCheesePull-IYGhWI16q64tYIqF",
+                            "title": "с наступающим",
+                            "viewCount": 44212,
+                            "durationSeconds": 7,
+                            "createdAt": "2026-12-13T20:40:11Z",
+                            "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/604c0fc7-d35e-456c-a141-adf8c64b0f89/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                            "broadcaster": {
+                                "login": "buster",
+                                "displayName": "buster"
+                            },
+                            "curator": {
+                                "login": "crazymanivan",
+                                "displayName": "crazymanivan"
+                            },
+                            "game": {
+                                "name": "Just Chatting"
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}

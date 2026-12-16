@@ -3,14 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Services\Relay\RelaySession;
+use App\Services\Relay\VideoRelay;
 use App\Services\Twitch\TwitchUnavailable;
 use App\Services\Watch\ChannelOffline;
+use App\Services\Watch\ClipService;
 use App\Services\Watch\LivePlaylistService;
 use App\Services\Watch\PlaybackForbidden;
 use App\Services\Watch\PlaybackService;
+use App\Services\Watch\VideoUnavailable;
+use App\Services\Watch\VodPlaybackService;
+use App\Services\Watch\VodPlaylistRenderer;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
 /** Live playlists for the player. Chunks go through the /relay/v/ location. */
@@ -29,7 +35,7 @@ class WatchController extends Controller
 
         return $this->guard(fn () => $this->playlist(
             $request,
-            $playback->renderMaster($login, $playback->liveVariants($login)),
+            $playback->renderMaster("/watch/live/{$login}", $playback->liveVariants($login)),
         ));
     }
 
@@ -41,6 +47,46 @@ class WatchController extends Controller
             $request,
             $live->variant($login, $variant, $this->relaySession->token($request)),
         ));
+    }
+
+    public function vodMaster(Request $request, string $id, VodPlaybackService $vod, PlaybackService $playback): Response
+    {
+        return $this->guard(fn () => $this->playlist(
+            $request,
+            $playback->renderMaster("/watch/video/{$id}", $vod->variants($id)),
+        ));
+    }
+
+    public function vodVariant(Request $request, string $id, string $variant, VodPlaybackService $vod, VodPlaylistRenderer $renderer, VideoRelay $relay): Response
+    {
+        return $this->guard(function () use ($request, $id, $variant, $vod, $renderer, $relay) {
+            $media = $vod->media($id, $variant);
+            $token = $this->relaySession->token($request);
+            $expires = now()->timestamp + (int) config('relay.vod_ttl');
+
+            try {
+                $body = $renderer->render($media['playlist'], $media['baseUrl'], fn (string $uri) => $relay->chunkUrl($uri, $token, $expires));
+            } catch (InvalidArgumentException) {
+                throw new TwitchUnavailable('Upstream chunk URL cannot be relayed');
+            }
+
+            return $this->playlist($request, $body);
+        });
+    }
+
+    public function clip(Request $request, string $slug, ClipService $clips): Response
+    {
+        return $this->guard(function () use ($request, $slug, $clips) {
+            $token = $this->relaySession->token($request);
+            $sources = $clips->sources($slug, $token);
+            if ($sources === null) {
+                throw new VideoUnavailable("Clip {$slug} not found");
+            }
+
+            return response()->json($sources)
+                ->header('Cache-Control', 'no-store')
+                ->withCookie($this->relaySession->cookie($token));
+        });
     }
 
     public function state(string $login, LivePlaylistService $live): JsonResponse
@@ -61,6 +107,8 @@ class WatchController extends Controller
             return $respond();
         } catch (ChannelOffline) {
             return response()->json(['error' => 'offline'], 404);
+        } catch (VideoUnavailable) {
+            return response()->json(['error' => 'unavailable'], 404);
         } catch (PlaybackForbidden $e) {
             return response()->json(['error' => 'forbidden', 'reason' => $e->getMessage()], 403);
         } catch (TwitchUnavailable) {

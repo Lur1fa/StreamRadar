@@ -10,6 +10,7 @@ use App\Http\Controllers\BrowseController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ChannelController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\ClipController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FollowingController;
 use App\Http\Controllers\HistoryController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SyncController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VideoController;
 use App\Http\Controllers\WatchController;
 use Illuminate\Support\Facades\Route;
 
@@ -111,6 +113,7 @@ Route::middleware('auth')->group(function () {
     // Category page with language and tag filters
     Route::get('/category/{slug}', [CategoryController::class, 'show'])->where('slug', '[a-z0-9-]{1,100}')->name('category.show');
     Route::get('/category/{slug}/more', [CategoryController::class, 'more'])->where('slug', '[a-z0-9-]{1,100}')->middleware('throttle:browse')->name('category.more');
+    Route::get('/category/{slug}/clips', [CategoryController::class, 'moreClips'])->where('slug', '[a-z0-9-]{1,100}')->middleware('throttle:browse')->name('category.more-clips');
 
     // Search channels, categories and live streams
     Route::get('/search', [SearchController::class, 'index'])->name('search.index');
@@ -119,6 +122,14 @@ Route::middleware('auth')->group(function () {
     // Channel page (search must precede {login})
     Route::get('/channel', [ChannelController::class, 'search'])->name('channel.search');
     Route::get('/channel/{login}', [ChannelController::class, 'show'])->name('channel.show');
+    Route::get('/channel/{login}/videos', [ChannelController::class, 'moreVideos'])->middleware('throttle:browse')->name('channel.videos');
+    Route::get('/channel/{login}/clips', [ChannelController::class, 'moreClips'])->middleware('throttle:browse')->name('channel.clips');
+
+    // Past broadcast page
+    Route::get('/videos/{id}', [VideoController::class, 'show'])->where('id', '[0-9]{1,20}')->name('video.show');
+
+    // Clip page
+    Route::get('/clip/{slug}', [ClipController::class, 'show'])->where('slug', '[A-Za-z0-9_-]{1,100}')->name('clip.show');
 
     // Live playback: playlists for the player (chunks go through /relay/v/).
     // master.m3u8 must precede the {variant}.m3u8 route.
@@ -130,6 +141,20 @@ Route::middleware('auth')->group(function () {
             Route::get('/watch/live/{login}/{variant}.m3u8', [WatchController::class, 'variant'])->name('watch.variant');
         });
 
+    // Past broadcasts (VODs): playlists for the player; master.m3u8 precedes {variant}.m3u8.
+    Route::middleware('throttle:watch')
+        ->where(['id' => '[0-9]{1,20}', 'variant' => '[a-z0-9_]{1,32}'])
+        ->group(function () {
+            Route::get('/watch/video/{id}/master.m3u8', [WatchController::class, 'vodMaster'])->name('watch.vod.master');
+            Route::get('/watch/video/{id}/{variant}.m3u8', [WatchController::class, 'vodVariant'])->name('watch.vod.variant');
+        });
+
+    // Clips: relayed MP4 sources as JSON for the native player.
+    Route::get('/watch/clip/{slug}', [WatchController::class, 'clip'])
+        ->middleware('throttle:watch')
+        ->where('slug', '[A-Za-z0-9_-]{1,100}')
+        ->name('watch.clip');
+
     // Chat: bootstrap (badges, emotes, recent messages) and presence heartbeat.
     Route::middleware('throttle:chat')
         ->where(['login' => '[A-Za-z0-9_]{1,25}'])
@@ -137,6 +162,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/chat/{login}/bootstrap', [ChatController::class, 'bootstrap'])->name('chat.bootstrap');
             Route::post('/chat/{login}/presence', [ChatController::class, 'presence'])->name('chat.presence');
         });
+    Route::get('/chat/video/{id}', [ChatController::class, 'replay'])
+        ->middleware('throttle:replay')
+        ->where('id', '[0-9]{1,20}')
+        ->name('chat.replay');
 });
 
 /*
@@ -175,6 +204,6 @@ if (config('relay.php_fallback')) {
         ->where('path', '.+')
         ->where('sig', '[A-Za-z0-9_-]{22}')
         ->where('expires', '[0-9]{10}')
-        ->where('host', '[a-z0-9-]+(?:\.[a-z0-9-]+)*'.preg_quote(config('relay.video_host_suffix')))
+        ->where('host', '[a-z0-9-]+(?:\.[a-z0-9-]+)*(?:'.implode('|', array_map('preg_quote', config('relay.video_host_suffixes'))).')')
         ->name('relay.video');
 }

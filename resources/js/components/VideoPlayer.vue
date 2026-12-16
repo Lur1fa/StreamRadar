@@ -3,21 +3,28 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import type Hls from 'hls.js';
 import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, Settings, Volume2, VolumeX } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils';
+import { useLiveState } from '@/composables/useLiveState';
 
-const props = defineProps<{ login: string }>();
+const props = defineProps<{ src: string; live: boolean; startAt?: number }>();
 
 const emit = defineEmits<{
     offline: [];
     theatre: [on: boolean];
+    time: [seconds: number];
+    seeked: [seconds: number];
+    duration: [seconds: number];
 }>();
 
-/** The master playlist and the state of the stream's ad break come from our own server. */
-const base = computed(() => `/watch/live/${encodeURIComponent(props.login.toLowerCase())}`);
+const SEEK_STEP = 10;
+const TIME_EMIT_MS = 250;
+
+/** The live ad-break state sits next to the master playlist: .../master.m3u8 -> .../state. */
+const stateUrl = () => props.src.replace(/master\.m3u8$/, 'state');
+const { adBreak, startPolling, stopPolling } = useLiveState(stateUrl);
 
 const MAX_REBUILDS = 5;
 const REBUILD_DELAY_MS = 3000;
 const RESUME_DELAY_MS = 2000;
-const STATE_POLL_MS = 2000;
 
 interface LevelOption { index: number; label: string }
 
@@ -30,7 +37,8 @@ const failed = ref(false);
 const failureMessage = ref('Playback failed');
 const failureRetry = ref(true);
 const playing = ref(false);
-const adBreak = ref<{ remaining: number | null } | null>(null);
+const currentTime = ref(0);
+const duration = ref(0);
 const levels = ref<LevelOption[]>([]);
 const selectedLevel = ref(-1);
 const menuOpen = ref(false);
@@ -48,7 +56,9 @@ let unavailable = false; // the last master probe answered 503
 let stableTimer: number | undefined;
 let generation = 0; // bumped on every (re)build and on unmount so stale async work stops
 let timers: number[] = [];
-let statePoll: number | undefined;
+let scrubbing = false; // the seek thumb is being dragged
+let timeTimer: number | undefined;
+let lastTime = 0; // where a rebuilt VOD player resumes
 
 function later(fn: () => void, ms: number) {
     const id = window.setTimeout(fn, ms);
@@ -84,14 +94,21 @@ async function start() {
 
     const el = video.value;
     if (!el) return;
-    const url = `${base.value}/master.m3u8`;
+    const url = props.src;
+    const startPosition = props.live ? -1 : lastTime > 0 ? lastTime : (props.startAt ?? -1);
+    // Resuming after a rebuild is not a viewer seek; opening at `startAt` is.
+    userSeekAt = 0;
+    if (!props.live && lastTime <= 0 && startPosition > 0) expectUserSeek();
+    // Until the player has reached the start position, `time` would report 0 and look like a jump.
+    startPending = !props.live && startPosition > 0 ? { position: startPosition, until: Date.now() + START_PENDING_MS } : null;
 
-    // A channel that is offline answers 404; hls.js would only retry forever.
+    // A channel that is offline answers 404 (a gone video too); hls.js would only retry forever.
     try {
         const res = await fetch(url, { credentials: 'same-origin' });
         if (mine !== generation) return;
         if (res.status === 404) {
-            emit('offline');
+            if (props.live) emit('offline');
+            else giveUp('This video is not available', false);
             return;
         }
         if (res.status === 403) {
@@ -99,7 +116,7 @@ async function start() {
             const body = await res.json().catch(() => null);
             if (mine !== generation) return;
             const reason = typeof body?.message === 'string' ? body.message : typeof body?.reason === 'string' ? body.reason : '';
-            giveUp(reason ? `This stream can't be played here: ${reason}` : "This stream can't be played here");
+            giveUp(props.live ? forbiddenLive(reason) : forbiddenVod(reason), false);
             return;
         }
         if (!res.ok) {
@@ -116,7 +133,7 @@ async function start() {
     if (mine !== generation) return;
 
     if (HlsLib.isSupported()) {
-        const instance = new HlsLib({ enableWorker: true, lowLatencyMode: false, liveSyncDurationCount: 3 });
+        const instance = new HlsLib({ enableWorker: true, lowLatencyMode: false, liveSyncDurationCount: 3, startPosition });
         hls.value = instance;
 
         instance.on(HlsLib.Events.MANIFEST_PARSED, () => {
@@ -128,7 +145,7 @@ async function start() {
         });
 
         instance.on(HlsLib.Events.LEVEL_UPDATED, (_event, data) => {
-            if (mine === generation && data.details.live === false) checkEnded();
+            if (props.live && mine === generation && data.details.live === false) checkEnded();
         });
 
         instance.on(HlsLib.Events.ERROR, (_event, data) => {
@@ -146,10 +163,29 @@ async function start() {
         instance.attachMedia(el);
     } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
         el.src = url;
+        if (startPosition > 0) el.addEventListener('loadedmetadata', () => { el.currentTime = startPosition; }, { once: true });
         play();
     } else {
         giveUp('This browser cannot play the stream', false);
     }
+}
+
+function forbiddenLive(reason: string): string {
+    return reason ? `This stream can't be played here: ${reason}` : "This stream can't be played here";
+}
+
+/**
+ * Twitch gives either a sentence (shown as is) or a bare code. Codes for subscriber-only VODs
+ * (an empty reason, vod_manifest_restricted, anything naming subscribers) get a plain message;
+ * any other code (geo or similar) must not be mislabelled.
+ */
+function forbiddenVod(reason: string): string {
+    const text = reason.trim();
+    if (/\s/.test(text)) return text;
+    if (text === '' || text.toLowerCase() === 'vod_manifest_restricted' || /sub(scriber)?s?(_|only|$)|^sub_?only/i.test(text)) {
+        return 'This video is only available to subscribers';
+    }
+    return "This video can't be played here";
 }
 
 function giveUp(message: string, canRetry = true) {
@@ -173,7 +209,7 @@ async function checkEnded() {
 
 async function probeEnded(mine: number) {
     try {
-        const res = await fetch(`${base.value}/master.m3u8`, { credentials: 'same-origin' });
+        const res = await fetch(props.src, { credentials: 'same-origin' });
         if (mine !== generation) return;
         if (res.status === 404) {
             destroyHls();
@@ -273,16 +309,85 @@ function onFullscreenChange() {
     fullscreen.value = document.fullscreenElement === container.value;
 }
 
-async function pollState() {
-    const mine = generation;
-    try {
-        const res = await fetch(`${base.value}/state`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-        if (!res.ok || mine !== generation) return;
-        const body = await res.json();
-        adBreak.value = body?.ad_break ? { remaining: typeof body.ad_break.remaining === 'number' ? body.ad_break.remaining : null } : null;
-    } catch {
-        // Keep the last known state; the next poll tries again.
+function syncTime() {
+    const el = video.value;
+    if (!el) return;
+    if (!scrubbing) currentTime.value = el.currentTime;
+    const length = Number.isFinite(el.duration) ? el.duration : 0;
+    if (length !== duration.value) {
+        duration.value = length;
+        if (!props.live && length > 0) emit('duration', length);
     }
+    if (el.currentTime > 0) lastTime = el.currentTime;
+}
+
+/**
+ * `seeked` is for the viewer's jumps only (seek bar, keyboard, the start position). The media
+ * element also seeks by itself (hls.js nudges, gap jumps, resuming after a rebuild), and those
+ * must not restart the chat replay. A user seek is registered here and consumed by the next
+ * media `seeked` event; a registration nobody consumed expires.
+ */
+const USER_SEEK_WINDOW_MS = 10_000;
+const START_PENDING_MS = 15_000;
+let startPending: { position: number; until: number } | null = null;
+let userSeekAt = 0;
+
+function expectUserSeek() {
+    userSeekAt = Date.now();
+}
+
+function onSeeked() {
+    const el = video.value;
+    if (!el || props.live) return;
+    syncTime();
+    const expected = userSeekAt > 0 && Date.now() - userSeekAt < USER_SEEK_WINDOW_MS;
+    userSeekAt = 0;
+    if (expected) emit('seeked', el.currentTime);
+}
+
+function seekTo(seconds: number) {
+    const el = video.value;
+    if (!el || !duration.value) return;
+    expectUserSeek();
+    el.currentTime = Math.min(duration.value, Math.max(0, seconds));
+    syncTime();
+}
+
+/** While dragging, only the displayed position follows the thumb; the seek (and its `seeked`) happens once, on release. */
+function onSeekInput(e: Event) {
+    scrubbing = true;
+    currentTime.value = Number((e.target as HTMLInputElement).value);
+}
+
+function onSeekCommit(e: Event) {
+    scrubbing = false;
+    seekTo(Number((e.target as HTMLInputElement).value));
+}
+
+/** A drag can end without a `change` (returned to the start value, focus lost): stop scrubbing and show the real time again. */
+function onSeekEnd() {
+    // Wait so that a `change` from the same release still reads the thumb's value first.
+    later(() => {
+        if (!scrubbing) return;
+        scrubbing = false;
+        syncTime();
+    }, 100);
+}
+
+function onKeydown(e: KeyboardEvent) {
+    if (props.live || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    // Sliders handle their own arrow keys.
+    if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
+    e.preventDefault();
+    seekTo((video.value?.currentTime ?? 0) + (e.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP));
+}
+
+function formatTime(seconds: number): string {
+    const total = Math.max(0, Math.floor(seconds));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = String(total % 60).padStart(2, '0');
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
 const adLabel = computed(() => adBreak.value === null
@@ -293,14 +398,27 @@ onMounted(() => {
     applyVolume();
     emit('theatre', theatre.value);
     document.addEventListener('fullscreenchange', onFullscreenChange);
-    statePoll = window.setInterval(pollState, STATE_POLL_MS);
+    if (props.live) startPolling();
+    if (!props.live) {
+        timeTimer = window.setInterval(() => {
+            const el = video.value;
+            if (!el || el.paused || el.ended) return;
+            syncTime();
+            if (startPending) {
+                if (el.currentTime < startPending.position - 2 && Date.now() < startPending.until) return;
+                startPending = null;
+            }
+            emit('time', el.currentTime);
+        }, TIME_EMIT_MS);
+    }
     start();
 });
 
 onBeforeUnmount(() => {
     generation++;
     clearTimers();
-    clearInterval(statePoll);
+    stopPolling();
+    clearInterval(timeTimer);
     clearTimeout(stableTimer);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     destroyHls();
@@ -308,7 +426,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="container" class="relative bg-black rounded-xl overflow-hidden aspect-video group/player select-none">
+    <div ref="container" tabindex="-1" class="relative bg-black rounded-xl overflow-hidden aspect-video group/player select-none outline-none" @keydown="onKeydown">
         <video
             ref="video"
             class="w-full h-full"
@@ -316,7 +434,10 @@ onBeforeUnmount(() => {
             @click="togglePlay"
             @playing="onPlaying"
             @pause="playing = false"
-            @ended="checkEnded"
+            @seeked="onSeeked"
+            @loadedmetadata="syncTime"
+            @durationchange="syncTime"
+            @ended="props.live && checkEnded()"
             @waiting="loading = true"
         ></video>
 
@@ -333,7 +454,13 @@ onBeforeUnmount(() => {
             <button v-if="failureRetry" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-purple-600 hover:bg-purple-500 transition-colors" @click="retry">Retry</button>
         </div>
 
-        <div class="absolute inset-x-0 bottom-0 flex items-center gap-2 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white opacity-0 group-hover/player:opacity-100 focus-within:opacity-100 transition-opacity">
+        <div class="absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white opacity-0 group-hover/player:opacity-100 focus-within:opacity-100 transition-opacity">
+            <div v-if="!live" class="flex items-center gap-2 text-xs tabular-nums">
+                <span>{{ formatTime(currentTime) }}</span>
+                <input type="range" min="0" :max="duration || 0" step="1" :value="currentTime" :disabled="!duration" aria-label="Seek" class="flex-1 accent-purple-500" @input="onSeekInput" @change="onSeekCommit" @pointerup="onSeekEnd" @blur="onSeekEnd" />
+                <span>{{ formatTime(duration) }}</span>
+            </div>
+            <div class="flex items-center gap-2">
             <button type="button" class="p-1 hover:text-purple-300" :aria-label="playing ? 'Pause' : 'Play'" @click="togglePlay">
                 <Pause v-if="playing" class="w-5 h-5" />
                 <Play v-else class="w-5 h-5" />
@@ -369,6 +496,7 @@ onBeforeUnmount(() => {
                 <Minimize v-if="fullscreen" class="w-5 h-5" />
                 <Maximize v-else class="w-5 h-5" />
             </button>
+            </div>
         </div>
     </div>
 </template>

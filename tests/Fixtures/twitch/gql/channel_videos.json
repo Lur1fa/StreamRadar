@@ -1,0 +1,93 @@
+{
+    "data": {
+        "user": {
+            "videos": {
+                "pageInfo": {
+                    "hasNextPage": true
+                },
+                "edges": [
+                    {
+                        "cursor": "2954051721|273882|2026-12-09T19:41:16Z|40890",
+                        "node": {
+                            "id": "2958742009",
+                            "title": "[DROPS+2GIFTS=LEWT] TESTING RANDOM DUELIST SKILLS I GUESS",
+                            "lengthSeconds": 20498,
+                            "viewCount": 150206,
+                            "publishedAt": "2026-12-14T18:33:36Z",
+                            "broadcastType": "ARCHIVE",
+                            "previewThumbnailURL": "https://static-cdn.jtvnw.net/cf_vods/d2vi6trrdongqn/314645afa26e8f8e1905_shroud_321902985824_1797273211//thumb/thumb0-320x180.jpg",
+                            "game": {
+                                "id": "1702520304",
+                                "name": "Path of Exile 2"
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "2954051721|273882|2026-12-09T19:41:16Z|40890",
+                        "node": {
+                            "id": "2956820670",
+                            "title": "[DROPS+2GIFTS=LEWT] I FINISH CAMPAIGN AS DUELIST MAPS HERE I COME??? IDK",
+                            "lengthSeconds": 19179,
+                            "viewCount": 162618,
+                            "publishedAt": "2026-12-12T18:07:02Z",
+                            "broadcastType": "ARCHIVE",
+                            "previewThumbnailURL": "https://static-cdn.jtvnw.net/cf_vods/d2vi6trrdongqn/0a36a75a925c9cb821e0_shroud_321639673052_1797098817//thumb/thumb0-320x180.jpg",
+                            "game": {
+                                "id": "1702520304",
+                                "name": "Path of Exile 2"
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "2954051721|273882|2026-12-09T19:41:16Z|40890",
+                        "node": {
+                            "id": "2955846074",
+                            "title": "[DROPS+2GIFTS=LEWT] POE2 IS FINALLY HERE!!!",
+                            "lengthSeconds": 46209,
+                            "viewCount": 289111,
+                            "publishedAt": "2026-12-11T18:58:07Z",
+                            "broadcastType": "ARCHIVE",
+                            "previewThumbnailURL": "https://static-cdn.jtvnw.net/cf_vods/d2vi6trrdongqn/ade0da527e5f0f1e57f7_shroud_321625301724_1797015482//thumb/thumb0-320x180.jpg",
+                            "game": {
+                                "id": "1702520304",
+                                "name": "Path of Exile 2"
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "2954051721|273882|2026-12-09T19:41:16Z|40890",
+                        "node": {
+                            "id": "2954915706",
+                            "title": "FINISHING THE GAME.. RIGHT NOW.",
+                            "lengthSeconds": 22162,
+                            "viewCount": 162881,
+                            "publishedAt": "2026-12-10T18:48:27Z",
+                            "broadcastType": "ARCHIVE",
+                            "previewThumbnailURL": "https://static-cdn.jtvnw.net/cf_vods/d2nvs31859zcd8/1f4c0c6bd9ebbcc42022_shroud_318834276952_1796928502//thumb/thumb0-320x180.jpg",
+                            "game": {
+                                "id": "1867279146",
+                                "name": "Grand Theft Auto VI"
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "2954051721|273882|2026-12-09T19:41:16Z|40890",
+                        "node": {
+                            "id": "2954051721",
+                            "title": "LAST MINUTE PREP FOR RAID. BEATING GTA6 TOMORROW.. THE DAY BEFORE GREATEST GAME LAUNCH OF THE PLANET POE2. JK THAT WAS WOW FOREVER.",
+                            "lengthSeconds": 40890,
+                            "viewCount": 273882,
+                            "publishedAt": "2026-12-09T19:41:16Z",
+                            "broadcastType": "ARCHIVE",
+                            "previewThumbnailURL": "https://static-cdn.jtvnw.net/cf_vods/d2nvs31859zcd8/f3b548a4bb1f83593618_shroud_318826906200_1796845271//thumb/thumb0-320x180.jpg",
+                            "game": {
+                                "id": "18122",
+                                "name": "World of Warcraft"
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}

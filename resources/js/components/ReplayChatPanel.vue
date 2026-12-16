@@ -51,7 +51,6 @@ let requestOffset = 0;
 let minOffset = 0;
 let furthest = 0;
 let fetching = false;
-let finished = false;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 // Rate limiting (429): nothing is requested before `nextAllowedAt`, across seeks too.
 let nextAllowedAt = 0;
@@ -115,7 +114,6 @@ function restart(at: number) {
     messages.value = [];
     known = new Set();
     unavailable.value = false;
-    finished = false;
     fetching = false;
     requestOffset = Math.max(0, Math.floor(at));
     minOffset = requestOffset;
@@ -126,7 +124,7 @@ function restart(at: number) {
 }
 
 function needsMore(): boolean {
-    if (disposed || finished || unavailable.value) return false;
+    if (disposed || unavailable.value) return false;
     return props.time >= furthest - PREFETCH_SECONDS;
 }
 
@@ -173,7 +171,7 @@ async function pump() {
     const wait = nextAllowedAt - Date.now();
     if (wait > 0) {
         // Rate limited: come back when allowed (the player may be paused and send no more ticks).
-        if (!wakeTimer && !disposed && !finished && !unavailable.value) {
+        if (!wakeTimer && !disposed && !unavailable.value) {
             wakeTimer = setTimeout(() => {
                 wakeTimer = null;
                 pump();

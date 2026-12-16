@@ -33,3 +33,29 @@ test('the pragmas are in effect on a file based sqlite connection', function () 
         }
     }
 });
+
+test('empty sqlite env values fall back to the defaults', function () {
+    $names = ['DB_BUSY_TIMEOUT', 'DB_JOURNAL_MODE', 'DB_SYNCHRONOUS', 'DB_TRANSACTION_MODE'];
+    $previous = [];
+    foreach ($names as $name) {
+        $previous[$name] = getenv($name);
+        putenv("$name=");
+        $_ENV[$name] = $_SERVER[$name] = '';
+    }
+
+    try {
+        $config = require config_path('database.php');
+    } finally {
+        foreach ($names as $name) {
+            $previous[$name] === false ? putenv($name) : putenv("$name={$previous[$name]}");
+            unset($_ENV[$name], $_SERVER[$name]);
+        }
+    }
+
+    $sqlite = $config['connections']['sqlite'];
+
+    expect($sqlite['journal_mode'])->toBe('WAL')
+        ->and((int) $sqlite['busy_timeout'])->toBe(5000)
+        ->and($sqlite['synchronous'])->toBe('NORMAL')
+        ->and($sqlite['transaction_mode'])->toBe('IMMEDIATE');
+});

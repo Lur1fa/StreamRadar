@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import type Hls from 'hls.js';
 import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, Settings, Volume2, VolumeX } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils';
@@ -30,7 +30,7 @@ interface LevelOption { index: number; label: string }
 
 const container = ref<HTMLElement | null>(null);
 const video = ref<HTMLVideoElement | null>(null);
-const hls = ref<Hls | null>(null);
+const hls = shallowRef<Hls | null>(null);
 
 const loading = ref(true);
 const failed = ref(false);
@@ -129,7 +129,13 @@ async function start() {
         return;
     }
 
-    const { default: HlsLib } = await import('hls.js');
+    let HlsLib: typeof Hls;
+    try {
+        HlsLib = (await import('hls.js')).default;
+    } catch {
+        if (mine === generation) giveUp('The player could not be loaded');
+        return;
+    }
     if (mine !== generation) return;
 
     if (HlsLib.isSupported()) {
@@ -349,6 +355,7 @@ function seekTo(seconds: number) {
     const el = video.value;
     if (!el || !duration.value) return;
     expectUserSeek();
+    startPending = null; // a viewer seek ends the wait for the start position
     el.currentTime = Math.min(duration.value, Math.max(0, seconds));
     syncTime();
 }

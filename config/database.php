@@ -43,10 +43,10 @@ return [
             // write lock when a transaction starts (honoured on PHP 8.4+), so
             // it waits for busy_timeout rather than failing with "database is
             // locked" when a read upgrades to a write.
-            'busy_timeout' => env('DB_BUSY_TIMEOUT', 5000),
-            'journal_mode' => env('DB_JOURNAL_MODE', 'WAL'),
-            'synchronous' => env('DB_SYNCHRONOUS', 'NORMAL'),
-            'transaction_mode' => env('DB_TRANSACTION_MODE', 'IMMEDIATE'),
+            'busy_timeout' => env('DB_BUSY_TIMEOUT') ?: 5000,
+            'journal_mode' => env('DB_JOURNAL_MODE') ?: 'WAL',
+            'synchronous' => env('DB_SYNCHRONOUS') ?: 'NORMAL',
+            'transaction_mode' => env('DB_TRANSACTION_MODE') ?: 'IMMEDIATE',
         ],
 
         'mysql' => [

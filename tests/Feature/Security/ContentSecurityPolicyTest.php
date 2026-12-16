@@ -20,7 +20,8 @@ it('sends the CSP header with a nonce matching the inline theme script', functio
     expect($header[1] ?? null)->not->toBeEmpty()
         ->and($inline[1] ?? null)->toBe($header[1]);
 
-    expect($csp)->toContain("default-src 'self'")
+    expect($csp)->toContain("media-src 'self' blob: data:;")
+        ->toContain("default-src 'self'")
         ->toContain("connect-src 'self' ws://localhost:8080 wss://localhost:8080")
         ->toContain("worker-src 'self' blob:")
         ->toContain("frame-ancestors 'none'");

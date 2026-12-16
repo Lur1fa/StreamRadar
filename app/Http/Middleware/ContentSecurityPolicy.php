@@ -30,7 +30,7 @@ class ContentSecurityPolicy
             "script-src 'self' 'nonce-{$nonce}'",
             "style-src 'self' 'unsafe-inline'",
             'img-src \'self\' data: blob:',
-            "media-src 'self' blob:",
+            "media-src 'self' blob: data:",
             "connect-src 'self' ws://{$host} wss://{$host}",
             "font-src 'self'",
             "worker-src 'self' blob:",

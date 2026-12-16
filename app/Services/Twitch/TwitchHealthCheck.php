@@ -2,6 +2,7 @@
 
 namespace App\Services\Twitch;
 
+use App\Services\Chat\ChatProbe;
 use App\Services\Watch\MediaPlaylist;
 use App\Services\Watch\PlaybackService;
 use Illuminate\Support\Facades\Log;
@@ -17,12 +18,15 @@ class TwitchHealthCheck
 {
     private const PROBE_CATEGORY = '509658'; // Just Chatting: always has live channels
 
-    public function __construct(private GqlClient $gql, private TwitchGqlService $twitch, private PlaybackService $playback) {}
+    public function __construct(private GqlClient $gql, private TwitchGqlService $twitch, private PlaybackService $playback, private ChatProbe $chat) {}
+
+    private ?string $login = null;
 
     /** @return list<array{check: string, ok: bool, detail: string}> */
     public function run(): array
     {
         $chunk = null;
+        $this->login = null;
 
         return [
             $this->check('graphql', 'Twitch did not answer', function () {
@@ -40,6 +44,12 @@ class TwitchHealthCheck
                 }
                 $this->playback->get($chunk)->throw();
             }),
+            $this->check('chat', 'Chat connection failed', function () {
+                if ($this->login === null) {
+                    throw new RuntimeException('No live channel');
+                }
+                $this->chat->probe($this->login, 10);
+            }),
         ];
     }
 
@@ -51,6 +61,7 @@ class TwitchHealthCheck
             throw new RuntimeException('No live channel');
         }
 
+        $this->login = strtolower($login);
         $variant = $this->playback->liveVariants(strtolower($login), refresh: true)[0];
         $playlist = MediaPlaylist::parse($this->playback->get($variant->url)->throw()->body());
 

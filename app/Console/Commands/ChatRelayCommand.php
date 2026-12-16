@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Services\Chat\ChatDemand;
+use App\Services\Chat\ChatProbe;
+use App\Services\Chat\ChatRelay;
+use Illuminate\Console\Command;
+use Ratchet\Client\Connector;
+use Ratchet\Client\WebSocket;
+use React\EventLoop\Loop;
+use Throwable;
+
+class ChatRelayCommand extends Command
+{
+    protected $signature = 'chat:relay';
+
+    protected $description = 'Hold one anonymous Twitch chat connection and broadcast chat for watched channels';
+
+    private const BACKOFF = [1, 2, 4, 8, 16, 30];
+
+    public function handle(ChatRelay $relay, ChatDemand $demand): int
+    {
+        $loop = Loop::get();
+        $connector = new Connector($loop);
+        /** @var WebSocket|null $conn */
+        $conn = null;
+        /** @var list<string> $joined */
+        $joined = [];
+        $attempt = 0;
+        $reconnectTimer = null;
+        $lastReported = 0;
+
+        $send = function (array $lines) use (&$conn) {
+            foreach ($lines as $line) {
+                $conn?->send($line);
+            }
+        };
+
+        $reconcile = function () use ($relay, $demand, &$joined, $send, &$conn) {
+            if ($conn === null) {
+                return;
+            }
+            try {
+                $plan = $relay->reconcile($demand->wanted(), $joined);
+            } catch (Throwable $e) {
+                $this->warn('Could not read chat demand: '.$e::class);
+
+                return;
+            }
+            $send($relay->partCommands($plan['part']));
+            $send($relay->joinCommands($plan['join']));
+            $joined = array_values(array_diff([...$joined, ...$plan['join']], $plan['part']));
+            if ($plan['join'] !== []) {
+                $this->line('joined '.implode(',', $plan['join']));
+            }
+            if ($plan['part'] !== []) {
+                $this->line('parted '.implode(',', $plan['part']));
+            }
+        };
+
+        $connect = null;
+        $scheduleReconnect = function () use (&$connect, &$attempt, &$reconnectTimer, $loop) {
+            if ($reconnectTimer !== null) {
+                return;
+            }
+            $delay = self::BACKOFF[min($attempt, count(self::BACKOFF) - 1)];
+            $attempt++;
+            $this->line("reconnecting in {$delay}s");
+            $reconnectTimer = $loop->addTimer($delay, function () use (&$connect, &$reconnectTimer) {
+                $reconnectTimer = null;
+                $connect();
+            });
+        };
+
+        $connect = function () use ($connector, $relay, &$conn, &$joined, &$attempt, $send, $reconcile, $scheduleReconnect) {
+            $connector(ChatProbe::URL, [], ['User-Agent' => config('relay.user_agent')])->then(
+                function (WebSocket $ws) use ($relay, &$conn, &$joined, &$attempt, $send, $reconcile, $scheduleReconnect) {
+                    $conn = $ws;
+                    $joined = [];
+                    $attempt = 0;
+                    $relay->resetConnection();
+                    $this->line('connected');
+
+                    $ws->on('message', function ($frame) use ($relay, $send, $ws) {
+                        $send($relay->receive((string) $frame));
+                        if ($relay->reconnectRequested()) {
+                            $ws->close();
+                        }
+                    });
+                    $ws->on('close', function () use (&$conn, &$joined, $ws, $scheduleReconnect) {
+                        if ($conn === $ws) {
+                            $conn = null;
+                            $joined = [];
+                            $this->line('connection closed');
+                            $scheduleReconnect();
+                        }
+                    });
+
+                    $send($relay->handshake());
+                    $reconcile();
+                },
+                function (Throwable $e) use ($scheduleReconnect) {
+                    $this->warn('connect failed: '.$e::class);
+                    $scheduleReconnect();
+                },
+            );
+        };
+
+        $loop->addPeriodicTimer(5, $reconcile);
+        $loop->addPeriodicTimer(0.25, fn () => $relay->flush());
+        $loop->addPeriodicTimer(10, function () use ($relay, &$lastReported) {
+            if ($relay->dispatched() !== $lastReported) {
+                $lastReported = $relay->dispatched();
+                $this->line("broadcast {$lastReported} batches in total");
+            }
+        });
+
+        $stop = function () use ($loop, &$conn) {
+            $this->line('stopping');
+            $c = $conn;
+            $conn = null;
+            $c?->close();
+            $loop->stop();
+        };
+        if (function_exists('pcntl_signal')) {
+            $loop->addSignal(SIGTERM, $stop);
+            $loop->addSignal(SIGINT, $stop);
+        }
+
+        $connect();
+        $loop->run();
+
+        return self::SUCCESS;
+    }
+}

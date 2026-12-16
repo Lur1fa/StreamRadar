@@ -29,6 +29,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user?->toPublicArray(),
             ],
+            // Public key of the Reverb app; the browser connects to this origin.
+            'realtime' => $user ? ['key' => config('reverb.apps.apps.0.key')] : null,
             // Counts of the signed-in account's own data.
             'stats' => fn () => $user ? [
                 'categories_count' => Category::ownedBy($user)->where('is_active', true)->count(),

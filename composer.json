@@ -10,6 +10,7 @@
         "guzzlehttp/guzzle": "^7.9",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/framework": "^13.0",
+        "laravel/reverb": "^1.15",
         "laravel/tinker": "^3.0",
         "ratchet/pawl": "^0.4.3"
     },

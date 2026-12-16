@@ -115,3 +115,10 @@ test('every relay location turns an upstream redirect into a 502', function () {
 
     expect($template)->toMatch('#location @relay_bad_gateway \{\s*return 502;\s*\}#');
 });
+
+test('proxies only the Reverb WebSocket path, never the publish API', function () {
+    $template = file_get_contents(base_path('docker/nginx.conf.template'));
+
+    expect($template)->toMatch('#location /app/ \{[^}]*proxy_pass http://127\.0\.0\.1:8080;[^}]*proxy_http_version 1\.1;[^}]*Upgrade \$http_upgrade;[^}]*"upgrade";[^}]*proxy_read_timeout 3600s;#s')
+        ->and($template)->not->toContain('location /apps');
+});

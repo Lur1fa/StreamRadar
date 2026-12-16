@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { Eye } from 'lucide-vue-next';
-import { formatDuration, relativeTime, sizedImage } from '@/utils';
+import { channelUrl, formatDuration, relativeTime, sizedImage } from '@/utils';
 import type { ClipItem } from '@/types';
 
-defineProps<{ clip: ClipItem; now?: number }>();
+defineProps<{ clip: ClipItem; now?: number; showBroadcaster?: boolean }>();
 </script>
 
 <template>
+    <div>
     <Link :href="`/clip/${encodeURIComponent(clip.slug)}`" class="group block">
         <div class="relative aspect-video overflow-hidden rounded-lg bg-gray-100 dark:bg-zinc-800">
             <img
@@ -26,4 +27,6 @@ defineProps<{ clip: ClipItem; now?: number }>();
             <span v-if="clip.curator" class="truncate">Clipped by {{ clip.curator.display_name }}</span>
         </p>
     </Link>
+    <Link v-if="showBroadcaster" :href="channelUrl(clip.broadcaster.login)" class="block text-xs text-purple-600 dark:text-purple-400 hover:underline truncate">{{ clip.broadcaster.display_name || clip.broadcaster.login }}</Link>
+    </div>
 </template>

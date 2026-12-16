@@ -51,6 +51,7 @@ test('the clips tab lists clips with relayed thumbnails and loads no streams', f
 
     expect($response->inertiaProps('clips.items.0.thumbnail_url'))->toStartWith('/relay/img/');
     assertNoThirdPartyImageUrls($response->inertiaProps());
+    expect($response->inertiaProps('clips.items.0.broadcaster'))->toHaveKeys(['login', 'display_name']);
     expect(Http::recorded(fn (Request $r) => str_contains($r->data()['query'] ?? '', 'broadcasterLanguages'))->count())->toBe(0);
 });
 
@@ -97,6 +98,7 @@ test('more returns the next clip page as JSON, filtered and relayed', function (
     expect(collect($response->json('items'))->pluck('broadcaster.login'))->not->toContain('qoqsik')->toContain('kaicenat')
         ->and($response->json('items.0.thumbnail_url'))->toStartWith('/relay/img/');
     assertNoThirdPartyImageUrls($response->json());
+    expect($response->json('items.0.broadcaster'))->toHaveKeys(['login', 'display_name']);
     expect(clipRequestVariables()[0])->toMatchArray(['period' => 'LAST_DAY', 'after' => 'abc']);
 });
 

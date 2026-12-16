@@ -230,7 +230,7 @@ function retry() {
         <template v-else-if="tab === 'clips'">
             <p v-if="!clipList.items.value.length" class="py-8 text-center text-sm text-gray-500 dark:text-zinc-400">No clips found.</p>
             <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" />
+                <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" show-broadcaster />
             </div>
             <p v-if="clipList.failed.value" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
             <LoadMore :loading="clipList.loading.value" :done="clipList.done.value" @more="clipList.loadMore" />

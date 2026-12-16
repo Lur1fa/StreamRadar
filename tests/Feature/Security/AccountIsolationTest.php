@@ -15,7 +15,7 @@ use App\Models\User;
 use App\Models\UserSetting;
 use App\Services\Http\OutboundUrlGuard;
 use App\Services\SyncService;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 use App\Services\TwitchTrackerService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -223,7 +223,7 @@ test('clearing the history and blacklisting only affect the own account', functi
 // ── Sync ─────────────────────────────────────────────────────────────
 
 test('a sync asks Twitch once per category and gives each account its own filtered streams', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     Category::factory()->for($this->alice, 'owner')->create(['twitch_id' => '777']);
@@ -253,7 +253,7 @@ test('a sync asks Twitch once per category and gives each account its own filter
 });
 
 test('a sync fetches the tracked channels of all accounts in one request', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $tracker = $this->mock(TwitchTrackerService::class);
     $tracker->shouldReceive('getAvgViewers')->andReturn(null);
 
@@ -276,7 +276,7 @@ test('a sync fetches the tracked channels of all accounts in one request', funct
 });
 
 test('a disabled account is not synced', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     $this->bob->forceFill(['disabled_at' => now()])->save();
@@ -294,13 +294,12 @@ test('a disabled account is not synced', function () {
 });
 
 test('"sync now" refreshes only the signed-in account', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     Category::factory()->for($this->alice, 'owner')->create(['twitch_id' => '777']);
     Category::factory()->for($this->bob, 'owner')->create(['twitch_id' => '888']);
 
-    $twitch->shouldReceive('isConfigured')->andReturn(true);
     $twitch->shouldReceive('getAllStreamsForCategory')->once()->with('888')->andReturn([liveStream()]);
     $twitch->shouldReceive('getUsersByIds')->andReturn([]);
 
@@ -316,7 +315,7 @@ test('"sync now" refreshes only the signed-in account', function () {
 test('an alert fires only for its own account and is delivered to that account\'s destinations', function () {
     Http::fake();
     Mail::fake();
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     Category::factory()->for($this->alice, 'owner')->create(['twitch_id' => '777']);
@@ -346,7 +345,7 @@ test('an alert fires only for its own account and is delivered to that account\'
 test('two accounts with the same alert are each notified at their own destination', function () {
     Http::fake();
     Mail::fake();
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     foreach ([$this->alice, $this->bob] as $account) {
@@ -421,15 +420,15 @@ test('an account\'s destinations are stored encrypted and only ever shown masked
 });
 
 test('a regular account can neither read nor change the installation settings', function () {
-    Setting::set('twitch_client_id', 'installationclientid');
-    Setting::set('twitch_client_secret', 'installation-secret-value');
+    Setting::set('twitch_gql_client_id', 'installationclientid');
+    Setting::set('smtp_password', 'installation-secret-value');
     Setting::set('smtp_host', 'smtp.internal.example');
     Setting::set('sync_frequency_minutes', '5');
 
     $response = $this->actingAs($this->bob)->get('/settings');
     $response->assertInertia(fn ($page) => $page
-        ->missing('settings.twitch_client_id')
-        ->missing('settings.twitch_client_secret_set')
+        ->missing('settings.twitch_gql_client_id')
+        ->missing('settings.smtp_password_set')
         ->missing('settings.smtp_host')
         ->missing('settings.sync_frequency_minutes')
         ->where('activeCategoriesCount', 0)
@@ -437,17 +436,17 @@ test('a regular account can neither read nor change the installation settings', 
     expect($response->getContent())->not->toContain('installationclientid')->not->toContain('smtp.internal.example');
 
     $this->put('/settings', [
-        'twitch_client_id' => 'hijacked',
-        'twitch_client_secret' => 'hijacked-secret',
+        'twitch_gql_client_id' => str_repeat('b2', 15),
+        'smtp_password' => 'hijacked-secret',
         'smtp_host' => 'evil.example.com',
         'sync_frequency_minutes' => 1440,
         'auto_sync_enabled' => false,
-        'clear_secrets' => ['twitch_client_secret', 'smtp_password'],
+        'clear_secrets' => ['smtp_password'],
         'global_min_viewers' => 7,
     ])->assertSessionHasNoErrors();
 
-    expect(Setting::get('twitch_client_id'))->toBe('installationclientid')
-        ->and(Setting::get('twitch_client_secret'))->toBe('installation-secret-value')
+    expect(Setting::get('twitch_gql_client_id'))->toBe('installationclientid')
+        ->and(Setting::get('smtp_password'))->toBe('installation-secret-value')
         ->and(Setting::get('smtp_host'))->toBe('smtp.internal.example')
         ->and(Setting::get('sync_frequency_minutes'))->toBe('5')
         ->and(Setting::get('auto_sync_enabled'))->toBeNull()

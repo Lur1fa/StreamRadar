@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
 import { Search, Pencil, Trash2, X, Package, Loader2, Plus, Check, ArrowUpDown, RefreshCw, LayoutGrid, User } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import { useChipInput } from '@/composables/useChipInput';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
-import { distinctTags, requestErrorMessage, sizedImage, twitchCategoryUrl, twitchChannelUrl } from '@/utils';
+import { distinctTags, requestErrorMessage, sizedImage, twitchCategoryUrl, channelUrl } from '@/utils';
 import type { Category, GlobalFilters, StreamFilterSet, TagFilter, TrackedChannel } from '@/types';
 
 const props = defineProps<{
@@ -476,7 +476,7 @@ function deleteChannel(ch: TrackedChannel) { router.delete(`/tracking/channels/$
                     <img v-if="ch.profile_image_url" :src="ch.profile_image_url" :alt="ch.user_name" class="w-9 h-9 rounded-full shrink-0" />
                     <div v-else class="w-9 h-9 rounded-full bg-gray-200 dark:bg-zinc-700 shrink-0"></div>
                     <div class="flex-1 min-w-0">
-                        <a :href="twitchChannelUrl(ch.user_login)" target="_blank" class="text-sm font-medium text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ ch.user_name }}</a>
+                        <Link :href="channelUrl(ch.user_login)" class="text-sm font-medium text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ ch.user_name }}</Link>
                         <p class="text-xs text-gray-500 dark:text-zinc-500">@{{ ch.user_login }}</p>
                     </div>
                     <button @click="deleteChannel(ch)" class="shrink-0 p-1.5 text-gray-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">

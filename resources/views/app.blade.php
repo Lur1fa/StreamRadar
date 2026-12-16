@@ -6,11 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title inertia>StreamRadar</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.ts'])
     @inertiaHead
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function() {
             const theme = localStorage.getItem('theme') || 'system';
             const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;

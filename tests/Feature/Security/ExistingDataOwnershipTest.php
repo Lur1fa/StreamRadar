@@ -32,7 +32,7 @@ function legacyData(): void
         ['key' => 'mail_to', 'value' => 'old@example.com', 'created_at' => $now, 'updated_at' => $now],
         ['key' => 'discord_webhook_url', 'value' => Crypt::encryptString('https://discord.com/api/webhooks/1/old'), 'created_at' => $now, 'updated_at' => $now],
         ['key' => 'global_min_viewers', 'value' => '42', 'created_at' => $now, 'updated_at' => $now],
-        ['key' => 'twitch_client_id', 'value' => 'clientid', 'created_at' => $now, 'updated_at' => $now],
+        ['key' => 'smtp_username', 'value' => 'mailer', 'created_at' => $now, 'updated_at' => $now],
         ['key' => 'smtp_host', 'value' => 'smtp.example.com', 'created_at' => $now, 'updated_at' => $now],
     ]);
 }
@@ -67,8 +67,8 @@ test('existing shared data and destinations are handed to one account, installat
         ->and(UserSetting::where('user_id', $second->id)->count())->toBe(0)
         ->and(UserSetting::where('user_id', $regular->id)->count())->toBe(0);
 
-    expect(DB::table('settings')->pluck('key')->sort()->values()->all())->toBe(['smtp_host', 'twitch_client_id'])
-        ->and(Setting::get('twitch_client_id'))->toBe('clientid');
+    expect(DB::table('settings')->pluck('key')->sort()->values()->all())->toBe(['smtp_host', 'smtp_username'])
+        ->and(Setting::get('smtp_username'))->toBe('mailer');
 
     expect(app(AccountDataService::class)->hasOrphans())->toBeFalse();
 });

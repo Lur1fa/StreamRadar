@@ -11,6 +11,11 @@ export function twitchChannelUrl(login: string): string {
     return `https://www.twitch.tv/${encodeURIComponent(login)}`;
 }
 
+/** In-app channel page. */
+export function channelUrl(login: string): string {
+    return `/channel/${encodeURIComponent(login.toLowerCase())}`;
+}
+
 export function twitchCategoryUrl(name: string): string {
     const slug = name.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-');
     return 'https://www.twitch.tv/directory/category/' + slug;

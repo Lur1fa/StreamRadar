@@ -1,13 +1,13 @@
 <?php
 
+use App\DTOs\SyncResult;
 use App\Models\BlacklistRule;
 use App\Models\Category;
-use App\Models\HistoryEvent;
 use App\Models\Setting;
 use App\Models\Stream;
 use App\Models\TrackedChannel;
 use App\Services\SyncService;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 use App\Services\TwitchTrackerService;
 
 function makeTwitchStream(array $overrides = []): array
@@ -32,7 +32,7 @@ function makeTwitchStream(array $overrides = []): array
 // syncCategory()
 
 test('syncCategory creates new streams from Twitch data', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $category = Category::factory()->create();
 
@@ -47,7 +47,7 @@ test('syncCategory creates new streams from Twitch data', function () {
 });
 
 test('syncCategory updates existing streams', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $category = Category::factory()->create();
     $stream = Stream::factory()->forCategory($category)->create(['twitch_id' => '999']);
@@ -65,7 +65,7 @@ test('syncCategory updates existing streams', function () {
 });
 
 test('syncCategory skips streams below min_viewers filter', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $category = Category::factory()->withLocalFilters(minViewers: 1000)->create();
 
@@ -82,7 +82,7 @@ test('syncCategory skips streams below min_viewers filter', function () {
 });
 
 test('syncCategory skips streams with wrong language', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $category = Category::factory()->withLocalFilters(0, ['en'])->create();
 
@@ -98,7 +98,7 @@ test('syncCategory skips streams with wrong language', function () {
 });
 
 test('syncCategory skips streams with offline thumbnail', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $category = Category::factory()->create();
 
@@ -114,7 +114,7 @@ test('syncCategory skips streams with offline thumbnail', function () {
 });
 
 test('syncCategory skips blacklisted channels', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $category = Category::factory()->create();
     BlacklistRule::factory()->channel('badstreamer')->create();
@@ -131,7 +131,7 @@ test('syncCategory skips blacklisted channels', function () {
 });
 
 test('syncCategory skips blacklisted keywords in title', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $category = Category::factory()->create();
     BlacklistRule::factory()->keyword('gambling')->create();
@@ -148,7 +148,7 @@ test('syncCategory skips blacklisted keywords in title', function () {
 });
 
 test('syncCategory skips blacklisted tags', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $category = Category::factory()->create();
     BlacklistRule::factory()->tag('gambling')->create();
@@ -165,7 +165,7 @@ test('syncCategory skips blacklisted tags', function () {
 });
 
 test('syncCategory creates stream_online HistoryEvent for new streams', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $category = Category::factory()->create();
 
@@ -179,11 +179,11 @@ test('syncCategory creates stream_online HistoryEvent for new streams', function
 });
 
 test('syncCategory handles Twitch API exception gracefully', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $category = Category::factory()->create();
 
-    $twitch->shouldReceive('getAllStreamsForCategory')->andThrow(new \Exception('API error'));
+    $twitch->shouldReceive('getAllStreamsForCategory')->andThrow(new Exception('API error'));
 
     $sync = app(SyncService::class);
     $result = $sync->syncCategory($category);
@@ -195,7 +195,7 @@ test('syncCategory handles Twitch API exception gracefully', function () {
 // sync()
 
 test('sync marks missing streams with missing_since on first absence', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $category = Category::factory()->create();
     Stream::factory()->forCategory($category)->create(['twitch_id' => 'old_stream']);
@@ -216,7 +216,7 @@ test('sync marks missing streams with missing_since on first absence', function 
 });
 
 test('sync removes streams after grace period expires', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $category = Category::factory()->create();
     Stream::factory()->forCategory($category)->create([
@@ -237,7 +237,7 @@ test('sync removes streams after grace period expires', function () {
 });
 
 test('sync creates sync_completed HistoryEvent', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     Category::factory()->create(); // the event is recorded for every account that tracks something
 
@@ -252,7 +252,7 @@ test('sync creates sync_completed HistoryEvent', function () {
 });
 
 test('sync updates last_sync_at setting', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     $twitch->shouldReceive('getAllStreamsForCategory')->andReturn([]);
@@ -266,7 +266,7 @@ test('sync updates last_sync_at setting', function () {
 });
 
 test('sync records when the scan started, not when it ended', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     Category::factory()->create();
     $this->travelTo(now()->parse('2026-11-19T12:00:00+00:00'));
@@ -286,7 +286,7 @@ test('sync records when the scan started, not when it ended', function () {
 });
 
 test('sync returns SyncResult DTO', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     $twitch->shouldReceive('getAllStreamsForCategory')->andReturn([]);
@@ -296,14 +296,14 @@ test('sync returns SyncResult DTO', function () {
     $sync = app(SyncService::class);
     $result = $sync->sync();
 
-    expect($result)->toBeInstanceOf(\App\DTOs\SyncResult::class)
+    expect($result)->toBeInstanceOf(SyncResult::class)
         ->and($result->durationSeconds)->toBeFloat();
 });
 
 // syncTrackedChannels()
 
 test('syncTrackedChannels returns empty result when no active channels', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $sync = app(SyncService::class);
 
@@ -313,7 +313,7 @@ test('syncTrackedChannels returns empty result when no active channels', functio
 });
 
 test('syncTrackedChannels creates streams for tracked channels', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $tracker = $this->mock(TwitchTrackerService::class);
     $tracker->shouldReceive('getAvgViewers')->andReturn(null);
     TrackedChannel::factory()->create(['user_login' => 'trackeduser']);

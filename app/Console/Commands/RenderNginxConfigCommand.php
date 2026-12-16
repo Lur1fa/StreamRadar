@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Console\Commands;
+
+use Illuminate\Console\Command;
+
+class RenderNginxConfigCommand extends Command
+{
+    protected $signature = 'relay:render-nginx {template} {output} {--resolver=} {--resolv-conf=/etc/resolv.conf}';
+
+    protected $description = 'Render the nginx site template with the relay secret, resolver and user agent';
+
+    public function handle(): int
+    {
+        $template = (string) $this->argument('template');
+        $output = (string) $this->argument('output');
+
+        if (! is_file($template)) {
+            $this->error("Template not found: {$template}");
+
+            return self::FAILURE;
+        }
+
+        $resolver = $this->resolver();
+        if ($resolver === null) {
+            $this->error('No resolver: pass --resolver or provide a nameserver in the resolv.conf.');
+
+            return self::FAILURE;
+        }
+
+        $userAgent = addcslashes((string) config('relay.user_agent'), '"\\');
+
+        $rendered = strtr((string) file_get_contents($template), [
+            '__RELAY_SECRET__' => (string) config('relay.secret'),
+            '__RESOLVER__' => $resolver,
+            '__USER_AGENT__' => $userAgent,
+        ]);
+
+        // Create with restrictive permissions before the secret is written.
+        $old = umask(0177);
+        try {
+            file_put_contents($output, '');
+            chmod($output, 0600);
+            file_put_contents($output, $rendered);
+        } finally {
+            umask($old);
+        }
+
+        return self::SUCCESS;
+    }
+
+    private function resolver(): ?string
+    {
+        $explicit = trim((string) $this->option('resolver'));
+        if ($explicit !== '') {
+            return $explicit;
+        }
+
+        $file = (string) $this->option('resolv-conf');
+        if (! is_readable($file)) {
+            return null;
+        }
+
+        foreach (file($file, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+            if (preg_match('/^\s*nameserver\s+(\S+)/', $line, $m)) {
+                return str_contains($m[1], ':') ? "[{$m[1]}]" : $m[1];
+            }
+        }
+
+        return null;
+    }
+}

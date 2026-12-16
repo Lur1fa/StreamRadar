@@ -18,6 +18,7 @@ StreamRadar watches the categories and channels you pick, checks for new streams
 
 - **Track categories** — follow Twitch game categories (e.g. "Just Chatting", "Fortnite")
 - **Track channels** — follow specific Twitch channels regardless of what they stream
+- **Watch** — open any live stream in StreamRadar with its chat, read-only. Video, chat and images are relayed by your server, so Twitch only ever sees your server, never your browser
 - **Live dashboard** — see all live streams in one place with sorting, grouping, and filtering
 - **Alerts** — get notified when streams go live via ntfy, email, Discord, Telegram, or generic webhook
 - **Blacklist** — block channels, keywords, or tags from appearing in results
@@ -45,7 +46,7 @@ docker compose up -d
 
 Open **http://localhost:8080** in your browser. The database and migrations are set up on first start; your data lives in `./database`.
 
-**`APP_KEY` is required.** It encrypts the stored secrets (Twitch client secret, SMTP password, alert destination credentials). Back it up together with `./database`: a different key makes those secrets unreadable. StreamRadar refuses to start without it.
+**`APP_KEY` is required.** It encrypts the stored secrets (SMTP password, alert destination credentials) and the relay and chat secrets are derived from it. Back it up together with `./database`: a different key makes those secrets unreadable. StreamRadar refuses to start without it.
 
 **Create the first administrator.** StreamRadar requires a login and ships with no default account. On first start it prints a one-time setup token to the container log:
 
@@ -66,44 +67,49 @@ APP_URL=https://streamradar.example.com
 TRUSTED_PROXIES=172.16.0.0/12
 ```
 
+Chat uses a WebSocket on `/app/`, so the proxy must pass the upgrade headers through. nginx:
+
+```nginx
+location /app/ {
+    proxy_pass http://127.0.0.1:8080;   # the published port of the container
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_read_timeout 3600s;
+}
+```
+
+Caddy passes WebSocket upgrades through by default:
+
+```
+streamradar.example.com {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
 With an `https://` `APP_URL`, every link and redirect (including the SSO callback address) is built from that URL and the session cookie is marked `Secure`, so the app is only usable through that address, not by IP over plain HTTP. `TRUSTED_PROXIES` (IPs or CIDR ranges of your proxy) lets the app see the real client IP for login throttling and logs.
 
 ---
 
 ## Getting started
 
-### 1. Connect your Twitch account
+StreamRadar needs no Twitch account and no API keys.
 
-StreamRadar needs a Twitch API key to fetch stream data. Don't worry — it only reads public data, no Twitch login is needed.
-
-1. Go to the [Twitch Developer Console](https://dev.twitch.tv/console)
-2. Log in with your Twitch account
-3. Click **Register Your Application**
-4. Fill in:
-   - **Name:** anything (e.g. "StreamRadar")
-   - **OAuth Redirect URLs:** `http://localhost` (required but not used)
-   - **Category:** Analytics Tool
-5. Click **Create**
-6. Click **Manage** on your new app
-7. Copy the **Client ID**
-8. Click **New Secret** and copy the **Client Secret**
-9. In StreamRadar, go to **Settings** → paste both values → click **Save**
-10. Click **Test Connection** to verify it works
-
-### 2. Track your first category
+### 1. Track your first category
 
 1. Go to the **Tracking** tab
 2. Type a category name (e.g. "Just Chatting")
 3. Select from the dropdown and click **Track**
 4. StreamRadar will immediately fetch live streams for that category
 
-### 3. Track a specific channel
+### 2. Track a specific channel
 
 1. In the **Tracking** tab, switch to **Channels**
 2. Type a channel login (e.g. "shroud") and click **Track**
 3. Their stream will appear on the dashboard whenever they're live
 
-### 4. Set up alerts (optional)
+### 3. Set up alerts (optional)
 
 1. Go to the **Alerts** tab
 2. Click **New Alert**
@@ -111,6 +117,20 @@ StreamRadar needs a Twitch API key to fetch stream data. Don't worry — it only
 4. Choose where it goes: Discord, Email, Telegram, ntfy and/or Webhook
 
 Add the destinations under **Settings → Notifications** first. A rule sends to every enabled destination of each type it has switched on.
+
+Tracked channels and alerts work as before. Alerts can include a `{watch_url}` field that links to the channel page inside StreamRadar.
+
+---
+
+## How watching works
+
+Click a live stream to open `/channel/<login>`: the player and the chat run inside StreamRadar. Your browser talks only to your StreamRadar server; it never contacts Twitch, a CDN or any other third-party host (a Content-Security-Policy enforces this, and the font and flag images are self-hosted).
+
+- **Unofficial API.** StreamRadar reads Twitch's public website API (anonymously, without developer keys). That API is unofficial, using it is against Twitch's terms, and it can break whenever Twitch changes it.
+- **Ads.** Ads are removed when Twitch marks them in the stream. This is best effort: an unrecognised playlist plays as Twitch sends it, ads included.
+- **Chat.** Chat is read-only. One anonymous connection, held by the server, joins every watched channel, and chat is fanned out to browsers through Laravel Reverb.
+- **Bandwidth.** Each viewer's video passes through the server, so traffic is about the stream bitrate times the number of viewers, both in from Twitch and out to the viewers: roughly 3.4 Mbit/s per viewer at 720p60 and 8.5 Mbit/s at 1080p60.
+- **Connection test.** **Settings → Twitch connection** (admins) checks the whole chain: GraphQL, playback token, playlist, video chunk and chat. `php artisan twitch:check` runs the same checks.
 
 ---
 
@@ -147,11 +167,11 @@ Authentication is always required — there is no open mode and no default passw
 **Accounts and roles.** Each person has their own account with one of two roles:
 
 - **user** — their own streams, tracking, alerts, blacklist and history, their own default filters, and their own alert destinations (ntfy, webhook, e-mail, Telegram, Discord).
-- **admin** — the same for their own account, plus the installation: Twitch API keys, scanning, SMTP server, backup, and user management.
+- **admin** — the same for their own account, plus the installation: Twitch connection settings, scanning, SMTP server, backup, and user management.
 
 **Each account has its own data.** Tracked categories and channels, alerts, blacklist, history and the stream list belong to the account that created them; no account sees or changes another account's. Alerts are delivered to the destinations of the account that owns the alert. Twitch is still asked only once per category on each scan, however many accounts track it. Deleting an account deletes its data.
 
-Because every account can add tracked categories and outbound alert destinations, only give accounts to people you trust with that: each tracked category costs Twitch API requests, e-mails go out through your SMTP server, and webhooks can reach the hosts listed in `WEBHOOK_ALLOWED_HOSTS`.
+Because every account can add tracked categories and outbound alert destinations, only give accounts to people you trust with that: each tracked category costs Twitch requests, e-mails go out through your SMTP server, and webhooks can reach the hosts listed in `WEBHOOK_ALLOWED_HOSTS`.
 
 **Upgrading from a version with shared data.** Everything that existed goes to the oldest administrator account; other accounts start empty. If you use a different account day to day (for example one created by single sign-on), move the data to it:
 
@@ -162,6 +182,8 @@ php artisan user:move-data old-admin@example.com you@example.com
 The command lists what it will move and asks before doing it. It refuses if the target account already has tracking data of its own, unless you add `--replace`, which deletes that data first.
 
 Admins manage accounts under **Users**, or from the command line (`user:create`, `user:password`, `user:role`, `user:list`, `user:delete`). The last administrator can never be demoted, disabled or deleted, so you cannot lock yourself out.
+
+**Upgrading to the Twitch frontend (chat).** An existing host `.env` copied from an older `.env.example` may contain `BROADCAST_CONNECTION=log`, which silently disables live chat. Remove that line or set `BROADCAST_CONNECTION=reverb`, then run `docker compose up -d`.
 
 **First administrator.** Created with the one-time token from `php artisan auth:setup-token` (printed automatically on first Docker start) on the `/setup` page, or directly with `php artisan user:create --admin`. No credentials are ever shipped or defaulted.
 
@@ -185,7 +207,7 @@ The redirect URI is `https://your-host/auth/oidc/callback`. SSO is additive: loc
 
 **Lockout protection.** Failed logins are rate-limited per account (progressive lockout) and per IP. Passwords are bcrypt-hashed with a configurable minimum length (`AUTH_PASSWORD_MIN_LENGTH`, default 12).
 
-**Secrets.** API secrets, SMTP passwords and every destination's credentials (tokens, passwords, webhook URLs, header and query values) are encrypted at rest, never sent to the browser (only a mask is shown) and never included in exports.
+**Secrets.** SMTP passwords and every destination's credentials (tokens, passwords, webhook URLs, header and query values) are encrypted at rest, never sent to the browser (only a mask is shown) and never included in exports.
 
 **Outbound webhooks.** ntfy, webhook and Discord URLs are validated against SSRF: they must resolve to public addresses, with no redirects and a response-size cap. To target a self-hosted endpoint on your LAN (e.g. ntfy), allow its exact hostname via `WEBHOOK_ALLOWED_HOSTS=ntfy.home.lan`.
 
@@ -198,7 +220,8 @@ The redirect URI is `https://your-host/auth/oidc/callback`. SSO is additive: loc
 - **Backend:** Laravel 13, PHP 8.4, SQLite
 - **Frontend:** Vue 3, Inertia.js 3, Tailwind CSS v4, TypeScript
 - **Icons:** Lucide
-- **Deployment:** Docker (nginx + PHP-FPM + scheduler in one container)
+- **Watching:** Twitch web GraphQL API, nginx relay for video and images, hls.js, Laravel Reverb and Echo for chat
+- **Deployment:** Docker (nginx + PHP-FPM + scheduler + Reverb + chat relay worker in one container)
 
 ## Commands
 

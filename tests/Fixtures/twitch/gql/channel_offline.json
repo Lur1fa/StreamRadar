@@ -1,0 +1,23 @@
+{
+    "data": {
+        "user": {
+            "id": "12826",
+            "login": "twitch",
+            "displayName": "Twitch",
+            "description": "Twitch is where thousands of communities come together for whatever, every day. ",
+            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/af7f1cbd-d1a8-4688-bc45-b0758e932e18-profile_image-300x300.png",
+            "followers": {
+                "totalCount": 2512597
+            },
+            "lastBroadcast": {
+                "startedAt": "2026-12-11T20:06:49.290638Z",
+                "title": "Gifting subs and donating to charity! #Twitchmas",
+                "game": {
+                    "id": "509658",
+                    "name": "Just Chatting"
+                }
+            },
+            "stream": null
+        }
+    }
+}

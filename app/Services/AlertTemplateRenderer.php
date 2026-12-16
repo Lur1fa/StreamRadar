@@ -13,6 +13,9 @@ use App\Services\Notifications\AlertPresenter;
  */
 class AlertTemplateRenderer
 {
+    /** Fields that already are links: not percent-encoded inside a link. */
+    public const LINK_FIELDS = ['url', 'watch_url'];
+
     public function __construct(private AlertTemplateValidator $validator) {}
 
     /**
@@ -73,7 +76,8 @@ class AlertTemplateRenderer
             'category' => AlertPresenter::category($stream),
             'viewers' => number_format((int) $stream->viewer_count),
             'language' => strtoupper($stream->language ?? '?'),
-            'url' => AlertPresenter::url($stream),
+            'url' => AlertPresenter::twitchUrl($stream),
+            'watch_url' => AlertPresenter::watchUrl($stream),
             'alert_names' => implode(', ', $entry['rules'] ?? [$entry['rule']->name]),
             'tags' => $stream->tags ? implode(', ', $stream->tags) : '',
             'started_at' => $stream->started_at?->toIso8601String() ?? '',
@@ -94,7 +98,7 @@ class AlertTemplateRenderer
             } else {
                 $value = $values[$block['field']] ?? '';
                 $result .= $channel === 'url'
-                    ? ($block['field'] === 'url' ? $value : rawurlencode($value))
+                    ? (in_array($block['field'], self::LINK_FIELDS, true) ? $value : rawurlencode($value))
                     : $this->escape($value, $channel);
             }
         }

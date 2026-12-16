@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { Search, Clock, Radio, WifiOff, Bell, RefreshCw, Trash2, Eye } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import { useNow } from '@/composables/useNow';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
-import { relativeTime, twitchCategoryUrl, twitchChannelUrl } from '@/utils';
+import { relativeTime, twitchCategoryUrl, channelUrl } from '@/utils';
 import type { HistoryEvent, PaginatedData } from '@/types';
 
 const props = defineProps<{
@@ -136,7 +136,7 @@ const types = Object.keys(typeConfig);
                     </div>
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-2">
-                            <a v-if="event.streamer_login" :href="twitchChannelUrl(event.streamer_login)" target="_blank" class="text-sm font-medium text-gray-900 dark:text-white truncate hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ event.streamer_name || event.streamer_login }}</a>
+                            <Link v-if="event.streamer_login" :href="channelUrl(event.streamer_login)" class="text-sm font-medium text-gray-900 dark:text-white truncate hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ event.streamer_name || event.streamer_login }}</Link>
                             <span class="text-[10px] font-bold uppercase text-gray-400 dark:text-zinc-500">{{ typeConfig[event.type]?.label || event.type }}</span>
                         </div>
                         <p v-if="event.type === 'sync_completed' && event.metadata" class="text-xs text-gray-500 dark:text-zinc-500 mt-0.5">

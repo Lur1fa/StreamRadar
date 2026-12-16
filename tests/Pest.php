@@ -64,3 +64,23 @@ function regularUser(array $attributes = []): User
 {
     return User::factory()->create($attributes);
 }
+
+function assertNoThirdPartyImageUrls(mixed $value): void
+{
+    if (is_array($value)) {
+        foreach ($value as $item) {
+            assertNoThirdPartyImageUrls($item);
+        }
+
+        return;
+    }
+
+    if (! is_string($value) || ! preg_match('#^https?://#i', $value)) {
+        return;
+    }
+
+    $host = strtolower((string) parse_url($value, PHP_URL_HOST));
+    $banned = [...config('relay.image_hosts'), 'flagcdn.com', 'fonts.bunny.net'];
+
+    expect(in_array($host, $banned, true))->toBeFalse("Third-party URL leaked to the browser: {$value}");
+}

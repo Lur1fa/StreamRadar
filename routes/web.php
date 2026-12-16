@@ -6,13 +6,17 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OidcController;
 use App\Http\Controllers\Auth\SetupController;
 use App\Http\Controllers\BlacklistController;
+use App\Http\Controllers\ChannelController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\NotificationDestinationController;
+use App\Http\Controllers\RelayController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SyncController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WatchController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -92,6 +96,28 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/account', [AccountController::class, 'show'])->name('account.show');
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
+
+    // Channel page (search must precede {login})
+    Route::get('/channel', [ChannelController::class, 'search'])->name('channel.search');
+    Route::get('/channel/{login}', [ChannelController::class, 'show'])->name('channel.show');
+
+    // Live playback: playlists for the player (chunks go through /relay/v/).
+    // master.m3u8 must precede the {variant}.m3u8 route.
+    Route::middleware('throttle:watch')
+        ->where(['login' => '[A-Za-z0-9_]{1,25}', 'variant' => '[a-z0-9_]{1,32}'])
+        ->group(function () {
+            Route::get('/watch/live/{login}/master.m3u8', [WatchController::class, 'master'])->name('watch.master');
+            Route::get('/watch/live/{login}/state', [WatchController::class, 'state'])->name('watch.state');
+            Route::get('/watch/live/{login}/{variant}.m3u8', [WatchController::class, 'variant'])->name('watch.variant');
+        });
+
+    // Chat: bootstrap (badges, emotes, recent messages) and presence heartbeat.
+    Route::middleware('throttle:chat')
+        ->where(['login' => '[A-Za-z0-9_]{1,25}'])
+        ->group(function () {
+            Route::get('/chat/{login}/bootstrap', [ChatController::class, 'bootstrap'])->name('chat.bootstrap');
+            Route::post('/chat/{login}/presence', [ChatController::class, 'presence'])->name('chat.presence');
+        });
 });
 
 /*
@@ -112,3 +138,24 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
     Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Local-development relay (nginx serves /relay/ in production)
+|--------------------------------------------------------------------------
+| No auth middleware, like nginx: the signature is the guard.
+*/
+if (config('relay.php_fallback')) {
+    Route::get('/relay/img/{sig}/{host}/{path}', [RelayController::class, 'image'])
+        ->where('path', '.*')
+        ->where('sig', '[A-Za-z0-9_-]{22}')
+        ->where('host', implode('|', array_map('preg_quote', config('relay.image_hosts'))))
+        ->name('relay.image');
+
+    Route::get('/relay/v/{sig}/{expires}/{host}/{path}', [RelayController::class, 'video'])
+        ->where('path', '.+')
+        ->where('sig', '[A-Za-z0-9_-]{22}')
+        ->where('expires', '[0-9]{10}')
+        ->where('host', '[a-z0-9-]+(?:\.[a-z0-9-]+)*'.preg_quote(config('relay.video_host_suffix')))
+        ->name('relay.video');
+}

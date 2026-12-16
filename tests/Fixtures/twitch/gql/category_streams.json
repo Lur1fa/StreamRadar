@@ -1,0 +1,3254 @@
+{
+    "data": {
+        "game": {
+            "id": "509658",
+            "name": "Just Chatting",
+            "streams": {
+                "pageInfo": {
+                    "hasNextPage": true
+                },
+                "edges": [
+                    {
+                        "cursor": "eyJzIjozOTY3Ni41NTA0NDc4NTIyNSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319815750374",
+                            "title": "🏡🏆IL TORNEO IMPOSSIBILISTICO IRL🏆🏡 [GIORNO 2]",
+                            "viewersCount": 39676,
+                            "language": "IT",
+                            "createdAt": "2026-12-15T19:22:32Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_tumblurr-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Italiano"
+                                },
+                                {
+                                    "name": "DropAbilitati"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "77827128",
+                                "login": "tumblurr",
+                                "displayName": "Tumblurr",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/76689ba7-8a3a-4369-bb9b-6ec7c54e4648-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjozNzU0Mi41NjM5NTk2MTM4MDYsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "321616750302",
+                            "title": "[DROPS ON] UNBANNED VIBECODING ROACH SOULS+SILVER PALACE FOREVER WOW BIG DAY HUGE DRAMA NEW GAMES BIG NEWS !restedXP #AD| @asmongold247",
+                            "viewersCount": 37542,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T18:53:46Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_zackrawrr-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "politics"
+                                },
+                                {
+                                    "name": "bald"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "552120296",
+                                "login": "zackrawrr",
+                                "displayName": "zackrawrr",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/a9ce83ba-c0bd-49cc-83bd-9d17647a211a-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjozMDk0Ni42NDI0NDYxOTg2NSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "321916479712",
+                            "title": "❄️ COREMAS DAY 2 ❄️ FLYING PLANES ❄️ EXPLORING UTAH ❄️ ❄️SALT LAKE CITY VIBES❄️JOIN ASAP ❄️ [twitter/insta stableronaldo] !po !com !sub",
+                            "viewersCount": 30946,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T16:41:50Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_stableronaldo-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "DropsEnabled"
+                                },
+                                {
+                                    "name": "English"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "246450563",
+                                "login": "stableronaldo",
+                                "displayName": "stableronaldo",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/3636316f-9a59-4e3f-ad06-bb6519fef65c-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyNDg4NS40MDE2NDkzNTY0NSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "320280563799",
+                            "title": "🗽G20 IN LEONIDA (FL)🗽ISRAEL NEW GOVT🗽KLEIN11 RWORD STREAM🗽HOGWATCH🗽HOLIDAY HASSY",
+                            "viewersCount": 24885,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T18:57:05Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_hasanabi-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "news"
+                                },
+                                {
+                                    "name": "politics"
+                                },
+                                {
+                                    "name": "adhd"
+                                },
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "GamerRage"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "207813352",
+                                "login": "hasanabi",
+                                "displayName": "HasanAbi",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/0347a9aa-e396-49a5-b0f1-31261704bab8-profile_image-300x300.jpeg",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyMjM1Ni4xMTg2MzkwNDE0NjYsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319629990247",
+                            "title": "⚡️ПАРОДІЯ НА СУТІНКИ!!!",
+                            "viewersCount": 22356,
+                            "language": "UK",
+                            "createdAt": "2026-12-15T19:18:13Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_leb1ga-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Українська"
+                                },
+                                {
+                                    "name": "DropsУвімкнено"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "125401117",
+                                "login": "leb1ga",
+                                "displayName": "Leb1ga",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/8f2c9f02-17d4-4269-a629-00a72b1369c0-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxNzA4OC40OTk2NDYwNzU2NTIsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319628729319",
+                            "title": "обзор костюма для SLAY 2026",
+                            "viewersCount": 17088,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T18:03:25Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_guacamolemolly-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "BOSS"
+                                },
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "прайм"
+                                },
+                                {
+                                    "name": "стабильность"
+                                },
+                                {
+                                    "name": "непутевый"
+                                },
+                                {
+                                    "name": "больноВдуше"
+                                },
+                                {
+                                    "name": "feminism"
+                                },
+                                {
+                                    "name": "GayComputer"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "181718577",
+                                "login": "guacamolemolly",
+                                "displayName": "GUACAMOLEMOLLY",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/e74f1812-0c89-4bf6-8d68-90fc7a48c42e-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMzMzMS45OTI5NjgwNzk2MzIsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "318875935320",
+                            "title": "I AM HOME :D ❄️⛄ HANGING -> REACTS -> SILVER PALACE -> GTA VI -> POE2 ❄️⛄ VARIETY GAMER HOLY MOLY ❄️⛄ IT'S ALMOST CHRISTMAS ❄️⛄ @EMIRU247",
+                            "viewersCount": 13331,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T18:21:09Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_emiru-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "Cosplay"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "91067577",
+                                "login": "emiru",
+                                "displayName": "Emiru",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c9f74581-c0e8-4638-8629-51dbfe401335-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMzIwNC41MjU4MzAwMDg0NDQsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "317487920470",
+                            "title": "ОСТАЛОСЬ 5 ГИГАБАЙТ НА СТРИМ, СРОЧНО НУЖНЫ ДОНАТЫ НА ПРОДЛЕНИЕ",
+                            "viewersCount": 13204,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T16:53:44Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_bratishkinoff-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "братишкин"
+                                },
+                                {
+                                    "name": "смотрит"
+                                },
+                                {
+                                    "name": "гта6"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "99899949",
+                                "login": "bratishkinoff",
+                                "displayName": "bratishkinOFF",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/2596c7b9-81fc-4f64-be16-8456f3772c1a-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMDQyOC40NzU0NjE1NDcxNDEsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319815459302",
+                            "title": "[EN/ES CC] ⚙️ QSMP CORP ⚙️| DARMOWY SUB -> !prime !OperaGX !holy",
+                            "viewersCount": 10428,
+                            "language": "PL",
+                            "createdAt": "2026-12-15T19:03:17Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_youngmulti-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Polski"
+                                },
+                                {
+                                    "name": "YFL"
+                                },
+                                {
+                                    "name": "EnglishSubtitles"
+                                },
+                                {
+                                    "name": "YFLSMP"
+                                },
+                                {
+                                    "name": "qsmp2"
+                                },
+                                {
+                                    "name": "spanishsubtitles"
+                                },
+                                {
+                                    "name": "YFLSMP2"
+                                },
+                                {
+                                    "name": "NoPixelV"
+                                },
+                                {
+                                    "name": "NoPixel"
+                                },
+                                {
+                                    "name": "DropyWłączone"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "28141853",
+                                "login": "youngmulti",
+                                "displayName": "YoungMulti",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c3e35a62-e614-46ed-9bc7-a8d307c369dc-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo4NDUyLjc0MDEwNDIwNTM4LCJkIjpmYWxzZSwidCI6dHJ1ZX0=",
+                        "node": {
+                            "id": "319815455590",
+                            "title": "🥳DÍA DE FIESTA🥳DE LA QUE TE VA A DAR ESTA🥳RAID DE 10 EN EL WOW🥳TIRAMOS CONTENIDO Y JODEMOS CAPRICORNIO🥳(O ESO ESPERO XD)🥳",
+                            "viewersCount": 8452,
+                            "language": "ES",
+                            "createdAt": "2026-12-15T19:03:08Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_elxokas-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Español"
+                                },
+                                {
+                                    "name": "DropsActivados"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "31919607",
+                                "login": "elxokas",
+                                "displayName": "elxokas",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/198c0fe9-cf41-4ef1-ad55-405c1e599f25-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo4MzM5LjA1ODk1NDk3NTgxNSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319813134694",
+                            "title": "Wir bauen unser eigenes Spiel mit AI | 21Uhr E-Date | !wolt !idealo !inzone !supercell !scuf",
+                            "viewersCount": 8339,
+                            "language": "DE",
+                            "createdAt": "2026-12-15T16:28:14Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_xrohat-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Deutsch"
+                                },
+                                {
+                                    "name": "DropsAktiviert"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "430023505",
+                                "login": "xrohat",
+                                "displayName": "xRohat",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/dc99030e-69b1-4e11-b381-e1507c991ff0-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo3MDA4LjI5MTg3MjUyMzU2LCJkIjpmYWxzZSwidCI6dHJ1ZX0=",
+                        "node": {
+                            "id": "319629432679",
+                            "title": "AI SLOP MAXXING, CEO OF AI",
+                            "viewersCount": 7008,
+                            "language": "DE",
+                            "createdAt": "2026-12-15T18:45:49Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_gtasty-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Deutsch"
+                                },
+                                {
+                                    "name": "Fitnacraft"
+                                },
+                                {
+                                    "name": "minecraft"
+                                },
+                                {
+                                    "name": "Kaiser"
+                                },
+                                {
+                                    "name": "Peppi"
+                                },
+                                {
+                                    "name": "DropsAktiviert"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "176480198",
+                                "login": "gtasty",
+                                "displayName": "gTasty",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/82557e95-7f8a-4a65-877f-48d2c4f58bce-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo2MjkyLjc2NDI3MjI4MDY4MSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "318614143586",
+                            "title": "Feo, pero profundo: Seguimos con Endacopia",
+                            "viewersCount": 6292,
+                            "language": "ES",
+                            "createdAt": "2026-12-15T18:28:19Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_baitybait-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Español"
+                                },
+                                {
+                                    "name": "DropsActivados"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "549653218",
+                                "login": "baitybait",
+                                "displayName": "BaityBait",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/3227ad0b-9efe-49bd-bda9-88f683050a05-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo2MjQ2LjI1MDU1NTc0MDQ5NSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319811309926",
+                            "title": "Matteo ist nicht süchtig",
+                            "viewersCount": 6246,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T13:51:38Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_bonjwa-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Deutsch"
+                                },
+                                {
+                                    "name": "DropsAktiviert"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "73437396",
+                                "login": "bonjwa",
+                                "displayName": "Bonjwa",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/a4bec7db-47b2-44f7-bb79-6de32e7bbca4-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo2MjE0LjAxMjgwNjQ3NDAwMSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319629689703",
+                            "title": "21:00 E-Date",
+                            "viewersCount": 6214,
+                            "language": "DE",
+                            "createdAt": "2026-12-15T19:00:34Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_marli-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Deutsch"
+                                },
+                                {
+                                    "name": "DropsAktiviert"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "448447092",
+                                "login": "marli",
+                                "displayName": "marli",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/45d32228-6fc0-47a7-b44d-0ce443235def-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo1ODYxLjYwOTcwMjg5MzQ0MiwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "317544397780",
+                            "title": "mzlff xxxlegenda lirycal rap | !донат !тг !трек !тур",
+                            "viewersCount": 5861,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T15:56:13Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_mazellovvv-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "mazellovvv"
+                                },
+                                {
+                                    "name": "mzlff"
+                                },
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "270698079",
+                                "login": "mazellovvv",
+                                "displayName": "mazellovvv",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/abb2f937-1510-46f9-a5e5-ba48d1fd0d0f-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo0NTU0LjgwNDA1NTU4MTI4OTUsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319761074405",
+                            "title": "🔥Ruhige Tiktok Reactions🔥| 21 Uhr E-Date | Du musst den Käse legen!🪤| !dc !insta !fgn !prepmymeal",
+                            "viewersCount": 4554,
+                            "language": "DE",
+                            "createdAt": "2026-12-15T19:14:16Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_coachlim-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Deutsch"
+                                },
+                                {
+                                    "name": "DropsAktiviert"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "51653974",
+                                "login": "coachlim",
+                                "displayName": "coachlim",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/a5c04324-7909-46c3-84a0-9d53a85472bd-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo0MjAzLjUxODcxMDM4NjU5NSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "320279453399",
+                            "title": "[ENG/中] !subdc !IG heyy🖤晚上好呀🖤訂閱我可以看更多🫶🏻Sub to see more of me🥵",
+                            "viewersCount": 4203,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T15:28:49Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_irissiri129-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "粵語"
+                                },
+                                {
+                                    "name": "HongKong"
+                                },
+                                {
+                                    "name": "Dance"
+                                },
+                                {
+                                    "name": "asiangirl"
+                                },
+                                {
+                                    "name": "urgot"
+                                },
+                                {
+                                    "name": "League"
+                                },
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "korean"
+                                },
+                                {
+                                    "name": "Chinese"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "175787099",
+                                "login": "irissiri129",
+                                "displayName": "艾怡",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/21e995f0-68ea-4754-9485-393e696ed279-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo0MTQwLjc3MzY2MzEyNTg3OTUsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "317544062548",
+                            "title": "ПРОЖАРКА!  @miuchia @rera_seal  - !тг",
+                            "viewersCount": 4140,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T15:17:36Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_sleduck-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "уродск"
+                                },
+                                {
+                                    "name": "pitomnik"
+                                },
+                                {
+                                    "name": "питомник"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "996353742",
+                                "login": "sleduck",
+                                "displayName": "SleDuck",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/3d6391d0-90d5-41c2-85a7-1e2415bc4ea9-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo0MDc4LjM5Nzk2NTIxMTUxNCwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319630052711",
+                            "title": "TORNEO IMPOSSIBILISTICO DAY 2",
+                            "viewersCount": 4078,
+                            "language": "IT",
+                            "createdAt": "2026-12-15T19:22:32Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_therealmarzaa-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Italiano"
+                                },
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "Barese"
+                                },
+                                {
+                                    "name": "DropAbilitati"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "89600394",
+                                "login": "therealmarzaa",
+                                "displayName": "TheRealMarzaa",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/b9dd0e37-11f5-47a5-90be-605528949612-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjozOTQ2LjY5NDM5OTc0MzUwMywiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "316314084817",
+                            "title": "HOLA CUKIS + TRIANA A FULL",
+                            "viewersCount": 3946,
+                            "language": "ES",
+                            "createdAt": "2026-12-15T18:00:24Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_juniorhealy-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Español"
+                                },
+                                {
+                                    "name": "DropsActivados"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "529626809",
+                                "login": "juniorhealy",
+                                "displayName": "JuniorHealy",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/74cb88fc-a5bc-4859-b564-61f586800c0b-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjozNzY4LjM3MzQxNzQ0NjcwOTUsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "316479039594",
+                            "title": "【KSP】休閒DAY-w- |@kspksp",
+                            "viewersCount": 3768,
+                            "language": "ZH",
+                            "createdAt": "2026-12-15T14:42:11Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_kspksp-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "中文"
+                                },
+                                {
+                                    "name": "启用掉宝"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "456798977",
+                                "login": "kspksp",
+                                "displayName": "KSPKSP",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/d154a18d-536a-4eb4-8d87-a3a2478315a4-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjozMzk0LjI2MjkzOTY5NDE2NiwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "320280521303",
+                            "title": "T Up Tuesss #DKPartner",
+                            "viewersCount": 3394,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T18:50:43Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_flight23white-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "flightreacts"
+                                },
+                                {
+                                    "name": "flight23white"
+                                },
+                                {
+                                    "name": "FlightTeam"
+                                },
+                                {
+                                    "name": "music"
+                                },
+                                {
+                                    "name": "gaming"
+                                },
+                                {
+                                    "name": "reaction"
+                                },
+                                {
+                                    "name": "reacts"
+                                },
+                                {
+                                    "name": "reacting"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "51270104",
+                                "login": "flight23white",
+                                "displayName": "Flight23white",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/8ba12402-4389-414d-a82c-5092699474f1-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjozMzI4Ljc2NzM3MTIzNDY2MjcsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "317453960661",
+                            "title": "СМОТРИМ ВИДОСЫ",
+                            "viewersCount": 3328,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T19:21:31Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_danila_gorilla-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "770721241",
+                                "login": "danila_gorilla",
+                                "displayName": "Danila_Gorilla",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/5acf2e25-e8ce-421e-a9c6-ba029e38848b-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjozMjQwLjIzOTM1MTE4NDM5NiwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319628184295",
+                            "title": "Manhunt Folge 12",
+                            "viewersCount": 3240,
+                            "language": "DE",
+                            "createdAt": "2026-12-15T17:31:02Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_fritz_meinecke-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Deutsch"
+                                },
+                                {
+                                    "name": "DropsAktiviert"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "460133452",
+                                "login": "fritz_meinecke",
+                                "displayName": "fritz_meinecke",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/3e7f37a8-80d4-451f-840f-ce88eba83119-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjozMjIwLjQzMjQyMzQyNjE3MTcsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319814201958",
+                            "title": "PAPA IST ZURÜCK 🔥 | !sidejeans !elusa !more !sucuk !insta !yt !tiktok",
+                            "viewersCount": 3220,
+                            "language": "DE",
+                            "createdAt": "2026-12-15T17:44:27Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_mertabimula-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Deutsch"
+                                },
+                                {
+                                    "name": "DropsAktiviert"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "463204522",
+                                "login": "mertabimula",
+                                "displayName": "mertabimula",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/65c3e24b-5db2-41f1-a945-4882f40778bb-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjozMDEzLjg4MDI4MjA5NDIwODcsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "318614562658",
+                            "title": "⚔️🥷🏻🐲🧌🛸NANARDI👽🤖🧟🚢 15/12 !Toys !Holy",
+                            "viewersCount": 3013,
+                            "language": "FR",
+                            "createdAt": "2026-12-15T19:04:03Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_sebjdg-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Français"
+                                },
+                                {
+                                    "name": "seb"
+                                },
+                                {
+                                    "name": "jdg"
+                                },
+                                {
+                                    "name": "joueurdugrenier"
+                                },
+                                {
+                                    "name": "girigiri"
+                                },
+                                {
+                                    "name": "justcchatting"
+                                },
+                                {
+                                    "name": "DropsActivés"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "36094763",
+                                "login": "sebjdg",
+                                "displayName": "SebJDG",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/0ba33932-d943-4f84-836f-132b78e52144-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyODU3LjgwOTg5NDI1ODgxMSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319629766631",
+                            "title": "я афкшник афкашный афкшнович извиняюсь за свою новую прическу!!!!! | ТГ - gigaderzko69 | !ДонатовНет !правила !тг !бусти !яндексго !одежда",
+                            "viewersCount": 2857,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T19:04:20Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_derzko69-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "дайхайпа"
+                                },
+                                {
+                                    "name": "ЯПОПУЛЯРНИЙ"
+                                },
+                                {
+                                    "name": "афкгода"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "180937915",
+                                "login": "derzko69",
+                                "displayName": "derzko69",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/fa7ac9a3-7c4a-4945-a26d-041871be5ed0-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyNzE2LjkwNTM1MzI3MDIxNjQsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "320280605527",
+                            "title": "🔞🐄 UNSTABLE COW WOMAN YAPS AND DOES DETECTIVE WORK IN SILVER PALACE 🕵️🩶 !discord !youtube !tts !merch !silverpalace #ad",
+                            "viewersCount": 2716,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T19:02:24Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_crelly-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Chaos"
+                                },
+                                {
+                                    "name": "VTuber"
+                                },
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "ADHD"
+                                },
+                                {
+                                    "name": "Hyper"
+                                },
+                                {
+                                    "name": "Ambitious"
+                                },
+                                {
+                                    "name": "Ragebait"
+                                },
+                                {
+                                    "name": "Gullible"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "719949561",
+                                "login": "crelly",
+                                "displayName": "crelly",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/a46c09c3-0377-483e-8b6d-8d9c933ce7ac-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyNzA3LjQ3MzM3OTgzMzk2NjYsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319758238693",
+                            "title": "🛜LIVE🛜ALLARME🛜LOCK IN🛜GRAN🛜GIORNO🛜DRAMA🛜NEWS🛜VIDEO🛜PROGRAMMIAMO🛜VIDEOGIOCHI VERI🛜CON VOI🛜GPT, CODEX, CLAUDE, FABLE🛜SALTA SU🛜",
+                            "viewersCount": 2707,
+                            "language": "IT",
+                            "createdAt": "2026-12-15T16:33:51Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_manuuxo-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Italiano"
+                                },
+                                {
+                                    "name": "DropAbilitati"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "411712420",
+                                "login": "manuuxo",
+                                "displayName": "ManuuXO",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/3392eafa-a41c-4e9c-a3c1-d263533ad3ef-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyNjY1LjM4OTk0NTcyNDEzODcsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319628859751",
+                            "title": "🇦🇺 Lets play SILVER PALACE #ad | !vods for past streams | @Jinnytty !social",
+                            "viewersCount": 2665,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T18:10:53Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_jinnytty-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "IRL"
+                                },
+                                {
+                                    "name": "Outdoors"
+                                },
+                                {
+                                    "name": "Exploration"
+                                },
+                                {
+                                    "name": "Cosplay"
+                                },
+                                {
+                                    "name": "Asian"
+                                },
+                                {
+                                    "name": "Variety"
+                                },
+                                {
+                                    "name": "Travel"
+                                },
+                                {
+                                    "name": "Food"
+                                },
+                                {
+                                    "name": "Australia"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "159498717",
+                                "login": "jinnytty",
+                                "displayName": "Jinnytty",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/37567ea1-8246-4385-bcf6-8a3cdb9ca93b-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyNjQ0LjE5ODAxNzQxNTE3MSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319814935014",
+                            "title": "🎥 Смотрим «Во все тяжкие» S3EP1 | Начало - 22:25 | !bb !ggsel !пей !РО !коврики !tg !розыгрыш !бусти",
+                            "viewersCount": 2644,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T18:30:04Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_by_owl-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "47966045",
+                                "login": "by_owl",
+                                "displayName": "by_Owl",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/0403a6bf-5dc2-4495-aeb0-33da7a618cc3-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyNTcwLjQ0ODE5OTUxMjc3NCwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "320279854679",
+                            "title": "⭐ iPhone Duo VS 17 Pro Max⭐ Trying the Home Alone Meal with @JuliaKins 🎅",
+                            "viewersCount": 2570,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T16:52:43Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_misterarther-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "drops"
+                                },
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "41809323",
+                                "login": "misterarther",
+                                "displayName": "MISTERARTHER",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/87a38d5c-d45f-4560-8af7-56ad39b31e8b-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyNDA4LjY2OTU1NDYwMjk3NjQsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319758604901",
+                            "title": "STREAM-COMEBACK WOCHE 4 | HORROR-ABEND mit @gnu_live | REACTIONS | SIMS 4",
+                            "viewersCount": 2408,
+                            "language": "DE",
+                            "createdAt": "2026-12-15T16:58:49Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_livewithmelina-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Deutsch"
+                                },
+                                {
+                                    "name": "livewithmelina"
+                                },
+                                {
+                                    "name": "MelinaSophie"
+                                },
+                                {
+                                    "name": "DropsAktiviert"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "1090034547",
+                                "login": "livewithmelina",
+                                "displayName": "livewithmelina",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/01df58e4-1cf9-4976-95b3-28ba03e8dac0-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyMzkyLjM2Mzk3NDUyODAwNiwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319761544933",
+                            "title": "REPRISE DE LA GOOFINESS",
+                            "viewersCount": 2392,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T19:41:31Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_locklear-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Français"
+                                },
+                                {
+                                    "name": "DropsActivés"
+                                },
+                                {
+                                    "name": "Goofy"
+                                },
+                                {
+                                    "name": "Gaming"
+                                },
+                                {
+                                    "name": "React"
+                                },
+                                {
+                                    "name": "Calvitie"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "137347549",
+                                "login": "locklear",
+                                "displayName": "Locklear",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/70d90ec14808c95f-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyMzE4LjgxNDg5MTY0NDQ3NzUsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "318670169956",
+                            "title": "LA SUITE DE L'EPREUVE DU DIABLE C'EST SUPER C'EST LA MEILLEURE EMISSION DE L'HISTOIRE",
+                            "viewersCount": 2318,
+                            "language": "FR",
+                            "createdAt": "2026-12-15T19:41:45Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_etoiles-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Français"
+                                },
+                                {
+                                    "name": "DropsActivés"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "85800130",
+                                "login": "etoiles",
+                                "displayName": "Etoiles",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/4eecaab8-4de3-4bcc-b2b7-f3a03e8273a8-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyMjk0LjQyNzY1OTQ1NTU1MzYsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319625707367",
+                            "title": "СМОТРИМ ЛОСТ",
+                            "viewersCount": 2294,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T14:05:42Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_gilticus-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "102803402",
+                                "login": "gilticus",
+                                "displayName": "Gilticus",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/5dbb6c8e-0ea5-4722-a2bd-80078bf24a16-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyMTY4LjE1MDUwOTg0MjI0MSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319761233765",
+                            "title": "KOCHSHOW ESKALATION",
+                            "viewersCount": 2168,
+                            "language": "DE",
+                            "createdAt": "2026-12-15T19:23:26Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_jordan_semih-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Deutsch"
+                                },
+                                {
+                                    "name": "DropsAktiviert"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "884745809",
+                                "login": "jordan_semih",
+                                "displayName": "Jordan_Semih",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/7de345c6-e78f-4490-ba05-7a8c047ff636-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyMTE2Ljk5MzA2ODgwOTM4NjQsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319778913910",
+                            "title": "ANALISANDO DISCORD + BANIMENTO DOS VIEWERS | !cinefy !howstore",
+                            "viewersCount": 2116,
+                            "language": "PT",
+                            "createdAt": "2026-12-15T19:00:20Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_snopey-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Português"
+                                },
+                                {
+                                    "name": "DropsAtivados"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "410320296",
+                                "login": "snopey",
+                                "displayName": "Snopey",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/1980485d-ee51-492f-9143-228831ab92f9-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyMDY5LjA1MjIwNjQzMzE1NzYsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319811453414",
+                            "title": "Animal Care Chats | !alveus !institute !pixel !schedule !video",
+                            "viewersCount": 2069,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T14:05:43Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_alveus-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "Charity"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "636587384",
+                                "login": "alveus",
+                                "displayName": "Alveus",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/4384f6c4-6608-48f4-b3a7-36d0eb6efbd3-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoyMDIxLjUyODk2OTYxNjI4NjgsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319629973223",
+                            "title": "ПЕРЕБОРЩИЛА С АВТОЗАГАРОМ... | !тг !бетм !флаувау",
+                            "viewersCount": 2021,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T19:16:55Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_uraniumrr-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "735937795",
+                                "login": "uraniumrr",
+                                "displayName": "uraniumrr",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c4cf02b5-e9e3-4f20-983e-4e1d5251b426-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxOTM3LjU1NTYxNjMxNDE4NjYsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "318665632355",
+                            "title": "『🍎DROPS🍏』MAMAN JE PASSE A LA TÉLÉ EN FRONT PAGE ! // 🔍 // ❗mute ❗rpn❗kofi",
+                            "viewersCount": 1937,
+                            "language": "FR",
+                            "createdAt": "2026-12-15T05:47:11Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_keola-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Vtuber"
+                                },
+                                {
+                                    "name": "VtuberFR"
+                                },
+                                {
+                                    "name": "Redpanda"
+                                },
+                                {
+                                    "name": "Chıll"
+                                },
+                                {
+                                    "name": "cute"
+                                },
+                                {
+                                    "name": "Mute"
+                                },
+                                {
+                                    "name": "Français"
+                                },
+                                {
+                                    "name": "FR"
+                                },
+                                {
+                                    "name": "ASMR"
+                                },
+                                {
+                                    "name": "SilverPalace"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "823354819",
+                                "login": "keola",
+                                "displayName": "Keola",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c612a125-17ab-4e39-b13f-58c678731f82-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxOTIwLjU5MDM5MDQ1MDQ1ODcsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "318669329508",
+                            "title": "🚨 QUENTIN DERANQUE🚨ROKHAYA SUR BFM 🚨LFI VS TONDELIER 🚨 BOMPARD MARTINIQUE 🚨  DUNE 2🚨  !patreon #843",
+                            "viewersCount": 1920,
+                            "language": "FR",
+                            "createdAt": "2026-12-15T18:32:46Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_dofla-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Français"
+                                },
+                                {
+                                    "name": "DropsActivés"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "74397555",
+                                "login": "dofla",
+                                "displayName": "dofla",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/1d034e62-4d45-46d0-b55c-5a57b3775830-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxODQ5LjIzOTc4NDM1NDE2NywiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319815996390",
+                            "title": "CRAZY LIVE🔴TIKTOKS e DRAMA🔴HORROR HOB ROBLOX🔴QUARANTINE ZONE GTA 6🔴REACTS FINALI🔴!sub !prime",
+                            "viewersCount": 1849,
+                            "language": "IT",
+                            "createdAt": "2026-12-15T19:41:19Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_lollolacustre-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Italiano"
+                                },
+                                {
+                                    "name": "DropAbilitati"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "156705811",
+                                "login": "lollolacustre",
+                                "displayName": "lollolacustre",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/797b088b-39ac-4fba-b019-fa696a09b0ae-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxNzYyLjE5NjM1Njg1MjM1MTgsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319627992167",
+                            "title": "SPACE CAT YAP - WELCOME TO THE BABABA - SILVER PALACE LATOR GOES BRRR🐙 !gg 🐙🐙 #ad",
+                            "viewersCount": 1762,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T17:17:51Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_squchan-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Vtuber"
+                                },
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "79792848",
+                                "login": "squchan",
+                                "displayName": "SquChan",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/73593009-1b1f-42e6-b321-70fda7630983-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxNzQ5LjgzOTM2NjY1MTgwMTQsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319761540709",
+                            "title": "Я ВЕРНУВСИ!!1",
+                            "viewersCount": 1749,
+                            "language": "UK",
+                            "createdAt": "2026-12-15T19:41:17Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_kharkivets-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Українська"
+                                },
+                                {
+                                    "name": "DropsУвімкнено"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "887905545",
+                                "login": "kharkivets",
+                                "displayName": "kharkivets",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/a5e5880b-71aa-4f37-8ca8-281db1c42936-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxNzQ3LjMyMTA0MzY3OTc5ODMsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "321915390944",
+                            "title": "Collecting 10,000,000 Pixels | #HelixPartner",
+                            "viewersCount": 1747,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T14:00:48Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_giantwaffle-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "smoothbrain"
+                                },
+                                {
+                                    "name": "greg"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "22552479",
+                                "login": "giantwaffle",
+                                "displayName": "Giantwaffle",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/f03ca1a6-9b96-4296-a50a-c33778238c72-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxNzI4LjA4NTI1NTM0OTMwNzUsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "318669590756",
+                            "title": "MISS FRANCE est ANTIFASCISTE ? + GUETTÉ sur INTER + Les SONDAGE, 1 PB ?",
+                            "viewersCount": 1728,
+                            "language": "FR",
+                            "createdAt": "2026-12-15T18:57:11Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_cass_andre-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "LGBTQI"
+                                },
+                                {
+                                    "name": "React"
+                                },
+                                {
+                                    "name": "Français"
+                                },
+                                {
+                                    "name": "DropsActivés"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "94124693",
+                                "login": "cass_andre",
+                                "displayName": "Cass_Andre",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/a51aafa1-db5a-449e-b504-3ae486dc1f63-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxNjI2LjEzMzc2ODM2NTA1MSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "321685266012",
+                            "title": "💕 IT'S TIME TO CHIBI YOUR DOKI! -> !Youtooz <- 💕 Games with chat all day!!!! 💕  !Youtube !Newvid 💕",
+                            "viewersCount": 1626,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T19:34:02Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_chibidoki-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "vtuber"
+                                },
+                                {
+                                    "name": "furry"
+                                },
+                                {
+                                    "name": "bowsertoes"
+                                },
+                                {
+                                    "name": "anime"
+                                },
+                                {
+                                    "name": "adhd"
+                                },
+                                {
+                                    "name": "gremlin"
+                                },
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "632564662",
+                                "login": "chibidoki",
+                                "displayName": "chibidoki",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/80055aff-4463-4332-939d-2a5d5ff08bec-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxNTA4LjEyNDIxNTI3ODU3MDUsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "321600508382",
+                            "title": "🎰 PLINKO DAY 🎄 SUB BADGES ENABLED 🎄 12 Days of Zoil - DAY 4 🎄 PLINKO & !PRINT A PICTURE AFTER 10 SUBS 🎄",
+                            "viewersCount": 1508,
+                            "language": "EN",
+                            "createdAt": "2026-12-14T15:03:24Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_zoil-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "95304188",
+                                "login": "zoil",
+                                "displayName": "Zoil",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/4e7b09df-5f03-4e92-9b53-7d8025818da0-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxNDU3LjE2MDc1ODAyMTU1OCwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "318614404578",
+                            "title": "NATIONAL CUPCAKE DAY!! Snow Globe Cupcakes!! | Christmas Sub GOAL 10k! <333",
+                            "viewersCount": 1457,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T18:53:33Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_kattpaccino-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "kattpaccino"
+                                },
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "Funny"
+                                },
+                                {
+                                    "name": "irl"
+                                },
+                                {
+                                    "name": "blonde"
+                                },
+                                {
+                                    "name": "Makeup"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                },
+                                {
+                                    "name": "baking"
+                                },
+                                {
+                                    "name": "cooking"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "649885352",
+                                "login": "kattpaccino",
+                                "displayName": "kattpaccino",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c814dc81-734a-4d65-b24b-245e98e9877a-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxNDMwLjY2MzM1OTgzNjEzMTEsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "321684932444",
+                            "title": "🎄GOOCEMBER IS BACK IN BUSINESS 👑 COZY MAXXING ALL DAY🔗❄️ #GrailedPartner !sub !discord !prime",
+                            "viewersCount": 1430,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T19:02:43Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_bradygoo-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "bradygoo"
+                                },
+                                {
+                                    "name": "goo"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "117911231",
+                                "login": "bradygoo",
+                                "displayName": "bradygoo",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/12853e5d-fb06-48eb-b8df-4981140d54a5-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxNDAzLjE5MjkzNzc3MjUzMzIsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "318670004324",
+                            "title": "LE MAIRE EST EN VIWLLEEEEEE ! HABITANT RAMENEZ-VOUS ! !eneba !discord !reseaux",
+                            "viewersCount": 1403,
+                            "language": "FR",
+                            "createdAt": "2026-12-15T19:30:21Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_lawisse_-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Français"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "808279569",
+                                "login": "lawisse_",
+                                "displayName": "Lawisse_",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/f4a44006-7aab-42e9-9e7f-054e8e29e086-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMzY5Ljc2NDE2MjA1MDczODIsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "318875374424",
+                            "title": "✦ Let's make some holiday cheer! | @rainyrentyn | !Clip | !Discord | !Star | !Neon |",
+                            "viewersCount": 1369,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T16:01:17Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_rainyrentyn-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Vtuber"
+                                },
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "Improv"
+                                },
+                                {
+                                    "name": "LurkerFriendly"
+                                },
+                                {
+                                    "name": "Chatty"
+                                },
+                                {
+                                    "name": "Singing"
+                                },
+                                {
+                                    "name": "StarlightRevo"
+                                },
+                                {
+                                    "name": "VoiceActor"
+                                },
+                                {
+                                    "name": "Wholesome"
+                                },
+                                {
+                                    "name": "Friendly"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "75754591",
+                                "login": "rainyrentyn",
+                                "displayName": "RainyRentyn",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/7d2310c5-4890-4e4e-95af-86fcf8f2ca99-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMzY0Ljc3NzM2NTc4OTkyOTcsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "318670790499",
+                            "title": "VIENS VITE !!! 🚨 À 23h00 MAX JE PARS EN URGENCE...🚨  (Jour 15 sur 23) 🚨",
+                            "viewersCount": 1364,
+                            "language": "FR",
+                            "createdAt": "2026-12-15T19:04:42Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_raffale_-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Français"
+                                },
+                                {
+                                    "name": "DropsActivés"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "456469377",
+                                "login": "raffale_",
+                                "displayName": "Raffale_",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/8ab3b239-0ce8-45df-bb13-2d4f9e56194f-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMzUzLjA4ODkxOTY0MzMzMzQsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "317487717462",
+                            "title": "ЧИЩУ СНЕГ ВО ВСЕЙ ДЕРЕВНЕ ❄️ !tg !Вип",
+                            "viewersCount": 1353,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T16:28:06Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_vinment-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "Вождь"
+                                },
+                                {
+                                    "name": "СамыйПобедныйСтример"
+                                },
+                                {
+                                    "name": "Рост179"
+                                },
+                                {
+                                    "name": "0побед"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "51522914",
+                                "login": "vinment",
+                                "displayName": "Vinment",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/0647c12b-5dff-471f-a899-88b5b3520c53-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMzMzLjU4Mzk1ODc3NTE3MzksImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "322717399257",
+                            "title": "CLEANING OUT MY KITCHEN! There’s expired stuff ive had for years 😭😭😭",
+                            "viewersCount": 1333,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T17:20:57Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_alinity-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "Latina"
+                                },
+                                {
+                                    "name": "Woman"
+                                },
+                                {
+                                    "name": "girl"
+                                },
+                                {
+                                    "name": "Colombian"
+                                },
+                                {
+                                    "name": "Canadian"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "38718052",
+                                "login": "alinity",
+                                "displayName": "Alinity",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/b73e815a-2033-4145-aaf0-2c41bea6d271-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMzI3Ljg3MjM3MzM0MDYyMTYsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "317452230357",
+                            "title": "СМОТРИМ \"Голодные игры: И вспыхнет пламя\" НАЧАЛО 21:25 | ТГ - aslanshukasha !яндексучебник !стор",
+                            "viewersCount": 1327,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T16:21:19Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_aslanshukasha-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "адекватность"
+                                },
+                                {
+                                    "name": "тишина"
+                                },
+                                {
+                                    "name": "безматов"
+                                },
+                                {
+                                    "name": "чистоплотный"
+                                },
+                                {
+                                    "name": "добрый"
+                                },
+                                {
+                                    "name": "стрессоустойчивость"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "887449462",
+                                "login": "aslanshukasha",
+                                "displayName": "aslanshukasha",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/ec278337-127d-4001-be81-3b6401684c24-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMzIwLjkzMjY3OTEwODc5NCwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "318614897762",
+                            "title": "🚨J'AI ACHETÉ PLEIN DE TRUCS LUGUBRE MDRRR🚨",
+                            "viewersCount": 1320,
+                            "language": "FR",
+                            "createdAt": "2026-12-15T19:30:48Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_zafeel-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Français"
+                                },
+                                {
+                                    "name": "beaugosse"
+                                },
+                                {
+                                    "name": "DropsActivés"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "83174797",
+                                "login": "zafeel",
+                                "displayName": "zafeel",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c038bb7d-2211-4b79-b064-7cbafc380486-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMzE4Ljk3MTUxNTcxOTA3MzgsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319758431333",
+                            "title": "Japanese Wifey Simulator: Cooking, Dancing, Gaming + CHAOS 🔴 日常とゲーム !links !discord",
+                            "viewersCount": 1318,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T16:48:17Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_meowko-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "japanese"
+                                },
+                                {
+                                    "name": "japan"
+                                },
+                                {
+                                    "name": "irl"
+                                },
+                                {
+                                    "name": "日本語"
+                                },
+                                {
+                                    "name": "ADHD"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                },
+                                {
+                                    "name": "日本人"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "195326003",
+                                "login": "meowko",
+                                "displayName": "Meowko",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/eeae026c-a630-4fcf-a66e-3fff3cb62cce-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMjkyLjk3NDk0NzY0MDIwMDgsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "320280694743",
+                            "title": "type xdx to win NOTHING! 🩵 yapping (TTS IS ALIVE AGAIN!!) -> CHECKING OUT 'SILVER PALACE' AND PULLING FOR CINDERELLA!! #ad | !silverpalace",
+                            "viewersCount": 1292,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T19:17:02Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_aquwa-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Vtuber"
+                                },
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "Seiso"
+                                },
+                                {
+                                    "name": "cringe"
+                                },
+                                {
+                                    "name": "LOUD"
+                                },
+                                {
+                                    "name": "BALLS"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "996756981",
+                                "login": "aquwa",
+                                "displayName": "Aquwa",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/48c1a054-6139-441d-9e1d-98bc32157050-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMjg3LjcxNzY2NzUxNjcyMSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "322756807002",
+                            "title": "「 HANDCAM HANGOUT BACK IN DA USA 」🌹🖍️ 「    !gg  !vchibanter ♥   」",
+                            "viewersCount": 1287,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T14:35:20Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_rosedoodle-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "VTuber"
+                                },
+                                {
+                                    "name": "chatty"
+                                },
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "Interactive"
+                                },
+                                {
+                                    "name": "Educational"
+                                },
+                                {
+                                    "name": "AdultsOnly"
+                                },
+                                {
+                                    "name": "yapping"
+                                },
+                                {
+                                    "name": "brat"
+                                },
+                                {
+                                    "name": "anime"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "105621562",
+                                "login": "rosedoodle",
+                                "displayName": "rosedoodle",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/cb1f0942-393f-4642-8d13-0c0bfbb48e35-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMjY2LjUxMzczNzIyMjk5NzksImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "318875460568",
+                            "title": "Festive Fun  playing community games all day long     !giveaway",
+                            "viewersCount": 1266,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T16:22:34Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_smallantmom-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "yesimreallySmallAntsmom"
+                                },
+                                {
+                                    "name": "Comfortstreamer"
+                                },
+                                {
+                                    "name": "sunshinemakesmehappy"
+                                },
+                                {
+                                    "name": "BestChatEver"
+                                },
+                                {
+                                    "name": "Mariobonkqueen"
+                                },
+                                {
+                                    "name": "PositiveVibes"
+                                },
+                                {
+                                    "name": "homeofbluecucumber"
+                                },
+                                {
+                                    "name": "SafePlaceForEveryone"
+                                },
+                                {
+                                    "name": "SeasonofGive"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "270125913",
+                                "login": "smallantmom",
+                                "displayName": "SmallAntMom",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/e04a0fe1-fc14-41ef-b810-5fcfaf1a3335-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMTg4Ljg1ODQ5MTI2OTE0MDEsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "318668638947",
+                            "title": "David Lisnard et l’extrême droite : révélations sur son équipe de campagne / itw Guetté / Mon Oeil / La Riposte : la fin ?",
+                            "viewersCount": 1188,
+                            "language": "FR",
+                            "createdAt": "2026-12-15T16:01:30Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_chez_lex-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Français"
+                                },
+                                {
+                                    "name": "Gauche"
+                                },
+                                {
+                                    "name": "Médias"
+                                },
+                                {
+                                    "name": "Actualités"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "53236934",
+                                "login": "chez_lex",
+                                "displayName": "Chez_LEX",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/1492f444-4da2-4acf-8bad-4b2f537abf9c-profile_image-300x300.jpeg",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMTg4LjgxNjMyNDY5MzgwNjYsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319629864935",
+                            "title": "TINGO am TINSTAG <3!!! // !links !podcast !insta",
+                            "viewersCount": 1188,
+                            "language": "DE",
+                            "createdAt": "2026-12-15T19:10:20Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_lightweightlena-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Deutsch"
+                                },
+                                {
+                                    "name": "VibingWithChat"
+                                },
+                                {
+                                    "name": "MentalHealh"
+                                },
+                                {
+                                    "name": "SafeSpace"
+                                },
+                                {
+                                    "name": "gamingstreaming"
+                                },
+                                {
+                                    "name": "reactions"
+                                },
+                                {
+                                    "name": "TalksToChat"
+                                },
+                                {
+                                    "name": "Deeptalk"
+                                },
+                                {
+                                    "name": "fitness"
+                                },
+                                {
+                                    "name": "fun"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "1323076838",
+                                "login": "lightweightlena",
+                                "displayName": "lightweightlena",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/efca438c-60c3-4886-96f6-20505726a8b8-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMTcyLjAzMTk3NjUyMDc4OTgsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "318669703908",
+                            "title": "charla y minecraft !",
+                            "viewersCount": 1172,
+                            "language": "ES",
+                            "createdAt": "2026-12-15T19:05:24Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_marinaifx-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Español"
+                                },
+                                {
+                                    "name": "Elitecraft4"
+                                },
+                                {
+                                    "name": "Elitecraft4"
+                                },
+                                {
+                                    "name": "minecraft"
+                                },
+                                {
+                                    "name": "DropsActivados"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "540797549",
+                                "login": "marinaifx",
+                                "displayName": "marinaifx",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/a08b051b-7807-4d8f-aa72-3088ddae2b82-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMTcwLjIzODU5MTI5MjQ2MjgsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "321908904160",
+                            "title": "☕ MICTIA HA INICIADO SU PROCESO DE ENCENDIDO (TIEMPO ESTIMADO: 2 HORAS) ⭐ DIA 15 ⭐ EXTENSIBLE NAVIDEÑO ⭐ (332h / 357h)",
+                            "viewersCount": 1170,
+                            "language": "ES",
+                            "createdAt": "2026-12-15T01:15:48Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_mictia00-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Ama"
+                                },
+                                {
+                                    "name": "comer"
+                                },
+                                {
+                                    "name": "charlar"
+                                },
+                                {
+                                    "name": "multijugador"
+                                },
+                                {
+                                    "name": "espectadores"
+                                },
+                                {
+                                    "name": "Español"
+                                },
+                                {
+                                    "name": "DropsActivados"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "116706369",
+                                "login": "mictia00",
+                                "displayName": "Mictia00",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/ee8b2ae6-4a72-4057-8491-857390ff9b03-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMTM1LjMzMjc3OTU0MzMxOSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "317484976726",
+                            "title": "Жирный контракт взял на DS1 - RGG-Land - Зима",
+                            "viewersCount": 1135,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T08:23:08Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_unclebjorn-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "73477451",
+                                "login": "unclebjorn",
+                                "displayName": "UncleBjorn",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/e0b169c8-6f37-4b04-8fee-d0145492560f-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMTMzLjc0NTU4ODIwNTkyODIsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "317450407381",
+                            "title": "Люди Хых '92",
+                            "viewersCount": 1133,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T12:48:14Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_hyver-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "81121152",
+                                "login": "hyver",
+                                "displayName": "HYVER",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/67bd6b5f-5a7e-4fc6-8d32-3da0763b056f-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMTA1LjA4NzEyOTM2MjE4MDYsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319629196135",
+                            "title": "Een van de streams ooit",
+                            "viewersCount": 1105,
+                            "language": "NL",
+                            "createdAt": "2026-12-15T18:31:12Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_jeremyfrieser-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Nederlands"
+                                },
+                                {
+                                    "name": "DropsIngeschakeld"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "55104849",
+                                "login": "jeremyfrieser",
+                                "displayName": "JeremyFrieser",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/3c6325c6-baf1-42d0-b58f-3c8b1e1ee61c-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMTA0Ljc5ODA4MDUzMTYwMDQsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319629394151",
+                            "title": "Распакоука",
+                            "viewersCount": 1104,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T18:43:11Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_mipooshka-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "739041524",
+                                "login": "mipooshka",
+                                "displayName": "Mipooshka",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/f2f4ccd4-6443-4732-9aa2-5ab801f87011-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMDU3LjYxMzcwNDkxMjk3MywiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319759765349",
+                            "title": "REACTIONS und 21 Uhr E-Date!!",
+                            "viewersCount": 1057,
+                            "language": "DE",
+                            "createdAt": "2026-12-15T18:02:02Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_inscope21tv-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "reaction"
+                                },
+                                {
+                                    "name": "Deutsch"
+                                },
+                                {
+                                    "name": "Comedy"
+                                },
+                                {
+                                    "name": "Wiederholen"
+                                },
+                                {
+                                    "name": "DropsAktiviert"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "38169925",
+                                "login": "inscope21tv",
+                                "displayName": "INSCOPE21TV",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/9a4d9b20-2845-4da6-a8a4-867b298e109d-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMDEyLjI4ODMyNTAwNDU3OTUsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "319759005669",
+                            "title": "иди за мечтой. если что, скажи, что гуляешь",
+                            "viewersCount": 1012,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T17:20:42Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_morkovushkaa-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "159838110",
+                                "login": "morkovushkaa",
+                                "displayName": "morkovushkaa",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/709196a7-d1af-43ca-b70c-64198787fdd2-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjoxMDAyLjY3NDY1NzQ1MzQ3NDMsImQiOmZhbHNlLCJ0Ijp0cnVlfQ==",
+                        "node": {
+                            "id": "317449202517",
+                            "title": "RGG-LAND ЗИМА 2026 • День 12 • !ргг",
+                            "viewersCount": 1002,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T08:52:51Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_nuke73-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "27954235",
+                                "login": "nuke73",
+                                "displayName": "Nuke73",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/43a15a9a-4ee0-4bc9-aae2-a799843b655a-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo5NzguOTYxNTQyNDA4NDM4NywiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319627737063",
+                            "title": "ЗАВТРА СЛЕЙ ✅ НАРОДНЫЙ ✅ КОРОТКИЙ ✅ | !тг !winline !magic",
+                            "viewersCount": 978,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T17:00:56Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_xah0b-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "СиськиТут"
+                                },
+                                {
+                                    "name": "Ханов"
+                                },
+                                {
+                                    "name": "Hanov"
+                                },
+                                {
+                                    "name": "СосуСтинтику"
+                                },
+                                {
+                                    "name": "НародныйСтример"
+                                },
+                                {
+                                    "name": "ДелаетРазницу"
+                                },
+                                {
+                                    "name": "ПАХАН"
+                                },
+                                {
+                                    "name": "УВОЖЕНИЕ"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "598365549",
+                                "login": "xah0b",
+                                "displayName": "XAH0B",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/265d9ff1-bdce-424f-9c15-a720cf3d94b9-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo5NjkuMTg2NDU0NjkwODAzNCwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319814925542",
+                            "title": "Болею | Смотрим новинку \"Сердце зверя\" | Начало в 21:50",
+                            "viewersCount": 969,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T18:29:22Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_abramovich-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "450197949",
+                                "login": "abramovich",
+                                "displayName": "Abramovich",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/9aecb41d-21c7-4215-9fff-81cb2be39379-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo5MDEuNjQwNTcyMjEzOTQ5OCwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319628070887",
+                            "title": "КУПИЛА КВАРТИРУ, ДЕЛАЮ РЕМОНТ !размер !donate !услуги",
+                            "viewersCount": 901,
+                            "language": "RU",
+                            "createdAt": "2026-12-15T17:23:42Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_busya18plus-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Русский"
+                                },
+                                {
+                                    "name": "DropsВключены"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "217240521",
+                                "login": "busya18plus",
+                                "displayName": "busya18plus",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/429a2e43-437c-48b2-b9fa-ba47168e9481-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo4OTIuMjA5NTY1OTIzNTk4LCJkIjpmYWxzZSwidCI6dHJ1ZX0=",
+                        "node": {
+                            "id": "319627188071",
+                            "title": "🔥 FINAŁ GAMEMASTER⚠️ BARDZO WAŻNA INFORMACJA! 🤯  PILNE! 🔥 ZAPRASZAM",
+                            "viewersCount": 892,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T16:20:27Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_remsua-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Polski"
+                                },
+                                {
+                                    "name": "DropyWłączone"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "416083610",
+                                "login": "remsua",
+                                "displayName": "remsua",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/e25b4309-0419-4b05-bb4c-7bb09896042d-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo4NzcuNDEzNzE4NjAxMDg2NSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319629580775",
+                            "title": "MIEUX VAUT TARD QUE JAMAIN !patreon",
+                            "viewersCount": 877,
+                            "language": "FR",
+                            "createdAt": "2026-12-15T18:55:02Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_botkz-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Français"
+                                },
+                                {
+                                    "name": "HPI"
+                                },
+                                {
+                                    "name": "1m80"
+                                },
+                                {
+                                    "name": "TrendSetter"
+                                },
+                                {
+                                    "name": "DropsActivés"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "61582473",
+                                "login": "botkz",
+                                "displayName": "BotKZ",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/391b03ff-f93b-4097-9512-c21b7ef3a108-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo4NjkuMTgxNjUyNTYwMTczOSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "317451472341",
+                            "title": "dub game with funny viewers 🌈  !vods for old streams",
+                            "viewersCount": 869,
+                            "language": "EN",
+                            "createdAt": "2026-12-15T14:59:35Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_velcuz-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "forsen"
+                                },
+                                {
+                                    "name": "Finland"
+                                },
+                                {
+                                    "name": "DropsEnabled"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "43607839",
+                                "login": "velcuz",
+                                "displayName": "Velcuz",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/fe468392-b980-4f20-8ed2-abb2d3943953-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo4NTIuNDIwNzE1NzI1NjEzLCJkIjpmYWxzZSwidCI6dHJ1ZX0=",
+                        "node": {
+                            "id": "319810549094",
+                            "title": "OPERATION 🥒 BAUM, 🔨 BOHRER & 🥦 BLUMENKOHL ✨ !rezept  ❗️!emp !holy !kofi",
+                            "viewersCount": 852,
+                            "language": "DE",
+                            "createdAt": "2026-12-15T12:23:26Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_junicats-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "Deutsch"
+                                },
+                                {
+                                    "name": "IRL"
+                                },
+                                {
+                                    "name": "gaming"
+                                },
+                                {
+                                    "name": "Crafting"
+                                },
+                                {
+                                    "name": "DropsAktiviert"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "540662549",
+                                "login": "junicats",
+                                "displayName": "junicats",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/1d318e75-d9a9-413d-a80e-11a78962997b-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "cursor": "eyJzIjo4MzUuMTExNjQ2NTc2MzQ0OSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                        "node": {
+                            "id": "319742051173",
+                            "title": "【🇯🇵Japanese Girl Solo Nonstop Niigata Trip Stream Day2】新潟で女子一人ノンストップ旅配信🧊櫻花妹獨自去新潟旅行做馬拉松直播🐈",
+                            "viewersCount": 835,
+                            "language": "JA",
+                            "createdAt": "2026-12-14T10:40:17Z",
+                            "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_maimaittv-440x248.jpg",
+                            "freeformTags": [
+                                {
+                                    "name": "日本語"
+                                },
+                                {
+                                    "name": "台灣"
+                                },
+                                {
+                                    "name": "deadbydaylight"
+                                },
+                                {
+                                    "name": "dbdcreator"
+                                },
+                                {
+                                    "name": "旅行"
+                                },
+                                {
+                                    "name": "IRL"
+                                },
+                                {
+                                    "name": "雑談"
+                                },
+                                {
+                                    "name": "中文"
+                                },
+                                {
+                                    "name": "English"
+                                },
+                                {
+                                    "name": "Drops有効"
+                                }
+                            ],
+                            "game": {
+                                "id": "509658",
+                                "name": "Just Chatting"
+                            },
+                            "broadcaster": {
+                                "id": "810054395",
+                                "login": "maimaittv",
+                                "displayName": "まいまい",
+                                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/d9dfe87f-1f5d-4926-9ae3-b0b9e07a6743-profile_image-300x300.png",
+                                "broadcastSettings": {
+                                    "isMature": false
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}

@@ -3,7 +3,7 @@ FROM php:8.6-fpm AS base
 
 RUN apt-get update && apt-get install -y \
     git unzip curl sqlite3 libsqlite3-dev nginx supervisor \
-    && docker-php-ext-install pdo_sqlite bcmath \
+    && docker-php-ext-install pdo_sqlite bcmath pcntl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -38,8 +38,17 @@ RUN mkdir -p storage/framework/{sessions,views,cache} \
     && mkdir -p bootstrap/cache \
     && mkdir -p database
 
-# Configure nginx
-COPY docker/nginx.conf /etc/nginx/sites-available/default
+# nginx must have secure_link: the relay locations verify signatures with it
+RUN nginx -V 2>&1 | grep -q http_secure_link_module
+
+# Configure nginx (the site config is rendered again at container start)
+RUN mkdir -p /var/cache/nginx/relay-img \
+    && chown -R www-data:www-data /var/cache/nginx \
+    && php artisan relay:render-nginx /app/docker/nginx.conf.template /etc/nginx/sites-available/default --resolver=127.0.0.11 \
+    && nginx -t
+
+# PHP-FPM pool sizing: the video relay and chat polls keep several workers busy
+COPY docker/php-fpm-pool.conf /usr/local/etc/php-fpm.d/zz-streamradar.conf
 
 # Configure supervisor
 COPY docker/supervisord.conf /etc/supervisor/conf.d/streampigeon.conf

@@ -30,13 +30,13 @@ test('known secret values are scrubbed wherever they appear', function () {
 
 test('arrays are redacted by key pattern regardless of naming variations', function () {
     $out = Redactor::array([
-        'twitch_client_secret' => 'xyz',
+        'smtp_password' => 'xyz',
         'smtpPassword' => 'abc',
         'nested' => ['api_key' => 'k', 'authToken' => 't', 'safe' => 'keep'],
         'Webhook_URL' => 'https://x/y',
     ]);
 
-    expect($out['twitch_client_secret'])->toBe(Redactor::REDACTED)
+    expect($out['smtp_password'])->toBe(Redactor::REDACTED)
         ->and($out['smtpPassword'])->toBe(Redactor::REDACTED)
         ->and($out['nested']['api_key'])->toBe(Redactor::REDACTED)
         ->and($out['nested']['authToken'])->toBe(Redactor::REDACTED)
@@ -45,7 +45,7 @@ test('arrays are redacted by key pattern regardless of naming variations', funct
 });
 
 test('known secret values inside array values are scrubbed', function () {
-    Setting::set('twitch_client_secret', 'tw-unique-secret-123456');
+    Setting::set('smtp_password', 'tw-unique-secret-123456');
 
     $out = Redactor::array(['note' => 'the secret is tw-unique-secret-123456 oops']);
     expect($out['note'])->not->toContain('tw-unique-secret-123456');

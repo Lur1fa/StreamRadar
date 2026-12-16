@@ -50,11 +50,42 @@ class AlertPresenter
     }
 
     /** The channel's Twitch page; Twitch's home page when the login is not a valid Twitch login. */
-    public static function url(Stream $stream): string
+    public static function twitchUrl(Stream $stream): string
     {
         return preg_match(Twitch::LOGIN_PATTERN, (string) $stream->user_login)
             ? $stream->getTwitchUrl()
             : 'https://www.twitch.tv/';
+    }
+
+    /** The channel's page in StreamRadar; the Twitch page when the login is not valid. */
+    public static function watchUrl(Stream $stream): string
+    {
+        $login = (string) $stream->user_login;
+
+        return preg_match(Twitch::LOGIN_PATTERN, $login)
+            ? rtrim((string) config('app.url'), '/').'/channel/'.rawurlencode(strtolower($login))
+            : self::twitchUrl($stream);
+    }
+
+    /** Whether APP_URL can be opened from a phone: not localhost, loopback or 0.0.0.0. */
+    public static function appUrlIsPublic(): bool
+    {
+        $host = parse_url((string) config('app.url'), PHP_URL_HOST);
+        if (! is_string($host) || $host === '') {
+            return false;
+        }
+
+        $host = strtolower(trim($host, '[]'));
+
+        return ! ($host === 'localhost' || str_ends_with($host, '.localhost')
+            || $host === '0.0.0.0' || $host === '::1'
+            || preg_match('/^127\.\d+\.\d+\.\d+$/', $host));
+    }
+
+    /** The default click link: the in-app channel page when the app is reachable from outside, else Twitch. */
+    public static function url(Stream $stream): string
+    {
+        return self::appUrlIsPublic() ? self::watchUrl($stream) : self::twitchUrl($stream);
     }
 
     /**

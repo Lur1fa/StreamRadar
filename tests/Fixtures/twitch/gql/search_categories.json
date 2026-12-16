@@ -1,0 +1,78 @@
+{
+    "data": {
+        "searchCategories": {
+            "edges": [
+                {
+                    "node": {
+                        "id": "33214",
+                        "name": "Fortnite",
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/33214-52x72.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "2101965177",
+                        "name": "Fortnite 2: Love on the Battlefield",
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2101965177_IGDB-52x72.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "689509228",
+                        "name": "Fortnite: Lockjaw Starter Quest Pack",
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/689509228-52x72.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "2015434764",
+                        "name": "LEGO Fortnite: Odyssey",
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2015434764-52x72.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "499866",
+                        "name": "Battle Breakers",
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/499866_IGDB-52x72.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "191016283",
+                        "name": "Fortnight: Elite Commando Action 2",
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/191016283-52x72.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "716522600",
+                        "name": "Fortuito: Lost History",
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/716522600_IGDB-52x72.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "64936741",
+                        "name": "Fortitude Tower Defense",
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/64936741_IGDB-52x72.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "2072895797",
+                        "name": "Fortitude Invasion",
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2072895797_IGDB-52x72.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1509373625",
+                        "name": "Fortunate Duo: Kyouun Youhei to Houseki no Hime-kishi",
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1509373625-52x72.jpg"
+                    }
+                }
+            ]
+        }
+    }
+}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useForm, router, Link } from '@inertiajs/vue3';
-import { Key, RefreshCw, Filter, Mail, X, Plus, Bell, Lock, Download, Upload } from 'lucide-vue-next';
+import { Key, RefreshCw, Check, ChevronDown, Filter, Mail, X, Plus, Bell, Lock, Download, Upload } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import NotificationDestinations from '@/components/NotificationDestinations.vue';
 import FieldError from '@/components/FieldError.vue';
@@ -18,12 +18,14 @@ const props = defineProps<{
     activeCategoriesCount: number;
     webhookAllowedHosts: string[];
     emailAvailable: boolean;
+    /** What an empty override means (administrators only). */
+    twitchDefaults: { client_id: string; playback_hash: string } | null;
     /** Installation settings: administrators only (Setting::SERVER_KEYS). */
     serverKeys: string[];
 }>();
 const { isAdmin } = useAuth();
 
-// Settings of the installation (Twitch keys, scanning, SMTP server) are shared
+// Settings of the installation (Twitch connection, scanning, SMTP server) are shared
 // by all accounts and only an administrator sees or sends them. Everything
 // else on this page belongs to the signed-in account. Alert destinations are
 // saved on their own (NotificationDestinations), not with this form.
@@ -32,8 +34,8 @@ const { isAdmin } = useAuth();
 const value = (key: string): string => (props.settings[key] ?? '').toString();
 
 const form = useForm({
-    twitch_client_id: value('twitch_client_id'),
-    twitch_client_secret: '',
+    twitch_gql_client_id: value('twitch_gql_client_id'),
+    twitch_playback_hash: value('twitch_playback_hash'),
     auto_sync_enabled: props.settings.auto_sync_enabled !== '0' && props.settings.auto_sync_enabled !== false,
     sync_frequency_minutes: value('sync_frequency_minutes'),
     global_min_viewers: value('global_min_viewers'),
@@ -83,7 +85,7 @@ function syncLists() {
 // Validation errors come back per field. They are shown under the field and
 // summarised in the save bar, so a rejected value is never silently dropped.
 const FIELD_LABELS: Record<string, string> = {
-    twitch_client_id: 'Twitch Client ID', twitch_client_secret: 'Twitch Client Secret',
+    twitch_gql_client_id: 'Twitch client ID', twitch_playback_hash: 'Playback hash',
     auto_sync_enabled: 'Auto scanning', sync_frequency_minutes: 'Scan frequency',
     global_min_viewers: 'Min viewers', global_min_avg_viewers: 'Min avg viewers',
     global_languages: 'Languages', global_keywords: 'Keywords',
@@ -111,7 +113,8 @@ function saveSettings() {
 }
 
 const testing = ref(false);
-const testResult = ref<{ success: boolean; message: string } | null>(null);
+const testResult = ref<{ success: boolean; message: string; checks?: { check: string; ok: boolean; detail: string }[] } | null>(null);
+const CHECK_LABELS: Record<string, string> = { graphql: 'Twitch API', playback_token: 'Playback token', playlist: 'Playlist', chunk: 'Video chunk', chat: 'Chat' };
 async function testTwitch() {
     testing.value = true; testResult.value = null;
     syncLists();
@@ -169,7 +172,7 @@ const estimatedRequests = computed(() => {
 // Sidebar scroll spy
 const activeSection = ref(isAdmin.value ? 'twitch' : 'filters');
 const sections = [
-    { id: 'twitch', label: 'Twitch API', icon: Key, adminOnly: true },
+    { id: 'twitch', label: 'Twitch connection', icon: Key, adminOnly: true },
     { id: 'sync', label: 'Scanning', icon: RefreshCw, adminOnly: true },
     { id: 'filters', label: 'Global Filters', icon: Filter },
     { id: 'notifications', label: 'Notifications', icon: Bell },
@@ -236,34 +239,56 @@ onMounted(() => {
                     </div>
                 </div>
 
-                <!-- Twitch API (installation) -->
+                <!-- Twitch connection (installation) -->
                 <div v-if="isAdmin" id="section-twitch" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
                     <div class="flex items-center gap-2 mb-4">
                         <Key class="w-5 h-5 text-purple-500" />
-                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Twitch API</h3>
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Twitch connection</h3>
                         <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400" v-tooltip="'Shared by every account. Only administrators can change it.'">all accounts</span>
                     </div>
                     <div class="space-y-4">
-                        <div>
-                            <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Client ID</label>
-                            <input v-model="form.twitch_client_id" :data-field="'twitch_client_id'" :aria-invalid="!!form.errors.twitch_client_id" type="text" placeholder="Your Twitch Client ID"
-                                class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                            <FieldError :message="form.errors.twitch_client_id" />
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Client Secret</label>
-                            <input v-model="form.twitch_client_secret" :data-field="'twitch_client_secret'" :aria-invalid="!!form.errors.twitch_client_secret" type="password" autocomplete="new-password" :placeholder="secretSet('twitch_client_secret') ? 'Leave empty to keep the stored secret' : 'Your Twitch Client Secret'"
-                                class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                            <FieldError :message="form.errors.twitch_client_secret" />
-                            <SecretHint :stored="secretSet('twitch_client_secret')" :removing="form.clear_secrets.includes('twitch_client_secret')" :mask="secretMask('twitch_client_secret')" @remove="clearSecret('twitch_client_secret')" @undo="undoClear('twitch_client_secret')" />
-                        </div>
+                        <p class="text-sm text-gray-600 dark:text-zinc-400">StreamRadar uses Twitch's public website API. No account or keys needed.</p>
                         <div class="flex items-center gap-3">
                             <button @click="testTwitch" :disabled="testing"
                                 class="px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 disabled:opacity-50 transition-colors">
-                                {{ testing ? 'Testing...' : 'Test Connection' }}
+                                {{ testing ? 'Testing...' : 'Test connection' }}
                             </button>
-                            <span v-if="testResult" :class="testResult.success ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'" class="text-sm">{{ testResult.message }}</span>
+                            <span v-if="testResult && !testResult.checks?.length" :class="testResult.success ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'" class="text-sm">{{ testResult.message }}</span>
                         </div>
+                        <ul v-if="testResult?.checks?.length" class="space-y-1">
+                            <li v-for="c in testResult.checks" :key="c.check" class="flex items-center gap-2 text-sm">
+                                <Check v-if="c.ok" class="w-4 h-4 text-green-600 dark:text-green-400" />
+                                <X v-else class="w-4 h-4 text-red-600 dark:text-red-400" />
+                                <span class="font-medium text-gray-900 dark:text-white">{{ CHECK_LABELS[c.check] ?? c.check }}</span>
+                                <span :class="c.ok ? 'text-gray-500 dark:text-zinc-400' : 'text-red-600 dark:text-red-400'">{{ c.detail }}</span>
+                            </li>
+                        </ul>
+                        <details class="group">
+                            <summary class="flex items-center gap-1 cursor-pointer text-sm font-medium text-gray-600 dark:text-zinc-400 select-none">
+                                <ChevronDown class="w-4 h-4 transition-transform -rotate-90 group-open:rotate-0" /> Advanced
+                            </summary>
+                            <div class="space-y-4 mt-3">
+                                <p class="text-xs text-gray-500 dark:text-zinc-500">Only change these if Twitch rotates its public values and the connection test fails. Empty means the built-in default.</p>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Client ID</label>
+                                    <div class="flex gap-2">
+                                        <input v-model="form.twitch_gql_client_id" :data-field="'twitch_gql_client_id'" :aria-invalid="!!form.errors.twitch_gql_client_id" type="text" :placeholder="twitchDefaults?.client_id"
+                                            class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                                        <button type="button" @click="form.twitch_gql_client_id = ''" class="px-3 py-2 text-xs font-medium whitespace-nowrap bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">Reset to default</button>
+                                    </div>
+                                    <FieldError :message="form.errors.twitch_gql_client_id" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Playback hash</label>
+                                    <div class="flex gap-2">
+                                        <input v-model="form.twitch_playback_hash" :data-field="'twitch_playback_hash'" :aria-invalid="!!form.errors.twitch_playback_hash" type="text" :placeholder="twitchDefaults?.playback_hash"
+                                            class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                                        <button type="button" @click="form.twitch_playback_hash = ''" class="px-3 py-2 text-xs font-medium whitespace-nowrap bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">Reset to default</button>
+                                    </div>
+                                    <FieldError :message="form.errors.twitch_playback_hash" />
+                                </div>
+                            </div>
+                        </details>
                     </div>
                 </div>
 

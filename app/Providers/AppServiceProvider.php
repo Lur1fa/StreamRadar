@@ -4,13 +4,14 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Services\Http\OutboundUrlGuard;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 use App\Support\RedactingEntriesRepository;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Inertia\DevTools\EntriesRepository;
@@ -19,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(TwitchApiService::class);
+        $this->app->singleton(TwitchGqlService::class);
         $this->app->singleton(OutboundUrlGuard::class, fn () => new OutboundUrlGuard);
 
         // Inertia DevTools: store entries only after pattern/value based redaction.
@@ -37,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->enforceSecureRuntimeConfiguration();
 
+        Vite::useCspNonce();
+
         Gate::define('admin', fn (User $user) => $user->isAdmin() && ! $user->isDisabled());
 
         Password::defaults(fn () => Password::min((int) config('security.password_min_length', 12)));
@@ -45,7 +48,7 @@ class AppServiceProvider extends ServiceProvider
         foreach (['login' => 30, 'setup' => 10, 'oidc' => 30] as $name => $perMinute) {
             RateLimiter::for($name, fn (Request $request) => Limit::perMinute($perMinute)->by((string) $request->ip()));
         }
-        foreach (['sync' => 4, 'twitch-search' => 60, 'settings-tests' => 10] as $name => $perMinute) {
+        foreach (['sync' => 4, 'twitch-search' => 60, 'settings-tests' => 10, 'watch' => 600, 'chat' => 60] as $name => $perMinute) {
             RateLimiter::for($name, fn (Request $request) => Limit::perMinute($perMinute)->by((string) ($request->user()?->id ?: $request->ip())));
         }
     }

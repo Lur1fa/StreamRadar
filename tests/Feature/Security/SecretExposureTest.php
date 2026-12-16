@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\DB;
 beforeEach(function () {
     $this->actingAs(User::factory()->admin()->create());
 
-    Setting::set('twitch_client_secret', 'tw-secret-abcdef123456');
     Setting::set('smtp_password', 'smtp-pass-abcdef123456');
     setAccountSetting('telegram_bot_token', '123456:ABCDEFghijklmnopqrstuvwxyz0123456789');
     destination('discord', [], ['webhook_url' => 'https://discord.com/api/webhooks/42/zzSECRETtoken123']);
@@ -15,7 +14,6 @@ beforeEach(function () {
 });
 
 $secretValues = [
-    'tw-secret-abcdef123456',
     'smtp-pass-abcdef123456',
     'ABCDEFghijklmnopqrstuvwxyz0123456789',
     'zzSECRETtoken123',
@@ -31,8 +29,7 @@ test('the settings page never ships raw secret values', function () use ($secret
     }
 
     $response->assertInertia(fn ($page) => $page
-        ->where('settings.twitch_client_secret_set', true)
-        ->missing('settings.twitch_client_secret')
+        ->where('settings.smtp_password_set', true)
         ->missing('settings.smtp_password')
         ->missing('settings.telegram_bot_token')
         ->missing('settings.webhook_url')

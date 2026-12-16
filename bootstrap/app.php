@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\ContentSecurityPolicy;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\UseConfiguredOrigin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,12 +15,14 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth']])
     ->withMiddleware(function (Middleware $middleware): void {
         // An https:// APP_URL is authoritative for every URL the app builds.
-        $middleware->prepend(\App\Http\Middleware\UseConfiguredOrigin::class);
+        $middleware->prepend(UseConfiguredOrigin::class);
 
         $middleware->web(append: [
-            \App\Http\Middleware\HandleInertiaRequests::class,
+            HandleInertiaRequests::class,
+            ContentSecurityPolicy::class,
         ]);
 
         // Spaces and line breaks around the text of a notification template
@@ -26,6 +31,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Invalidate every other session of a user when their password changes.
         $middleware->authenticateSessions();
+
+        // nginx compares the raw value of the relay cookie.
+        $middleware->encryptCookies(except: ['sr_relay']);
 
         $middleware->redirectGuestsTo(fn (Request $request) => route('login'));
         $middleware->redirectUsersTo('/');
@@ -39,7 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         // Inertia form submissions that hit an authorization failure get a
         // readable flash message instead of a bare error page.
-        $exceptions->respond(function ($response, \Throwable $e, Request $request) {
+        $exceptions->respond(function ($response, Throwable $e, Request $request) {
             if ($e instanceof HttpExceptionInterface && $e->getStatusCode() === 403 && $request->header('X-Inertia') && ! $request->isMethod('GET')) {
                 return back()->with('error', 'You do not have permission to perform this action.');
             }

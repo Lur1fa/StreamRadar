@@ -208,7 +208,7 @@ class ConfigImportService
             $settings = is_array($data['settings']) ? $data['settings'] : [];
 
             $legacy = array_intersect_key($settings, array_flip(LegacyDestinations::KEYS));
-            $settings = array_diff_key($settings, $legacy);
+            $settings = array_diff_key($settings, $legacy, array_flip(Setting::RETIRED_KEYS));
             $validated['legacy_destinations'] = $this->validateLegacyDestinations($legacy);
 
             $unknownKeys = array_diff(array_keys($settings), Setting::MANAGED_KEYS);

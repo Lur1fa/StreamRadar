@@ -78,7 +78,6 @@ return [
                 'secret',
                 'client_secret',
                 'api_key',
-                'twitch_client_secret',
                 'smtp_password',
                 'secrets',
                 'bot_token',

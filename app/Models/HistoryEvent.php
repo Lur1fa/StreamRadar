@@ -3,13 +3,17 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOwner;
+use App\Models\Concerns\RelaysImages;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class HistoryEvent extends Model
 {
-    use BelongsToOwner, HasFactory;
+    use BelongsToOwner, HasFactory, RelaysImages;
+
+    /** @var array<int, string> */
+    protected array $relayedImages = ['profile_image_url'];
 
     public const STREAM_ONLINE = 'stream_online';
 

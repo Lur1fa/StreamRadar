@@ -1,29 +1,16 @@
 <?php
 
 use App\Models\Setting;
-use App\Services\SyncService;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 
 test('POST /sync triggers sync when Twitch configured', function () {
-    $this->mock(TwitchApiService::class, function ($mock) {
-        $mock->shouldReceive('isConfigured')->andReturn(true);
+    $this->mock(TwitchGqlService::class, function ($mock) {
         $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
         $mock->shouldReceive('getStreamsByUsers')->andReturn([]);
         $mock->shouldReceive('getUsersByIds')->andReturn([]);
     });
 
     $this->post('/sync')->assertRedirect();
-});
-
-test('POST /sync returns error when Twitch not configured', function () {
-    $this->mock(TwitchApiService::class, function ($mock) {
-        $mock->shouldReceive('isConfigured')->andReturn(false);
-    });
-
-    $this->from('/')
-        ->post('/sync')
-        ->assertRedirect('/')
-        ->assertSessionHas('error');
 });
 
 test('GET /sync/status returns last sync info', function () {

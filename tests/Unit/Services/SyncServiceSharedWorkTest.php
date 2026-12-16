@@ -5,7 +5,7 @@ use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TrackedChannel;
 use App\Services\SyncService;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 use App\Services\TwitchTrackerService;
 
 function twitchStreamWithoutAvatar(string $id, string $login): array
@@ -22,7 +22,7 @@ test('a full sync looks up missing avatars once, not after every category', func
     $first = Category::factory()->for($user, 'owner')->create();
     $second = Category::factory()->for($user, 'owner')->create();
 
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $twitch->shouldReceive('getAllStreamsForCategory')->with($first->twitch_id)->andReturn([twitchStreamWithoutAvatar('1', 'one')]);
     $twitch->shouldReceive('getAllStreamsForCategory')->with($second->twitch_id)->andReturn([twitchStreamWithoutAvatar('2', 'two')]);
@@ -40,7 +40,7 @@ test('tracked channels skip average-viewer lookups unless an alert rule needs th
     $user = regularUser();
     TrackedChannel::factory()->for($user, 'owner')->create(['user_login' => 'fav']);
 
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $tracker = $this->mock(TwitchTrackerService::class);
     $twitch->shouldReceive('getStreamsByUsers')->andReturn([twitchStreamWithoutAvatar('9', 'fav')]);
     $twitch->shouldReceive('getUsersByIds')->andReturn([]);
@@ -57,7 +57,7 @@ test('tracked channels get average viewers in one bulk lookup when an alert rule
     TrackedChannel::factory()->for($user, 'owner')->create(['user_login' => 'fav']);
     AlertRule::factory()->for($user, 'owner')->create(['min_avg_viewers' => 50]);
 
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $tracker = $this->mock(TwitchTrackerService::class);
     $twitch->shouldReceive('getStreamsByUsers')->andReturn([twitchStreamWithoutAvatar('9', 'fav')]);
     $twitch->shouldReceive('getUsersByIds')->andReturn([]);

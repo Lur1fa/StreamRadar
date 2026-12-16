@@ -8,7 +8,7 @@ use App\Models\StreamAlertTracking;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Services\SyncService;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 use App\Services\TwitchTrackerService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -40,7 +40,7 @@ function twitchStream(array $overrides = []): array
 // ═══════════════════════════════════════════════════════════════════
 
 test('E2E: global min_viewers filters out streams below threshold', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     setAccountSetting('global_min_viewers', '100');
@@ -63,7 +63,7 @@ test('E2E: global min_viewers filters out streams below threshold', function () 
 });
 
 test('E2E: global language filter only keeps matching streams', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     setAccountSetting('global_languages', json_encode(['pl']));
@@ -88,7 +88,7 @@ test('E2E: global language filter only keeps matching streams', function () {
 // ═══════════════════════════════════════════════════════════════════
 
 test('E2E: tag filter min_viewers applies to tagged categories', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     TagFilter::createFor(testOwner(), ['tag' => 'retro', 'min_viewers' => 50]);
@@ -113,7 +113,7 @@ test('E2E: tag filter min_viewers applies to tagged categories', function () {
 });
 
 test('E2E: tag filter falls back to global when tag has no filter defined', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     setAccountSetting('global_min_viewers', '200');
@@ -143,7 +143,7 @@ test('E2E: tag filter falls back to global when tag has no filter defined', func
 // ═══════════════════════════════════════════════════════════════════
 
 test('E2E: custom category filters override global', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     setAccountSetting('global_min_viewers', '500');
@@ -171,7 +171,7 @@ test('E2E: custom category filters override global', function () {
 // ═══════════════════════════════════════════════════════════════════
 
 test('E2E: min_avg_viewers filters using TwitchTracker data', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $tracker = $this->mock(TwitchTrackerService::class);
 
     $category = Category::factory()->create([
@@ -199,7 +199,7 @@ test('E2E: min_avg_viewers filters using TwitchTracker data', function () {
 });
 
 test('E2E: min_avg_viewers falls back to current viewers when TwitchTracker has no data', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $tracker = $this->mock(TwitchTrackerService::class);
 
     $category = Category::factory()->create([
@@ -226,7 +226,7 @@ test('E2E: min_avg_viewers falls back to current viewers when TwitchTracker has 
 });
 
 test('E2E: TwitchTracker not called when min_avg_viewers is zero', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $tracker = $this->mock(TwitchTrackerService::class);
 
     $category = Category::factory()->create(['filter_source' => 'global', 'use_global_filters' => true]);
@@ -249,7 +249,7 @@ test('E2E: TwitchTracker not called when min_avg_viewers is zero', function () {
 // ═══════════════════════════════════════════════════════════════════
 
 test('E2E: blacklisted channel is excluded from sync', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     BlacklistRule::factory()->channel('banned_user')->create();
@@ -269,7 +269,7 @@ test('E2E: blacklisted channel is excluded from sync', function () {
 });
 
 test('E2E: blacklisted keyword in title excludes stream', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     BlacklistRule::factory()->keyword('gambling')->create();
@@ -289,7 +289,7 @@ test('E2E: blacklisted keyword in title excludes stream', function () {
 });
 
 test('E2E: blacklisted tag excludes stream', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     BlacklistRule::factory()->tag('gambling')->create();
@@ -314,7 +314,7 @@ test('E2E: blacklisted tag excludes stream', function () {
 
 test('E2E: full pipeline — sync triggers alert and sends Discord notification', function () {
     Http::fake();
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     destination('discord', [], ['webhook_url' => 'https://discord.com/api/webhooks/test']);
@@ -343,7 +343,7 @@ test('E2E: full pipeline — sync triggers alert and sends Discord notification'
 
 test('E2E: full pipeline — sync triggers alert and sends Email notification', function () {
     Mail::fake();
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     destination('email', ['to' => 'test@example.com']);
@@ -364,7 +364,7 @@ test('E2E: full pipeline — sync triggers alert and sends Email notification', 
 
 test('E2E: alert with category_tags only triggers for matching tagged category', function () {
     Http::fake();
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     destination('discord', [], ['webhook_url' => 'https://discord.com/api/webhooks/test']);
@@ -392,7 +392,7 @@ test('E2E: alert with category_tags only triggers for matching tagged category',
 });
 
 test('E2E: alert with notify_on_stream_start=false does not trigger on new stream', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     $category = Category::factory()->create();
@@ -415,7 +415,7 @@ test('E2E: alert with notify_on_stream_start=false does not trigger on new strea
 
 test('E2E: alert with notify_on_category_change triggers when game changes', function () {
     Http::fake();
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     destination('discord', [], ['webhook_url' => 'https://discord.com/api/webhooks/test']);
@@ -445,7 +445,7 @@ test('E2E: alert with notify_on_category_change triggers when game changes', fun
 });
 
 test('E2E: alert does NOT trigger on category change when notify_on_category_change is false', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     $category = Category::factory()->create();
@@ -473,7 +473,7 @@ test('E2E: alert does NOT trigger on category change when notify_on_category_cha
 // ═══════════════════════════════════════════════════════════════════
 
 test('E2E: tracked channel appears regardless of category filters', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $tracker = $this->mock(TwitchTrackerService::class);
     $tracker->shouldReceive('getAvgViewers')->andReturn(null);
 
@@ -498,7 +498,7 @@ test('E2E: tracked channel appears regardless of category filters', function () 
 // ═══════════════════════════════════════════════════════════════════
 
 test('E2E: missing stream gets grace period before removal', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     $category = Category::factory()->create();
@@ -520,7 +520,7 @@ test('E2E: missing stream gets grace period before removal', function () {
 });
 
 test('E2E: stream returns during grace period — missing_since reset', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     $category = Category::factory()->create();
@@ -544,7 +544,7 @@ test('E2E: stream returns during grace period — missing_since reset', function
 });
 
 test('E2E: stream removed after grace period expires', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     $category = Category::factory()->create();
@@ -565,7 +565,7 @@ test('E2E: stream removed after grace period expires', function () {
 });
 
 test('E2E: filtered stream removed silently without offline event after grace', function () {
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
 
     setAccountSetting('global_min_viewers', '100');
@@ -599,7 +599,7 @@ test('E2E: filtered stream removed silently without offline event after grace', 
 test('E2E: full scenario — multiple categories, filters, blacklist, alerts, notifications', function () {
     Http::fake();
     Mail::fake();
-    $twitch = $this->mock(TwitchApiService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
     $tracker = $this->mock(TwitchTrackerService::class);
 
     // Setup

@@ -7,10 +7,12 @@ use App\Models\Stream;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Models\UserSetting;
+use App\Services\Relay\ImageRelay;
 use App\Services\SyncService;
-use App\Services\TwitchApiService;
+use App\Services\Twitch\TwitchGqlService;
 use App\Services\TwitchUserLookup;
 use App\Support\Redactor;
+use App\Support\Twitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,20 +49,17 @@ class TrackingController extends Controller
         ]);
     }
 
-    public function searchCategories(Request $request, TwitchApiService $twitch): JsonResponse
+    public function searchCategories(Request $request, TwitchGqlService $twitch, ImageRelay $images): JsonResponse
     {
         $request->validate(['query' => 'required|string|min:1']);
-
-        if (! $twitch->isConfigured()) {
-            return response()->json(['error' => TwitchApiService::NOT_CONFIGURED], 422);
-        }
 
         try {
             $results = $twitch->searchCategories($request->input('query'));
             $trackedIds = Category::ownedBy($request->user())->pluck('twitch_id')->toArray();
             $queryLower = strtolower($request->input('query'));
 
-            $results = array_map(function ($cat) use ($trackedIds) {
+            $results = array_map(function ($cat) use ($trackedIds, $images) {
+                $cat['box_art_url'] = $images->url($cat['box_art_url'] ?? null);
                 $cat['is_tracked'] = in_array($cat['id'], $trackedIds);
 
                 return $cat;
@@ -93,7 +92,7 @@ class TrackingController extends Controller
         }
     }
 
-    public function storeCategory(Request $request, SyncService $sync, TwitchApiService $twitch): RedirectResponse
+    public function storeCategory(Request $request, SyncService $sync, ImageRelay $images): RedirectResponse
     {
         $user = $request->user();
 
@@ -103,6 +102,10 @@ class TrackingController extends Controller
             'box_art_url' => 'nullable|string',
         ]);
 
+        // The browser holds relay URLs; the database keeps the Twitch CDN URL.
+        $validated['box_art_url'] = $images->unwrap($validated['box_art_url'] ?? null)
+            ?? Twitch::boxArtTemplate($validated['twitch_id']);
+
         $category = Category::createFor($user, [
             ...$validated,
             'is_active' => true,
@@ -111,9 +114,7 @@ class TrackingController extends Controller
         ]);
 
         // Show its streams right away; the scheduled sync catches up if this fails.
-        if ($twitch->isConfigured()) {
-            rescue(fn () => $sync->syncCategory($category, silentAlerts: true), report: false);
-        }
+        rescue(fn () => $sync->syncCategory($category, silentAlerts: true), report: false);
 
         return back()->with('success', "Tracking \"{$validated['name']}\" — {$category->streams()->count()} streams found.");
     }
@@ -199,12 +200,8 @@ class TrackingController extends Controller
         return back()->with('success', "Category \"{$name}\" removed.");
     }
 
-    public function syncCategory(Category $category, SyncService $sync, TwitchApiService $twitch): RedirectResponse
+    public function syncCategory(Category $category, SyncService $sync): RedirectResponse
     {
-        if (! $twitch->isConfigured()) {
-            return back()->with('error', TwitchApiService::NOT_CONFIGURED);
-        }
-
         $result = $sync->syncCategory($category);
 
         // Remove streams from this category that didn't pass filters
@@ -219,7 +216,7 @@ class TrackingController extends Controller
         return back()->with('success', "\"{$category->name}\" synced — {$result['new']} new, {$result['updated']} updated.");
     }
 
-    public function storeChannel(Request $request, TwitchApiService $twitch, TwitchUserLookup $lookup, SyncService $sync): RedirectResponse
+    public function storeChannel(Request $request, TwitchUserLookup $lookup, SyncService $sync): RedirectResponse
     {
         $request->validate(['user_login' => 'required|string|max:255']);
 
@@ -234,20 +231,18 @@ class TrackingController extends Controller
         $userName = $login;
         $avatar = null;
 
-        if ($twitch->isConfigured()) {
-            try {
-                $found = $lookup->find($login);
-            } catch (\Exception) {
-                $found = false; // Twitch did not answer: continue with what we have
-            }
+        try {
+            $found = $lookup->find($login);
+        } catch (\Exception) {
+            $found = false; // Twitch did not answer: continue with what we have
+        }
 
-            if ($found === null) {
-                return back()->with('error', "Channel \"{$login}\" not found on Twitch.");
-            }
+        if ($found === null) {
+            return back()->with('error', "Channel \"{$login}\" not found on Twitch.");
+        }
 
-            if ($found) {
-                ['id' => $userId, 'login' => $login, 'display_name' => $userName, 'profile_image_url' => $avatar] = $found;
-            }
+        if ($found) {
+            ['id' => $userId, 'login' => $login, 'display_name' => $userName, 'profile_image_url' => $avatar] = $found;
         }
 
         // The login may have been normalised by Twitch; check again before inserting.
@@ -263,9 +258,7 @@ class TrackingController extends Controller
         ]);
 
         // Show its stream right away; the scheduled sync catches up if this fails.
-        if ($twitch->isConfigured()) {
-            rescue(fn () => $sync->syncTrackedChannels($user, silentAlerts: true), report: false);
-        }
+        rescue(fn () => $sync->syncTrackedChannels($user, silentAlerts: true), report: false);
 
         return back()->with('success', "Tracking channel \"{$userName}\".");
     }

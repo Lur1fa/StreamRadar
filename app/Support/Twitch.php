@@ -47,6 +47,19 @@ final class Twitch
         return 'https://static-cdn.jtvnw.net/ttv-boxart/'.rawurlencode($gameId).'_IGDB-{width}x{height}.jpg';
     }
 
+    /**
+     * Turn a sized image URL (`…-440x248.jpg`) into a template (`…-{width}x{height}.jpg`).
+     * Null stays null; a URL without a size is returned unchanged.
+     */
+    public static function templateFromSized(?string $url): ?string
+    {
+        if ($url === null) {
+            return null;
+        }
+
+        return preg_replace('/-\d+x\d+(\.\w+)$/', '-{width}x{height}$1', $url);
+    }
+
     public static function isOfflineThumbnail(?string $url): bool
     {
         return $url !== null && str_contains($url, self::OFFLINE_THUMBNAIL_MARKER);

@@ -3,12 +3,16 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOwner;
+use App\Models\Concerns\RelaysImages;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class TrackedChannel extends Model
 {
-    use BelongsToOwner, HasFactory;
+    use BelongsToOwner, HasFactory, RelaysImages;
+
+    /** @var array<int, string> */
+    protected array $relayedImages = ['profile_image_url'];
 
     /** Columns in a configuration backup. */
     public const EXPORT_COLUMNS = ['twitch_user_id', 'user_login', 'user_name', 'profile_image_url', 'is_active'];

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { Link } from '@inertiajs/vue3';
 import { Eye, Clock, Pin } from 'lucide-vue-next';
 import LanguageFlag from '@/components/LanguageFlag.vue';
 import StreamActions from '@/components/StreamActions.vue';
-import { sizedImage, twitchCategoryUrl, twitchChannelUrl } from '@/utils';
+import { sizedImage, twitchCategoryUrl, channelUrl as channelPath } from '@/utils';
 import type { Stream } from '@/types';
 
 const props = defineProps<{
@@ -19,7 +20,7 @@ const emit = defineEmits<{
     togglePin: [login: string];
 }>();
 
-const channelUrl = computed(() => twitchChannelUrl(props.stream.user_login));
+const channelUrl = computed(() => channelPath(props.stream.user_login));
 const thumbnail = computed(() => sizedImage(props.stream.thumbnail_url, 440, 248));
 const categoryName = computed(() => props.stream.game_name || props.stream.category?.name || '');
 
@@ -36,22 +37,26 @@ function timeSince(dateStr: string | null): string {
 <template>
     <!-- Compact row -->
     <div v-if="compact" :class="['flex items-center gap-3 px-4 py-2.5 bg-white dark:bg-zinc-900 hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors group', isPinned && 'bg-amber-50/50 dark:bg-amber-500/[0.03]']">
-        <a :href="channelUrl" target="_blank" class="shrink-0">
+        <Link :href="channelUrl" class="shrink-0">
             <img v-if="stream.profile_image_url" :src="stream.profile_image_url" :alt="stream.user_name" class="w-8 h-8 rounded-full hover:ring-2 hover:ring-purple-400 transition-all" />
             <div v-else class="w-8 h-8 rounded-full bg-purple-100 dark:bg-purple-500/10"></div>
-        </a>
+        </Link>
 
-        <a :href="channelUrl" target="_blank" class="min-w-0 flex-1 hover:opacity-80 transition-opacity">
+        <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-                <Pin v-if="isPinned" class="w-3 h-3 text-amber-500 shrink-0" />
-                <span v-if="isNew" class="px-1.5 py-0.5 text-[9px] font-bold bg-green-500 text-white rounded uppercase leading-none">new</span>
-                <span v-if="stream.is_mature" class="px-1.5 py-0.5 text-[9px] font-bold bg-red-900 text-red-200 rounded uppercase leading-none">Mature</span>
-                <span class="font-medium text-sm text-gray-900 dark:text-white truncate">{{ stream.user_name }}</span>
+                <Link :href="channelUrl" class="flex items-center gap-2 min-w-0 hover:opacity-80 transition-opacity">
+                    <Pin v-if="isPinned" class="w-3 h-3 text-amber-500 shrink-0" />
+                    <span v-if="isNew" class="px-1.5 py-0.5 text-[9px] font-bold bg-green-500 text-white rounded uppercase leading-none">new</span>
+                    <span v-if="stream.is_mature" class="px-1.5 py-0.5 text-[9px] font-bold bg-red-900 text-red-200 rounded uppercase leading-none">Mature</span>
+                    <span class="font-medium text-sm text-gray-900 dark:text-white truncate">{{ stream.user_name }}</span>
+                </Link>
                 <LanguageFlag v-if="stream.language" :code="stream.language" class="hidden md:inline-block" />
                 <a v-if="categoryName" :href="twitchCategoryUrl(categoryName)" target="_blank" class="text-xs text-purple-600 dark:text-purple-400 truncate hover:underline">{{ categoryName }}</a>
             </div>
-            <p class="text-xs text-gray-500 dark:text-zinc-500 truncate">{{ stream.title }}</p>
-        </a>
+            <Link :href="channelUrl" class="block hover:opacity-80 transition-opacity">
+                <p class="text-xs text-gray-500 dark:text-zinc-500 truncate">{{ stream.title }}</p>
+            </Link>
+        </div>
 
         <div class="flex items-center gap-3 shrink-0">
             <div class="flex items-center gap-1 text-sm font-semibold text-red-500">
@@ -69,7 +74,7 @@ function timeSince(dateStr: string | null): string {
 
     <!-- Card view -->
     <div v-else :class="['bg-white dark:bg-zinc-900 rounded-xl overflow-hidden hover:shadow-lg shadow-sm dark:shadow-none transition-all group', isPinned && 'ring-2 ring-amber-400/50']">
-        <a :href="channelUrl" target="_blank" class="block relative aspect-video bg-gray-100 dark:bg-zinc-800 overflow-hidden">
+        <Link :href="channelUrl" class="block relative aspect-video bg-gray-100 dark:bg-zinc-800 overflow-hidden">
             <img v-if="thumbnail" :src="thumbnail" :alt="stream.title" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" />
             <div class="absolute top-2 left-2 flex gap-1.5">
                 <span class="px-2 py-0.5 text-xs font-bold bg-red-600 text-white rounded inline-flex items-center gap-1">
@@ -91,19 +96,19 @@ function timeSince(dateStr: string | null): string {
                 <Clock class="w-3 h-3" />
                 {{ timeSince(stream.started_at) }}
             </span>
-        </a>
+        </Link>
 
         <div class="p-3">
             <div class="flex items-start gap-2.5">
-                <a :href="channelUrl" target="_blank" class="shrink-0 mt-0.5">
+                <Link :href="channelUrl" class="shrink-0 mt-0.5">
                     <img v-if="stream.profile_image_url" :src="stream.profile_image_url" :alt="stream.user_name" class="w-9 h-9 rounded-full hover:ring-2 hover:ring-purple-400 transition-all" />
                     <div v-else class="w-9 h-9 rounded-full bg-purple-100 dark:bg-purple-500/10"></div>
-                </a>
+                </Link>
 
                 <div class="min-w-0 flex-1">
-                    <a :href="channelUrl" target="_blank" class="block hover:opacity-80 transition-opacity">
+                    <Link :href="channelUrl" class="block hover:opacity-80 transition-opacity">
                         <h3 class="text-sm font-semibold text-gray-900 dark:text-white truncate" :title="stream.title">{{ stream.title }}</h3>
-                    </a>
+                    </Link>
                     <div class="flex items-center gap-1.5">
                         <span class="text-sm text-gray-600 dark:text-zinc-400">{{ stream.user_name }}</span>
                         <LanguageFlag v-if="stream.language" :code="stream.language" />

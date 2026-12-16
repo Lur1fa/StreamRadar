@@ -101,7 +101,7 @@ export type AlertTemplateBlock =
     | { type: 'field'; field: AlertTemplateField }
     | { type: 'text'; value: string };
 
-export type AlertTemplateField = 'streamer_name' | 'streamer_login' | 'title' | 'category' | 'viewers' | 'language' | 'url' | 'alert_names' | 'tags' | 'started_at';
+export type AlertTemplateField = 'streamer_name' | 'streamer_login' | 'title' | 'category' | 'viewers' | 'language' | 'url' | 'watch_url' | 'alert_names' | 'tags' | 'started_at';
 
 /** A template field as the token picker shows it (AlertController::templateProps()). */
 export interface AlertTemplateFieldInfo {
@@ -253,4 +253,82 @@ export interface NotificationDestination {
     secret_masks: Record<string, string>;
     missing: string[];
     updated_at: string | null;
+}
+
+export interface ChannelStream {
+    title: string;
+    category: { id: string; name: string } | null;
+    viewers: number;
+    started_at: string | null;
+    tags: string[];
+    is_mature: boolean;
+}
+
+export interface Channel {
+    id: string;
+    login: string;
+    display_name: string;
+    description: string;
+    profile_image_url: string | null;
+    followers: number;
+    stream: ChannelStream | null;
+    last_broadcast: { started_at: string | null; title: string; category: string | null } | null;
+}
+
+export interface ChatBadge {
+    set: string;
+    version: string;
+}
+
+export interface ChatEmoteRange {
+    id: string;
+    start: number;
+    end: number;
+    url: string | null;
+}
+
+export interface ChatMessage {
+    type: 'message';
+    channel: string;
+    id: string;
+    login: string;
+    name: string;
+    color: string | null;
+    badges: ChatBadge[];
+    text: string;
+    action: boolean;
+    emotes: ChatEmoteRange[];
+    reply: { login: string; text: string } | null;
+    ts: number;
+}
+
+export interface ChatNotice {
+    type: 'notice';
+    channel: string;
+    id: string;
+    text: string;
+    message: Omit<ChatMessage, 'type' | 'channel'> | null;
+}
+
+export type ChatEvent =
+    | ChatMessage
+    | ChatNotice
+    | { type: 'delete'; channel: string; id: string }
+    | { type: 'clear_user'; channel: string; login: string }
+    | { type: 'clear_all'; channel: string }
+    | {
+          type: 'room_state';
+          channel: string;
+          slow?: number;
+          subs_only?: boolean;
+          emote_only?: boolean;
+          followers_only?: number;
+          r9k?: boolean;
+      };
+
+export interface ChatBootstrap {
+    channel_id: string;
+    badges: Record<string, string>;
+    emotes: Record<string, string>;
+    recent: ChatEvent[];
 }

@@ -3,7 +3,6 @@ import { Link, usePage, router } from '@inertiajs/vue3';
 import { computed, ref, onMounted, nextTick } from 'vue';
 import { Radio, Bell, LayoutGrid, ShieldBan, Clock, Settings, Users, Search, Compass } from 'lucide-vue-next';
 import { useAuth } from '@/composables/useAuth';
-import { usePageErrors } from '@/composables/usePageErrors';
 import type { Stats } from '@/types';
 
 const props = defineProps<{
@@ -40,14 +39,13 @@ function badgeClass(match: string): string {
         : 'bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400';
 }
 
-// Channel search: open any channel by its login
-const searchLogin = ref('');
-const errors = usePageErrors();
+// Search channels, categories and live streams
+const searchQuery = ref('');
 
-function searchChannel() {
-    const login = searchLogin.value.trim();
-    if (!login) return;
-    router.get('/channel', { login });
+function search() {
+    const q = searchQuery.value.trim();
+    if (!q) return;
+    router.get('/search', { q });
 }
 
 // Sliding underline
@@ -91,21 +89,20 @@ router.on('navigate', () => {
 <template>
     <!-- Mobile vertical nav -->
     <nav v-if="mobile" class="space-y-1">
-        <form class="px-3 pb-2" role="search" @submit.prevent="searchChannel">
-        <label class="sr-only" for="nav-channel-search-mobile">Open a channel</label>
+        <form class="px-3 pb-2" role="search" @submit.prevent="search">
+        <label class="sr-only" for="nav-channel-search-mobile">Search Twitch</label>
         <div class="relative">
             <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 dark:text-zinc-500" />
             <input
                 id="nav-channel-search-mobile"
-                v-model="searchLogin"
+                v-model="searchQuery"
                 type="search"
-                maxlength="25"
-                placeholder="Open channel…"
+                maxlength="100"
+                placeholder="Search Twitch…"
                 autocomplete="off"
                 class="w-full pl-8 pr-2.5 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 border border-transparent focus:border-purple-500 focus:outline-none"
             />
         </div>
-        <p v-if="errors.login" class="mt-1 text-xs text-red-500">{{ errors.login }}</p>
     </form>
         <Link
             v-for="tab in tabs"
@@ -163,21 +160,20 @@ router.on('navigate', () => {
                     </span>
                 </Link>
             </div>
-            <form class="shrink-0 w-48" role="search" @submit.prevent="searchChannel">
-        <label class="sr-only" for="nav-channel-search">Open a channel</label>
+            <form class="shrink-0 w-48" role="search" @submit.prevent="search">
+        <label class="sr-only" for="nav-channel-search">Search Twitch</label>
         <div class="relative">
             <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 dark:text-zinc-500" />
             <input
                 id="nav-channel-search"
-                v-model="searchLogin"
+                v-model="searchQuery"
                 type="search"
-                maxlength="25"
-                placeholder="Open channel…"
+                maxlength="100"
+                placeholder="Search Twitch…"
                 autocomplete="off"
                 class="w-full pl-8 pr-2.5 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 border border-transparent focus:border-purple-500 focus:outline-none"
             />
         </div>
-        <p v-if="errors.login" class="mt-1 text-xs text-red-500">{{ errors.login }}</p>
     </form>
             </div>
         </div>

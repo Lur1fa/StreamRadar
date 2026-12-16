@@ -14,6 +14,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\NotificationDestinationController;
 use App\Http\Controllers\RelayController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SyncController;
 use App\Http\Controllers\TrackingController;
@@ -106,6 +107,10 @@ Route::middleware('auth')->group(function () {
     // Category page with language and tag filters
     Route::get('/category/{slug}', [CategoryController::class, 'show'])->where('slug', '[a-z0-9-]{1,100}')->name('category.show');
     Route::get('/category/{slug}/more', [CategoryController::class, 'more'])->where('slug', '[a-z0-9-]{1,100}')->middleware('throttle:browse')->name('category.more');
+
+    // Search channels, categories and live streams
+    Route::get('/search', [SearchController::class, 'index'])->name('search.index');
+    Route::get('/search/more', [SearchController::class, 'more'])->middleware('throttle:browse')->name('search.more');
 
     // Channel page (search must precede {login})
     Route::get('/channel', [ChannelController::class, 'search'])->name('channel.search');

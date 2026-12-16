@@ -365,3 +365,18 @@ export interface LiveStream {
 export interface CategoryDetail extends CategoryItem {
     followers: number;
 }
+
+/** A channel in the search results. */
+export interface ChannelResult {
+    id: string;
+    login: string;
+    display_name: string;
+    profile_image_url: string | null;
+    live: boolean;
+    viewers: number | null;
+    category: string | null;
+}
+
+export interface SearchSection<T> extends Paged<T> {
+    unavailable: boolean;
+}

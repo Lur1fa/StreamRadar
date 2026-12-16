@@ -113,6 +113,7 @@ Route::middleware('auth')->group(function () {
     // Category page with language and tag filters
     Route::get('/category/{slug}', [CategoryController::class, 'show'])->where('slug', '[a-z0-9-]{1,100}')->name('category.show');
     Route::get('/category/{slug}/more', [CategoryController::class, 'more'])->where('slug', '[a-z0-9-]{1,100}')->middleware('throttle:browse')->name('category.more');
+    Route::get('/category/{slug}/clips', [CategoryController::class, 'moreClips'])->where('slug', '[a-z0-9-]{1,100}')->middleware('throttle:browse')->name('category.more-clips');
 
     // Search channels, categories and live streams
     Route::get('/search', [SearchController::class, 'index'])->name('search.index');

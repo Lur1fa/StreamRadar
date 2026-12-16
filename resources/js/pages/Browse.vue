@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import CategoryTile from '@/components/CategoryTile.vue';
@@ -17,6 +17,13 @@ const items = ref<CategoryItem[]>([...props.categories.items]);
 const cursor = ref<string | null>(props.categories.cursor);
 const loading = ref(false);
 const failed = ref(false);
+
+// A reload (e.g. Retry after Twitch was down) delivers fresh props: start over from them.
+watch(() => props.categories, (page) => {
+    items.value = [...page.items];
+    cursor.value = page.cursor;
+    failed.value = false;
+});
 
 async function loadMore() {
     if (loading.value || !cursor.value) return;
@@ -58,7 +65,7 @@ function retry() {
             <CategoryTile v-for="category in items" :key="category.id" :category="category" />
         </div>
 
-        <p v-if="failed" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
+        <p v-if="failed" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
 
         <LoadMore v-if="!unavailable" :loading="loading" :done="!cursor" @more="loadMore" />
     </div>

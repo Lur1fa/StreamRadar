@@ -16,7 +16,7 @@ defineProps<{ category: CategoryItem }>();
             <img
                 v-if="category.box_art_url"
                 :src="sizedImage(category.box_art_url, 144, 192)"
-                :alt="category.name"
+                alt=""
                 loading="lazy"
                 class="w-full h-full object-cover group-hover:scale-105 transition-transform"
             />

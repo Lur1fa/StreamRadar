@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\DTOs\SyncResult;
 use App\Models\AlertRule;
-use App\Models\BlacklistRule;
 use App\Models\Category;
 use App\Models\HistoryEvent;
 use App\Models\Setting;
@@ -359,12 +358,12 @@ class SyncService
     private function storeStreams(int $ownerId, array $twitchStreams, bool $silentAlerts, Closure $skip, Closure $columns, ?Category $category = null): array
     {
         $result = self::EMPTY_RESULT;
-        $blacklist = $this->loadBlacklist($ownerId);
+        $blacklist = Blacklist::for($ownerId);
 
         foreach ($twitchStreams as $s) {
             $result['all_api_ids'][] = $s['id'];
 
-            if ($skip($s) || Twitch::isOfflineThumbnail($s['thumbnail_url'] ?? null) || $this->isBlacklisted($s, $blacklist)) {
+            if ($skip($s) || Twitch::isOfflineThumbnail($s['thumbnail_url'] ?? null) || $blacklist->blocks($s)) {
                 continue;
             }
 
@@ -486,36 +485,6 @@ class SyncService
             $this->sharedChannelStreams,
             fn ($stream) => isset($wanted[strtolower($stream['user_login'] ?? '')]),
         ));
-    }
-
-    /**
-     * The account's blacklist, lower-cased.
-     *
-     * @return array{channels: string[], keywords: string[], tags: string[]}
-     */
-    private function loadBlacklist(int $ownerId): array
-    {
-        $rules = BlacklistRule::ownedBy($ownerId)->get(['type', 'value'])->groupBy('type');
-        $values = fn (string $type) => $rules->get($type, collect())->map(fn ($rule) => strtolower($rule->value))->values()->all();
-
-        return [
-            'channels' => $values(BlacklistRule::CHANNEL),
-            'keywords' => $values(BlacklistRule::KEYWORD),
-            'tags' => $values(BlacklistRule::TAG),
-        ];
-    }
-
-    private function isBlacklisted(array $stream, array $blacklist): bool
-    {
-        if (in_array(strtolower($stream['user_login'] ?? ''), $blacklist['channels'], true)) {
-            return true;
-        }
-
-        if (Text::containsAny($stream['title'] ?? '', $blacklist['keywords'])) {
-            return true;
-        }
-
-        return array_intersect($blacklist['tags'], array_map('strtolower', $stream['tags'] ?? [])) !== [];
     }
 
     private function passesFilters(array $stream, array $filters, array $avgViewersMap = []): bool

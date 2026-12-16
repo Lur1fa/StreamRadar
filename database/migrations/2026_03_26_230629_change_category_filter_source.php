@@ -16,7 +16,7 @@ return new class extends Migration
         });
 
         // Migrate existing data: use_global_filters=true → 'global', false → 'custom'
-        \DB::table('categories')->where('use_global_filters', false)->update(['filter_source' => 'custom']);
+        DB::table('categories')->where('use_global_filters', false)->update(['filter_source' => 'custom']);
     }
 
     public function down(): void

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AlertRule;
 use App\Models\Category;
 use App\Models\Stream;
 
@@ -66,7 +67,7 @@ test('has many streams', function () {
 
 test('has many alert rules', function () {
     $category = Category::factory()->create();
-    \App\Models\AlertRule::factory()->count(2)->create(['category_id' => $category->id]);
+    AlertRule::factory()->count(2)->create(['category_id' => $category->id]);
 
     expect($category->alertRules)->toHaveCount(2);
 });

@@ -23,9 +23,9 @@ return new class extends Migration
 
         // Migrate existing ignored_streamers to blacklist_rules
         if (Schema::hasTable('ignored_streamers')) {
-            $streamers = \DB::table('ignored_streamers')->get();
+            $streamers = DB::table('ignored_streamers')->get();
             foreach ($streamers as $s) {
-                \DB::table('blacklist_rules')->insert([
+                DB::table('blacklist_rules')->insert([
                     'type' => 'channel',
                     'value' => $s->user_login,
                     'reason' => $s->reason,

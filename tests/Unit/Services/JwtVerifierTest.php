@@ -28,7 +28,7 @@ test('a correctly signed RS256 token verifies', function () {
 });
 
 test('a token signed by a different key fails', function () {
-    [$key, ] = keypairAndJwk();
+    [$key] = keypairAndJwk();
     [, $otherJwk] = keypairAndJwk();
     $v = new JwtVerifier;
 

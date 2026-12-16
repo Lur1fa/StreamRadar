@@ -24,6 +24,7 @@ return new class extends Migration
 
             try {
                 Crypt::decryptString($row->value);
+
                 continue; // already encrypted
             } catch (DecryptException) {
                 // plaintext → encrypt below

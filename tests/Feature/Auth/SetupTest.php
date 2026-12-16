@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\Auth\SetupTokenService;
 
@@ -74,6 +75,6 @@ test('the setup token verifies with a hash, never stored in the clear', function
     $setup = app(SetupTokenService::class);
     $token = $setup->issue();
 
-    $stored = \App\Models\Setting::get('setup_token_hash');
+    $stored = Setting::get('setup_token_hash');
     expect($stored)->not->toBe($token)->toBe(hash('sha256', $token));
 });

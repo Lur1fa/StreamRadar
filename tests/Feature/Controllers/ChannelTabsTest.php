@@ -27,7 +27,7 @@ function sentVariables(string $needle): array
 {
     $sent = Http::recorded(fn (Request $r) => str_contains($r->data()['query'] ?? '', $needle));
 
-    return $sent->values()->map(fn ($pair) => $pair[0]->data()["variables"])->all();
+    return $sent->values()->map(fn ($pair) => $pair[0]->data()['variables'])->all();
 }
 
 beforeEach(fn () => Cache::flush());

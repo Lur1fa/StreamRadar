@@ -3,6 +3,11 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
+// Only a missing or empty variable falls back to the default, so a legitimate
+// 0 (DB_BUSY_TIMEOUT=0, DB_SYNCHRONOUS=0) is kept. Used while the file is
+// loaded; the returned array holds plain values, so config:cache works.
+$envOr = fn (string $key, mixed $default) => in_array($value = env($key), [null, ''], true) ? $default : $value;
+
 return [
 
     /*
@@ -43,10 +48,10 @@ return [
             // write lock when a transaction starts (honoured on PHP 8.4+), so
             // it waits for busy_timeout rather than failing with "database is
             // locked" when a read upgrades to a write.
-            'busy_timeout' => env('DB_BUSY_TIMEOUT') ?: 5000,
-            'journal_mode' => env('DB_JOURNAL_MODE') ?: 'WAL',
-            'synchronous' => env('DB_SYNCHRONOUS') ?: 'NORMAL',
-            'transaction_mode' => env('DB_TRANSACTION_MODE') ?: 'IMMEDIATE',
+            'busy_timeout' => $envOr('DB_BUSY_TIMEOUT', 5000),
+            'journal_mode' => $envOr('DB_JOURNAL_MODE', 'WAL'),
+            'synchronous' => $envOr('DB_SYNCHRONOUS', 'NORMAL'),
+            'transaction_mode' => $envOr('DB_TRANSACTION_MODE', 'IMMEDIATE'),
         ],
 
         'mysql' => [

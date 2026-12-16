@@ -4,6 +4,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { Eye, Clock, ExternalLink, UserMinus, UserPlus, Users } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
+import ChatPanel from '@/components/ChatPanel.vue';
 import { useNow } from '@/composables/useNow';
 import { relativeTime, twitchCategoryUrl } from '@/utils';
 import type { Channel } from '@/types';
@@ -93,7 +94,9 @@ function toggleTrack() {
             <div class="min-w-0 flex-1">
                 <VideoPlayer :key="channel.login" :login="channel.login" @offline="wentOffline = true" @theatre="theatre = $event" />
             </div>
-            <aside v-show="!theatre" data-chat-slot class="lg:w-[340px] lg:shrink-0"></aside>
+            <aside v-show="!theatre" data-chat-slot class="lg:w-[340px] lg:shrink-0">
+                <ChatPanel :key="channel.login" :login="channel.login" />
+            </aside>
         </div>
 
         <div v-else class="bg-white dark:bg-zinc-900 rounded-xl p-6 text-sm text-gray-600 dark:text-zinc-400 shadow-sm dark:shadow-none">

@@ -47,3 +47,12 @@ test('signingKey normalizes a trailing size only', function () {
     expect($relay->signingKey('h/p/a-52x72.jpg'))->toBe('h/p/a-{width}x{height}.jpg')
         ->and($relay->signingKey('h/p/a.jpg'))->toBe('h/p/a.jpg');
 });
+
+test('collapses double slashes in the path before signing', function () {
+    $relay = app(ImageRelay::class);
+    $url = $relay->url('https://static-cdn.jtvnw.net/cf_vods/x//thumb/t-320x180.jpg');
+
+    expect($url)->toEndWith('/static-cdn.jtvnw.net/cf_vods/x/thumb/t-320x180.jpg')
+        ->and($url)->toBe($relay->url('https://static-cdn.jtvnw.net/cf_vods/x/thumb/t-320x180.jpg'))
+        ->and($relay->unwrap($url))->toBe('https://static-cdn.jtvnw.net/cf_vods/x/thumb/t-320x180.jpg');
+});

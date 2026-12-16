@@ -9,11 +9,14 @@ return [
 
     'image_hosts' => ['static-cdn.jtvnw.net', 'cdn.betterttv.net', 'cdn.frankerfacez.com', 'cdn.7tv.app'],
 
-    'video_host_suffix' => '.ttvnw.net',
+    'video_host_suffixes' => ['.ttvnw.net', '.cloudfront.net'],
 
     'cookie' => 'sr_relay',
 
     'live_chunk_ttl' => 600,
+
+    // VOD chunk and clip URLs outlive a viewing session, so they expire after 6 hours.
+    'vod_ttl' => 21600,
 
     'php_fallback' => env('RELAY_PHP_FALLBACK', env('APP_ENV') !== 'production'),
 ];

@@ -25,7 +25,8 @@ class ImageRelay
         }
 
         $host = strtolower($parts['host'] ?? '');
-        $path = ltrim($parts['path'] ?? '', '/');
+        // Some CDN paths contain `//` (VOD thumbnails); the CDN serves the single-slash form too.
+        $path = ltrim(preg_replace('#/{2,}#', '/', $parts['path'] ?? '') ?? '', '/');
         if ($path === '' || ! in_array($host, config('relay.image_hosts'), true)) {
             return null;
         }

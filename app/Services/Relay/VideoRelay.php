@@ -25,7 +25,6 @@ class VideoRelay
     public function chunkUrl(string $upstreamUrl, string $sessionToken, int $expires): string
     {
         $parts = parse_url($upstreamUrl);
-        $suffix = config('relay.video_host_suffix');
 
         if ($parts === false || ($parts['scheme'] ?? null) !== 'https'
             || isset($parts['user']) || isset($parts['pass']) || isset($parts['port']) || isset($parts['fragment'])) {
@@ -33,7 +32,7 @@ class VideoRelay
         }
 
         $host = strtolower($parts['host'] ?? '');
-        if (! str_ends_with($host, $suffix) || ! preg_match(self::HOST, $host)) {
+        if (! $this->allowedHost($host) || ! preg_match(self::HOST, $host)) {
             throw new InvalidArgumentException('Not a Twitch video host.');
         }
 
@@ -50,6 +49,17 @@ class VideoRelay
     public function verify(string $sig, int $expires, string $hostPathQuery, string $sessionToken): bool
     {
         return hash_equals($this->sign($expires, $hostPathQuery, $sessionToken), $sig);
+    }
+
+    private function allowedHost(string $host): bool
+    {
+        foreach (config('relay.video_host_suffixes') as $suffix) {
+            if (str_ends_with($host, $suffix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function sign(int $expires, string $hostPathQuery, string $sessionToken): string

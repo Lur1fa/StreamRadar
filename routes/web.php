@@ -175,6 +175,6 @@ if (config('relay.php_fallback')) {
         ->where('path', '.+')
         ->where('sig', '[A-Za-z0-9_-]{22}')
         ->where('expires', '[0-9]{10}')
-        ->where('host', '[a-z0-9-]+(?:\.[a-z0-9-]+)*'.preg_quote(config('relay.video_host_suffix')))
+        ->where('host', '[a-z0-9-]+(?:\.[a-z0-9-]+)*(?:'.implode('|', array_map('preg_quote', config('relay.video_host_suffixes'))).')')
         ->name('relay.video');
 }

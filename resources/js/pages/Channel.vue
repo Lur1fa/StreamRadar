@@ -15,6 +15,7 @@ const props = defineProps<{
     channel: Channel;
     tracked: boolean;
     twitchUrl: string;
+    blacklistRuleId: number | null;
 }>();
 
 const now = useNow(1000);
@@ -33,6 +34,19 @@ const uptime = computed(() => {
     const s = diff % 60;
     return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(s).padStart(2, '0')}s`;
 });
+
+const removing = ref(false);
+
+// The endpoint redirects back to this page; the partial reload then refreshes only the rule id.
+function removeFromBlacklist() {
+    if (props.blacklistRuleId === null || removing.value) return;
+    router.delete(`/blacklist/${props.blacklistRuleId}`, {
+        preserveScroll: true,
+        only: ['blacklistRuleId'],
+        onStart: () => (removing.value = true),
+        onFinish: () => (removing.value = false),
+    });
+}
 
 function toggleTrack() {
     const login = props.channel.login;
@@ -89,6 +103,18 @@ function toggleTrack() {
                 </a>
             </div>
         </header>
+
+        <div v-if="blacklistRuleId !== null" class="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
+            <p class="min-w-0 flex-1">You have blacklisted this channel. It is hidden from browsing and search.</p>
+            <button
+                type="button"
+                :disabled="removing"
+                class="shrink-0 px-3 py-1.5 text-sm font-medium rounded-lg bg-amber-600 text-white hover:bg-amber-500 disabled:opacity-50 transition-colors"
+                @click="removeFromBlacklist"
+            >
+                Remove from blacklist
+            </button>
+        </div>
 
         <div v-if="stream" class="flex flex-col lg:flex-row gap-4">
             <div class="min-w-0 flex-1">

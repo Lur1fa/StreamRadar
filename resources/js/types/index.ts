@@ -214,13 +214,14 @@ export interface Flash {
     error: string | null;
 }
 
-export interface PageProps {
+// A type alias (not an interface) so it satisfies Inertia's PageProps index-signature constraint.
+export type PageProps = {
     auth: { user: AuthUser | null };
     stats: Stats;
     appSettings: AppSettings;
     flash: Flash;
     errors: Record<string, string>;
-}
+};
 
 export interface PaginatedData<T> {
     data: T[];

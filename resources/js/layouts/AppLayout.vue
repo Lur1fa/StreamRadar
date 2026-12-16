@@ -30,7 +30,7 @@ function triggerSync() {
 let autoReloadInterval: ReturnType<typeof setInterval>;
 onMounted(() => {
     autoReloadInterval = setInterval(() => {
-        router.reload({ only: ['stats', 'appSettings'], preserveScroll: true });
+        router.reload({ only: ['stats', 'appSettings'] });
     }, 60000);
 });
 onUnmounted(() => clearInterval(autoReloadInterval));

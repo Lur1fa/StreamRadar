@@ -4,7 +4,7 @@ import { Link } from '@inertiajs/vue3';
 import { Eye, Clock, Pin } from 'lucide-vue-next';
 import LanguageFlag from '@/components/LanguageFlag.vue';
 import StreamActions from '@/components/StreamActions.vue';
-import { sizedImage, twitchCategoryUrl, channelUrl as channelPath } from '@/utils';
+import { sizedImage, categoryUrl, channelUrl as channelPath } from '@/utils';
 import type { Stream } from '@/types';
 
 const props = defineProps<{
@@ -51,7 +51,7 @@ function timeSince(dateStr: string | null): string {
                     <span class="font-medium text-sm text-gray-900 dark:text-white truncate">{{ stream.user_name }}</span>
                 </Link>
                 <LanguageFlag v-if="stream.language" :code="stream.language" class="hidden md:inline-block" />
-                <a v-if="categoryName" :href="twitchCategoryUrl(categoryName)" target="_blank" class="text-xs text-purple-600 dark:text-purple-400 truncate hover:underline">{{ categoryName }}</a>
+                <Link v-if="categoryName" :href="categoryUrl(categoryName)" class="text-xs text-purple-600 dark:text-purple-400 truncate hover:underline">{{ categoryName }}</Link>
             </div>
             <Link :href="channelUrl" class="block hover:opacity-80 transition-opacity">
                 <p class="text-xs text-gray-500 dark:text-zinc-500 truncate">{{ stream.title }}</p>
@@ -114,7 +114,7 @@ function timeSince(dateStr: string | null): string {
                         <LanguageFlag v-if="stream.language" :code="stream.language" />
                     </div>
                     <div v-if="categoryName" class="mt-0.5">
-                        <a :href="twitchCategoryUrl(categoryName)" target="_blank" class="text-xs text-purple-600 dark:text-purple-400 hover:underline">{{ categoryName }}</a>
+                        <Link :href="categoryUrl(categoryName)" class="text-xs text-purple-600 dark:text-purple-400 hover:underline">{{ categoryName }}</Link>
                     </div>
                 </div>
             </div>

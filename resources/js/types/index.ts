@@ -332,3 +332,58 @@ export interface ChatBootstrap {
     emotes: Record<string, string>;
     recent: ChatEvent[];
 }
+
+export interface CategoryItem {
+    id: string;
+    name: string;
+    slug: string;
+    viewers: number;
+    box_art_url: string | null;
+}
+
+export interface Paged<T> {
+    items: T[];
+    cursor: string | null;
+}
+
+/** A live stream in a browsing listing (images already behind the relay). */
+export interface LiveStream {
+    id: string;
+    login: string;
+    name: string;
+    title: string;
+    viewers: number;
+    language: string;
+    started_at: string | null;
+    tags: string[];
+    is_mature: boolean;
+    category: string | null;
+    thumbnail_url: string | null;
+    profile_image_url: string | null;
+}
+
+export interface CategoryDetail extends CategoryItem {
+    followers: number;
+}
+
+/** A channel in the search results. */
+export interface ChannelResult {
+    id: string;
+    login: string;
+    display_name: string;
+    profile_image_url: string | null;
+    live: boolean;
+    viewers: number | null;
+    category: string | null;
+}
+
+export interface SearchSection<T> extends Paged<T> {
+    unavailable: boolean;
+}
+
+/** An offline channel on the Following page (avatar already behind the relay). */
+export interface FollowingChannel {
+    login: string;
+    display_name: string;
+    profile_image_url: string | null;
+}

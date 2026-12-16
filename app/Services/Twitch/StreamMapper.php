@@ -32,4 +32,10 @@ final class StreamMapper
             'is_mature' => (bool) ($broadcaster['broadcastSettings']['isMature'] ?? false),
         ];
     }
+
+    /** @return array<string, mixed> Helix shape plus the broadcaster's avatar */
+    public static function toCard(array $node): array
+    {
+        return self::toHelix($node) + ['profile_image_url' => $node['broadcaster']['profileImageURL'] ?? null];
+    }
 }

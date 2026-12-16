@@ -19,6 +19,7 @@ StreamRadar watches the categories and channels you pick, checks for new streams
 - **Track categories** — follow Twitch game categories (e.g. "Just Chatting", "Fortnite")
 - **Track channels** — follow specific Twitch channels regardless of what they stream
 - **Watch** — open any live stream in StreamRadar with its chat, read-only. Video, chat and images are relayed by your server, so Twitch only ever sees your server, never your browser
+- **Browse** — top categories, category pages with language and tag filters (and a **Track category** button), search for live streams, channels and categories, and a **Following** page for your tracked channels. Your blacklist applies to all of it; a blacklisted channel's page still opens, with a note and a **Remove from blacklist** button
 - **Live dashboard** — see all live streams in one place with sorting, grouping, and filtering
 - **Alerts** — get notified when streams go live via ntfy, email, Discord, Telegram, or generic webhook
 - **Blacklist** — block channels, keywords, or tags from appearing in results
@@ -130,6 +131,7 @@ Click a live stream to open `/channel/<login>`: the player and the chat run insi
 - **Ads.** Ads are removed when Twitch marks them in the stream. This is best effort: an unrecognised playlist plays as Twitch sends it, ads included.
 - **Chat.** Chat is read-only. One anonymous connection, held by the server, joins every watched channel, and chat is fanned out to browsers through Laravel Reverb.
 - **Bandwidth.** Each viewer's video passes through the server, so traffic is about the stream bitrate times the number of viewers, both in from Twitch and out to the viewers: roughly 3.4 Mbit/s per viewer at 720p60 and 8.5 Mbit/s at 1080p60.
+- **Browsing.** Browse, category and search pages read the same unofficial API, anonymously and from your server. Images (box art, thumbnails, avatars) are relayed too. "Load more" fetches up to five Twitch pages per click to fill a page of 30, after your blacklist is applied.
 - **Connection test.** **Settings → Twitch connection** (admins) checks the whole chain: GraphQL, playback token, playlist, video chunk and chat. `php artisan twitch:check` runs the same checks.
 
 ---

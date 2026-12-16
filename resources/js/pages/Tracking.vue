@@ -6,7 +6,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import { useChipInput } from '@/composables/useChipInput';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
-import { distinctTags, requestErrorMessage, sizedImage, twitchCategoryUrl, channelUrl } from '@/utils';
+import { distinctTags, requestErrorMessage, sizedImage, categoryUrl, channelUrl } from '@/utils';
 import type { Category, GlobalFilters, StreamFilterSet, TagFilter, TrackedChannel } from '@/types';
 
 const props = defineProps<{
@@ -339,7 +339,7 @@ function deleteChannel(ch: TrackedChannel) { router.delete(`/tracking/channels/$
                                 <div v-else class="w-14 h-18 bg-gray-200 dark:bg-zinc-700 rounded-lg shrink-0"></div>
                                 <div class="flex-1 min-w-0">
                                     <div class="flex items-center gap-2">
-                                        <a :href="twitchCategoryUrl(cat.name)" target="_blank" class="font-semibold text-gray-900 dark:text-white truncate hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ cat.name }}</a>
+                                        <Link :href="categoryUrl(cat.name)" class="font-semibold text-gray-900 dark:text-white truncate hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ cat.name }}</Link>
                                         <span v-if="!cat.is_active" class="px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 rounded">PAUSED</span>
                                     </div>
                                     <div class="flex items-center gap-3 mt-1 text-xs text-gray-500 dark:text-zinc-500">

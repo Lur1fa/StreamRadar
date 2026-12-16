@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\BlacklistRule;
 use App\Models\TrackedChannel;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
@@ -80,6 +81,25 @@ test('tracked reflects only the signed-in account\'s channels', function () {
     TrackedChannel::factory()->create(['user_login' => 'tumblurr']);
 
     $this->get('/channel/tumblurr')->assertInertia(fn ($page) => $page->where('tracked', true));
+});
+
+test('blacklistRuleId is set for a blacklisted channel, case-insensitively', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(channelFixture('channel_live'))]);
+
+    $rule = BlacklistRule::factory()->channel('TumBlurr')->create();
+
+    $this->get('/channel/tumblurr')->assertInertia(fn ($page) => $page->where('blacklistRuleId', $rule->id));
+});
+
+test('blacklistRuleId is null when not blacklisted or only another account blacklisted it', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(channelFixture('channel_live'))]);
+
+    $this->get('/channel/tumblurr')->assertInertia(fn ($page) => $page->where('blacklistRuleId', null));
+
+    $other = User::factory()->create();
+    BlacklistRule::factory()->channel('tumblurr')->create(['owner_id' => $other->id]);
+
+    $this->get('/channel/tumblurr')->assertInertia(fn ($page) => $page->where('blacklistRuleId', null));
 });
 
 test('nav search redirects to the channel', function () {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\TrackedChannel;
+use App\Services\Blacklist;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
@@ -38,6 +39,7 @@ class ChannelController extends Controller
                 ->where('user_login', $channel['login'])
                 ->where('is_active', true)
                 ->exists(),
+            'blacklistRuleId' => Blacklist::for($request->user())->channelRule($channel['login'])?->id,
             'twitchUrl' => Twitch::channelUrl($channel['login']),
         ]);
     }

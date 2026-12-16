@@ -1,0 +1,341 @@
+{
+    "data": {
+        "games": {
+            "pageInfo": {
+                "hasNextPage": true
+            },
+            "edges": [
+                {
+                    "cursor": "eyJzIjoxLCJkIjpmYWxzZSwidCI6dHJ1ZX0=",
+                    "node": {
+                        "id": "509658",
+                        "name": "Just Chatting",
+                        "slug": "just-chatting",
+                        "displayName": "Just Chatting",
+                        "viewersCount": 157002,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/509658-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoyLCJkIjpmYWxzZSwidCI6dHJ1ZX0=",
+                    "node": {
+                        "id": "1702520304",
+                        "name": "Path of Exile 2",
+                        "slug": "path-of-exile-2",
+                        "displayName": "Path of Exile 2",
+                        "viewersCount": 62048,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1702520304_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjozLCJkIjpmYWxzZSwidCI6dHJ1ZX0=",
+                    "node": {
+                        "id": "18122",
+                        "name": "World of Warcraft",
+                        "slug": "world-of-warcraft",
+                        "displayName": "World of Warcraft",
+                        "viewersCount": 48169,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/18122-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjo0LCJkIjpmYWxzZSwidCI6dHJ1ZX0=",
+                    "node": {
+                        "id": "1867279146",
+                        "name": "Grand Theft Auto VI",
+                        "slug": "grand-theft-auto-vi",
+                        "displayName": "Grand Theft Auto VI",
+                        "viewersCount": 42831,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1867279146_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjo1LCJkIjpmYWxzZSwidCI6dHJ1ZX0=",
+                    "node": {
+                        "id": "32399",
+                        "name": "Counter-Strike",
+                        "slug": "counter-strike",
+                        "displayName": "Counter-Strike",
+                        "viewersCount": 35896,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/32399-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjo2LCJkIjpmYWxzZSwidCI6dHJ1ZX0=",
+                    "node": {
+                        "id": "21779",
+                        "name": "League of Legends",
+                        "slug": "league-of-legends",
+                        "displayName": "League of Legends",
+                        "viewersCount": 30832,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/21779-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjo3LCJkIjpmYWxzZSwidCI6dHJ1ZX0=",
+                    "node": {
+                        "id": "29595",
+                        "name": "Dota 2",
+                        "slug": "dota-2",
+                        "displayName": "Dota 2",
+                        "viewersCount": 26900,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/29595-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjo4LCJkIjpmYWxzZSwidCI6dHJ1ZX0=",
+                    "node": {
+                        "id": "499973",
+                        "name": "Always On",
+                        "slug": "always-on",
+                        "displayName": "Always On",
+                        "viewersCount": 22855,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/499973-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjo5LCJkIjpmYWxzZSwidCI6dHJ1ZX0=",
+                    "node": {
+                        "id": "33214",
+                        "name": "Fortnite",
+                        "slug": "fortnite",
+                        "displayName": "Fortnite",
+                        "viewersCount": 22524,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/33214-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoxMCwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "516575",
+                        "name": "VALORANT",
+                        "slug": "valorant",
+                        "displayName": "VALORANT",
+                        "viewersCount": 20785,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/516575-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoxMSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "1753787976",
+                        "name": "ROB RUN",
+                        "slug": "rob-run",
+                        "displayName": "ROB RUN",
+                        "viewersCount": 20229,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1753787976_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoxMiwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "491931",
+                        "name": "Escape from Tarkov",
+                        "slug": "escape-from-tarkov",
+                        "displayName": "Escape from Tarkov",
+                        "viewersCount": 19591,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/491931_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoxMywiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "32982",
+                        "name": "Grand Theft Auto V",
+                        "slug": "grand-theft-auto-v",
+                        "displayName": "Grand Theft Auto V",
+                        "viewersCount": 18365,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/32982_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoxNCwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "491487",
+                        "name": "Dead by Daylight",
+                        "slug": "dead-by-daylight",
+                        "displayName": "Dead by Daylight",
+                        "viewersCount": 16366,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/491487-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoxNSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "513181",
+                        "name": "Genshin Impact",
+                        "slug": "genshin-impact",
+                        "displayName": "Genshin Impact",
+                        "viewersCount": 16471,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/513181_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoxNiwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "513143",
+                        "name": "Teamfight Tactics",
+                        "slug": "teamfight-tactics",
+                        "displayName": "Teamfight Tactics",
+                        "viewersCount": 14102,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/513143-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoxNywiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "515025",
+                        "name": "Overwatch",
+                        "slug": "overwatch-2",
+                        "displayName": "Overwatch",
+                        "viewersCount": 13046,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/515025-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoxOCwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "2132205352",
+                        "name": "Deadlock",
+                        "slug": "deadlock-1",
+                        "displayName": "Deadlock",
+                        "viewersCount": 12795,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2132205352_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoxOSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "19619",
+                        "name": "Tibia",
+                        "slug": "tibia",
+                        "displayName": "Tibia",
+                        "viewersCount": 12633,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/19619_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoyMCwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "1264310518",
+                        "name": "Marvel Rivals",
+                        "slug": "marvel-rivals",
+                        "displayName": "Marvel Rivals",
+                        "viewersCount": 10991,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1264310518_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoyMSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "509659",
+                        "name": "ASMR",
+                        "slug": "asmr",
+                        "displayName": "ASMR",
+                        "viewersCount": 10485,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/509659-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoyMiwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "511224",
+                        "name": "Apex Legends",
+                        "slug": "apex-legends",
+                        "displayName": "Apex Legends",
+                        "viewersCount": 9922,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/511224-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoyMywiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "509672",
+                        "name": "IRL",
+                        "slug": "irl",
+                        "displayName": "IRL",
+                        "viewersCount": 8626,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/509672-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoyNCwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "509660",
+                        "name": "Art",
+                        "slug": "art",
+                        "displayName": "Art",
+                        "viewersCount": 8280,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/509660-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoyNSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "735904419",
+                        "name": "ARK: Survival Ascended",
+                        "slug": "ark-survival-ascended",
+                        "displayName": "ARK: Survival Ascended",
+                        "viewersCount": 7981,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/735904419_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoyNiwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "27471",
+                        "name": "Minecraft",
+                        "slug": "minecraft",
+                        "displayName": "Minecraft",
+                        "viewersCount": 7799,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/27471_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoyNywiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "1673502163",
+                        "name": "Silver Palace",
+                        "slug": "silver-palace",
+                        "displayName": "Silver Palace",
+                        "viewersCount": 7571,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1673502163_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoyOCwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "498592",
+                        "name": "I'm Only Sleeping",
+                        "slug": "im-only-sleeping",
+                        "displayName": "I'm Only Sleeping",
+                        "viewersCount": 6563,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/498592_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjoyOSwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "498566",
+                        "name": "Slots",
+                        "slug": "slots",
+                        "displayName": "Slots",
+                        "viewersCount": 6480,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/498566-144x192.jpg"
+                    }
+                },
+                {
+                    "cursor": "eyJzIjozMCwiZCI6ZmFsc2UsInQiOnRydWV9",
+                    "node": {
+                        "id": "55453844",
+                        "name": "Street Fighter 6",
+                        "slug": "street-fighter-6",
+                        "displayName": "Street Fighter 6",
+                        "viewersCount": 6466,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/55453844_IGDB-144x192.jpg"
+                    }
+                }
+            ]
+        }
+    }
+}

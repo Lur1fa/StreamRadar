@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, Clock, ExternalLink, UserMinus, UserPlus, Users } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import ChatPanel from '@/components/ChatPanel.vue';
 import { useNow } from '@/composables/useNow';
-import { relativeTime, twitchCategoryUrl } from '@/utils';
+import { relativeTime, categoryUrl } from '@/utils';
 import type { Channel } from '@/types';
 
 defineOptions({ layout: AppLayout });
@@ -15,6 +15,7 @@ const props = defineProps<{
     channel: Channel;
     tracked: boolean;
     twitchUrl: string;
+    blacklistRuleId: number | null;
 }>();
 
 const now = useNow(1000);
@@ -33,6 +34,19 @@ const uptime = computed(() => {
     const s = diff % 60;
     return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(s).padStart(2, '0')}s`;
 });
+
+const removing = ref(false);
+
+// The endpoint redirects back to this page; the partial reload then refreshes only the rule id.
+function removeFromBlacklist() {
+    if (props.blacklistRuleId === null || removing.value) return;
+    router.delete(`/blacklist/${props.blacklistRuleId}`, {
+        preserveScroll: true,
+        only: ['blacklistRuleId'],
+        onStart: () => (removing.value = true),
+        onFinish: () => (removing.value = false),
+    });
+}
 
 function toggleTrack() {
     const login = props.channel.login;
@@ -60,7 +74,7 @@ function toggleTrack() {
                 </div>
                 <p v-if="stream" class="text-sm text-gray-700 dark:text-zinc-300 truncate" :title="stream.title">{{ stream.title }}</p>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5 text-xs text-gray-500 dark:text-zinc-400">
-                    <a v-if="stream?.category" :href="twitchCategoryUrl(stream.category.name)" target="_blank" class="text-purple-600 dark:text-purple-400 hover:underline">{{ stream.category.name }}</a>
+                    <Link v-if="stream?.category" :href="categoryUrl(stream.category.name)" class="text-purple-600 dark:text-purple-400 hover:underline">{{ stream.category.name }}</Link>
                     <span v-if="stream" class="inline-flex items-center gap-1 font-semibold text-red-500"><Eye class="w-3.5 h-3.5" />{{ stream.viewers.toLocaleString() }}</span>
                     <span v-if="stream" class="inline-flex items-center gap-1"><Clock class="w-3.5 h-3.5" />{{ uptime }}</span>
                     <span class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ channel.followers.toLocaleString() }} followers</span>
@@ -89,6 +103,18 @@ function toggleTrack() {
                 </a>
             </div>
         </header>
+
+        <div v-if="blacklistRuleId !== null" class="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
+            <p class="min-w-0 flex-1">You have blacklisted this channel. It is hidden from browsing and search.</p>
+            <button
+                type="button"
+                :disabled="removing"
+                class="shrink-0 px-3 py-1.5 text-sm font-medium rounded-lg bg-amber-600 text-white hover:bg-amber-500 disabled:opacity-50 transition-colors"
+                @click="removeFromBlacklist"
+            >
+                Remove from blacklist
+            </button>
+        </div>
 
         <div v-if="stream" class="flex flex-col lg:flex-row gap-4">
             <div class="min-w-0 flex-1">

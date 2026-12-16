@@ -1,0 +1,305 @@
+{
+    "data": {
+        "searchFor": {
+            "channels": {
+                "cursor": "MjA=",
+                "edges": [
+                    {
+                        "item": {
+                            "id": "112568845",
+                            "login": "minecraft",
+                            "displayName": "Minecraft",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c6284d38-5148-424b-a6cc-be06d2fc4aec-profile_image-70x70.png",
+                            "stream": null
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "877302469",
+                            "login": "oldestminecraft",
+                            "displayName": "OldestMinecraft",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/87d682c5-8a00-46ed-a829-c16f5a1638c2-profile_image-70x70.png",
+                            "stream": {
+                                "id": "321681252444",
+                                "viewersCount": 3,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "550596952",
+                            "login": "ssoominn",
+                            "displayName": "ssoominn",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/bebca3e9-c3b5-4b68-98d2-38079e2ca434-profile_image-70x70.png",
+                            "stream": {
+                                "id": "318881723608",
+                                "viewersCount": 8,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "473809684",
+                            "login": "einfachbrxan",
+                            "displayName": "EinfachBrxan",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/b3821bf7-840b-4dfe-8610-37d18f8d8413-profile_image-70x70.png",
+                            "stream": {
+                                "id": "319766734565",
+                                "viewersCount": 6,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "534453525",
+                            "login": "shadoneonsky",
+                            "displayName": "shadoNeonSky",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/26ff667b-ef7a-4c1e-94e7-2fa687090cb5-profile_image-70x70.png",
+                            "stream": {
+                                "id": "320285058775",
+                                "viewersCount": 8,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "627271198",
+                            "login": "rijuu4",
+                            "displayName": "Rijuu4",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/1868e711-01c4-4300-a517-7fb834c99208-profile_image-70x70.png",
+                            "stream": {
+                                "id": "316481477098",
+                                "viewersCount": 7,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "1009071710",
+                            "login": "bear4juice",
+                            "displayName": "bear4juice",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/cfdccec4-1a8e-4f3f-bc8d-3dfd0f03ffb2-profile_image-70x70.png",
+                            "stream": {
+                                "id": "321624591838",
+                                "viewersCount": 12,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "513300072",
+                            "login": "xdantoxic",
+                            "displayName": "XDantoxic",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c1b0d854-ffd7-40b9-9e38-6c4034962e0a-profile_image-70x70.png",
+                            "stream": {
+                                "id": "318102162167",
+                                "viewersCount": 8,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "1015651012",
+                            "login": "wynterthefoxubus",
+                            "displayName": "WynterTheFoxubus",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c6a7fe38-df0b-4158-88b6-250348a91048-profile_image-70x70.jpeg",
+                            "stream": {
+                                "id": "322726119129",
+                                "viewersCount": 6,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "804059768",
+                            "login": "ryohei",
+                            "displayName": "Ryohei",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/b75a2d2c-08d0-4613-9ec2-d83d85b8b0c8-profile_image-70x70.png",
+                            "stream": {
+                                "id": "322892553819",
+                                "viewersCount": 20,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "1486309284",
+                            "login": "raruchi0_0",
+                            "displayName": "らるちって呼んでね",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/b828ba91-c068-4851-893b-41f19f4eea3c-profile_image-70x70.png",
+                            "stream": {
+                                "id": "316864401906",
+                                "viewersCount": 12,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "148047516",
+                            "login": "malgeane",
+                            "displayName": "Malgeane",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/7de25536-4318-4be4-968e-a8d87cd03e97-profile_image-70x70.png",
+                            "stream": {
+                                "id": "316432597608",
+                                "viewersCount": 8,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "276572386",
+                            "login": "kep4ikyt",
+                            "displayName": "Kep4ikYT",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/a4e76db5-be8b-4b4b-8e40-b37a3ede4480-profile_image-70x70.png",
+                            "stream": {
+                                "id": "317545384916",
+                                "viewersCount": 81,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "168973493",
+                            "login": "xenergyfps",
+                            "displayName": "xEnergyFPS",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/e2f726da-25e6-4c0d-bb58-be88135f6ef0-profile_image-70x70.png",
+                            "stream": {
+                                "id": "321927819232",
+                                "viewersCount": 3,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "666120952",
+                            "login": "cc_xoxo",
+                            "displayName": "cc_xoxo",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/ff7db11e-68e9-4890-ac57-71b8c91c47f3-profile_image-70x70.jpeg",
+                            "stream": {
+                                "id": "322892079067",
+                                "viewersCount": 5,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "575056598",
+                            "login": "angel_creeps",
+                            "displayName": "Angel_creeps",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/65f30998-1259-4db9-ba98-24c289faa1d0-profile_image-70x70.jpeg",
+                            "stream": {
+                                "id": "320287123415",
+                                "viewersCount": 3,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "170444538",
+                            "login": "lxlive",
+                            "displayName": "LXlive",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/2db39e69-fc69-47c7-80cb-1f27b19efa56-profile_image-70x70.png",
+                            "stream": {
+                                "id": "318881632984",
+                                "viewersCount": 3,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "256774976",
+                            "login": "speedmirageenjoyer",
+                            "displayName": "SpeedMirageEnjoyer",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/806ac688-52ee-4915-8a6f-09b97825be24-profile_image-70x70.png",
+                            "stream": {
+                                "id": "319764529765",
+                                "viewersCount": 8,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "1490861712",
+                            "login": "funitauwu",
+                            "displayName": "Funitauwu",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/d6f4b9c6-302b-43b2-9632-7a85cf9a744e-profile_image-70x70.png",
+                            "stream": {
+                                "id": "320286211287",
+                                "viewersCount": 13,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "item": {
+                            "id": "724608850",
+                            "login": "sharpshaboom8",
+                            "displayName": "SharpShaBoom8",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/14e6139e-c708-44ab-8115-4d8e0f9ca1d9-profile_image-70x70.png",
+                            "stream": {
+                                "id": "318101502583",
+                                "viewersCount": 29,
+                                "game": {
+                                    "name": "Minecraft"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}

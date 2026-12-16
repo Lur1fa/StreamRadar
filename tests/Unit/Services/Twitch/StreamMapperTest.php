@@ -31,3 +31,10 @@ test('templateFromSized handles sized, templated and plain URLs', function () {
         ->and(Twitch::templateFromSized('https://x/a.png'))->toBe('https://x/a.png')
         ->and(Twitch::templateFromSized(null))->toBeNull();
 });
+
+test('toCard adds the broadcaster avatar to the Helix shape', function () {
+    $node = ['id' => '1', 'broadcaster' => ['id' => '2', 'login' => 'a', 'profileImageURL' => 'https://x/y.png']];
+
+    expect(StreamMapper::toCard($node))->toMatchArray(['id' => '1', 'user_login' => 'a', 'profile_image_url' => 'https://x/y.png'])
+        ->and(StreamMapper::toCard(['id' => '1'])['profile_image_url'])->toBeNull();
+});

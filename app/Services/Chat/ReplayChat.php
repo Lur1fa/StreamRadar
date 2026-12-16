@@ -13,15 +13,13 @@ use Illuminate\Support\Facades\Cache;
  */
 class ReplayChat
 {
-    private const WINDOW = 30;
-
     private const TTL = 300;
 
     public function __construct(private TwitchGqlService $twitch, private ImageRelay $images) {}
 
     /**
-     * About 60 messages around the offset rounded down to 30 s (the same rounded
-     * offset is what Twitch is asked for, so the cached window matches its key).
+     * About 60 messages around the exact offset (Twitch's window is centred on it).
+     * No rounding: a busy chat needs windows that advance a few seconds at a time.
      *
      * @return list<array<string, mixed>>
      *
@@ -29,10 +27,10 @@ class ReplayChat
      */
     public function at(string $videoId, int $offset): array
     {
-        $rounded = intdiv(max(0, $offset), self::WINDOW) * self::WINDOW;
+        $offset = max(0, $offset);
 
-        return Cache::remember("chat:replay:{$videoId}:{$rounded}", self::TTL, function () use ($videoId, $rounded) {
-            $out = array_map($this->map(...), $this->twitch->videoComments($videoId, $rounded));
+        return Cache::remember("chat:replay:{$videoId}:{$offset}", self::TTL, function () use ($videoId, $offset) {
+            $out = array_map($this->map(...), $this->twitch->videoComments($videoId, $offset));
             usort($out, fn ($a, $b) => [$a['offset'], $a['id']] <=> [$b['offset'], $b['id']]);
 
             return $out;

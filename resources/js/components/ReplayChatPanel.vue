@@ -1,4 +1,9 @@
 <script setup lang="ts">
+// Paging: Twitch only pages anonymously by time offset, and its window (about 60 messages) is
+// centred on the requested offset. The panel requests at the exact offset of the furthest message
+// it holds, so a busy chat advances a few seconds per request and nothing is skipped; a quiet chat
+// (no message beyond the furthest) steps 30 s instead. It fetches only while the player is within
+// 20 s of the furthest offset, one request in flight at a time, and never past the video length.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { ArrowDown } from 'lucide-vue-next';
 import ChatLine from '@/components/ChatLine.vue';
@@ -9,8 +14,8 @@ type ReplayMessage = Omit<ChatMessage, 'type' | 'channel'> & { offset: number };
 const MAX_VISIBLE = 300;
 /** Fetch the next window when the player is this close to the furthest fetched offset. */
 const PREFETCH_SECONDS = 20;
-/** Twitch windows are cached on 30 s boundaries; this is also the step when a window holds nothing new. */
-const WINDOW_SECONDS = 30;
+/** Step forward when a window holds no message beyond the furthest one (quiet chat). */
+const STEP_SECONDS = 30;
 const MAX_RETRIES = 3;
 
 const props = defineProps<{
@@ -151,14 +156,17 @@ async function pump() {
     if (fetched === null) return;
 
     const fresh = fetched.filter((m) => m.id && m.offset >= minOffset && !known.has(m.id));
+    const advanced = fresh.some((m) => m.offset > furthest);
     if (fresh.length > 0) {
         for (const m of fresh) known.add(m.id);
         messages.value = [...messages.value, ...fresh].sort((a, b) => a.offset - b.offset || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    }
+    if (advanced) {
         furthest = Math.max(furthest, ...fresh.map((m) => m.offset));
-        requestOffset = Math.max(furthest, requestOffset);
+        requestOffset = furthest;
     } else {
-        // Nothing new: step to the next 30 s window instead of refetching this one.
-        requestOffset = (Math.floor(requestOffset / WINDOW_SECONDS) + 1) * WINDOW_SECONDS;
+        // Nothing beyond what we have (quiet chat): step forward instead of refetching the same window.
+        requestOffset += STEP_SECONDS;
         furthest = Math.max(furthest, requestOffset);
     }
     pump();

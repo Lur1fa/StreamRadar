@@ -58,7 +58,7 @@ test('emote ranges count code points, not bytes or UTF-16 units', function () {
         ->and([$m['emotes'][0]['start'], $m['emotes'][0]['end']])->toBe([3, 5]);
 });
 
-test('sorts by offset then id and names deleted commenters', function () {
+test('sorts by offset then id and keeps empty login and name of a deleted commenter', function () {
     $gql = Mockery::mock(TwitchGqlService::class);
     $gql->shouldReceive('videoComments')->andReturn([
         replayComment('b', 5, [['text' => 'x', 'emote_id' => null]]),
@@ -68,18 +68,19 @@ test('sorts by offset then id and names deleted commenters', function () {
 
     $out = (new ReplayChat($gql, $this->images))->at('99', 0);
 
-    expect(array_column($out, 'id'))->toBe(['z', 'a', 'b']);
+    expect(array_column($out, 'id'))->toBe(['z', 'a', 'b'])
+        ->and([$out[1]['login'], $out[1]['name']])->toBe(['', '']);
 });
 
-test('rounds the offset down to 30 seconds for the upstream call and the cache key', function () {
+test('uses the exact offset for the upstream call and the cache key', function () {
     $gql = Mockery::mock(TwitchGqlService::class);
-    $gql->shouldReceive('videoComments')->once()->with('99', 90)->andReturn([replayComment('a', 95, [['text' => 'x', 'emote_id' => null]])]);
-    $gql->shouldReceive('videoComments')->once()->with('99', 120)->andReturn([]);
+    $gql->shouldReceive('videoComments')->once()->with('99', 95)->andReturn([replayComment('a', 95, [['text' => 'x', 'emote_id' => null]])]);
+    $gql->shouldReceive('videoComments')->once()->with('99', 100)->andReturn([]);
     $replay = new ReplayChat($gql, $this->images);
 
-    $replay->at('99', 95);
-    expect($replay->at('99', 119))->toHaveCount(1);
-    expect($replay->at('99', 120))->toBe([]);
+    expect($replay->at('99', 95))->toHaveCount(1);
+    expect($replay->at('99', 95))->toHaveCount(1); // cached
+    expect($replay->at('99', 100))->toBe([]);
 });
 
 test('does not cache failures', function () {
@@ -90,4 +91,14 @@ test('does not cache failures', function () {
     foreach ([1, 2] as $_) {
         expect(fn () => $replay->at('99', 0))->toThrow(TwitchUnavailable::class);
     }
+});
+
+test('two offsets in the same 30 second bucket make two upstream calls', function () {
+    $gql = Mockery::mock(TwitchGqlService::class);
+    $gql->shouldReceive('videoComments')->once()->with('99', 61)->andReturn([]);
+    $gql->shouldReceive('videoComments')->once()->with('99', 74)->andReturn([]);
+    $replay = new ReplayChat($gql, $this->images);
+
+    $replay->at('99', 61);
+    $replay->at('99', 74);
 });

@@ -212,3 +212,11 @@ test('guests are redirected', function () {
     $this->get('/category/just-chatting')->assertRedirect('/login');
     $this->getJson('/category/just-chatting/more?cursor=a')->assertUnauthorized();
 });
+
+test('a placeholder slug resolves the category by name', function () {
+    fakeCategory(known: false);
+
+    $this->get('/category/-?name='.urlencode('ポケモン'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('category.name', 'Just Chatting'));
+});

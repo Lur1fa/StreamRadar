@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import type { RequestPayload } from '@inertiajs/core';
 import { Eye, Users, ExternalLink, Plus, Check, X, ChevronDown } from 'lucide-vue-next';
@@ -8,7 +8,7 @@ import LanguageFlag from '@/components/LanguageFlag.vue';
 import LiveStreamCard from '@/components/LiveStreamCard.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import { usePagedList } from '@/composables/usePagedList';
-import { sizedImage, twitchCategoryUrl, withItem, withoutItem } from '@/utils';
+import { sizedImage, withItem, withoutItem } from '@/utils';
 import type { CategoryDetail, LiveStream, Paged } from '@/types';
 
 defineOptions({ layout: AppLayout });
@@ -48,6 +48,9 @@ const { items, loading, failed, done, loadMore } = usePagedList<LiveStream>(
 
 const tagInput = ref(props.filters.tag ?? '');
 const pickerOpen = ref(false);
+watch(() => props.filters.tag, (tag) => { tagInput.value = tag ?? ''; });
+
+const toggling = ref(false);
 
 function applyFilters(languages: string[], tag: string | null) {
     router.get(base.value, filterQuery(languages, tag) as RequestPayload, { replace: true, preserveScroll: true });
@@ -68,7 +71,9 @@ function clearTag() {
 }
 
 function toggleTracking() {
-    const options = { preserveScroll: true, only: ['tracked', 'trackedId'] };
+    if (toggling.value) return;
+    toggling.value = true;
+    const options = { preserveScroll: true, only: ['tracked', 'trackedId'], onFinish: () => { toggling.value = false; } };
     if (props.tracked && props.trackedId) {
         router.delete(`/tracking/categories/${props.trackedId}`, options);
     } else {
@@ -96,14 +101,15 @@ function retry() {
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-zinc-400">
                     <span class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ category.viewers.toLocaleString() }} viewers</span>
                     <span class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ category.followers.toLocaleString() }} followers</span>
-                    <a :href="twitchCategoryUrl(category.name)" target="_blank" rel="noopener" class="inline-flex items-center gap-1 hover:underline">
+                    <a :href="`https://www.twitch.tv/directory/category/${category.slug}`" target="_blank" rel="noopener" class="inline-flex items-center gap-1 hover:underline">
                         <ExternalLink class="w-3.5 h-3.5" />Open on Twitch
                     </a>
                 </div>
             </div>
             <button
                 type="button"
-                :class="['inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors', tracked ? 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700' : 'bg-purple-600 text-white hover:bg-purple-700']"
+                :disabled="toggling"
+                :class="['inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors disabled:opacity-50', tracked ? 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700' : 'bg-purple-600 text-white hover:bg-purple-700']"
                 @click="toggleTracking"
             >
                 <Check v-if="tracked" class="w-4 h-4" /><Plus v-else class="w-4 h-4" />

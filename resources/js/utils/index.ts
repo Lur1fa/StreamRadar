@@ -20,13 +20,18 @@ function categorySlug(name: string): string {
     return name.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-');
 }
 
+/** A slug the in-app route accepts ([a-z0-9-]{1,100}); '-' when the name has no ASCII letters, the server then finds it by name. */
+function routeSlug(name: string): string {
+    return categorySlug(name).slice(0, 100) || '-';
+}
+
 export function twitchCategoryUrl(name: string): string {
     return 'https://www.twitch.tv/directory/category/' + categorySlug(name);
 }
 
 /** In-app category page; the name lets the server find categories whose Twitch slug differs. */
 export function categoryUrl(name: string, slug?: string): string {
-    return `/category/${encodeURIComponent(slug ?? categorySlug(name))}?name=${encodeURIComponent(name)}`;
+    return `/category/${encodeURIComponent(slug ?? routeSlug(name))}?name=${encodeURIComponent(name)}`;
 }
 
 /** Fill a Twitch `{width}` / `{height}` image template; '' when there is none. */

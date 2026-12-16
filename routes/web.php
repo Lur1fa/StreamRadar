@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OidcController;
 use App\Http\Controllers\Auth\SetupController;
 use App\Http\Controllers\BlacklistController;
+use App\Http\Controllers\BrowseController;
 use App\Http\Controllers\ChannelController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
@@ -96,6 +97,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/account', [AccountController::class, 'show'])->name('account.show');
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
+
+    // Browse top categories
+    Route::get('/browse', [BrowseController::class, 'index'])->name('browse.index');
+    Route::get('/browse/more', [BrowseController::class, 'more'])->middleware('throttle:browse')->name('browse.more');
 
     // Channel page (search must precede {login})
     Route::get('/channel', [ChannelController::class, 'search'])->name('channel.search');

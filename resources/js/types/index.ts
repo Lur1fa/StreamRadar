@@ -332,3 +332,16 @@ export interface ChatBootstrap {
     emotes: Record<string, string>;
     recent: ChatEvent[];
 }
+
+export interface CategoryItem {
+    id: string;
+    name: string;
+    slug: string;
+    viewers: number;
+    box_art_url: string | null;
+}
+
+export interface Paged<T> {
+    items: T[];
+    cursor: string | null;
+}

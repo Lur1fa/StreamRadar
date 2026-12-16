@@ -95,6 +95,7 @@ const actions = computed<Action[]>(() => [
             :key="action.key"
             :href="action.href"
             :target="action.href && !action.inApp ? '_blank' : undefined"
+            :rel="action.href && !action.inApp ? 'noopener noreferrer' : undefined"
             :type="action.href ? undefined : 'button'"
             v-tooltip="labelled ? null : action.tooltip"
             :class="labelled

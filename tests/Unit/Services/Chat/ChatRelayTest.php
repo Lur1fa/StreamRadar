@@ -124,3 +124,55 @@ test('handshake nick is an anonymous justinfan', function () {
     expect($h[0])->toBe('CAP REQ :twitch.tv/tags twitch.tv/commands')
         ->and($h[1])->toMatch('/^NICK justinfan\d+$/');
 });
+
+test('keepalive pings after 4 minutes of silence and reconnects after 6', function () {
+    $relay = chatRelay();
+    expect($relay->keepalive(1000.0, 900.0))->toBe('none')
+        ->and($relay->keepalive(1240.0, 1000.0))->toBe('ping')
+        ->and($relay->keepalive(1359.0, 1000.0))->toBe('ping')
+        ->and($relay->keepalive(1360.0, 1000.0))->toBe('reconnect');
+});
+
+test('sync joins at most ten and then waits five seconds before more', function () {
+    $relay = chatRelay();
+    $wanted = array_map(fn ($i) => sprintf('c%02d', $i), range(1, 25));
+
+    $first = $relay->sync($wanted, 100.0);
+    expect($first['join'])->toHaveCount(10);
+
+    expect($relay->sync($wanted, 102.0)['join'])->toBe([]);
+
+    $next = $relay->sync($wanted, 105.0);
+    expect($next['join'])->toHaveCount(10)->and(array_intersect($next['join'], $first['join']))->toBe([]);
+});
+
+test('a pending join is not repeated until it times out, a confirmed one never is', function () {
+    $relay = chatRelay();
+
+    expect($relay->sync(['a', 'b'], 100.0)['join'])->toBe(['a', 'b']);
+    $relay->receive(":justinfan1234!justinfan1234@justinfan1234.tmi.twitch.tv JOIN #a\r\n");
+
+    expect($relay->sync(['a', 'b'], 110.0)['join'])->toBe([])      // b still pending (10 s)
+        ->and($relay->sync(['a', 'b'], 116.0)['join'])->toBe(['b']) // b unconfirmed after 15 s: retry
+        ->and($relay->sync(['a', 'b'], 132.0)['join'])->toBe(['b']);
+});
+
+test('a ROOMSTATE also confirms a join', function () {
+    $relay = chatRelay();
+    $relay->sync(['a'], 100.0);
+    $relay->receive("@room-id=1 :tmi.twitch.tv ROOMSTATE #a\r\n");
+
+    expect($relay->sync(['a'], 200.0))->toBe(['join' => [], 'part' => []]);
+});
+
+test('sync parts channels no longer wanted and resetConnection forgets joins', function () {
+    $relay = chatRelay();
+    $relay->sync(['a', 'b'], 100.0);
+    $relay->receive(":x!x@x.tmi.twitch.tv JOIN #a\r\n");
+    $relay->receive(":x!x@x.tmi.twitch.tv JOIN #b\r\n");
+
+    expect($relay->sync(['a'], 110.0)['part'])->toBe(['b']);
+
+    $relay->resetConnection();
+    expect($relay->sync(['a'], 111.0)['join'])->toBe(['a']);
+});

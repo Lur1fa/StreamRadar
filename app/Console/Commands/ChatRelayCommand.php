@@ -25,8 +25,7 @@ class ChatRelayCommand extends Command
         $connector = new Connector($loop);
         /** @var WebSocket|null $conn */
         $conn = null;
-        /** @var list<string> $joined */
-        $joined = [];
+        $lastFrameAt = microtime(true);
         $attempt = 0;
         $reconnectTimer = null;
         $lastReported = 0;
@@ -37,12 +36,12 @@ class ChatRelayCommand extends Command
             }
         };
 
-        $reconcile = function () use ($relay, $demand, &$joined, $send, &$conn) {
+        $reconcile = function () use ($relay, $demand, $send, &$conn) {
             if ($conn === null) {
                 return;
             }
             try {
-                $plan = $relay->reconcile($demand->wanted(), $joined);
+                $plan = $relay->sync($demand->wanted(), microtime(true));
             } catch (Throwable $e) {
                 $this->warn('Could not read chat demand: '.$e::class);
 
@@ -50,7 +49,6 @@ class ChatRelayCommand extends Command
             }
             $send($relay->partCommands($plan['part']));
             $send($relay->joinCommands($plan['join']));
-            $joined = array_values(array_diff([...$joined, ...$plan['join']], $plan['part']));
             if ($plan['join'] !== []) {
                 $this->line('joined '.implode(',', $plan['join']));
             }
@@ -73,25 +71,25 @@ class ChatRelayCommand extends Command
             });
         };
 
-        $connect = function () use ($connector, $relay, &$conn, &$joined, &$attempt, $send, $reconcile, $scheduleReconnect) {
+        $connect = function () use ($connector, $relay, &$conn, &$lastFrameAt, &$attempt, $send, $reconcile, $scheduleReconnect) {
             $connector(ChatProbe::URL, [], ['User-Agent' => config('relay.user_agent')])->then(
-                function (WebSocket $ws) use ($relay, &$conn, &$joined, &$attempt, $send, $reconcile, $scheduleReconnect) {
+                function (WebSocket $ws) use ($relay, &$conn, &$lastFrameAt, &$attempt, $send, $reconcile, $scheduleReconnect) {
                     $conn = $ws;
-                    $joined = [];
+                    $lastFrameAt = microtime(true);
                     $attempt = 0;
                     $relay->resetConnection();
                     $this->line('connected');
 
-                    $ws->on('message', function ($frame) use ($relay, $send, $ws) {
+                    $ws->on('message', function ($frame) use ($relay, $send, $ws, &$lastFrameAt) {
+                        $lastFrameAt = microtime(true);
                         $send($relay->receive((string) $frame));
                         if ($relay->reconnectRequested()) {
                             $ws->close();
                         }
                     });
-                    $ws->on('close', function () use (&$conn, &$joined, $ws, $scheduleReconnect) {
+                    $ws->on('close', function () use (&$conn, $ws, $scheduleReconnect) {
                         if ($conn === $ws) {
                             $conn = null;
-                            $joined = [];
                             $this->line('connection closed');
                             $scheduleReconnect();
                         }
@@ -108,6 +106,22 @@ class ChatRelayCommand extends Command
         };
 
         $loop->addPeriodicTimer(5, $reconcile);
+        $loop->addPeriodicTimer(30, function () use ($relay, &$conn, &$lastFrameAt, $send, $scheduleReconnect) {
+            if ($conn === null) {
+                return;
+            }
+            $action = $relay->keepalive(microtime(true), $lastFrameAt);
+            if ($action === 'ping') {
+                $send(['PING :tmi.twitch.tv']);
+            } elseif ($action === 'reconnect') {
+                // A dead path may never deliver a close event: drop the socket ourselves.
+                $this->warn('no data from Twitch, reconnecting');
+                $dead = $conn;
+                $conn = null;
+                $dead->close();
+                $scheduleReconnect();
+            }
+        });
         $loop->addPeriodicTimer(0.25, fn () => $relay->flush());
         $loop->addPeriodicTimer(10, function () use ($relay, &$lastReported) {
             if ($relay->dispatched() !== $lastReported) {

@@ -21,6 +21,22 @@ class ChatRelay
 
     private int $batches = 0;
 
+    /** @var array<string, true> Channels Twitch confirmed (JOIN echo or ROOMSTATE). */
+    private array $joined = [];
+
+    /** @var array<string, float> JOINs sent but not confirmed yet, login => time sent. */
+    private array $pending = [];
+
+    private ?float $lastJoinAt = null;
+
+    public const JOIN_INTERVAL = 5.0;
+
+    public const JOIN_CONFIRM_TIMEOUT = 15.0;
+
+    public const PING_AFTER = 240.0;
+
+    public const RECONNECT_AFTER = 360.0;
+
     public function __construct(private ChatEventMapper $mapper) {}
 
     /** @return list<string> */
@@ -66,6 +82,53 @@ class ChatRelay
         return $this->commands('PART', $logins);
     }
 
+    /**
+     * Joins and parts to send now. At most $maxJoins channels per JOIN_INTERVAL; a JOIN
+     * Twitch has not confirmed within JOIN_CONFIRM_TIMEOUT is sent again.
+     *
+     * @param  list<string>  $wanted
+     * @return array{join: list<string>, part: list<string>}
+     */
+    public function sync(array $wanted, float $now, int $maxJoins = 10): array
+    {
+        foreach ($this->pending as $login => $sentAt) {
+            if ($now - $sentAt >= self::JOIN_CONFIRM_TIMEOUT) {
+                unset($this->pending[$login]);
+            }
+        }
+
+        $known = array_map('strval', array_keys($this->joined + $this->pending));
+        $plan = $this->reconcile($wanted, $known, $maxJoins);
+
+        foreach ($plan['part'] as $login) {
+            unset($this->joined[$login], $this->pending[$login]);
+        }
+
+        if ($this->lastJoinAt !== null && $now - $this->lastJoinAt < self::JOIN_INTERVAL) {
+            $plan['join'] = [];
+        }
+        foreach ($plan['join'] as $login) {
+            $this->pending[$login] = $now;
+        }
+        if ($plan['join'] !== []) {
+            $this->lastJoinAt = $now;
+        }
+
+        return $plan;
+    }
+
+    /** What to do about a connection that has been silent since $lastFrameAt. */
+    public function keepalive(float $now, float $lastFrameAt): string
+    {
+        $silent = $now - $lastFrameAt;
+
+        return match (true) {
+            $silent >= self::RECONNECT_AFTER => 'reconnect',
+            $silent >= self::PING_AFTER => 'ping',
+            default => 'none',
+        };
+    }
+
     /** @return list<string> Lines to send back to Twitch. */
     public function receive(string $frame): array
     {
@@ -84,7 +147,12 @@ class ChatRelay
                 $replies[] = 'PONG :'.($message->trailing ?? '');
             } elseif ($message->command === 'RECONNECT') {
                 $this->reconnect = true;
+            } elseif ($message->command === 'JOIN') {
+                $this->confirm(ltrim($message->params[0] ?? '', '#'));
             } elseif (($event = $this->mapper->map($message)) !== null) {
+                if ($message->command === 'ROOMSTATE') {
+                    $this->confirm((string) ($event['channel'] ?? ''));
+                }
                 $channel = (string) ($event['channel'] ?? '');
                 if ($this->validLogin($channel)) {
                     $this->buffers[strtolower($channel)][] = $this->scrub($event);
@@ -123,6 +191,18 @@ class ChatRelay
     {
         $this->reconnect = false;
         $this->buffers = [];
+        $this->joined = [];
+        $this->pending = [];
+        $this->lastJoinAt = null;
+    }
+
+    private function confirm(string $login): void
+    {
+        $login = strtolower($login);
+        if (isset($this->pending[$login])) {
+            unset($this->pending[$login]);
+            $this->joined[$login] = true;
+        }
     }
 
     /** Number of batches broadcast so far. */

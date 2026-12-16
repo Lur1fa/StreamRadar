@@ -72,6 +72,6 @@ test('starts from the given cursor', function () {
 
 test('rejects non positive size or max requests', function () {
     $f = fn () => ['items' => [], 'cursor' => null];
-    expect(fn () => app(FilteredPager::class)->page($f, fn () => true, null, 0))->toThrow(InvalidArgumentException::class)
-        ->and(fn () => app(FilteredPager::class)->page($f, fn () => true, null, 30, 0))->toThrow(InvalidArgumentException::class);
+    expect(fn () => app(FilteredPager::class)->page($f, fn () => true, null, 0))->toThrow(InvalidArgumentException::class);
+    expect(fn () => app(FilteredPager::class)->page($f, fn () => true, null, 30, 0))->toThrow(InvalidArgumentException::class);
 });

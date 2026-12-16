@@ -15,14 +15,20 @@ class ContentSecurityPolicy
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $nonce = Vite::cspNonce();
+        return $this->apply($request, $next($request));
+    }
 
-        $response = $next($request);
-
+    /**
+     * Also called for error pages: a request that matches no route never
+     * reaches the web middleware, so the exception handler applies it too.
+     */
+    public function apply(Request $request, Response $response): Response
+    {
         if (Vite::isRunningHot()) {
             return $response;
         }
 
+        $nonce = Vite::cspNonce();
         $host = $request->getHttpHost();
 
         $response->headers->set('Content-Security-Policy', implode('; ', [

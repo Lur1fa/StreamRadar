@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 
 beforeEach(function () {
@@ -50,3 +51,19 @@ it('skips the header while Vite runs hot', function () {
         unlink($hot);
     }
 });
+
+it('sends the CSP header on error pages rendered by the exception handler', function (string $path, int $status) {
+    Route::middleware('web')->group(function () {
+        Route::get('/test-expired', fn () => abort(419));
+        Route::get('/test-broken', fn () => throw new RuntimeException('boom'));
+    });
+
+    $response = $this->get($path);
+
+    $response->assertStatus($status);
+    expect($response->headers->get('Content-Security-Policy'))->toContain("default-src 'self'")->toContain("frame-ancestors 'none'");
+})->with([
+    'unknown url' => ['/no/such/page', 404],
+    'page expired' => ['/test-expired', 419],
+    'server error' => ['/test-broken', 500],
+]);

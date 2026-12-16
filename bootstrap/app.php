@@ -52,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return back()->with('error', 'You do not have permission to perform this action.');
             }
 
-            return $response;
+            // 404s for unknown URLs never pass through the web middleware.
+            return app(ContentSecurityPolicy::class)->apply($request, $response);
         });
     })->create();

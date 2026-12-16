@@ -118,10 +118,10 @@ function toggleTrack() {
 
         <div v-if="stream" class="flex flex-col lg:flex-row gap-4">
             <div class="min-w-0 flex-1">
-                <VideoPlayer :key="channel.login" :login="channel.login" @offline="wentOffline = true" @theatre="theatre = $event" />
+                <VideoPlayer :key="channel.login" :src="`/watch/live/${encodeURIComponent(channel.login.toLowerCase())}/master.m3u8`" :live="true" @offline="wentOffline = true" @theatre="theatre = $event" />
             </div>
             <aside v-show="!theatre" data-chat-slot class="lg:w-[340px] lg:shrink-0">
-                <ChatPanel :key="channel.login" :login="channel.login" />
+                <ChatPanel :key="channel.login" :src="`/watch/live/${encodeURIComponent(channel.login.toLowerCase())}/master.m3u8`" :live="true" />
             </aside>
         </div>
 

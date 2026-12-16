@@ -11,6 +11,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ChannelController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FollowingController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\NotificationDestinationController;
 use App\Http\Controllers\RelayController;
@@ -103,6 +104,9 @@ Route::middleware('auth')->group(function () {
     // Browse top categories
     Route::get('/browse', [BrowseController::class, 'index'])->name('browse.index');
     Route::get('/browse/more', [BrowseController::class, 'more'])->middleware('throttle:browse')->name('browse.more');
+
+    // Tracked channels, live and offline
+    Route::get('/following', [FollowingController::class, 'index'])->name('following.index');
 
     // Category page with language and tag filters
     Route::get('/category/{slug}', [CategoryController::class, 'show'])->where('slug', '[a-z0-9-]{1,100}')->name('category.show');

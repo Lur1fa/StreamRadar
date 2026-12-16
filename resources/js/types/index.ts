@@ -380,3 +380,10 @@ export interface ChannelResult {
 export interface SearchSection<T> extends Paged<T> {
     unavailable: boolean;
 }
+
+/** An offline channel on the Following page (avatar already behind the relay). */
+export interface FollowingChannel {
+    login: string;
+    display_name: string;
+    profile_image_url: string | null;
+}

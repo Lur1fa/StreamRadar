@@ -262,6 +262,19 @@ class TwitchGqlService
         return $all;
     }
 
+    /** @return list<array<string, mixed>> cards (with the broadcaster's avatar) of the live channels */
+    public function getLiveCardsByUsers(array $logins): array
+    {
+        $all = [];
+        foreach ($this->users(GqlQueries::USERS_BY_LOGIN, 'logins', $logins) as $user) {
+            if (! empty($user['stream'])) {
+                $all[] = StreamMapper::toCard($user['stream']);
+            }
+        }
+
+        return $all;
+    }
+
     /**
      * One channel with its live stream and last broadcast. Null when the user does not exist.
      *

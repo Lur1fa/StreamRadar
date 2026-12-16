@@ -20,9 +20,12 @@ return [
                 'port' => 8080,
                 'scheme' => 'http',
                 'useTLS' => false,
+                // Reverb is on loopback: fail fast so a hung server cannot stall the chat worker.
+                // The Pusher SDK passes this 'timeout' on every request, overriding any Guzzle default.
+                'timeout' => 2,
             ],
-            // Reverb is on loopback: fail fast so a hung server cannot stall the chat worker.
-            'client_options' => ['timeout' => 2, 'connect_timeout' => 1],
+            // connect_timeout is not a Pusher setting, so it still goes through Guzzle options.
+            'client_options' => ['connect_timeout' => 1],
         ],
 
         'log' => [

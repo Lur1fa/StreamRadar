@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
+use App\Models\HistoryEvent;
 use App\Models\Setting;
+use App\Models\Stream;
+use App\Models\TrackedChannel;
 use App\Services\SyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class SyncController extends Controller
 {
@@ -21,11 +26,37 @@ class SyncController extends Controller
         return back()->with('success', "Sync complete: {$result->newStreams} new, {$result->updatedStreams} updated, {$result->endedStreams} ended.");
     }
 
-    public function status(): JsonResponse
+    /**
+     * When the scheduled sync last ran and runs next, how the signed-in
+     * account's latest sync went, and what it scans and keeps.
+     */
+    public function status(Request $request): JsonResponse
     {
+        $account = $request->user();
+        $frequency = Setting::syncFrequencyMinutes();
+        $lastSyncAt = Setting::get('last_sync_at');
+        $autoSync = Setting::get('auto_sync_enabled', '1') !== '0';
+
+        $next = null;
+        if ($lastSyncAt && $autoSync) {
+            $next = Carbon::parse($lastSyncAt)->addMinutes($frequency)->toIso8601String();
+        }
+
+        $latest = HistoryEvent::ownedBy($account)->ofType(HistoryEvent::SYNC_COMPLETED)->latest('created_at')->latest('id')->first();
+        $meta = $latest?->metadata ?? [];
+
         return response()->json([
-            'last_sync_at' => Setting::get('last_sync_at'),
-            'sync_frequency_minutes' => Setting::syncFrequencyMinutes(),
+            'last_sync_at' => $lastSyncAt,
+            'sync_frequency_minutes' => $frequency,
+            'next_sync_at' => $next,
+            'last_result' => $latest ? [
+                'status' => 'ok',
+                'message' => sprintf('%d new, %d updated, %d ended', $meta['new'] ?? 0, $meta['updated'] ?? 0, $meta['ended'] ?? 0),
+                'at' => $latest->created_at?->toIso8601String(),
+            ] : null,
+            'categories_scanned' => Category::ownedBy($account)->where('is_active', true)->count(),
+            'channels_scanned' => TrackedChannel::ownedBy($account)->where('is_active', true)->count(),
+            'streams_kept' => Stream::ownedBy($account)->count(),
         ]);
     }
 }

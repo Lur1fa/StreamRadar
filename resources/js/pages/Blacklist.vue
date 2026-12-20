@@ -5,6 +5,7 @@ import { ShieldBan, User, Type, Tag, Trash2, Plus } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate, channelUrl } from '@/utils';
 import type { BlacklistRule } from '@/types';
+import SmartImage from '@/components/SmartImage.vue';
 
 const props = defineProps<{
     channels: BlacklistRule[];
@@ -112,8 +113,7 @@ function removeRule(rule: BlacklistRule) {
         <TransitionGroup v-else name="list" tag="div" class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden divide-y divide-gray-100/60 dark:divide-zinc-800/60">
             <div v-for="item in itemsFor(activeTab)" :key="item.id"
                 class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors">
-                <img v-if="item.type === 'channel' && item.profile_image_url" :src="item.profile_image_url" :alt="item.value" class="w-8 h-8 rounded-full shrink-0" />
-                <div v-else-if="item.type === 'channel'" class="w-8 h-8 rounded-full bg-gray-200 dark:bg-zinc-700 shrink-0"></div>
+                <SmartImage v-if="item.type === 'channel'" :src="item.profile_image_url" kind="avatar" :alt="item.value" class="w-8 h-8 rounded-full shrink-0" />
                 <div v-else class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
                     <Type v-if="item.type === 'keyword'" class="w-4 h-4 text-gray-400" />
                     <Tag v-else class="w-4 h-4 text-gray-400" />

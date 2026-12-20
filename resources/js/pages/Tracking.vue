@@ -8,6 +8,7 @@ import { useChipInput } from '@/composables/useChipInput';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
 import { distinctTags, requestErrorMessage, sizedImage, categoryUrl, channelUrl } from '@/utils';
 import type { Category, GlobalFilters, StreamFilterSet, TagFilter, TrackedChannel } from '@/types';
+import SmartImage from '@/components/SmartImage.vue';
 
 const props = defineProps<{
     categories: Category[];
@@ -226,8 +227,7 @@ function deleteChannel(ch: TrackedChannel) { router.delete(`/tracking/channels/$
                             <div v-for="(result, idx) in searchResults" :key="result.id"
                                 :class="['flex items-center gap-3 p-2.5 rounded-lg transition-colors', idx === highlightedIndex ? 'bg-purple-50 dark:bg-purple-500/10' : 'hover:bg-gray-50 dark:hover:bg-zinc-800/60']"
                                 @mouseenter="highlightedIndex = idx">
-                                <img v-if="result.box_art_url" :src="sizedImage(result.box_art_url, 40, 54)" :alt="result.name" class="w-8 h-10 rounded object-cover shrink-0" />
-                                <div v-else class="w-8 h-10 bg-gray-200 dark:bg-zinc-700 rounded shrink-0"></div>
+                                <SmartImage :src="sizedImage(result.box_art_url, 40, 54)" kind="category" :alt="result.name" class="w-8 h-10 rounded object-cover shrink-0" />
                                 <span class="flex-1 text-sm font-medium text-gray-900 dark:text-white truncate">{{ result.name }}</span>
                                 <button v-if="!result.is_tracked" @click="trackCategory(result)" :disabled="tracking === result.id"
                                     class="shrink-0 px-3 py-1 text-xs font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1 disabled:opacity-50">
@@ -335,8 +335,7 @@ function deleteChannel(ch: TrackedChannel) { router.delete(`/tracking/channels/$
                     <TransitionGroup v-else name="list" tag="div" class="space-y-3">
                         <div v-for="cat in sortedCategories" :key="cat.id" class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden">
                             <div class="flex items-center gap-4 p-4">
-                                <img v-if="cat.box_art_url" :src="sizedImage(cat.box_art_url, 80, 107)" :alt="cat.name" class="w-14 h-18 rounded-lg object-cover shrink-0" />
-                                <div v-else class="w-14 h-18 bg-gray-200 dark:bg-zinc-700 rounded-lg shrink-0"></div>
+                                <SmartImage :src="sizedImage(cat.box_art_url, 80, 107)" kind="category" :alt="cat.name" class="w-14 h-18 rounded-lg object-cover shrink-0" />
                                 <div class="flex-1 min-w-0">
                                     <div class="flex items-center gap-2">
                                         <Link :href="categoryUrl(cat.name)" class="font-semibold text-gray-900 dark:text-white truncate hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ cat.name }}</Link>
@@ -473,8 +472,7 @@ function deleteChannel(ch: TrackedChannel) { router.delete(`/tracking/channels/$
 
             <TransitionGroup v-else name="list" tag="div" class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden divide-y divide-gray-100/60 dark:divide-zinc-800/60">
                 <div v-for="ch in channels" :key="ch.id" class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors">
-                    <img v-if="ch.profile_image_url" :src="ch.profile_image_url" :alt="ch.user_name" class="w-9 h-9 rounded-full shrink-0" />
-                    <div v-else class="w-9 h-9 rounded-full bg-gray-200 dark:bg-zinc-700 shrink-0"></div>
+                    <SmartImage :src="ch.profile_image_url" kind="avatar" :alt="ch.user_name" class="w-9 h-9 rounded-full shrink-0" />
                     <div class="flex-1 min-w-0">
                         <Link :href="channelUrl(ch.user_login)" class="text-sm font-medium text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ ch.user_name }}</Link>
                         <p class="text-xs text-gray-500 dark:text-zinc-500">@{{ ch.user_login }}</p>

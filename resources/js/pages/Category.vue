@@ -12,6 +12,7 @@ import { usePagedList } from '@/composables/usePagedList';
 import { sizedImage, withItem, withoutItem } from '@/utils';
 import { getJson } from '@/utils/getJson';
 import type { CategoryDetail, ClipItem, LiveStream, Paged } from '@/types';
+import SmartImage from '@/components/SmartImage.vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -137,7 +138,7 @@ function retry() {
 
     <div class="space-y-4">
         <header v-if="category" class="flex flex-wrap items-center gap-4">
-            <img v-if="category.box_art_url" :src="sizedImage(category.box_art_url, 144, 192)" :alt="category.name" class="w-16 h-[5.333rem] rounded-lg object-cover" />
+            <SmartImage :src="sizedImage(category.box_art_url, 144, 192)" kind="category" :alt="category.name" class="w-16 h-[5.333rem] rounded-lg object-cover shrink-0" />
             <div class="min-w-0 flex-1">
                 <h1 class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{ category.name }}</h1>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-zinc-400">

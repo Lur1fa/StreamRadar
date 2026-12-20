@@ -6,6 +6,7 @@ import LanguageFlag from '@/components/LanguageFlag.vue';
 import { useNow } from '@/composables/useNow';
 import { channelUrl, sizedImage } from '@/utils';
 import type { LiveStream } from '@/types';
+import SmartImage from '@/components/SmartImage.vue';
 
 const props = defineProps<{ stream: LiveStream }>();
 
@@ -24,11 +25,10 @@ const uptime = computed(() => {
 <template>
     <div class="group min-w-0">
         <Link :href="href" class="relative block aspect-video overflow-hidden rounded-lg bg-gray-100 dark:bg-zinc-800">
-            <img
-                v-if="stream.thumbnail_url"
+            <SmartImage
                 :src="sizedImage(stream.thumbnail_url, 440, 248)"
+                kind="thumbnail"
                 alt=""
-                loading="lazy"
                 class="w-full h-full object-cover group-hover:scale-105 transition-transform"
             />
             <span class="absolute top-1.5 left-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-semibold bg-black/70 text-white rounded">
@@ -39,8 +39,7 @@ const uptime = computed(() => {
 
         <div class="flex gap-2 mt-2">
             <Link :href="href" class="shrink-0">
-                <img v-if="stream.profile_image_url" :src="stream.profile_image_url" alt="" loading="lazy" class="w-9 h-9 rounded-full" />
-                <div v-else class="w-9 h-9 rounded-full bg-purple-100 dark:bg-purple-500/10"></div>
+                <SmartImage :src="stream.profile_image_url" kind="avatar" :alt="stream.name" class="w-9 h-9 rounded-full" />
             </Link>
             <div class="min-w-0 flex-1">
                 <Link :href="href" class="block text-sm font-medium text-gray-900 dark:text-white truncate hover:text-purple-600 dark:hover:text-purple-400" :title="stream.title">{{ stream.title }}</Link>

@@ -4,6 +4,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import LiveStreamCard from '@/components/LiveStreamCard.vue';
 import { channelUrl } from '@/utils';
 import type { FollowingChannel, LiveStream } from '@/types';
+import SmartImage from '@/components/SmartImage.vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -47,8 +48,7 @@ function retry() {
             <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
                 <li v-for="channel in offline" :key="channel.login">
                     <Link :href="channelUrl(channel.login)" class="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
-                        <img v-if="channel.profile_image_url" :src="channel.profile_image_url" alt="" loading="lazy" class="w-9 h-9 rounded-full grayscale" />
-                        <div v-else class="w-9 h-9 rounded-full bg-gray-100 dark:bg-zinc-800"></div>
+                        <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" class="w-9 h-9 rounded-full grayscale" />
                         <span class="text-sm font-medium text-gray-700 dark:text-zinc-300 truncate">{{ channel.display_name }}</span>
                     </Link>
                 </li>

@@ -14,6 +14,7 @@ import { relativeTime, categoryUrl, channelUrl } from '@/utils';
 import { getJson } from '@/utils/getJson';
 import type { RequestPayload } from '@inertiajs/core';
 import type { Channel, ClipItem, Paged, VideoItem } from '@/types';
+import SmartImage from '@/components/SmartImage.vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -120,8 +121,7 @@ function toggleTrack() {
 
     <div class="space-y-4">
         <header class="flex flex-wrap items-center gap-3">
-            <img v-if="channel.profile_image_url" :src="channel.profile_image_url" :alt="channel.display_name" class="w-12 h-12 rounded-full" />
-            <div v-else class="w-12 h-12 rounded-full bg-purple-100 dark:bg-purple-500/10"></div>
+            <SmartImage :src="channel.profile_image_url" kind="avatar" :alt="channel.display_name" class="w-12 h-12 rounded-full" />
 
             <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">

@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { Eye } from 'lucide-vue-next';
 import { categoryUrl, sizedImage } from '@/utils';
 import type { CategoryItem } from '@/types';
+import SmartImage from '@/components/SmartImage.vue';
 
 defineProps<{ category: CategoryItem }>();
 </script>
@@ -13,11 +14,10 @@ defineProps<{ category: CategoryItem }>();
         class="group block"
     >
         <div class="aspect-[3/4] overflow-hidden rounded-lg bg-gray-100 dark:bg-zinc-800">
-            <img
-                v-if="category.box_art_url"
-                :src="sizedImage(category.box_art_url, 144, 192)"
+            <SmartImage
+                :src="sizedImage(category.box_art_url, 285, 380)"
+                kind="category"
                 alt=""
-                loading="lazy"
                 class="w-full h-full object-cover group-hover:scale-105 transition-transform"
             />
         </div>

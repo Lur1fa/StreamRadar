@@ -8,6 +8,7 @@ import ReplayChatPanel from '@/components/ReplayChatPanel.vue';
 import { useNow } from '@/composables/useNow';
 import { categoryUrl, channelUrl, formatDuration, relativeTime } from '@/utils';
 import type { VideoDetail } from '@/types';
+import SmartImage from '@/components/SmartImage.vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -82,8 +83,7 @@ function retry() {
 
             <header class="flex flex-wrap items-center gap-3">
                 <Link :href="channelUrl(video.owner.login)" class="shrink-0">
-                    <img v-if="video.owner.profile_image_url" :src="video.owner.profile_image_url" :alt="video.owner.display_name" class="w-12 h-12 rounded-full" />
-                    <div v-else class="w-12 h-12 rounded-full bg-purple-100 dark:bg-purple-500/10"></div>
+                    <SmartImage :src="video.owner.profile_image_url" kind="avatar" :alt="video.owner.display_name" class="w-12 h-12 rounded-full" />
                 </Link>
 
                 <div class="min-w-0 flex-1">

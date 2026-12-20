@@ -153,27 +153,51 @@ function handleImport(e: Event) {
     router.post('/settings/import', formData as any, { preserveScroll: true, forceFormData: true });
 }
 
-// API usage estimation
-const TWITCH_RATE_LIMIT = 800; // requests per minute
-const estimatedRequests = computed(() => {
-    if (!form.auto_sync_enabled) return { perMin: 0, perHour: 0, perDay: 0, pct: 0 };
-    const freq = Math.max(1, parseInt(form.sync_frequency_minutes) || 5);
-    const cats = props.activeCategoriesCount || 0;
-    // Per sync: 1 req per category + 1 for tracked channels + 1 token (cached, ~1/hour)
-    const perSync = cats + 1;
-    const syncsPerHour = 60 / freq;
-    const perHour = Math.round(perSync * syncsPerHour + 1); // +1 token
-    const perMin = +(perSync / freq).toFixed(1);
-    const perDay = perHour * 24;
-    const pct = +((perMin / TWITCH_RATE_LIMIT) * 100).toFixed(1);
-    return { perMin, perHour, perDay, pct };
-});
+// Background sync status
+interface SyncStatus {
+    last_sync_at: string | null;
+    sync_frequency_minutes: number | string;
+    next_sync_at: string | null;
+    last_result: { status: 'ok' | 'failed'; message: string; at: string | null } | null;
+    categories_scanned: number;
+    channels_scanned: number;
+    streams_kept: number;
+}
+const syncStatus = ref<SyncStatus | null>(null);
+const syncing = ref(false);
+
+async function loadSyncStatus() {
+    try {
+        const { data } = await window.axios.get<SyncStatus>('/sync/status');
+        syncStatus.value = data;
+    } catch {
+        // The section then shows dashes instead of values.
+    }
+}
+
+function syncNow() {
+    syncing.value = true;
+    router.post('/sync', {}, {
+        preserveScroll: true,
+        preserveState: true,
+        onFinish: () => {
+            syncing.value = false;
+            loadSyncStatus();
+        },
+    });
+}
+
+function formatWhen(iso: string | null | undefined): string {
+    if (!iso) return 'Never';
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
 
 // Sidebar scroll spy
 const activeSection = ref(isAdmin.value ? 'twitch' : 'filters');
 const sections = [
     { id: 'twitch', label: 'Twitch connection', icon: Key, adminOnly: true },
-    { id: 'sync', label: 'Scanning', icon: RefreshCw, adminOnly: true },
+    { id: 'sync', label: 'Background sync', icon: RefreshCw, adminOnly: true },
     { id: 'filters', label: 'Global Filters', icon: Filter },
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'mail', label: 'Mail Server', icon: Mail, adminOnly: true },
@@ -187,6 +211,7 @@ function scrollTo(id: string) {
 }
 
 onMounted(() => {
+    if (isAdmin.value) loadSyncStatus();
     const observer = new IntersectionObserver((entries) => {
         for (const entry of entries) {
             if (entry.isIntersecting) {
@@ -297,7 +322,7 @@ onMounted(() => {
                     <div class="flex items-center justify-between mb-4">
                         <div class="flex items-center gap-2">
                             <RefreshCw class="w-5 h-5 text-purple-500" />
-                            <h3 class="text-lg font-bold text-gray-900 dark:text-white">Auto Scanning</h3>
+                            <h3 class="text-lg font-bold text-gray-900 dark:text-white">Background sync</h3>
                             <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400" v-tooltip="'Shared by every account. Only administrators can change it.'">all accounts</span>
                         </div>
                         <label class="flex items-center gap-2 cursor-pointer">
@@ -321,27 +346,47 @@ onMounted(() => {
                             <span>30</span>
                             <span>60 min</span>
                         </div>
+                    </div>
 
-                        <!-- API Usage Estimate -->
-                        <div v-if="estimatedRequests.perMin > 0" class="mt-4 p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="text-xs font-medium text-gray-600 dark:text-zinc-400">Twitch API Usage</span>
-                                <span class="text-xs text-gray-500 dark:text-zinc-500">{{ estimatedRequests.pct }}% of limit</span>
-                            </div>
-                            <div class="w-full h-2 bg-gray-200 dark:bg-zinc-700 rounded-full overflow-hidden">
-                                <div class="h-full rounded-full transition-all duration-300"
-                                    :class="estimatedRequests.pct < 25 ? 'bg-green-500' : estimatedRequests.pct < 50 ? 'bg-yellow-500' : estimatedRequests.pct < 75 ? 'bg-orange-500' : 'bg-red-500'"
-                                    :style="{ width: Math.min(estimatedRequests.pct, 100) + '%' }" />
-                            </div>
-                            <div class="flex justify-between mt-2 text-[10px] text-gray-400 dark:text-zinc-600">
-                                <span>~{{ estimatedRequests.perMin }}/min</span>
-                                <span>~{{ estimatedRequests.perHour }}/hour</span>
-                                <span>~{{ estimatedRequests.perDay.toLocaleString() }}/day</span>
-                            </div>
-                            <p class="text-[10px] text-gray-400 dark:text-zinc-600 mt-1">
-                                {{ props.activeCategoriesCount }} categories &middot; Twitch limit: 800 req/min
-                            </p>
+                    <dl class="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm" data-testid="sync-status">
+                        <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
+                            <dt class="text-xs text-gray-500 dark:text-zinc-400">Last sync</dt>
+                            <dd class="font-medium text-gray-900 dark:text-white">{{ syncStatus ? formatWhen(syncStatus.last_sync_at) : '-' }}</dd>
                         </div>
+                        <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
+                            <dt class="text-xs text-gray-500 dark:text-zinc-400">Last result</dt>
+                            <dd class="font-medium text-gray-900 dark:text-white">
+                                <template v-if="syncStatus?.last_result">
+                                    <span :class="syncStatus.last_result.status === 'ok' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'">{{ syncStatus.last_result.status === 'ok' ? 'OK' : 'Failed' }}</span>
+                                    <span class="block text-xs font-normal text-gray-500 dark:text-zinc-400">{{ syncStatus.last_result.message }}</span>
+                                </template>
+                                <template v-else>-</template>
+                            </dd>
+                        </div>
+                        <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
+                            <dt class="text-xs text-gray-500 dark:text-zinc-400">Next sync</dt>
+                            <dd class="font-medium text-gray-900 dark:text-white">{{ syncStatus ? (syncStatus.next_sync_at ? formatWhen(syncStatus.next_sync_at) : (form.auto_sync_enabled ? '-' : 'Off')) : '-' }}</dd>
+                        </div>
+                        <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
+                            <dt class="text-xs text-gray-500 dark:text-zinc-400">Categories scanned</dt>
+                            <dd class="font-medium text-gray-900 dark:text-white">{{ syncStatus ? syncStatus.categories_scanned.toLocaleString() : '-' }}</dd>
+                        </div>
+                        <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
+                            <dt class="text-xs text-gray-500 dark:text-zinc-400">Channels scanned</dt>
+                            <dd class="font-medium text-gray-900 dark:text-white">{{ syncStatus ? syncStatus.channels_scanned.toLocaleString() : '-' }}</dd>
+                        </div>
+                        <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
+                            <dt class="text-xs text-gray-500 dark:text-zinc-400">Streams kept</dt>
+                            <dd class="font-medium text-gray-900 dark:text-white">{{ syncStatus ? syncStatus.streams_kept.toLocaleString() : '-' }}</dd>
+                        </div>
+                    </dl>
+
+                    <div class="mt-4 flex items-center gap-3">
+                        <button type="button" @click="syncNow" :disabled="syncing"
+                            class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-500 disabled:opacity-50 transition-colors">
+                            <RefreshCw class="w-4 h-4" :class="syncing && 'animate-spin'" aria-hidden="true" />
+                            {{ syncing ? 'Syncing...' : 'Sync now' }}
+                        </button>
                     </div>
                 </div>
 

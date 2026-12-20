@@ -5,15 +5,19 @@ namespace App\Services\Watch;
 use Carbon\CarbonImmutable;
 
 /**
- * A live playlist we own: upstream chunks minus ads, renumbered from zero so
- * viewers never see sequence gaps. Shared per channel and persisted as state.
+ * A live playlist we own: upstream chunks minus ads, renumbered so viewers
+ * never see sequence gaps. One per channel and quality, persisted as state.
+ *
+ * Given the channel's LiveNumbering, chunks take the channel's numbers, so
+ * every quality numbers the same chunk alike; without it (or for chunks with
+ * no PDT) the timeline numbers its own chunks from zero.
  */
 final class LiveTimeline
 {
     public const WINDOW = 15;
 
     /**
-     * @param  list<array{seq: int, uri: string, duration: float, pdt: ?string, disc: bool}>  $segments
+     * @param  list<array{seq: int, uri: string, duration: float, pdt: ?string, disc: bool, cc?: int}>  $segments  cc: the channel's discontinuity sequence number, for shared numbers
      * @param  array{remaining: ?int}|null  $ad
      */
     private function __construct(
@@ -64,16 +68,21 @@ final class LiveTimeline
                 || ! isset($s['seq'], $s['duration'], $s['uri'])
                 || ! is_numeric($s['seq']) || ! is_numeric($s['duration']) || ! is_string($s['uri'])
                 || ! array_key_exists('disc', $s)
-                || (isset($s['pdt']) && ! is_string($s['pdt']))) {
+                || (isset($s['pdt']) && ! is_string($s['pdt']))
+                || (array_key_exists('cc', $s) && ! is_numeric($s['cc']))) {
                 return null;
             }
-            $segments[] = [
+            $segment = [
                 'seq' => (int) $s['seq'],
                 'uri' => $s['uri'],
                 'duration' => (float) $s['duration'],
                 'pdt' => $s['pdt'] ?? null,
                 'disc' => (bool) $s['disc'],
             ];
+            if (array_key_exists('cc', $s)) {
+                $segment['cc'] = (int) $s['cc'];
+            }
+            $segments[] = $segment;
         }
 
         return new self(
@@ -107,8 +116,10 @@ final class LiveTimeline
         ];
     }
 
-    public function ingest(MediaPlaylist $upstream, AdDetector $ads): void
+    public function ingest(MediaPlaylist $upstream, AdDetector $ads, ?LiveNumbering $numbering = null): void
     {
+        $numbering?->seed($this->nextSeq);
+
         $this->target = max($this->target, $upstream->targetDuration);
         $this->ended = $upstream->ended;
         $this->map = $upstream->mapUri;
@@ -155,15 +166,23 @@ final class LiveTimeline
                 continue;
             }
 
+            $disc = $this->pendingDisc || $gap || $s->discontinuity;
+            $this->pendingDisc = false;
+
+            if ($numbering !== null && $ms !== null) {
+                $this->appendShared($numbering, $s, $ms, $disc);
+
+                continue;
+            }
+
             $this->segments[] = [
                 'seq' => $this->nextSeq,
                 'uri' => $s->uri,
                 'duration' => $s->duration,
                 'pdt' => $s->programDateTime,
-                'disc' => ($this->pendingDisc || $gap || $s->discontinuity) && $this->nextSeq > 0,
+                'disc' => $disc && $this->nextSeq > 0,
             ];
             $this->nextSeq++;
-            $this->pendingDisc = false;
         }
 
         while (count($this->segments) > self::WINDOW) {
@@ -172,8 +191,42 @@ final class LiveTimeline
                 $this->discSeq++;
             }
         }
+        // With shared numbers the channel's count of discontinuities is authoritative.
+        $head = $this->segments[0] ?? null;
+        if ($head !== null && isset($head['cc'])) {
+            $this->discSeq = $head['cc'] - ($head['disc'] ? 1 : 0);
+        }
 
         $this->ad = $ads->adBreak($upstream);
+    }
+
+    /** Append a content chunk under the channel's numbers. */
+    private function appendShared(LiveNumbering $numbering, Segment $s, int $ms, bool $disc): void
+    {
+        $last = $this->segments[array_key_last($this->segments)] ?? null;
+        // What this quality saw before the chunk only speaks for the channel when
+        // this quality holds the channel's latest chunk; otherwise the PDT decides.
+        $followsChannel = $last !== null && isset($last['cc']) && $last['seq'] === $numbering->last();
+        $n = $numbering->number($ms, (int) round($s->duration * 1000), $s->discontinuity || ($disc && $followsChannel));
+        if ($n === null) {
+            // The channel has numbered past this chunk without it: leave it out.
+            return;
+        }
+
+        if ($last !== null && (! isset($last['cc']) || $last['seq'] !== $n['seq'] - 1)) {
+            // Our window no longer joins the channel's numbers (this quality fell
+            // behind, or its state predates them): restart it from this chunk.
+            $this->segments = [];
+        }
+        $this->segments[] = [
+            'seq' => $n['seq'],
+            'uri' => $s->uri,
+            'duration' => $s->duration,
+            'pdt' => $s->programDateTime,
+            'disc' => $n['disc'],
+            'cc' => $n['cc'],
+        ];
+        $this->nextSeq = $n['seq'] + 1;
     }
 
     public function render(\Closure $chunkUrl): string

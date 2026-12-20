@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Watch\AdDetector;
+use App\Services\Watch\LiveNumbering;
 use App\Services\Watch\LiveTimeline;
 use App\Services\Watch\MediaPlaylist;
 
@@ -242,4 +243,225 @@ test('unknown chunk titles with no stitched-ad range are all kept (fail open)', 
     expect(AdDetector::titlesTrusted($p))->toBeFalse()
         ->and(substr_count(ltRendered($t), '#EXTINF'))->toBe(4)
         ->and($t->adBreak())->toBeNull();
+});
+
+/**
+ * Sequence and discontinuity sequence number of every chunk in a rendered playlist, keyed by PDT.
+ *
+ * @return array<string, array{seq: int, cc: int}>
+ */
+function ltNumbers(string $playlist): array
+{
+    $seq = $cc = null;
+    $pdt = null;
+    $out = [];
+    foreach (ltLines($playlist) as $line) {
+        if (str_starts_with($line, '#EXT-X-MEDIA-SEQUENCE:')) {
+            $seq = (int) substr($line, 22);
+        } elseif (str_starts_with($line, '#EXT-X-DISCONTINUITY-SEQUENCE:')) {
+            $cc = (int) substr($line, 30);
+        } elseif ($line === '#EXT-X-DISCONTINUITY') {
+            $cc++;
+        } elseif (str_starts_with($line, '#EXT-X-PROGRAM-DATE-TIME:')) {
+            $pdt = substr($line, 25);
+        } elseif (str_starts_with($line, '#EXTINF')) {
+            $out[$pdt] = ['seq' => $seq, 'cc' => $cc];
+            $seq++;
+        }
+    }
+
+    return $out;
+}
+
+/**
+ * One variant's ingest against the channel's numbering store, persisted through
+ * state the way LivePlaylistService keeps it in the cache.
+ */
+function ltShared(LiveTimeline $t, array &$store, MediaPlaylist $p): void
+{
+    $numbering = LiveNumbering::fromState(json_decode(json_encode($store), true));
+    $t->ingest($p, new AdDetector, $numbering);
+    $store = $numbering->toState();
+}
+
+/** Chunks present in both renders must carry identical numbers, and there must be some. */
+function ltExpectAligned(LiveTimeline $a, LiveTimeline $b, int $minShared = 1): void
+{
+    $na = ltNumbers(ltRendered($a));
+    $nb = ltNumbers(ltRendered($b));
+    $shared = array_intersect_key($na, $nb);
+
+    expect(count($shared))->toBeGreaterThanOrEqual($minShared)
+        ->and(array_intersect_key($nb, $na))->toBe($shared);
+}
+
+/** Rendered sequence numbers run without gaps (implicit in HLS) and match the stored ones. */
+function ltExpectGapless(LiveTimeline $t): void
+{
+    $seqs = array_column($t->toState()['segments'], 'seq');
+    expect($seqs)->toBe($seqs === [] ? [] : range($seqs[0], $seqs[0] + count($seqs) - 1))
+        ->and(array_column(ltNumbers(ltRendered($t)), 'seq'))->toBe($seqs);
+}
+
+test('variants first requested at different times share sequence numbers', function () {
+    $store = [];
+    $a = ltTimeline();
+    $b = ltTimeline();
+
+    ltShared($a, $store, ltPlaylist(ltChunks('live', 0, 6), 100));
+    ltShared($a, $store, ltPlaylist(ltChunks('live', 3, 6), 103));
+    ltShared($a, $store, ltPlaylist(ltChunks('live', 6, 6), 106));
+    ltShared($b, $store, ltPlaylist(ltChunks('live', 6, 6), 106));
+
+    expect(ltNumbers(ltRendered($b))['2026-01-01T00:00:12.000Z']['seq'])->toBe(6);
+    ltExpectAligned($a, $b, 6);
+    ltExpectGapless($a);
+    ltExpectGapless($b);
+
+    // Both keep polling, in either order, and stay aligned as their windows slide.
+    foreach (range(4, 12) as $w) {
+        $p = ltPlaylist(ltChunks('live', $w * 3, 6), 100 + $w * 3);
+        $w % 2 ? ltShared($b, $store, $p) : ltShared($a, $store, $p);
+        $w % 2 ? ltShared($a, $store, $p) : ltShared($b, $store, $p);
+        ltExpectAligned($a, $b, 6);
+    }
+    ltExpectGapless($a);
+    ltExpectGapless($b);
+});
+
+test('variants stay aligned across an ad break', function () {
+    $store = [];
+    $a = ltTimeline();
+    $b = ltTimeline();
+    $ad = [...ltChunks('live', 0, 4), ...ltChunks('ad', 4, 3), ...ltChunks('live', 7, 4)];
+
+    ltShared($a, $store, ltPlaylist(ltChunks('live', 0, 4)));
+    // B is first to see the end of the break; its numbering must hold for A too.
+    ltShared($b, $store, ltPlaylist($ad));
+    ltShared($a, $store, ltPlaylist($ad));
+
+    foreach ([$a, $b] as $t) {
+        expect(substr_count(ltRendered($t), '#EXTINF'))->toBe(8)
+            ->and(ltRendered($t))->not->toContain('ad-')
+            ->and(substr_count(ltRendered($t), '#EXT-X-DISCONTINUITY'."\n"))->toBe(1);
+        ltExpectGapless($t);
+    }
+    ltExpectAligned($a, $b, 8);
+    expect(ltNumbers(ltRendered($a))['2026-01-01T00:00:14.000Z'])->toBe(['seq' => 4, 'cc' => 1]);
+
+    // A third variant joins mid-break and still lands on the same numbers.
+    $c = ltTimeline();
+    ltShared($c, $store, ltPlaylist([...ltChunks('ad', 5, 2), ...ltChunks('live', 7, 4)], 105));
+    ltExpectAligned($a, $c, 4);
+    expect(ltRendered($c))->not->toContain('ad-');
+
+    // Once the discontinuity slides out of every window the sequences still agree.
+    foreach (range(1, 8) as $w) {
+        $p = ltPlaylist(ltChunks('live', 7 + $w * 3, 6), 107 + $w * 3);
+        foreach ([$a, $b, $c] as $t) {
+            ltShared($t, $store, $p);
+        }
+    }
+    foreach ([$a, $b, $c] as $t) {
+        expect(ltRendered($t))->toContain('#EXT-X-DISCONTINUITY-SEQUENCE:1')
+            ->and(ltRendered($t))->not->toContain('#EXT-X-DISCONTINUITY'."\n");
+        ltExpectGapless($t);
+    }
+    ltExpectAligned($a, $b, 15);
+    ltExpectAligned($a, $c, 15);
+});
+
+test('numbering survives an upstream session restart', function () {
+    $store = [];
+    $a = ltTimeline();
+    $b = ltTimeline();
+
+    ltShared($a, $store, ltPlaylist(ltChunks('live', 0, 5), 4000));
+    ltShared($b, $store, ltPlaylist(ltChunks('live', 0, 5), 4000));
+    // New playback session: upstream sequence restarts at 0, PDTs carry on.
+    ltShared($a, $store, ltPlaylist(ltChunks('live', 3, 5), 0));
+    ltShared($b, $store, ltPlaylist(ltChunks('live', 5, 5), 0));
+    ltShared($a, $store, ltPlaylist(ltChunks('live', 5, 5), 2));
+
+    expect(array_column($a->toState()['segments'], 'seq'))->toBe(range(0, 9))
+        ->and(array_column($b->toState()['segments'], 'seq'))->toBe(range(0, 9))
+        ->and(ltRendered($a))->not->toContain('#EXT-X-DISCONTINUITY'."\n");
+    ltExpectAligned($a, $b, 10);
+});
+
+test('a variant that falls behind the channel catches up on the shared numbers', function () {
+    $store = [];
+    $a = ltTimeline();
+    $b = ltTimeline();
+
+    ltShared($a, $store, ltPlaylist(ltChunks('live', 0, 6)));
+    ltShared($b, $store, ltPlaylist(ltChunks('live', 0, 6)));
+    // B is not polled while A moves on past what B's next window still holds.
+    foreach (range(1, 5) as $w) {
+        ltShared($a, $store, ltPlaylist(ltChunks('live', $w * 4, 6)));
+    }
+    ltShared($b, $store, ltPlaylist(ltChunks('live', 22, 6)));
+
+    ltExpectGapless($b);
+    ltExpectAligned($a, $b, 4);
+    expect(ltNumbers(ltRendered($b)))->toHaveKey('2026-01-01T00:00:54.000Z');
+});
+
+test('a chunk the channel numbering has already passed is left out', function () {
+    $store = [];
+    $a = ltTimeline();
+    $b = ltTimeline();
+
+    ltShared($a, $store, ltPlaylist(ltChunks('live', 4, 4)));
+    // B's window reaches further back than anything A numbered.
+    ltShared($b, $store, ltPlaylist(ltChunks('live', 0, 8)));
+
+    expect(array_keys(ltNumbers(ltRendered($b))))->toBe(array_keys(ltNumbers(ltRendered($a))));
+    ltExpectAligned($a, $b, 4);
+    ltExpectGapless($b);
+});
+
+test('a timeline from before shared numbering moves onto the shared numbers', function () {
+    $store = [];
+    $a = ltTimeline();
+    ltShared($a, $store, ltPlaylist(ltChunks('live', 0, 30)));
+
+    // Per-variant state written before the upgrade: its own numbers, no shared ones.
+    $legacy = ltTimeline();
+    $legacy->ingest(ltPlaylist(ltChunks('live', 20, 10)), new AdDetector);
+    $old = LiveTimeline::fromState(json_decode(json_encode($legacy->toState()), true));
+
+    $p = ltPlaylist(ltChunks('live', 26, 6));
+    ltShared($a, $store, $p);
+    ltShared($old, $store, $p);
+
+    ltExpectGapless($old);
+    ltExpectAligned($a, $old, 2);
+});
+
+test('chunks without PDT keep per-variant numbering under a shared store', function () {
+    $store = [];
+    $t = ltTimeline();
+    ltShared($t, $store, ltPlaylist(ltChunks('live', 0, 4), 50, pdt: false));
+    ltShared($t, $store, ltPlaylist(ltChunks('live', 2, 4), 52, pdt: false));
+
+    expect(array_column($t->toState()['segments'], 'seq'))->toBe(range(0, 5));
+});
+
+test('the numbering store round-trips, prunes old chunks and fails open', function () {
+    $store = [];
+    $t = ltTimeline();
+    foreach (range(0, 200) as $w) {
+        ltShared($t, $store, ltPlaylist(ltChunks('live', $w * 5, 5)));
+    }
+    $n = LiveNumbering::fromState($store);
+
+    expect($n->toState())->toBe($store)
+        ->and(count($store['chunks']))->toBeLessThanOrEqual(LiveNumbering::KEEP)
+        ->and($store['next'])->toBe(1005);
+
+    $fresh = LiveNumbering::fromState(null)->toState();
+    foreach ([[], ['next' => 'x'], ['next' => 1, 'cc' => 0, 'chunks' => 'x'], ['next' => 1, 'cc' => 0, 'chunks' => [['a']]]] as $bad) {
+        expect(LiveNumbering::fromState($bad)->toState())->toBe($fresh);
+    }
 });

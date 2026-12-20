@@ -60,6 +60,7 @@ let timers: number[] = [];
 let scrubbing = false; // the seek thumb is being dragged
 let timeTimer: number | undefined;
 let lastTime = 0; // where a rebuilt VOD player resumes
+let wantsPlay = true; // the viewer's intent; only the viewer changes it, never a rebuild
 
 function later(fn: () => void, ms: number) {
     const id = window.setTimeout(fn, ms);
@@ -152,11 +153,11 @@ async function start() {
                 .map((level, index) => ({ index, label: levelLabel(level.name, level.height, index), bitrate: level.bitrate }))
                 .sort((a, b) => b.bitrate - a.bitrate)
                 .map(({ index, label }) => ({ index, label }));
-            play();
+            if (wantsPlay) play();
         });
 
         instance.on(HlsLib.Events.LEVEL_UPDATED, (_event, data) => {
-            if (props.live && mine === generation && data.details.live === false) checkEnded();
+            if (props.live && mine === generation && data.details.live === false && wantsPlay) checkEnded();
         });
 
         instance.on(HlsLib.Events.ERROR, (_event, data) => {
@@ -175,7 +176,7 @@ async function start() {
     } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
         el.src = url;
         if (startPosition > 0) el.addEventListener('loadedmetadata', () => { el.currentTime = startPosition; }, { once: true });
-        play();
+        if (wantsPlay) play();
     } else {
         giveUp('This browser cannot play the stream', false);
     }
@@ -281,7 +282,29 @@ function onPlaying() {
 function togglePlay() {
     const el = video.value;
     if (!el) return;
-    if (el.paused) play(); else el.pause();
+    if (el.paused) {
+        wantsPlay = true;
+        play();
+    } else {
+        wantsPlay = false;
+        el.pause();
+    }
+}
+
+/** A `pause` the media element reports by itself (stream end, detaching during a rebuild) is not the viewer's. */
+function onPause() {
+    playing.value = false;
+    const el = video.value;
+    if (el && !el.ended && el.readyState > 0) wantsPlay = false;
+}
+
+function onPlay() {
+    wantsPlay = true;
+}
+
+/** A rebuilt stream that stays paused never fires `playing`: stop the spinner once it has data. */
+function onLoadedData() {
+    if (video.value?.paused) loading.value = false;
 }
 
 function setQuality(index: number) {
@@ -449,11 +472,13 @@ onBeforeUnmount(() => {
             playsinline
             @click="togglePlay"
             @playing="onPlaying"
-            @pause="playing = false"
+            @play="onPlay"
+            @pause="onPause"
+            @loadeddata="onLoadedData"
             @seeked="onSeeked"
             @loadedmetadata="syncTime"
             @durationchange="syncTime"
-            @ended="props.live && checkEnded()"
+            @ended="props.live && wantsPlay && checkEnded()"
             @waiting="loading = true"
         ></video>
 

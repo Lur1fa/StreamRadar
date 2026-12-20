@@ -25,3 +25,17 @@ test('a rate-limited plain request keeps the 429 and the CSP header', function (
 
     $this->get('/__limited')->assertStatus(429)->assertHeader('Content-Security-Policy');
 });
+
+test('a rate-limited reload or hop between throttled pages goes to the dashboard, not back into the limiter', function (string $uri, string $referer) {
+    $this->actingAs(User::factory()->create());
+    Route::middleware(['web', 'auth'])->get('/__limited', fn () => abort(429));
+
+    $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()), 'Referer' => url($referer)])
+        ->get($uri)
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('error', 'Too many requests, try again in a minute.')
+        ->assertHeader('Content-Security-Policy');
+})->with([
+    'same page' => ['/__limited', '/__limited'],
+    'another throttled page' => ['/__limited', '/channel/someone'],
+]);

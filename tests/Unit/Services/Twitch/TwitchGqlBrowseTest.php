@@ -174,62 +174,93 @@ test('categoryStreams returns an empty page for an unknown category', function (
     expect(app(TwitchGqlService::class)->categoryStreams('0', [], [], null))->toBe(['items' => [], 'cursor' => null]);
 });
 
+/** The captured searchUsers answer with the first channel made live, so both states are covered. */
+function searchUsersBody(): array
+{
+    $body = browseFixture('search_users');
+    $body['data']['searchUsers']['edges'][0]['node']['stream'] = ['id' => '1', 'viewersCount' => 1234, 'game' => ['name' => 'Minecraft']];
+    $body['data']['searchUsers']['edges'][1]['node']['stream'] = null;
+
+    return $body;
+}
+
+function assertNoCursorOrSearchFor(): void
+{
+    Http::assertSent(function ($r) {
+        return ! str_contains($r->body(), 'searchFor') && ! str_contains($r->body(), 'after');
+    });
+    expect(Http::recorded(fn ($r) => str_contains($r->body(), 'searchFor') || isset($r['variables']['after']) || isset($r['variables']['cursor']))->count())->toBe(0);
+}
+
 test('searchChannels maps live and offline channels', function () {
-    fakeGql(browseFixture('search_channels'));
+    fakeGql(searchUsersBody());
     $page = app(TwitchGqlService::class)->searchChannels('minecraft', null);
 
     $keys = ['category', 'display_name', 'id', 'live', 'login', 'profile_image_url', 'viewers'];
-    expect($page['items'])->not->toBeEmpty();
+    expect($page['items'])->toHaveCount(30);
     foreach ($page['items'] as $item) {
         expect(sortedKeys($item))->toBe($keys)->and($item['live'])->toBeBool();
     }
-    $live = collect($page['items'])->firstWhere('live', true);
-    $offline = collect($page['items'])->firstWhere('live', false);
-    expect($live['viewers'])->toBeInt()->and($live['category'])->toBe('Minecraft')
-        ->and($offline['viewers'])->toBeNull()->and($offline['category'])->toBeNull();
-    Http::assertSent(fn ($r) => $r['variables']['q'] === 'minecraft' && ! isset($r['variables']['cursor']));
+    expect($page['items'][0]['live'])->toBeTrue()
+        ->and($page['items'][0]['viewers'])->toBe(1234)
+        ->and($page['items'][0]['category'])->toBe('Minecraft')
+        ->and($page['items'][1]['live'])->toBeFalse()
+        ->and($page['items'][1]['viewers'])->toBeNull()
+        ->and($page['items'][1]['category'])->toBeNull();
+    Http::assertSent(fn ($r) => $r['variables'] === ['q' => 'minecraft', 'first' => 100] && str_contains($r['query'], 'searchUsers'));
+    assertNoCursorOrSearchFor();
 });
 
-test('search cursor is the section cursor only when a full page came back', function () {
-    $full = browseFixture('search_channels');
-    expect(count($full['data']['searchFor']['channels']['edges']))->toBe(20);
-    fakeGql($full);
-    expect(app(TwitchGqlService::class)->searchChannels('minecraft', null)['cursor'])->toBe($full['data']['searchFor']['channels']['cursor']);
+test('searchChannels pages in slices of 30 from one request', function () {
+    fakeGql(searchUsersBody());
+    $service = app(TwitchGqlService::class);
 
-    $short = $full;
-    $short['data']['searchFor']['channels']['edges'] = array_slice($short['data']['searchFor']['channels']['edges'], 0, 5);
-    fakeGql($short);
-    expect(app(TwitchGqlService::class)->searchChannels('minecraft', null)['cursor'])->toBeNull();
+    $first = $service->searchChannels('minecraft', null);
+    $second = $service->searchChannels('minecraft', $first['cursor']);
 
-    $empty = $full;
-    $empty['data']['searchFor']['channels']['cursor'] = '';
-    fakeGql($empty);
-    expect(app(TwitchGqlService::class)->searchChannels('minecraft', null)['cursor'])->toBeNull();
-
-    fakeGql(['data' => ['searchFor' => ['channels' => null]]]);
-    expect(app(TwitchGqlService::class)->searchChannels('x', 'abc'))->toBe(['items' => [], 'cursor' => null]);
-    Http::assertSent(fn ($r) => $r['variables']['cursor'] === 'abc');
+    expect($first['cursor'])->toBe('30')
+        ->and($second['items'])->toHaveCount(10)
+        ->and($second['cursor'])->toBeNull()
+        ->and($second['items'][0]['id'])->not->toBe($first['items'][0]['id']);
+    Http::assertSentCount(1);
+    assertNoCursorOrSearchFor();
 });
 
-test('searchCategoriesPage maps categories like topCategories', function () {
-    fakeGql(browseFixture('search_games'));
-    $page = app(TwitchGqlService::class)->searchCategoriesPage('minecraft', null);
+test('searchChannels returns an empty page for a missing result or a foreign cursor', function () {
+    fakeGql(['data' => ['searchUsers' => null]]);
+    expect(app(TwitchGqlService::class)->searchChannels('x', null))->toBe(['items' => [], 'cursor' => null]);
 
-    expect($page['items'])->not->toBeEmpty()
+    fakeGql(searchUsersBody());
+    expect(app(TwitchGqlService::class)->searchChannels('minecraft', 'eyJzIjozMH0'))->toBe(['items' => [], 'cursor' => null]);
+});
+
+test('searchCategoriesPage maps categories like topCategories and pages in slices', function () {
+    fakeGql(browseFixture('search_categories_page'));
+    $service = app(TwitchGqlService::class);
+    $page = $service->searchCategoriesPage('minecraft', null);
+    $next = $service->searchCategoriesPage('minecraft', $page['cursor']);
+
+    expect($page['items'])->toHaveCount(30)
         ->and(sortedKeys($page['items'][0]))->toBe(CATEGORY_KEYS)
-        ->and($page['items'][0]['box_art_url'])->toContain('{width}x{height}');
+        ->and($page['items'][0]['box_art_url'])->toContain('{width}x{height}')
+        ->and($page['cursor'])->toBe('30')
+        ->and($next['items'])->not->toBeEmpty()->and($next['cursor'])->toBeNull();
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => $r['variables'] === ['q' => 'minecraft', 'first' => 100] && str_contains($r['query'], 'searchCategories'));
+    assertNoCursorOrSearchFor();
 });
 
-test('searchStreams maps cards and pages by cursor', function () {
+test('searchStreams maps cards and pages in slices of 30', function () {
     fakeGql(browseFixture('search_streams'));
-    $page = app(TwitchGqlService::class)->searchStreams('minecraft', 'c1');
+    $service = app(TwitchGqlService::class);
+    $page = $service->searchStreams('minecraft', null);
+    $next = $service->searchStreams('minecraft', $page['cursor']);
 
-    expect(sortedKeys($page['items'][0]))->toBe(CARD_KEYS)
-        ->and($page['cursor'])->not->toBeNull();
-    Http::assertSent(fn ($r) => $r['variables']['q'] === 'minecraft' && $r['variables']['after'] === 'c1' && $r['variables']['first'] === 30);
-
-    $body = browseFixture('search_streams');
-    $body['data']['searchStreams']['pageInfo']['hasNextPage'] = false;
-    fakeGql($body);
-    expect(app(TwitchGqlService::class)->searchStreams('minecraft', null)['cursor'])->toBeNull();
+    expect($page['items'])->toHaveCount(30)
+        ->and(sortedKeys($page['items'][0]))->toBe(CARD_KEYS)
+        ->and($page['cursor'])->toBe('30')
+        ->and($next['items'])->not->toBeEmpty()->and($next['cursor'])->toBeNull();
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => $r['variables'] === ['q' => 'minecraft', 'first' => 100] && str_contains($r['query'], 'searchStreams'));
+    assertNoCursorOrSearchFor();
 });

@@ -21,8 +21,8 @@ class SearchController extends Controller
 
     private const SECTIONS = ['streams', 'channels', 'categories'];
 
-    /** Items per page: Twitch's own page size for channels and categories, 30 for live streams. */
-    private const PAGE_SIZE = ['streams' => 30, 'channels' => 20, 'categories' => 20];
+    /** Items per page: the slice size every list is served in. */
+    private const PAGE_SIZE = ['streams' => 30, 'channels' => 30, 'categories' => 30];
 
     public function __construct(
         private readonly TwitchGqlService $twitch,

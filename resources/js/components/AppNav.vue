@@ -1,182 +1,111 @@
 <script setup lang="ts">
 import { Link, usePage, router } from '@inertiajs/vue3';
-import { computed, ref, onMounted, nextTick } from 'vue';
-import { Radio, Bell, LayoutGrid, ShieldBan, Clock, Settings, Users, Search, Compass, Heart } from 'lucide-vue-next';
-import { useAuth } from '@/composables/useAuth';
-import type { Stats } from '@/types';
-
-const props = defineProps<{
-    mobile?: boolean;
-    stats: Stats | null;
-}>();
+import { computed, nextTick, ref } from 'vue';
+import { Radar, Bell, Search, X } from 'lucide-vue-next';
+import AccountMenu from '@/components/AccountMenu.vue';
 
 const page = usePage();
-const { isAdmin } = useAuth();
 const currentPath = computed(() => page.url.split('?')[0]);
 
-const tabs = computed(() => [
-    { name: 'Streams', href: '/', match: '/', icon: Radio, count: props.stats?.streams_count ?? null },
-    { name: 'Browse', href: '/browse', match: '/browse', icon: Compass, count: null },
-    { name: 'Following', href: '/following', match: '/following', icon: Heart, count: null },
-    { name: 'Tracking', href: '/tracking', match: '/tracking', icon: LayoutGrid, count: props.stats?.categories_count ?? null },
-    { name: 'Alerts', href: '/alerts', match: '/alerts', icon: Bell, count: props.stats?.alerts_count ?? null },
-    { name: 'Blacklist', href: '/blacklist', match: '/blacklist', icon: ShieldBan, count: props.stats?.blacklist_count ?? null },
-    { name: 'History', href: '/history', match: '/history', icon: Clock, count: null },
-    ...(isAdmin.value ? [
-        { name: 'Users', href: '/users', match: '/users', icon: Users, count: null },
-    ] : []),
-    { name: 'Settings', href: '/settings', match: '/settings', icon: Settings, count: null },
-]);
+const links = [
+    { name: 'Following', href: '/following', match: ['/following'] },
+    { name: 'Browse', href: '/browse', match: ['/browse', '/category', '/search'] },
+];
 
-function isActive(match: string): boolean {
-    if (match === '/') return currentPath.value === '/';
-    return currentPath.value.startsWith(match);
+function isActive(match: string[]): boolean {
+    return match.some((m) => currentPath.value === m || currentPath.value.startsWith(m + '/'));
 }
 
-/** Colours of a tab's count badge, the same in both menus. */
-function badgeClass(match: string): string {
-    return isActive(match)
-        ? 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300'
-        : 'bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400';
-}
+const alertsActive = computed(() => currentPath.value.startsWith('/alerts'));
 
-// Search channels, categories and live streams
 const searchQuery = ref('');
+const searchOpen = ref(false);
+const searchInput = ref<HTMLInputElement | null>(null);
 
 function search() {
     const q = searchQuery.value.trim();
     if (!q) return;
+    searchOpen.value = false;
     router.get('/search', { q });
 }
 
-// Sliding underline
-const navContainer = ref<HTMLElement | null>(null);
-const indicatorEl = ref<HTMLElement | null>(null);
-
-function updateIndicator(animate: boolean) {
-    if (!navContainer.value || !indicatorEl.value) return;
-    const activeEl = navContainer.value.querySelector('[data-active="true"]') as HTMLElement | null;
-    if (!activeEl) return;
-    const containerRect = navContainer.value.getBoundingClientRect();
-    const elRect = activeEl.getBoundingClientRect();
-    const el = indicatorEl.value;
-
-    if (!animate) {
-        el.style.transition = 'none';
-    } else {
-        el.style.transition = 'left 300ms ease-out, width 300ms ease-out';
-    }
-
-    el.style.left = `${elRect.left - containerRect.left}px`;
-    el.style.width = `${elRect.width}px`;
-    el.style.opacity = '1';
-
-    if (!animate) {
-        // Force reflow then re-enable transition
-        el.offsetHeight;
-        el.style.transition = 'left 300ms ease-out, width 300ms ease-out';
-    }
+async function openSearch() {
+    searchOpen.value = true;
+    await nextTick();
+    searchInput.value?.focus();
 }
 
-onMounted(() => {
-    nextTick(() => updateIndicator(false));
-});
+router.on('navigate', () => { searchOpen.value = false; });
 
-router.on('navigate', () => {
-    nextTick(() => nextTick(() => updateIndicator(true)));
-});
+const inputClass = 'w-full pl-9 pr-3 py-1.5 text-sm rounded-full bg-zinc-100 text-zinc-900 placeholder-zinc-600 border border-transparent focus:border-purple-500 focus:outline-none dark:bg-zinc-800 dark:text-white dark:placeholder-zinc-400';
 </script>
 
 <template>
-    <!-- Mobile vertical nav -->
-    <nav v-if="mobile" class="space-y-1">
-        <form class="px-3 pb-2" role="search" @submit.prevent="search">
-        <label class="sr-only" for="nav-channel-search-mobile">Search Twitch</label>
-        <div class="relative">
-            <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 dark:text-zinc-500" />
-            <input
-                id="nav-channel-search-mobile"
-                v-model="searchQuery"
-                type="search"
-                maxlength="100"
-                placeholder="Search Twitch…"
-                autocomplete="off"
-                class="w-full pl-8 pr-2.5 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 border border-transparent focus:border-purple-500 focus:outline-none"
-            />
-        </div>
-    </form>
-        <Link
-            v-for="tab in tabs"
-            :key="tab.href"
-            :href="tab.href"
-            :class="[
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                isActive(tab.match)
-                    ? 'accent-soft'
-                    : 'text-gray-600 hover:bg-gray-50 dark:text-zinc-400 dark:hover:bg-zinc-800'
-            ]"
-        >
-            <component :is="tab.icon" class="w-4 h-4" />
-            <span class="flex-1">{{ tab.name }}</span>
-            <span
-                v-if="tab.count != null && tab.count > 0"
-                :class="['px-2 py-0.5 text-[11px] font-semibold rounded-full', badgeClass(tab.match)]"
-            >
-                {{ tab.count }}
-            </span>
-        </Link>
-    </nav>
+    <header class="sticky top-0 z-40 border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="flex h-14 items-center gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
+            <Link href="/following" class="flex shrink-0 items-center gap-2 hover:opacity-80 transition-opacity" aria-label="StreamRadar, Following">
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-purple-500 to-indigo-600">
+                    <Radar class="h-4.5 w-4.5 text-white" :stroke-width="2" />
+                </span>
+                <span class="hidden text-lg font-bold text-zinc-900 dark:text-white lg:block">StreamRadar</span>
+            </Link>
 
-    <!-- Desktop horizontal nav -->
-    <nav v-else class="bg-white dark:bg-zinc-900">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center gap-3">
-            <div ref="navContainer" class="relative flex flex-1 gap-1 overflow-x-auto scrollbar-hide">
-                <!-- Sliding indicator -->
-                <div
-                    ref="indicatorEl"
-                    class="absolute bottom-0 h-0.5 bg-purple-500 rounded-full"
-                    style="opacity: 0; left: 0; width: 0;"
-                ></div>
-
+            <nav aria-label="Main" class="flex shrink-0 items-center gap-1">
                 <Link
-                    v-for="tab in tabs"
-                    :key="tab.href"
-                    :href="tab.href"
-                    :data-active="isActive(tab.match)"
+                    v-for="l in links"
+                    :key="l.href"
+                    :href="l.href"
+                    :aria-current="isActive(l.match) ? 'page' : undefined"
                     :class="[
-                        'flex items-center gap-2 px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors',
-                        isActive(tab.match)
-                            ? 'text-purple-600 dark:text-purple-400'
-                            : 'text-gray-500 hover:text-gray-700 dark:text-zinc-400 dark:hover:text-zinc-200'
+                        'rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
+                        isActive(l.match)
+                            ? 'bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-200'
+                            : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800',
+                    ]"
+                >{{ l.name }}</Link>
+            </nav>
+
+            <!-- Search, centred (sm and up) -->
+            <form class="hidden flex-1 justify-center sm:flex" role="search" @submit.prevent="search">
+                <label class="sr-only" for="nav-channel-search">Search Twitch</label>
+                <div class="relative w-full max-w-md">
+                    <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600 dark:text-zinc-400" />
+                    <input id="nav-channel-search" v-model="searchQuery" type="search" maxlength="100" placeholder="Search Twitch…" autocomplete="off" :class="inputClass" />
+                </div>
+            </form>
+
+            <div class="ml-auto flex items-center gap-1 sm:ml-0 sm:gap-2">
+                <button
+                    type="button"
+                    class="rounded-lg p-2 text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 sm:hidden"
+                    :aria-label="searchOpen ? 'Close search' : 'Search'"
+                    :aria-expanded="searchOpen"
+                    @click="searchOpen ? (searchOpen = false) : openSearch()"
+                >
+                    <X v-if="searchOpen" class="h-5 w-5" />
+                    <Search v-else class="h-5 w-5" />
+                </button>
+                <Link
+                    href="/alerts"
+                    aria-label="Alerts"
+                    :class="[
+                        'rounded-lg p-2 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800',
+                        alertsActive ? 'text-purple-700 dark:text-purple-300' : 'text-zinc-700 dark:text-zinc-300',
                     ]"
                 >
-                    <component :is="tab.icon" class="w-4 h-4" />
-                    {{ tab.name }}
-                    <span
-                        v-if="tab.count != null && tab.count > 0"
-                        :class="['px-1.5 py-0.5 text-[10px] font-semibold rounded-full leading-none', badgeClass(tab.match)]"
-                    >
-                        {{ tab.count }}
-                    </span>
+                    <Bell class="h-5 w-5" />
                 </Link>
-            </div>
-            <form class="shrink-0 w-48" role="search" @submit.prevent="search">
-        <label class="sr-only" for="nav-channel-search">Search Twitch</label>
-        <div class="relative">
-            <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 dark:text-zinc-500" />
-            <input
-                id="nav-channel-search"
-                v-model="searchQuery"
-                type="search"
-                maxlength="100"
-                placeholder="Search Twitch…"
-                autocomplete="off"
-                class="w-full pl-8 pr-2.5 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 border border-transparent focus:border-purple-500 focus:outline-none"
-            />
-        </div>
-    </form>
+                <AccountMenu />
             </div>
         </div>
-    </nav>
+
+        <!-- Narrow screens: full-width search under the bar -->
+        <form v-if="searchOpen" class="border-t border-zinc-200 px-3 py-2 dark:border-zinc-800 sm:hidden" role="search" @submit.prevent="search">
+            <label class="sr-only" for="nav-channel-search-mobile">Search Twitch</label>
+            <div class="relative">
+                <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600 dark:text-zinc-400" />
+                <input id="nav-channel-search-mobile" ref="searchInput" v-model="searchQuery" type="search" maxlength="100" placeholder="Search Twitch…" autocomplete="off" :class="inputClass" />
+            </div>
+        </form>
+    </header>
 </template>

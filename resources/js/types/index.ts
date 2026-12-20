@@ -221,6 +221,7 @@ export type PageProps = {
     appSettings: AppSettings;
     flash: Flash;
     errors: Record<string, string>;
+    app: { version: string; repository: string };
 };
 
 export interface PaginatedData<T> {

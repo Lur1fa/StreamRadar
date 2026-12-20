@@ -43,9 +43,13 @@ jobs:
 
       # Semver tags use the version as is; branch builds get "<branch>-<sha7>".
       - name: App version
+        env:
+          META_VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          version="${{ steps.meta.outputs.version }}"
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+          version="$META_VERSION"
+          if [[ -z "$version" ]]; then
+            version="sha-${GITHUB_SHA::7}"
+          elif [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             version="${version}-${GITHUB_SHA::7}"
           fi
           echo "APP_VERSION=$version" >> "$GITHUB_ENV"

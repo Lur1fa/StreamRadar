@@ -10,7 +10,7 @@ test('GET /tracking returns 200 with categories and channels', function () {
     Category::factory()->count(2)->create();
     TrackedChannel::factory()->create();
 
-    $this->get('/tracking')
+    $this->get('/tracking/manage')
         ->assertStatus(200)
         ->assertInertia(fn ($page) => $page
             ->component('Tracking')
@@ -23,7 +23,7 @@ test('GET /tracking sorts categories by name by default', function () {
     Category::factory()->create(['name' => 'Zelda']);
     Category::factory()->create(['name' => 'Alpha']);
 
-    $this->get('/tracking')
+    $this->get('/tracking/manage')
         ->assertInertia(fn ($page) => $page
             ->where('categories.0.name', 'Alpha')
         );

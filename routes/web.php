@@ -54,10 +54,12 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->
 | so another account's record is a 404 here.
 */
 Route::middleware('auth')->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::redirect('/', '/following')->name('dashboard');
 
     // Tracking
-    Route::get('/tracking', [TrackingController::class, 'index'])->name('tracking.index');
+    Route::redirect('/tracking', '/following/categories')->name('tracking.index');
+    // Temporary: the old Tracking page until Task 9 removes it.
+    Route::get('/tracking/manage', [TrackingController::class, 'index'])->name('tracking.legacy');
     Route::get('/tracking/search', [TrackingController::class, 'searchCategories'])->middleware('throttle:twitch-search')->name('tracking.search');
     Route::post('/tracking/categories', [TrackingController::class, 'storeCategory'])->name('tracking.store-category');
     Route::put('/tracking/categories/{category}', [TrackingController::class, 'updateCategory'])->name('tracking.update-category');
@@ -107,8 +109,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/browse', [BrowseController::class, 'index'])->name('browse.index');
     Route::get('/browse/more', [BrowseController::class, 'more'])->middleware('throttle:browse')->name('browse.more');
 
-    // Tracked channels, live and offline
+    // Following: live channels, categories (Task 6) and channels
     Route::get('/following', [FollowingController::class, 'index'])->name('following.index');
+    Route::get('/following/channels', [FollowingController::class, 'channels'])->name('following.channels');
+    // Temporary placeholders rendering the old Dashboard page; Task 6 replaces them.
+    Route::get('/following/categories', [DashboardController::class, 'index'])->name('following.categories');
+    Route::get('/following/categories/all', [DashboardController::class, 'index'])->name('following.all');
 
     // Category page with language and tag filters
     Route::get('/category/{slug}', [CategoryController::class, 'show'])->where('slug', '[a-z0-9-]{1,100}')->middleware('throttle:browse')->name('category.show');

@@ -34,7 +34,7 @@ test('no Inertia page ships a third-party image URL', function (string $path) {
     $props = $response->json('props');
     expect($props)->toBeArray();
     assertNoThirdPartyImageUrls($props);
-})->with(['/', '/tracking', '/blacklist', '/history', '/alerts', '/settings']);
+})->with(['/following', '/following/channels', '/following/categories', '/tracking/manage', '/blacklist', '/history', '/alerts', '/settings']);
 
 test('the relay trait output is a relay URL for relayed attributes only', function () {
     $category = Category::first();

@@ -77,7 +77,7 @@ function applyFilter(key: string, value: any) {
     const params: Record<string, any> = { ...props.filters, [key]: value };
     Object.keys(params).forEach(k => { if (!params[k]) delete params[k]; });
     visibleCount.value = BATCH;
-    router.get('/', params, { preserveState: true, preserveScroll: true });
+    router.get('/following/categories', params, { preserveState: true, preserveScroll: true });
 }
 
 function toggleDensity() {

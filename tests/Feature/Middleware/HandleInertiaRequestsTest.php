@@ -13,7 +13,7 @@ test('shares stats with correct counts', function () {
     AlertRule::factory()->inactive()->create();
     BlacklistRule::factory()->create();
 
-    $this->get('/')
+    $this->get('/following')
         ->assertInertia(fn ($page) => $page
             ->where('stats.categories_count', 1)
             ->where('stats.streams_count', 3)
@@ -25,14 +25,14 @@ test('shares stats with correct counts', function () {
 test('shares appSettings with theme', function () {
     setAccountSetting('theme', 'dark');
 
-    $this->get('/')
+    $this->get('/following')
         ->assertInertia(fn ($page) => $page
             ->where('appSettings.theme', 'dark')
         );
 });
 
 test('shares the signed-in user without credentials or SSO identifiers', function () {
-    $this->get('/')
+    $this->get('/following')
         ->assertInertia(fn ($page) => $page
             ->has('auth.user', fn ($user) => $user
                 ->has('id')->has('name')->has('email')
@@ -47,7 +47,7 @@ test('shares the signed-in user without credentials or SSO identifiers', functio
 
 test('shares flash success message', function () {
     $this->withSession(['success' => 'It worked!'])
-        ->get('/')
+        ->get('/following')
         ->assertInertia(fn ($page) => $page
             ->where('flash.success', 'It worked!')
         );

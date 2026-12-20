@@ -75,7 +75,7 @@ test('every page shows only the signed-in account\'s data', function () {
 
     $this->actingAs($this->alice);
 
-    $this->get('/')->assertInertia(fn ($page) => $page
+    $this->get('/following/categories')->assertInertia(fn ($page) => $page
         ->has('streams', 1)
         ->where('streams.0.user_login', 'alice_stream')
         ->where('trackedLogins', ['alice_channel'])
@@ -84,7 +84,7 @@ test('every page shows only the signed-in account\'s data', function () {
         ->where('stats.alerts_count', 1)
         ->where('stats.blacklist_count', 1));
 
-    $this->get('/tracking')->assertInertia(fn ($page) => $page
+    $this->get('/tracking/manage')->assertInertia(fn ($page) => $page
         ->has('categories', 1)->where('categories.0.name', 'Alice Game')
         ->has('channels', 1)->where('channels.0.user_login', 'alice_channel')
         ->has('tagFilters', 1)->where('tagFilters.0.tag', 'alice-tag'));
@@ -106,9 +106,9 @@ test('a new account starts empty', function () {
 
     $this->actingAs($this->bob);
 
-    $this->get('/tracking')->assertInertia(fn ($page) => $page->has('categories', 0)->has('channels', 0));
+    $this->get('/tracking/manage')->assertInertia(fn ($page) => $page->has('categories', 0)->has('channels', 0));
     $this->get('/alerts')->assertInertia(fn ($page) => $page->has('alertRules', 0));
-    $this->get('/')->assertInertia(fn ($page) => $page->has('streams', 0)->where('stats.categories_count', 0));
+    $this->get('/following/categories')->assertInertia(fn ($page) => $page->has('streams', 0)->where('stats.categories_count', 0));
 });
 
 // ── Writing ──────────────────────────────────────────────────────────
@@ -395,8 +395,8 @@ test('every account saves its own filters and alert destinations', function () {
     expect(Setting::get('global_min_viewers'))->toBeNull();
 
     $this->actingAs($this->alice)->get('/settings')->assertInertia(fn ($page) => $page->has('destinations', 1)->where('destinations.0.name', 'Alice mail'));
-    $this->actingAs($this->alice)->get('/')->assertInertia(fn ($page) => $page->where('appSettings.theme', 'dark'));
-    $this->actingAs($this->bob)->get('/')->assertInertia(fn ($page) => $page->where('appSettings.theme', 'system'));
+    $this->actingAs($this->alice)->get('/following')->assertInertia(fn ($page) => $page->where('appSettings.theme', 'dark'));
+    $this->actingAs($this->bob)->get('/following')->assertInertia(fn ($page) => $page->where('appSettings.theme', 'system'));
 });
 
 test('an account\'s destinations are stored encrypted and only ever shown masked, and only to that account', function () {

@@ -94,3 +94,73 @@ test('blacklisted tracked channels still appear', function () {
     $this->get('/following')->assertOk()
         ->assertInertia(fn ($page) => $page->has('live', 1)->has('offline', 1));
 });
+
+test('old urls redirect', function () {
+    $this->get('/')->assertRedirect('/following');
+    $this->get('/tracking')->assertRedirect('/following/categories');
+    $this->get('/tracking?tab=channels')->assertRedirect('/following/categories');
+});
+
+test('signing in lands on following', function () {
+    auth()->logout();
+    User::factory()->create(['email' => 'landing@example.com']);
+
+    Http::fake();
+
+    $this->followingRedirects()
+        ->post('/login', ['email' => 'landing@example.com', 'password' => 'correct horse battery staple'])
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('Following')->where('tab', 'live')->url('/following'));
+});
+
+test('empty account sees empty states', function () {
+    Http::fake();
+
+    $this->get('/following')->assertOk()
+        ->assertInertia(fn ($page) => $page->component('Following')->where('tab', 'live')->where('live', [])->where('offline', []));
+    $this->get('/following/channels')->assertOk()
+        ->assertInertia(fn ($page) => $page->component('Following')->where('tab', 'channels')->where('channels', []));
+    $this->get('/following/categories')->assertOk();
+    $this->get('/following/categories/all')->assertOk();
+    Http::assertNothingSent();
+});
+
+test('channels tab lists followed channels with live state', function () {
+    TrackedChannel::factory()->create(['user_login' => 'twitch', 'user_name' => 'Twitch', 'profile_image_url' => 'https://static-cdn.jtvnw.net/jtv_user_pictures/x-300x300.png']);
+    TrackedChannel::factory()->create(['user_login' => 'tumblurr', 'user_name' => 'Tumblurr']);
+    TrackedChannel::factory()->inactive()->create(['user_login' => 'paused1', 'user_name' => 'Paused1']);
+    TrackedChannel::factory()->create(['user_login' => 'someoneelse', 'owner_id' => User::factory()->create()->id]);
+    Http::fake(['gql.twitch.tv/*' => Http::response(usersFixture())]);
+
+    $response = $this->get('/following/channels')->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Following')
+            ->where('tab', 'channels')
+            ->where('unavailable', false)
+            ->has('channels', 3)
+            ->where('channels.0.login', 'paused1')
+            ->where('channels.0.is_live', false)
+            ->where('channels.0.is_active', false)
+            ->where('channels.1.login', 'tumblurr')
+            ->where('channels.1.is_live', true)
+            ->where('channels.1.is_active', true)
+            ->where('channels.2.login', 'twitch')
+            ->where('channels.2.is_live', false));
+
+    expect($response->inertiaProps('channels.2.profile_image_url'))->toStartWith('/relay/img/');
+    assertNoThirdPartyImageUrls($response->inertiaProps());
+});
+
+test('channels tab degrades when twitch is unavailable', function () {
+    TrackedChannel::factory()->create(['user_login' => 'twitch', 'user_name' => 'Twitch']);
+    Http::fake(['gql.twitch.tv/*' => Http::response('boom', 500)]);
+
+    $this->get('/following/channels')->assertOk()
+        ->assertInertia(fn ($page) => $page->where('unavailable', true)->has('channels', 1)->where('channels.0.is_live', false));
+});
+
+test('following pages redirect guests', function (string $url) {
+    auth()->logout();
+
+    $this->get($url)->assertRedirect('/login');
+})->with(['/following', '/following/channels', '/following/categories', '/following/categories/all', '/', '/tracking']);

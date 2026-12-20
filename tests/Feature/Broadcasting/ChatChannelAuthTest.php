@@ -34,7 +34,7 @@ test('a guest is refused', function () {
 
 test('realtime key is shared with signed-in users only', function () {
     $user = User::factory()->create();
-    $this->actingAs($user)->get('/')->assertInertia(fn ($p) => $p->where('realtime.key', config('reverb.apps.apps.0.key')));
+    $this->actingAs($user)->get('/following')->assertInertia(fn ($p) => $p->where('realtime.key', config('reverb.apps.apps.0.key')));
 });
 
 test('reverb credentials are derived from APP_KEY', function () {

@@ -420,3 +420,13 @@ export interface FollowingChannel {
     display_name: string;
     profile_image_url: string | null;
 }
+
+/** A followed channel on the Following > Channels tab (avatar already behind the relay). */
+export interface FollowingChannelRow {
+    id: number;
+    login: string;
+    display_name: string;
+    profile_image_url: string | null;
+    is_active: boolean;
+    is_live: boolean;
+}

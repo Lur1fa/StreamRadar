@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Cache;
 test('shared props carry app version and repository', function () {
     config(['app.version' => '1.4.0']);
 
-    $this->get('/')
+    $this->get('/following')
         ->assertInertia(fn ($page) => $page
             ->where('app.version', '1.4.0')
             ->where('app.repository', 'https://github.com/Lur1fa/StreamRadar')
@@ -16,7 +16,7 @@ test('shared props carry app version and repository', function () {
 test('version falls back when unset', function () {
     config(['app.version' => null]);
 
-    $this->get('/')
+    $this->get('/following')
         ->assertInertia(fn ($page) => $page
             ->where('app.version', fn ($version) => is_string($version) && $version !== '')
         );
@@ -42,7 +42,7 @@ test('git is resolved at most once across requests', function () {
     });
 
     foreach ([1, 2] as $_) {
-        $this->get('/')->assertInertia(fn ($page) => $page->where('app.version', 'v9.9.9-test'));
+        $this->get('/following')->assertInertia(fn ($page) => $page->where('app.version', 'v9.9.9-test'));
     }
 
     expect($calls)->toBe(1);

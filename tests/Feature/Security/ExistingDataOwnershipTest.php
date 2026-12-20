@@ -78,7 +78,7 @@ test('the adopted data works: the account sees it and its filters apply', functi
     legacyData();
     app(AccountDataService::class)->adoptOrphans($admin);
 
-    $this->actingAs($admin)->get('/tracking')->assertInertia(fn ($page) => $page
+    $this->actingAs($admin)->get('/tracking/manage')->assertInertia(fn ($page) => $page
         ->has('categories', 1)->where('categories.0.name', 'Old Game')
         ->where('globalFilters.min_viewers', 42));
 

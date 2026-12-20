@@ -99,7 +99,7 @@ With an `https://` `APP_URL`, every link and redirect (including the SSO callbac
 `:latest` and the version tags (for example `:2.0.0`) are releases. Two more tags exist for trying changes before they ship:
 
 - `:main` is rebuilt on every merge to `main`.
-- `:sha-<commit>` is a fixed copy of each of those builds.
+- `:sha-<short commit>` is a fixed copy of each of those builds. It uses the 7-character short SHA, for example `:sha-1a2b3c4`.
 
 To try one, set the image in `.env`, then pull and restart:
 

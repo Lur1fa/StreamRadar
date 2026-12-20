@@ -47,7 +47,7 @@ test('a cursor at or beyond the count ends the list', function (string $cursor) 
 
 test('a negative or leading-zero cursor ends the list', function (string $cursor) {
     expect(SlicedPage::slice(sliceItems(60), $cursor))->toBe(['items' => [], 'cursor' => null]);
-})->with(['-30', '030', '00', '1000', '', ' 30', '30.5']);
+})->with(['-30', '030', '00', '1000', '', ' 30', '30.5', "30\n"]);
 
 test('an empty list gives an empty page and no cursor', function () {
     expect(SlicedPage::slice([], null))->toBe(['items' => [], 'cursor' => null]);

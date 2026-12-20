@@ -16,7 +16,7 @@ final class SlicedPage
     {
         if ($cursor === null) {
             $offset = 0;
-        } elseif (preg_match('/^(0|[1-9][0-9]{0,2})$/', $cursor) === 1) {
+        } elseif (preg_match('/^(0|[1-9][0-9]{0,2})\z/', $cursor) === 1) {
             $offset = (int) $cursor;
         } else {
             return ['items' => [], 'cursor' => null];

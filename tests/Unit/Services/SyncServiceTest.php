@@ -394,3 +394,89 @@ test('when the confirmation lookup fails, nothing is ended', function () {
     $this->assertDatabaseHas('streams', ['twitch_id' => 'deep_stream']);
     $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
 });
+
+function belowDepthSetup(array $streamAttrs = [], array $categoryAttrs = []): array
+{
+    $twitch = Mockery::mock(TwitchGqlService::class);
+    app()->instance(TwitchGqlService::class, $twitch);
+    app()->instance(TwitchTrackerService::class, Mockery::mock(TwitchTrackerService::class));
+    $category = Category::factory()->create($categoryAttrs);
+    Stream::factory()->forCategory($category)->create(array_merge(
+        ['twitch_id' => 'deep_stream', 'user_login' => 'deepstreamer', 'language' => 'de', 'missing_since' => null],
+        $streamAttrs,
+    ));
+    $twitch->shouldReceive('getAllStreamsForCategory')->andReturn([]);
+    $twitch->shouldReceive('getUsersByIds')->andReturn([]);
+
+    return [$twitch, $category];
+}
+
+test('a restarted broadcast (new stream id) ends the old row as offline', function () {
+    [$twitch, $category] = belowDepthSetup(['missing_since' => now()->subMinutes(20)]);
+    $twitch->shouldReceive('getStreamsByUsers')->andReturn([
+        makeTwitchStream(['id' => 'new_broadcast', 'user_login' => 'deepstreamer', 'game_id' => $category->twitch_id]),
+    ]);
+
+    $result = app(SyncService::class)->sync();
+
+    expect($result->endedStreams)->toBe(1);
+    $this->assertDatabaseMissing('streams', ['twitch_id' => 'deep_stream']);
+    $this->assertDatabaseHas('history_events', ['type' => 'stream_offline', 'stream_twitch_id' => 'deep_stream']);
+});
+
+test('a missing stream the language filter no longer allows is removed without an offline event', function () {
+    [$twitch, $category] = belowDepthSetup(categoryAttrs: ['use_global_filters' => false, 'filter_source' => 'custom', 'languages' => ['fr']]);
+    $twitch->shouldReceive('getStreamsByUsers')->andReturn([
+        makeTwitchStream(['id' => 'deep_stream', 'user_login' => 'deepstreamer', 'game_id' => $category->twitch_id, 'language' => 'de']),
+    ]);
+
+    $result = app(SyncService::class)->sync();
+
+    expect($result->endedStreams)->toBe(1);
+    $this->assertDatabaseMissing('streams', ['twitch_id' => 'deep_stream']);
+    $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
+});
+
+test('a missing stream of a paused category is removed without an offline event', function () {
+    $twitch = Mockery::mock(TwitchGqlService::class);
+    app()->instance(TwitchGqlService::class, $twitch);
+    app()->instance(TwitchTrackerService::class, Mockery::mock(TwitchTrackerService::class));
+    $active = Category::factory()->create();
+    $paused = Category::factory()->create(['is_active' => false]);
+    Stream::factory()->forCategory($paused)->create(['twitch_id' => 'paused_stream', 'user_login' => 'pausedstreamer']);
+    $twitch->shouldReceive('getAllStreamsForCategory')->andReturn([]);
+    $twitch->shouldReceive('getUsersByIds')->andReturn([]);
+    $twitch->shouldReceive('getStreamsByUsers')->andReturn([
+        makeTwitchStream(['id' => 'paused_stream', 'user_login' => 'pausedstreamer', 'game_id' => $paused->twitch_id]),
+    ]);
+
+    app(SyncService::class)->sync();
+
+    $this->assertDatabaseMissing('streams', ['twitch_id' => 'paused_stream']);
+    $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
+});
+
+test('a below-depth live stream that passes the filters stays visible on every run', function () {
+    [$twitch, $category] = belowDepthSetup();
+    $twitch->shouldReceive('getStreamsByUsers')->andReturn([
+        makeTwitchStream(['id' => 'deep_stream', 'user_login' => 'deepstreamer', 'game_id' => $category->twitch_id, 'language' => 'de', 'viewer_count' => 7]),
+    ]);
+
+    foreach (range(1, 4) as $run) {
+        app(SyncService::class)->sync();
+        $stream = Stream::where('twitch_id', 'deep_stream')->first();
+        expect($stream)->not->toBeNull()->and($stream->missing_since)->toBeNull()->and($stream->viewer_count)->toBe(7);
+    }
+    $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
+});
+
+test('when the confirmation fails on the first miss, nothing is ended and grace starts as before', function () {
+    [$twitch] = belowDepthSetup();
+    $twitch->shouldReceive('getStreamsByUsers')->andThrow(new TwitchUnavailable('down'));
+
+    $result = app(SyncService::class)->sync();
+
+    expect($result->endedStreams)->toBe(0);
+    expect(Stream::where('twitch_id', 'deep_stream')->first()->missing_since)->not->toBeNull();
+    $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
+});

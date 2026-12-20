@@ -220,11 +220,29 @@ class SyncService
 
         $missing = $missingQuery->get();
         $confirmed = $this->confirmedLive($missing->filter(
-            fn (Stream $s) => ! isset($live[$s->twitch_id]) && $s->missing_since && $s->missing_since->diffInMinutes(now()) >= $gracePeriodMinutes,
+            fn (Stream $s) => ! isset($live[$s->twitch_id]) && $s->category,
         ));
 
         foreach ($missing as $stream) {
             if (! isset($live[$stream->twitch_id])) {
+                $now = $stream->category ? ($confirmed[strtolower($stream->user_login)] ?? null) : null;
+
+                if ($now !== null && ($now['id'] ?? null) === $stream->twitch_id && (string) ($now['game_id'] ?? '') === (string) $stream->category->twitch_id) {
+                    // The same broadcast is still live in its category, only below the scanned depth of the listing.
+                    if ($this->accountStillWants($stream, $now)) {
+                        $stream->update([
+                            'viewer_count' => $now['viewer_count'] ?? $stream->viewer_count,
+                            'synced_at' => now(),
+                            'missing_since' => null,
+                        ]);
+                    } else {
+                        $stream->delete(); // Paused or filtered out since: no offline event, as for a filtered stream.
+                        $ended++;
+                    }
+
+                    continue;
+                }
+
                 if (! $stream->missing_since) {
                     $stream->update(['missing_since' => now()]);
 
@@ -235,20 +253,8 @@ class SyncService
                     continue;
                 }
 
-                if ($confirmed === null) {
+                if ($confirmed === null && $stream->category) {
                     continue; // Twitch could not confirm: end nothing rather than record a false offline.
-                }
-
-                $now = $confirmed[strtolower($stream->user_login)] ?? null;
-                if ($now !== null && $stream->category && (string) ($now['game_id'] ?? '') === (string) $stream->category->twitch_id) {
-                    // Still live in its category, only below the scanned depth of the category listing.
-                    $stream->update([
-                        'viewer_count' => $now['viewer_count'] ?? $stream->viewer_count,
-                        'synced_at' => now(),
-                        'missing_since' => null,
-                    ]);
-
-                    continue;
                 }
 
                 HistoryEvent::createFor($account, ['type' => HistoryEvent::STREAM_OFFLINE, ...HistoryEvent::streamColumns($stream)]);
@@ -262,7 +268,24 @@ class SyncService
     }
 
     /**
-     * Of the streams about to be ended as offline, the ones whose channel Twitch still lists as live, by login. The category
+     * Whether the account still tracks this stream: its category is active and the stream passes the category's filters.
+     *
+     * @param  array<string, mixed>  $now  the stream as Twitch lists it now
+     */
+    private function accountStillWants(Stream $stream, array $now): bool
+    {
+        $category = $stream->category;
+        if (! $category || ! $category->is_active) {
+            return false;
+        }
+
+        $avg = $stream->avg_viewers !== null ? [strtolower($stream->user_login) => $stream->avg_viewers] : [];
+
+        return $this->passesFilters($now, $category->effectiveFilters(), $avg);
+    }
+
+    /**
+     * Of the missing streams that belong to a category, the channels Twitch still lists as live, by login. The category
      * listings only reach the top streams, so a stream that dropped below them is not necessarily offline. One batched lookup
      * per login per sync run.
      *

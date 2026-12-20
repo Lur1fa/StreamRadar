@@ -18,6 +18,9 @@ class TwitchGqlService
     /** Seconds a fetched list is reused while it is sliced. */
     private const LIST_CACHE_SECONDS = 60;
 
+    /** How long the list behind "Load more" is kept; the first page refreshes after LIST_CACHE_SECONDS. */
+    private const PAGING_CACHE_SECONDS = 600;
+
     /** Logins or ids per users query. */
     private const BATCH_SIZE = 100;
 
@@ -117,25 +120,36 @@ class TwitchGqlService
      */
     private function listPage(string $query, array $variables, callable $connection, callable $map, ?string $cursor, int $first): array
     {
+        if (! SlicedPage::isValid($cursor)) {
+            return ['items' => [], 'cursor' => null];
+        }
+
         $variables += ['first' => self::LIST_LIMIT];
+        $key = 'twitch:list:'.sha1($query.json_encode($variables));
 
-        $items = Cache::remember(
-            'twitch:list:'.sha1($query.json_encode($variables)),
-            self::LIST_CACHE_SECONDS,
-            function () use ($query, $variables, $connection, $map) {
-                $edges = $connection($this->gql->query($query, $variables))['edges'] ?? [];
-                $items = [];
-                foreach ($edges as $edge) {
-                    if (! empty($edge['node'])) {
-                        $items[] = $map($edge['node']);
-                    }
-                }
-
-                return $items;
-            },
-        );
+        // Later slices read the copy kept for PAGING_CACHE_SECONDS, so a list that re-sorts after
+        // the first minute cannot shift the offsets under a viewer who is paging through it.
+        $items = $cursor !== null ? Cache::get($key.':paging') : null;
+        $items ??= $cursor !== null
+            ? $this->fetchList($key, $query, $variables, $connection, $map)
+            : Cache::remember($key, self::LIST_CACHE_SECONDS, fn () => $this->fetchList($key, $query, $variables, $connection, $map));
 
         return SlicedPage::slice($items, $cursor, $first);
+    }
+
+    /** @return list<array> */
+    private function fetchList(string $key, string $query, array $variables, callable $connection, callable $map): array
+    {
+        $edges = $connection($this->gql->query($query, $variables))['edges'] ?? [];
+        $items = [];
+        foreach ($edges as $edge) {
+            if (! empty($edge['node'])) {
+                $items[] = $map($edge['node']);
+            }
+        }
+        Cache::put($key.':paging', $items, self::PAGING_CACHE_SECONDS);
+
+        return $items;
     }
 
     /** @return array{id: string, name: string, slug: string, viewers: int, box_art_url: ?string} */

@@ -85,7 +85,7 @@ test('a list is fetched again after a minute', function () {
 
     $service->channelVideos('shroud', 'archive', 'time', null);
     $this->travel(61)->seconds();
-    $service->channelVideos('shroud', 'archive', 'time', '30');
+    $service->channelVideos('shroud', 'archive', 'time', null);
 
     Http::assertSentCount(2);
 });

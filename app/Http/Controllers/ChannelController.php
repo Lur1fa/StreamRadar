@@ -11,7 +11,6 @@ use App\Support\Twitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -150,12 +149,8 @@ class ChannelController extends Controller
     /** @param array{type: string, sort: string} $filters */
     private function videoPage(string $login, array $filters, ?string $cursor, TwitchGqlService $twitch, ImageRelay $images): array
     {
-        // Twitch pages are shared by all accounts, so they are cached raw; images are relayed after the cache.
-        $page = Cache::remember(
-            'channel:videos:'.sha1(json_encode([$login, $filters, $cursor])),
-            60,
-            fn () => $twitch->channelVideos($login, $filters['type'], $filters['sort'], $cursor, self::PAGE_SIZE),
-        );
+        // The service caches the list, shared by all accounts; images are relayed after.
+        $page = $twitch->channelVideos($login, $filters['type'], $filters['sort'], $cursor, self::PAGE_SIZE);
 
         return $this->relayThumbnails($page, $images);
     }
@@ -163,11 +158,7 @@ class ChannelController extends Controller
     /** @param array{period: string} $filters */
     private function clipPage(string $login, array $filters, ?string $cursor, TwitchGqlService $twitch, ImageRelay $images): array
     {
-        $page = Cache::remember(
-            'channel:clips:'.sha1(json_encode([$login, $filters, $cursor])),
-            60,
-            fn () => $twitch->channelClips($login, $filters['period'], $cursor, self::PAGE_SIZE),
-        );
+        $page = $twitch->channelClips($login, $filters['period'], $cursor, self::PAGE_SIZE);
 
         return $this->relayThumbnails($page, $images);
     }

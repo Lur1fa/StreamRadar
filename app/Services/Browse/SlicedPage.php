@@ -8,19 +8,22 @@ namespace App\Services\Browse;
  */
 final class SlicedPage
 {
+    /** A first page (null) or an offset this class handed out. Anything else is not worth fetching a list for. */
+    public static function isValid(?string $cursor): bool
+    {
+        return $cursor === null || preg_match('/^(0|[1-9][0-9]{0,2})\z/', $cursor) === 1;
+    }
+
     /**
      * @param  list<array>  $all
      * @return array{items: list<array>, cursor: ?string}
      */
     public static function slice(array $all, ?string $cursor, int $size = 30): array
     {
-        if ($cursor === null) {
-            $offset = 0;
-        } elseif (preg_match('/^(0|[1-9][0-9]{0,2})\z/', $cursor) === 1) {
-            $offset = (int) $cursor;
-        } else {
+        if (! self::isValid($cursor)) {
             return ['items' => [], 'cursor' => null];
         }
+        $offset = $cursor === null ? 0 : (int) $cursor;
 
         $all = array_values($all);
         if ($offset >= count($all) && $offset > 0) {

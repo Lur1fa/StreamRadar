@@ -85,6 +85,36 @@ test('topCategories ends the list for a cursor that is not an offset', function 
     fakeGql(padEdges(browseFixture('top_categories'), ['data', 'games']));
 
     expect(app(TwitchGqlService::class)->topCategories('eyJzIjozMCwiZCI6ZmFsc2UsInQiOnRydWV9'))->toBe(['items' => [], 'cursor' => null]);
+    Http::assertNothingSent();
+});
+
+test('a garbage or old cursor ends the list without any request', function () {
+    fakeGql(padEdges(browseFixture('top_categories'), ['data', 'games']));
+    $service = app(TwitchGqlService::class);
+
+    foreach (['garbage', '1000', '-1', "30\n", ''] as $cursor) {
+        expect($service->topCategories($cursor))->toBe(['items' => [], 'cursor' => null]);
+    }
+    Http::assertNothingSent();
+});
+
+test('a cursored request two minutes after the first page slices the same list', function () {
+    fakeGql(
+        padEdges(browseFixture('top_categories'), ['data', 'games']),
+        array_replace_recursive(padEdges(browseFixture('top_categories'), ['data', 'games']), ['data' => ['games' => ['edges' => [0 => ['node' => ['name' => 'Reshuffled']]]]]]),
+    );
+    $service = app(TwitchGqlService::class);
+
+    $first = $service->topCategories(null);
+    $this->travel(2)->minutes();
+    $second = $service->topCategories('30');
+
+    expect($second['items'])->toHaveCount(30)->and($second['cursor'])->toBe('60');
+    Http::assertSentCount(1);
+
+    $refreshed = $service->topCategories(null);
+    expect($refreshed['items'][0]['name'])->toBe('Reshuffled');
+    Http::assertSentCount(2);
 });
 
 test('category finds a category by slug', function () {

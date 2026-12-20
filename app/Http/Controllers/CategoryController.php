@@ -157,15 +157,8 @@ class CategoryController extends Controller
      */
     private function streams(string $id, array $languages, ?string $tag, ?string $cursor, Blacklist $blacklist): array
     {
-        $sorted = $languages;
-        sort($sorted);
-
-        // Twitch pages are shared by all accounts; the blacklist is applied after the cache.
-        $fetch = fn (?string $after) => Cache::remember(
-            'category:streams:'.sha1(json_encode([$id, $sorted, $tag, $after])),
-            30,
-            fn () => $this->twitch->categoryStreams($id, $languages, $tag === null ? [] : [$tag], $after, self::PAGE_SIZE),
-        );
+        // The service caches the list (shared by all accounts, one copy for the offset slices); the blacklist is applied after.
+        $fetch = fn (?string $after) => $this->twitch->categoryStreams($id, $languages, $tag === null ? [] : [$tag], $after, self::PAGE_SIZE);
 
         $page = $this->pager->page($fetch, fn (array $stream) => ! $blacklist->blocks($stream), $cursor, self::PAGE_SIZE);
         $page['items'] = array_map(StreamCardData::from(...), $page['items']);
@@ -176,12 +169,8 @@ class CategoryController extends Controller
     /** @return array{items: list<array<string, mixed>>, cursor: ?string} */
     private function clips(string $id, string $period, ?string $cursor, Blacklist $blacklist): array
     {
-        // Raw upstream pages are cached for all accounts; relaying and the blacklist come after the cache.
-        $fetch = fn (?string $after) => Cache::remember(
-            'category:clips:'.sha1(json_encode([$id, $period, $after])),
-            60,
-            fn () => $this->twitch->categoryClips($id, $period, $after, self::PAGE_SIZE),
-        );
+        // The service caches the list for all accounts; relaying and the blacklist come after.
+        $fetch = fn (?string $after) => $this->twitch->categoryClips($id, $period, $after, self::PAGE_SIZE);
 
         $keep = fn (array $clip) => ! $blacklist->blocks([
             'user_login' => $clip['broadcaster']['login'],

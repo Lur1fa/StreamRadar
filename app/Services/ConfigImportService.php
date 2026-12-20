@@ -280,8 +280,9 @@ class ConfigImportService
         }
 
         $unknown = TwitchLanguageList::unknown($codes);
+        $kept = array_map('strtolower', array_filter($codes, fn ($code) => ! in_array($code, $unknown, true)));
+        $settings['global_languages'] = json_encode(array_values($kept));
         if ($unknown !== []) {
-            $settings['global_languages'] = json_encode(array_values(array_filter($codes, fn ($code) => ! in_array($code, $unknown, true))));
             $this->warnings[] = 'Ignored language codes Twitch does not accept: '.implode(', ', array_map(fn ($code) => is_scalar($code) ? (string) $code : 'invalid', $unknown)).'.';
         }
 

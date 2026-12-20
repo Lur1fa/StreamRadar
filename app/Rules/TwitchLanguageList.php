@@ -13,8 +13,15 @@ class TwitchLanguageList implements ValidationRule
     {
         $codes = is_string($value) ? json_decode($value, true) : null;
 
-        if (! is_array($codes) || ! array_is_list($codes) || self::unknown($codes) !== []) {
+        if (! is_array($codes) || ! array_is_list($codes)) {
             $fail('The :attribute must be a list of language codes Twitch accepts.');
+
+            return;
+        }
+
+        $unknown = self::unknown($codes);
+        if ($unknown !== []) {
+            $fail('Twitch does not accept: '.implode(', ', array_map(fn ($code) => is_scalar($code) ? (string) $code : 'invalid', $unknown)));
         }
     }
 

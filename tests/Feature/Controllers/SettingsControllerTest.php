@@ -178,6 +178,32 @@ test('PUT /settings rejects default languages Twitch does not accept', function 
     'not a list' => [json_encode('de')],
 ]);
 
+test('the rejection names the language codes Twitch does not accept', function () {
+    $this->from('/settings')->put('/settings', ['global_languages' => json_encode(['en', 'english', 'pt-br'])])
+        ->assertSessionHasErrors(['global_languages' => 'Twitch does not accept: english, pt-br']);
+});
+
+test('an unknown stored language neither reaches the page nor blocks an unrelated save', function () {
+    setAccountSetting('global_languages', json_encode(['en', 'xx']));
+
+    $this->get('/settings')->assertInertia(fn ($page) => $page->where('settings.global_languages', json_encode(['en'])));
+
+    // The page sends back what it was given.
+    $this->put('/settings', ['global_languages' => json_encode(['en']), 'sync_frequency_minutes' => 30])
+        ->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(Setting::get('sync_frequency_minutes'))->toEqual(30);
+    expect(json_decode(getAccountSetting('global_languages'), true))->toBe(['en']);
+});
+
+test('an unrelated save without the language field leaves a stale stored value alone and succeeds', function () {
+    setAccountSetting('global_languages', json_encode(['en', 'xx']));
+
+    $this->put('/settings', ['sync_frequency_minutes' => 30])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(Setting::get('sync_frequency_minutes'))->toEqual(30);
+});
+
 test('POST /settings/import drops unknown default languages with a warning', function () {
     $file = UploadedFile::fake()->createWithContent('backup.json', json_encode([
         'settings' => ['global_languages' => json_encode(['de', 'xx', 'pl', 'yy'])],
@@ -185,6 +211,16 @@ test('POST /settings/import drops unknown default languages with a warning', fun
 
     $this->post('/settings/import', ['file' => $file])
         ->assertSessionHas('success', fn ($message) => str_contains($message, 'xx, yy'));
+
+    expect(json_decode(getAccountSetting('global_languages'), true))->toBe(['de', 'pl']);
+});
+
+test('POST /settings/import lowercases the default languages it keeps', function () {
+    $file = UploadedFile::fake()->createWithContent('backup.json', json_encode([
+        'settings' => ['global_languages' => json_encode(['DE', 'Pl'])],
+    ]));
+
+    $this->post('/settings/import', ['file' => $file]);
 
     expect(json_decode(getAccountSetting('global_languages'), true))->toBe(['de', 'pl']);
 });

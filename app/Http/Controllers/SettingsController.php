@@ -11,6 +11,7 @@ use App\Models\Setting;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Models\UserSetting;
+use App\Rules\TwitchLanguageList;
 use App\Services\ConfigImportService;
 use App\Services\Mail\SmtpSettings;
 use App\Services\Notifications\DestinationType;
@@ -45,6 +46,14 @@ class SettingsController extends Controller
         $settings = UserSetting::publicView($user, Setting::ACCOUNT_KEYS, Setting::DEFAULTS);
         if ($user->isAdmin()) {
             $settings += Setting::publicView(Setting::SERVER_KEYS, Setting::DEFAULTS);
+        }
+
+        // Codes Twitch does not accept are ignored everywhere they are read; do not hand them back to be saved.
+        if (is_string($settings['global_languages'] ?? null)) {
+            $codes = json_decode($settings['global_languages'], true);
+            if (is_array($codes) && array_is_list($codes)) {
+                $settings['global_languages'] = json_encode(array_values(array_filter($codes, fn ($code) => is_string($code) && TwitchLanguageList::unknown([$code]) === [])));
+            }
         }
 
         return Inertia::render('Settings', [

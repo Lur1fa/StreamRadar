@@ -480,3 +480,33 @@ test('when the confirmation fails on the first miss, nothing is ended and grace 
     expect(Stream::where('twitch_id', 'deep_stream')->first()->missing_since)->not->toBeNull();
     $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
 });
+
+test('an uncategorised stream past grace is kept when the confirmation lookup fails', function () {
+    $twitch = Mockery::mock(TwitchGqlService::class);
+    app()->instance(TwitchGqlService::class, $twitch);
+    app()->instance(TwitchTrackerService::class, Mockery::mock(TwitchTrackerService::class));
+    Stream::factory()->create(['twitch_id' => 'loose_stream', 'user_login' => 'loosestreamer', 'category_id' => null, 'missing_since' => now()->subMinutes(20)]);
+    $twitch->shouldReceive('getAllStreamsForCategory')->andReturn([]);
+    $twitch->shouldReceive('getUsersByIds')->andReturn([]);
+    $twitch->shouldReceive('getStreamsByUsers')->andThrow(new TwitchUnavailable('down'));
+
+    $result = app(SyncService::class)->sync();
+
+    expect($result->endedStreams)->toBe(0);
+    $this->assertDatabaseHas('streams', ['twitch_id' => 'loose_stream']);
+    $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
+});
+
+test('a below-depth stream whose title is now blacklisted is removed without an offline event', function () {
+    [$twitch, $category] = belowDepthSetup();
+    BlacklistRule::factory()->keyword('gambling')->create();
+    $twitch->shouldReceive('getStreamsByUsers')->andReturn([
+        makeTwitchStream(['id' => 'deep_stream', 'user_login' => 'deepstreamer', 'game_id' => $category->twitch_id, 'language' => 'de', 'title' => 'gambling night']),
+    ]);
+
+    $result = app(SyncService::class)->sync();
+
+    expect($result->endedStreams)->toBe(1);
+    $this->assertDatabaseMissing('streams', ['twitch_id' => 'deep_stream']);
+    $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
+});

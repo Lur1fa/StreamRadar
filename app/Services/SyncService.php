@@ -220,7 +220,7 @@ class SyncService
 
         $missing = $missingQuery->get();
         $confirmed = $this->confirmedLive($missing->filter(
-            fn (Stream $s) => ! isset($live[$s->twitch_id]) && $s->category,
+            fn (Stream $s) => ! isset($live[$s->twitch_id]) && ($s->category || ($s->missing_since && $s->missing_since->diffInMinutes(now()) >= $gracePeriodMinutes)),
         ));
 
         foreach ($missing as $stream) {
@@ -253,7 +253,7 @@ class SyncService
                     continue;
                 }
 
-                if ($confirmed === null && $stream->category) {
+                if ($confirmed === null) {
                     continue; // Twitch could not confirm: end nothing rather than record a false offline.
                 }
 
@@ -276,6 +276,10 @@ class SyncService
     {
         $category = $stream->category;
         if (! $category || ! $category->is_active) {
+            return false;
+        }
+
+        if (Blacklist::for((int) $stream->owner_id)->blocks($now)) {
             return false;
         }
 

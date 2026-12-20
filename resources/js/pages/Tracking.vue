@@ -472,7 +472,7 @@ function deleteChannel(ch: TrackedChannel) { router.delete(`/tracking/channels/$
 
             <TransitionGroup v-else name="list" tag="div" class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden divide-y divide-gray-100/60 dark:divide-zinc-800/60">
                 <div v-for="ch in channels" :key="ch.id" class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors">
-                    <SmartImage :src="ch.profile_image_url" kind="avatar" :alt="ch.user_name" class="w-9 h-9 rounded-full shrink-0" />
+                    <SmartImage :src="ch.profile_image_url" kind="avatar" alt="" :label="ch.user_name" class="w-9 h-9 rounded-full shrink-0" />
                     <div class="flex-1 min-w-0">
                         <Link :href="channelUrl(ch.user_login)" class="text-sm font-medium text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ ch.user_name }}</Link>
                         <p class="text-xs text-gray-500 dark:text-zinc-500">@{{ ch.user_login }}</p>

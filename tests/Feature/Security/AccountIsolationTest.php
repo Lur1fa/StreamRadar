@@ -431,7 +431,6 @@ test('a regular account can neither read nor change the installation settings', 
         ->missing('settings.smtp_password_set')
         ->missing('settings.smtp_host')
         ->missing('settings.sync_frequency_minutes')
-        ->where('activeCategoriesCount', 0)
         ->where('emailAvailable', true));
     expect($response->getContent())->not->toContain('installationclientid')->not->toContain('smtp.internal.example');
 

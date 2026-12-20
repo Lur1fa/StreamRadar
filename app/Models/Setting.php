@@ -34,7 +34,11 @@ class Setting extends Model
         'smtp_password',
     ];
 
-    /** Keys the application manages itself; never exported or imported. */
+    /**
+     * Keys the application manages itself; never exported or imported.
+     * Not in MANAGED_KEYS, so the Settings page cannot read or write them.
+     * Per-account `last_sync_error_{id}` keys follow the same rule.
+     */
     public const INTERNAL_KEYS = [
         'last_sync_at',
         'setup_token_hash',

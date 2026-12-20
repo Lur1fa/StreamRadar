@@ -83,7 +83,7 @@ function retry() {
 
             <header class="flex flex-wrap items-center gap-3">
                 <Link :href="channelUrl(video.owner.login)" class="shrink-0">
-                    <SmartImage :src="video.owner.profile_image_url" kind="avatar" :alt="video.owner.display_name" class="w-12 h-12 rounded-full" />
+                    <SmartImage :src="video.owner.profile_image_url" kind="avatar" alt="" :label="video.owner.display_name" class="w-12 h-12 rounded-full" />
                 </Link>
 
                 <div class="min-w-0 flex-1">

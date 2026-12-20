@@ -121,7 +121,7 @@ function toggleTrack() {
 
     <div class="space-y-4">
         <header class="flex flex-wrap items-center gap-3">
-            <SmartImage :src="channel.profile_image_url" kind="avatar" :alt="channel.display_name" class="w-12 h-12 rounded-full" />
+            <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" class="w-12 h-12 rounded-full" />
 
             <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">

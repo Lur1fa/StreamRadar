@@ -79,7 +79,7 @@ function retry() {
                 <ul v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                     <li v-for="channel in channelList.items.value" :key="channel.id">
                         <Link :href="channelUrl(channel.login)" class="flex items-center gap-3 p-2 rounded-lg bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
-                            <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" class="w-10 h-10 rounded-full object-cover shrink-0" />
+                            <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" class="w-10 h-10 rounded-full object-cover shrink-0" />
                             <span class="min-w-0 flex-1">
                                 <span class="block text-sm font-medium text-gray-900 dark:text-white truncate">{{ channel.display_name }}</span>
                                 <span v-if="channel.live" class="flex items-center gap-1 text-xs text-gray-500 dark:text-zinc-400">

@@ -12,13 +12,15 @@ const props = defineProps<{
     kind: 'category' | 'avatar' | 'thumbnail';
     alt: string;
     class?: string;
+    /** Where the avatar initial comes from when `alt` is empty (decorative). */
+    label?: string;
 }>();
 
 const failed = ref(false);
 watch(() => props.src, () => { failed.value = false; });
 
 const showPlaceholder = computed(() => !props.src || failed.value);
-const initial = computed(() => (props.alt.trim().charAt(0) || '?').toUpperCase());
+const initial = computed(() => ((props.alt || props.label || '').trim().charAt(0) || '?').toUpperCase());
 </script>
 
 <template>

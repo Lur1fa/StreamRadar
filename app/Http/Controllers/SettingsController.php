@@ -60,8 +60,6 @@ class SettingsController extends Controller
             'settings' => $settings,
             'destinations' => NotificationDestination::ownedBy($user)->orderBy('id')->get()
                 ->map(fn (NotificationDestination $d) => $d->toBrowser())->values(),
-            // Twitch is asked once per category, however many accounts track it.
-            'activeCategoriesCount' => $user->isAdmin() ? Category::where('is_active', true)->distinct()->count('twitch_id') : 0,
             // Internal host names: shown in the administrators' Access section only.
             'webhookAllowedHosts' => $user->isAdmin() ? (array) config('security.webhook.allowed_hosts', []) : [],
             'emailAvailable' => SmtpSettings::configured(),

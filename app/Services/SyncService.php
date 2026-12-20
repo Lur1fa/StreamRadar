@@ -35,6 +35,9 @@ class SyncService
     /** @var array<int, bool> per account: does any active alert need average viewers? */
     private array $alertsNeedAvg = [];
 
+    /** @var array<int, string> account id => first Twitch error a category or channel fetch hit during this collect */
+    private array $softFailures = [];
+
     /** True while a full sync runs and Twitch responses are shared between accounts. */
     private bool $sharing = false;
 
@@ -83,6 +86,7 @@ class SyncService
                 try {
                     $runs[] = $this->collect($account);
                 } catch (Throwable $e) {
+                    static::recordFailure($account, $e);
                     // One account's data must never stop the others from syncing.
                     Log::error('Sync failed for an account', [
                         'account' => $account->id,
@@ -113,7 +117,34 @@ class SyncService
     {
         $start = microtime(true);
 
-        return $this->finish([$this->collect($account)], $start);
+        try {
+            $run = $this->collect($account);
+        } catch (Throwable $e) {
+            static::recordFailure($account, $e);
+
+            throw $e;
+        }
+
+        return $this->finish([$run], $start);
+    }
+
+    /** Setting key holding an account's latest sync failure ({message, at}). */
+    public static function failureKey(User|int $account): string
+    {
+        return 'last_sync_error_'.($account instanceof User ? $account->getKey() : $account);
+    }
+
+    public static function recordFailure(User|int $account, Throwable $e): void
+    {
+        Setting::set(static::failureKey($account), json_encode([
+            'message' => Redactor::message($e->getMessage()) ?: $e::class,
+            'at' => now()->toIso8601String(),
+        ]));
+    }
+
+    public static function clearFailure(User|int $account): void
+    {
+        Setting::forget(static::failureKey($account));
     }
 
     /**
@@ -175,6 +206,7 @@ class SyncService
     private function collect(User $account): array
     {
         $this->deferAvatars = true;
+        unset($this->softFailures[$account->id]);
 
         try {
             $results = Category::ownedBy($account)->where('is_active', true)->get()
@@ -186,6 +218,13 @@ class SyncService
         }
 
         $result = self::merge($results);
+
+        // Fetch errors are tolerated (the run goes on with what Twitch gave), but the status shows them.
+        if (isset($this->softFailures[$account->id])) {
+            static::recordFailure($account, new \RuntimeException($this->softFailures[$account->id]));
+        } else {
+            static::clearFailure($account);
+        }
 
         return [
             'account' => $account,
@@ -394,6 +433,7 @@ class SyncService
             $twitchStreams = $this->categoryStreams($category->twitch_id, $filters['languages'] ?? []);
         } catch (\Exception $e) {
             Log::error("Failed to fetch streams for category {$category->name}: ".Redactor::message($e->getMessage()));
+            $this->softFailures[$ownerId] ??= Redactor::message($e->getMessage()) ?: $e::class;
 
             return self::EMPTY_RESULT;
         }
@@ -425,6 +465,7 @@ class SyncService
             $twitchStreams = $this->channelStreams($logins);
         } catch (\Exception $e) {
             Log::error('Failed to fetch tracked channel streams: '.Redactor::message($e->getMessage()));
+            $this->softFailures[$ownerId] ??= Redactor::message($e->getMessage()) ?: $e::class;
 
             return self::EMPTY_RESULT;
         }

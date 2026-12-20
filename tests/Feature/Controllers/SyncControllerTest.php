@@ -5,6 +5,7 @@ use App\Models\HistoryEvent;
 use App\Models\Setting;
 use App\Models\Stream;
 use App\Models\TrackedChannel;
+use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
 use Illuminate\Support\Carbon;
 
@@ -61,4 +62,29 @@ test('sync status is empty before the first sync', function () {
         ->and($json['next_sync_at'])->toBeNull()
         ->and($json['last_result'])->toBeNull()
         ->and($json['streams_kept'])->toBe(0);
+});
+
+test('sync status reports a failed sync until a later success', function () {
+    Category::factory()->create(['is_active' => true]);
+
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andThrow(new RuntimeException('Twitch exploded'));
+        $mock->shouldReceive('getStreamsByUsers')->andReturn([]);
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+
+    app(SyncService::class)->syncAccount(testOwner());
+
+    $this->getJson('/sync/status')->assertOk()
+        ->assertJsonPath('last_result.status', 'failed')
+        ->assertJsonPath('last_result.message', 'Twitch exploded');
+
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
+        $mock->shouldReceive('getStreamsByUsers')->andReturn([]);
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+    app(SyncService::class)->syncAccount(testOwner());
+
+    $this->getJson('/sync/status')->assertOk()->assertJsonPath('last_result.status', 'ok');
 });

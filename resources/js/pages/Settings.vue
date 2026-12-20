@@ -15,7 +15,6 @@ const props = defineProps<{
     settings: Record<string, any>;
     destinations: NotificationDestination[];
     destinationTypes: DestinationTypeInfo[];
-    activeCategoriesCount: number;
     webhookAllowedHosts: string[];
     emailAvailable: boolean;
     /** What an empty override means (administrators only). */
@@ -86,7 +85,7 @@ function syncLists() {
 // summarised in the save bar, so a rejected value is never silently dropped.
 const FIELD_LABELS: Record<string, string> = {
     twitch_gql_client_id: 'Twitch client ID', twitch_playback_hash: 'Playback hash',
-    auto_sync_enabled: 'Auto scanning', sync_frequency_minutes: 'Scan frequency',
+    auto_sync_enabled: 'Background sync', sync_frequency_minutes: 'Background sync frequency',
     global_min_viewers: 'Min viewers', global_min_avg_viewers: 'Min avg viewers',
     global_languages: 'Languages', global_keywords: 'Keywords',
     smtp_host: 'SMTP host', smtp_port: 'SMTP port',
@@ -165,6 +164,7 @@ interface SyncStatus {
 }
 const syncStatus = ref<SyncStatus | null>(null);
 const syncing = ref(false);
+const syncMessage = ref<string | null>(null);
 
 async function loadSyncStatus() {
     try {
@@ -175,17 +175,25 @@ async function loadSyncStatus() {
     }
 }
 
-function syncNow() {
+async function syncNow() {
     syncing.value = true;
-    router.post('/sync', {}, {
-        preserveScroll: true,
-        preserveState: true,
-        onFinish: () => {
-            syncing.value = false;
-            loadSyncStatus();
-        },
-    });
+    syncMessage.value = null;
+    try {
+        await window.axios.post('/sync', {}, { headers: { Accept: 'application/json' } });
+    } catch (e) {
+        syncMessage.value = requestErrorMessage(e, 'Sync failed.');
+    } finally {
+        syncing.value = false;
+        await loadSyncStatus();
+    }
 }
+
+const nextSyncLabel = computed(() => {
+    const s = syncStatus.value;
+    if (!s) return '-';
+    if (!s.next_sync_at) return form.auto_sync_enabled ? '-' : 'Off';
+    return new Date(s.next_sync_at).getTime() < Date.now() ? 'Overdue' : formatWhen(s.next_sync_at);
+});
 
 function formatWhen(iso: string | null | undefined): string {
     if (!iso) return 'Never';
@@ -365,7 +373,7 @@ onMounted(() => {
                         </div>
                         <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
                             <dt class="text-xs text-gray-500 dark:text-zinc-400">Next sync</dt>
-                            <dd class="font-medium text-gray-900 dark:text-white">{{ syncStatus ? (syncStatus.next_sync_at ? formatWhen(syncStatus.next_sync_at) : (form.auto_sync_enabled ? '-' : 'Off')) : '-' }}</dd>
+                            <dd class="font-medium text-gray-900 dark:text-white">{{ nextSyncLabel }}</dd>
                         </div>
                         <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
                             <dt class="text-xs text-gray-500 dark:text-zinc-400">Categories scanned</dt>
@@ -387,6 +395,7 @@ onMounted(() => {
                             <RefreshCw class="w-4 h-4" :class="syncing && 'animate-spin'" aria-hidden="true" />
                             {{ syncing ? 'Syncing...' : 'Sync now' }}
                         </button>
+                        <p v-if="syncMessage" role="alert" class="text-xs text-red-600 dark:text-red-400">{{ syncMessage }}</p>
                     </div>
                 </div>
 

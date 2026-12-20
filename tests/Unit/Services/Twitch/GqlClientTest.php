@@ -3,9 +3,11 @@
 use App\Models\Setting;
 use App\Services\Twitch\GqlClient;
 use App\Services\Twitch\GqlQueries;
+use App\Services\Twitch\TwitchIntegrityRequired;
 use App\Services\Twitch\TwitchUnavailable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 uses(RefreshDatabase::class);
 
@@ -82,4 +84,36 @@ test('playback hash defaults and can be overridden', function () {
 
 test('categoriesById builds aliased queries', function () {
     expect(GqlQueries::categoriesById(2))->toBe('query($id0: ID!, $id1: ID!) { c0: game(id: $id0) { id name boxArtURL(width: 52, height: 72) } c1: game(id: $id1) { id name boxArtURL(width: 52, height: 72) } }');
+});
+
+test('an integrity refusal throws TwitchIntegrityRequired', function (array $payload) {
+    Http::fake(['gql.twitch.tv/*' => Http::response($payload)]);
+    expect(fn () => app(GqlClient::class)->query('query { games(first: 30) { edges { node { id } } } }'))
+        ->toThrow(TwitchIntegrityRequired::class);
+    expect(new TwitchIntegrityRequired)->toBeInstanceOf(TwitchUnavailable::class);
+})->with([
+    'null data' => [['data' => ['games' => null], 'errors' => [['message' => 'failed integrity check', 'extensions' => ['code' => 'IntegrityCheckFailed']]]]],
+    'partial data' => [['data' => ['game' => ['streams' => null]], 'errors' => [['message' => 'x', 'extensions' => ['code' => 'IntegrityCheckFailed']]]]],
+    'message only' => [['data' => null, 'errors' => [['message' => 'failed integrity check']]]],
+]);
+
+test('an integrity refusal does not open the circuit breaker', function () {
+    $refused = json_decode(file_get_contents(base_path('tests/Fixtures/twitch/gql/integrity_refused.json')), true);
+    Http::fake(['gql.twitch.tv/*' => Http::sequence()
+        ->push($refused)->push($refused)->push($refused)->push($refused)->push($refused)->push($refused)
+        ->push(['data' => ['ok' => true]])]);
+    foreach (range(1, 6) as $_) {
+        rescue(fn () => app(GqlClient::class)->query('query { games { id } }'), report: false);
+    }
+    expect(app(GqlClient::class)->query('query { ok }'))->toBe(['ok' => true]);
+    Http::assertSentCount(7);
+});
+
+test('the integrity warning is logged once per hour', function () {
+    Log::spy();
+    Http::fake(['gql.twitch.tv/*' => Http::response(['data' => null, 'errors' => [['message' => 'failed integrity check', 'extensions' => ['code' => 'IntegrityCheckFailed']]]])]);
+    foreach (range(1, 2) as $_) {
+        rescue(fn () => app(GqlClient::class)->query('query { searchFor(userQuery: "x") { id } }'), report: false);
+    }
+    Log::shouldHaveReceived('warning')->once()->with('Twitch now requires an integrity token for: searchFor');
 });

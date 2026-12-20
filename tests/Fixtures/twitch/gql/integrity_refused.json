@@ -1,0 +1,13 @@
+{
+  "errors": [
+    {
+      "message": "failed integrity check",
+      "extensions": {
+        "code": "IntegrityCheckFailed"
+      }
+    }
+  ],
+  "data": {
+    "games": null
+  }
+}

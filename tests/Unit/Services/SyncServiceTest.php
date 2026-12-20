@@ -8,6 +8,7 @@ use App\Models\Stream;
 use App\Models\TrackedChannel;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
+use App\Services\Twitch\TwitchUnavailable;
 use App\Services\TwitchTrackerService;
 
 function makeTwitchStream(array $overrides = []): array
@@ -328,4 +329,68 @@ test('syncTrackedChannels creates streams for tracked channels', function () {
 
     expect($result['new'])->toBe(1)
         ->and(Stream::count())->toBe(1);
+});
+
+// Streams that drop below the scanned depth of a category listing
+
+function missingStreamSetup(array $confirmation, ?Throwable $throws = null): array
+{
+    $twitch = Mockery::mock(TwitchGqlService::class);
+    app()->instance(TwitchGqlService::class, $twitch);
+    app()->instance(TwitchTrackerService::class, Mockery::mock(TwitchTrackerService::class));
+    $category = Category::factory()->create();
+    Stream::factory()->forCategory($category)->create([
+        'twitch_id' => 'deep_stream', 'user_login' => 'deepstreamer', 'missing_since' => now()->subMinutes(20),
+    ]);
+
+    $twitch->shouldReceive('getAllStreamsForCategory')->andReturn([]);
+    $twitch->shouldReceive('getUsersByIds')->andReturn([]);
+    $expectation = $twitch->shouldReceive('getStreamsByUsers')->with(['deepstreamer']);
+    $throws ? $expectation->andThrow($throws) : $expectation->andReturn($confirmation);
+
+    return [$category, app(SyncService::class)->sync()];
+}
+
+test('a missing stream still live in its category is kept without an offline event or alert', function () {
+    $twitch = $this->mock(TwitchGqlService::class);
+    $this->mock(TwitchTrackerService::class);
+    $category = Category::factory()->create();
+    Stream::factory()->forCategory($category)->create(['twitch_id' => 'deep_stream', 'user_login' => 'deepstreamer', 'missing_since' => now()->subMinutes(20)]);
+    $twitch->shouldReceive('getAllStreamsForCategory')->andReturn([]);
+    $twitch->shouldReceive('getUsersByIds')->andReturn([]);
+    $twitch->shouldReceive('getStreamsByUsers')->once()->with(['deepstreamer'])->andReturn([
+        makeTwitchStream(['id' => 'deep_stream', 'user_login' => 'deepstreamer', 'game_id' => $category->twitch_id, 'viewer_count' => 42]),
+    ]);
+
+    $result = app(SyncService::class)->sync();
+
+    expect($result->endedStreams)->toBe(0)->and($result->newStreams)->toBe(0)->and($result->alertsTriggered)->toBe(0);
+    $kept = Stream::where('twitch_id', 'deep_stream')->first();
+    expect($kept)->not->toBeNull()->and($kept->missing_since)->toBeNull()->and($kept->viewer_count)->toBe(42);
+    $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
+});
+
+test('a missing stream that is really offline is ended', function () {
+    [, $result] = missingStreamSetup([]);
+
+    expect($result->endedStreams)->toBe(1);
+    $this->assertDatabaseHas('history_events', ['type' => 'stream_offline', 'stream_twitch_id' => 'deep_stream']);
+    $this->assertDatabaseMissing('streams', ['twitch_id' => 'deep_stream']);
+});
+
+test('a missing stream that moved to another category is ended', function () {
+    [, $result] = missingStreamSetup([
+        makeTwitchStream(['id' => 'deep_stream', 'user_login' => 'deepstreamer', 'game_id' => 'another-game']),
+    ]);
+
+    expect($result->endedStreams)->toBe(1);
+    $this->assertDatabaseMissing('streams', ['twitch_id' => 'deep_stream']);
+});
+
+test('when the confirmation lookup fails, nothing is ended', function () {
+    [, $result] = missingStreamSetup([], new TwitchUnavailable('down'));
+
+    expect($result->endedStreams)->toBe(0);
+    $this->assertDatabaseHas('streams', ['twitch_id' => 'deep_stream']);
+    $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
 });

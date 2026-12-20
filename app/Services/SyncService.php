@@ -11,6 +11,7 @@ use App\Models\Stream;
 use App\Models\TrackedChannel;
 use App\Models\User;
 use App\Services\Twitch\TwitchGqlService;
+use App\Services\Twitch\TwitchUnavailable;
 use App\Support\Redactor;
 use App\Support\Text;
 use App\Support\Twitch;
@@ -43,6 +44,9 @@ class SyncService
     /** @var array<string, array<int, array<string, mixed>>> Twitch category id and sorted languages => live streams */
     private array $sharedCategoryStreams = [];
 
+    /** @var array<string, array<string, mixed>|null> login => its live stream (null when offline), for streams missing from the category scans */
+    private array $liveConfirmations = [];
+
     /** @var array<int, array<string, mixed>>|null live streams of every tracked channel of every account */
     private ?array $sharedChannelStreams = null;
 
@@ -68,6 +72,7 @@ class SyncService
 
         $this->sharing = true;
         $this->sharedCategoryStreams = [];
+        $this->liveConfirmations = [];
         $this->sharedChannelStreams = null;
 
         try {
@@ -89,6 +94,7 @@ class SyncService
         } finally {
             $this->sharing = false;
             $this->sharedCategoryStreams = [];
+            $this->liveConfirmations = [];
             $this->sharedChannelStreams = null;
         }
 
@@ -212,7 +218,12 @@ class SyncService
         $gracePeriodMinutes = max(3 * Setting::syncFrequencyMinutes(), 3);
         $ended = 0;
 
-        foreach ($missingQuery->get() as $stream) {
+        $missing = $missingQuery->get();
+        $confirmed = $this->confirmedLive($missing->filter(
+            fn (Stream $s) => ! isset($live[$s->twitch_id]) && $s->missing_since && $s->missing_since->diffInMinutes(now()) >= $gracePeriodMinutes,
+        ));
+
+        foreach ($missing as $stream) {
             if (! isset($live[$stream->twitch_id])) {
                 if (! $stream->missing_since) {
                     $stream->update(['missing_since' => now()]);
@@ -224,6 +235,22 @@ class SyncService
                     continue;
                 }
 
+                if ($confirmed === null) {
+                    continue; // Twitch could not confirm: end nothing rather than record a false offline.
+                }
+
+                $now = $confirmed[strtolower($stream->user_login)] ?? null;
+                if ($now !== null && $stream->category && (string) ($now['game_id'] ?? '') === (string) $stream->category->twitch_id) {
+                    // Still live in its category, only below the scanned depth of the category listing.
+                    $stream->update([
+                        'viewer_count' => $now['viewer_count'] ?? $stream->viewer_count,
+                        'synced_at' => now(),
+                        'missing_since' => null,
+                    ]);
+
+                    continue;
+                }
+
                 HistoryEvent::createFor($account, ['type' => HistoryEvent::STREAM_OFFLINE, ...HistoryEvent::streamColumns($stream)]);
             }
 
@@ -232,6 +259,50 @@ class SyncService
         }
 
         return $ended;
+    }
+
+    /**
+     * Of the streams about to be ended as offline, the ones whose channel Twitch still lists as live, by login. The category
+     * listings only reach the top streams, so a stream that dropped below them is not necessarily offline. One batched lookup
+     * per login per sync run.
+     *
+     * @param  Collection<int, Stream>  $candidates
+     * @return array<string, array<string, mixed>>|null null when Twitch could not answer
+     */
+    private function confirmedLive(Collection $candidates): ?array
+    {
+        $logins = $candidates->map(fn (Stream $s) => strtolower($s->user_login))->unique()->values()->all();
+        $unknown = array_values(array_filter($logins, fn ($l) => ! array_key_exists($l, $this->liveConfirmations)));
+
+        if ($unknown !== []) {
+            try {
+                $found = [];
+                foreach ($this->twitch->getStreamsByUsers($unknown) as $s) {
+                    $found[strtolower($s['user_login'] ?? '')] = $s;
+                }
+            } catch (TwitchUnavailable $e) {
+                Log::warning('Could not confirm missing streams, keeping them: '.Redactor::message($e->getMessage()));
+
+                return null;
+            }
+
+            foreach ($unknown as $login) {
+                $this->liveConfirmations[$login] = $found[$login] ?? null;
+            }
+        }
+
+        $result = [];
+        foreach ($logins as $login) {
+            if ($this->liveConfirmations[$login] !== null) {
+                $result[$login] = $this->liveConfirmations[$login];
+            }
+        }
+
+        if (! $this->sharing) {
+            $this->liveConfirmations = [];
+        }
+
+        return $result;
     }
 
     /**

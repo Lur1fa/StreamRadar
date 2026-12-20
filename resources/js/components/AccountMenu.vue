@@ -25,7 +25,7 @@ const themes = [
 ] as const;
 
 function items(): HTMLElement[] {
-    return Array.from(panel.value?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    return Array.from(panel.value?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]') ?? []);
 }
 
 async function openMenu() {
@@ -67,8 +67,13 @@ function onPanelKey(event: KeyboardEvent) {
     } else if (event.key === 'End') {
         event.preventDefault();
         list[list.length - 1]?.focus();
+    } else if (event.key === ' ' && (event.target as HTMLElement).tagName === 'A') {
+        // Space activates links like buttons, as the menu pattern expects.
+        event.preventDefault();
+        (event.target as HTMLElement).click();
     } else if (event.key === 'Tab') {
-        close();
+        // Hand focus back to the button first so Tab continues from the bar, not the document start.
+        close(true);
     }
 }
 
@@ -95,6 +100,7 @@ onBeforeUnmount(() => {
     document.removeEventListener('keydown', onDocKey, true);
     document.removeEventListener('mousedown', onDocPointer);
     offNavigate?.();
+    offNavigate = undefined;
 });
 
 const itemClass = 'flex w-full items-center gap-2.5 px-3 py-2 text-sm text-left text-gray-700 hover:bg-gray-100 focus:bg-gray-100 focus:outline-none dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus:bg-zinc-800';
@@ -109,7 +115,7 @@ const itemClass = 'flex w-full items-center gap-2.5 px-3 py-2 text-sm text-left 
             :aria-expanded="open"
             aria-controls="account-menu"
             aria-label="Account menu"
-            class="flex h-8 w-8 items-center justify-center rounded-full bg-purple-600 text-sm font-semibold text-white hover:bg-purple-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900"
+            class="flex h-8 w-8 items-center justify-center rounded-full bg-purple-600 text-sm font-semibold text-white hover:bg-purple-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900"
             @click="toggle"
             @keydown="onButtonKey"
         >
@@ -172,7 +178,7 @@ const itemClass = 'flex w-full items-center gap-2.5 px-3 py-2 text-sm text-left 
 
             <p class="px-3 py-2 border-t border-gray-100 text-xs text-gray-600 dark:border-zinc-800 dark:text-zinc-400">
                 StreamRadar {{ app?.version }} ·
-                <a :href="app?.repository" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-900 dark:hover:text-zinc-200">Repository</a>
+                <a :href="app?.repository" role="menuitem" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-900 dark:hover:text-zinc-200">Repository</a>
             </p>
         </div>
     </div>

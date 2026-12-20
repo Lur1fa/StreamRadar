@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { usePage, router } from '@inertiajs/vue3';
-import { computed, onMounted, onUnmounted } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import AppNav from '@/components/AppNav.vue';
 import FlashMessage from '@/components/FlashMessage.vue';
 import type { PageProps } from '@/types';
@@ -14,15 +14,6 @@ const narrow = computed(() => {
     const path = page.url.split('?')[0];
     return narrowPrefixes.some((p) => path === p || path.startsWith(p + '/'));
 });
-
-// Auto-reload data every 60 seconds
-let autoReloadInterval: ReturnType<typeof setInterval>;
-onMounted(() => {
-    autoReloadInterval = setInterval(() => {
-        router.reload({ only: ['stats', 'appSettings'] });
-    }, 60000);
-});
-onUnmounted(() => clearInterval(autoReloadInterval));
 </script>
 
 <template>

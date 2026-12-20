@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage, router } from '@inertiajs/vue3';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import { Radar, Bell, Search, X } from 'lucide-vue-next';
 import AccountMenu from '@/components/AccountMenu.vue';
 
@@ -21,6 +21,7 @@ const alertsActive = computed(() => currentPath.value.startsWith('/alerts'));
 const searchQuery = ref('');
 const searchOpen = ref(false);
 const searchInput = ref<HTMLInputElement | null>(null);
+const searchToggle = ref<HTMLButtonElement | null>(null);
 
 function search() {
     const q = searchQuery.value.trim();
@@ -35,14 +36,23 @@ async function openSearch() {
     searchInput.value?.focus();
 }
 
-router.on('navigate', () => { searchOpen.value = false; });
+const offNavigate = router.on('navigate', () => { searchOpen.value = false; });
+onBeforeUnmount(() => offNavigate());
+
+function onSearchKey(event: KeyboardEvent) {
+    if (event.key === 'Escape' && searchOpen.value) {
+        event.stopPropagation();
+        searchOpen.value = false;
+        searchToggle.value?.focus();
+    }
+}
 
 const inputClass = 'w-full pl-9 pr-3 py-1.5 text-sm rounded-full bg-zinc-100 text-zinc-900 placeholder-zinc-600 border border-transparent focus:border-purple-500 focus:outline-none dark:bg-zinc-800 dark:text-white dark:placeholder-zinc-400';
 </script>
 
 <template>
     <header class="sticky top-0 z-40 border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-        <div class="flex h-14 items-center gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
+        <div class="flex h-14 items-center gap-1 px-2 min-[380px]:gap-2 min-[380px]:px-3 sm:gap-4 sm:px-6 lg:px-8">
             <Link href="/following" class="flex shrink-0 items-center gap-2 hover:opacity-80 transition-opacity" aria-label="StreamRadar, Following">
                 <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-purple-500 to-indigo-600">
                     <Radar class="h-4.5 w-4.5 text-white" :stroke-width="2" />
@@ -57,7 +67,7 @@ const inputClass = 'w-full pl-9 pr-3 py-1.5 text-sm rounded-full bg-zinc-100 tex
                     :href="l.href"
                     :aria-current="isActive(l.match) ? 'page' : undefined"
                     :class="[
-                        'rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
+                        'rounded-full px-2.5 min-[380px]:px-3 py-1.5 text-sm font-medium transition-colors',
                         isActive(l.match)
                             ? 'bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-200'
                             : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800',
@@ -76,7 +86,9 @@ const inputClass = 'w-full pl-9 pr-3 py-1.5 text-sm rounded-full bg-zinc-100 tex
 
             <div class="ml-auto flex items-center gap-1 sm:ml-0 sm:gap-2">
                 <button
+                    ref="searchToggle"
                     type="button"
+                    aria-controls="nav-search-narrow"
                     class="rounded-lg p-2 text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 sm:hidden"
                     :aria-label="searchOpen ? 'Close search' : 'Search'"
                     :aria-expanded="searchOpen"
@@ -100,7 +112,7 @@ const inputClass = 'w-full pl-9 pr-3 py-1.5 text-sm rounded-full bg-zinc-100 tex
         </div>
 
         <!-- Narrow screens: full-width search under the bar -->
-        <form v-if="searchOpen" class="border-t border-zinc-200 px-3 py-2 dark:border-zinc-800 sm:hidden" role="search" @submit.prevent="search">
+        <form v-if="searchOpen" id="nav-search-narrow" @keydown="onSearchKey" class="border-t border-zinc-200 px-3 py-2 dark:border-zinc-800 sm:hidden" role="search" @submit.prevent="search">
             <label class="sr-only" for="nav-channel-search-mobile">Search Twitch</label>
             <div class="relative">
                 <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600 dark:text-zinc-400" />

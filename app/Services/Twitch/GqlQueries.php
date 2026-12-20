@@ -46,11 +46,11 @@ class GqlQueries
 
     public const VIDEO_COMMENTS = 'query($id: ID!, $offset: Int) { video(id: $id) { comments(contentOffsetSeconds: $offset) { edges { node { id contentOffsetSeconds commenter { login displayName } message { fragments { text emote { emoteID } } userBadges { setID version } userColor } } } pageInfo { hasNextPage } } } }';
 
-    public const SEARCH_CHANNELS = 'query($q: String!, $cursor: String) { searchFor(userQuery: $q, platform: "web", target: { index: CHANNEL, cursor: $cursor, limit: 20 }) { channels { cursor edges { item { ... on User { id login displayName profileImageURL(width: 70) stream { id viewersCount game { name } } } } } } } }';
+    public const SEARCH_USERS = 'query($q: String!, $first: Int) { searchUsers(userQuery: $q, first: $first) { edges { node { id login displayName profileImageURL(width: 70) stream { id viewersCount game { name } } } } } }';
 
-    public const SEARCH_GAMES = 'query($q: String!, $cursor: String) { searchFor(userQuery: $q, platform: "web", target: { index: GAME, cursor: $cursor, limit: 20 }) { games { cursor edges { item { ... on Game { id name slug viewersCount boxArtURL(width: 144, height: 192) } } } } } }';
+    public const SEARCH_GAMES = 'query($q: String!, $first: Int) { searchCategories(query: $q, first: $first) { edges { node { id name slug viewersCount boxArtURL(width: 144, height: 192) } } } }';
 
-    public const SEARCH_STREAMS = 'query($q: String!, $first: Int, $after: Cursor) { searchStreams(userQuery: $q, first: $first, after: $after) { pageInfo { hasNextPage } edges { cursor node { '.self::STREAM_FIELDS.' } } } }';
+    public const SEARCH_STREAMS = 'query($q: String!, $first: Int) { searchStreams(userQuery: $q, first: $first) { edges { node { '.self::STREAM_FIELDS.' } } } }';
 
     /** One query fetching several categories by id, aliased c0 … c{n-1}. */
     public static function categoriesById(int $count): string

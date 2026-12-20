@@ -79,13 +79,19 @@ final class LiveNumbering
     }
 
     /**
-     * Start a numbering nobody has used yet where the asking timeline left off,
-     * so its own numbers never run backwards (for example after an upgrade).
+     * Start a numbering nobody has used yet where the asking timeline left off:
+     * after its last number and discontinuity, and after its last chunk's PDT
+     * when known, so a gap since then is still a discontinuity. The timeline's
+     * own numbers then never run backwards (after an upgrade, or once the store
+     * has expired while the timeline survived).
      */
-    public function seed(int $next): void
+    public function seed(int $next, int $cc = 0, ?int $lastMs = null, int $lastDurMs = 0): void
     {
-        if ($this->lastMs === null && $this->next === 0) {
+        if ($this->lastMs === null && $this->next === 0 && $this->chunks === []) {
             $this->next = $next;
+            $this->cc = $cc;
+            $this->lastMs = $lastMs;
+            $this->lastDurMs = $lastDurMs;
         }
     }
 

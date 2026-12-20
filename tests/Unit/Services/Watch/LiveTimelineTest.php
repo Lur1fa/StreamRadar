@@ -465,3 +465,42 @@ test('the numbering store round-trips, prunes old chunks and fails open', functi
         expect(LiveNumbering::fromState($bad)->toState())->toBe($fresh);
     }
 });
+
+test('an empty numbering store resumes from the timeline that survived it', function () {
+    $store = [];
+    $t = ltTimeline();
+    ltShared($t, $store, ltPlaylist([...ltChunks('live', 0, 3), ...ltChunks('ad', 3, 1), ...ltChunks('live', 4, 3)]));
+    expect(ltRendered($t))->toContain('#EXT-X-DISCONTINUITY'."\n");
+
+    // The store expired; the timeline's state did not. Upstream resumes after a gap.
+    $store = [];
+    ltShared($t, $store, ltPlaylist(ltChunks('live', 40, 3)));
+    $n = ltNumbers(ltRendered($t));
+
+    expect(array_column($n, 'seq'))->toBe(range(0, 8))
+        ->and(array_column($n, 'cc'))->toBe([0, 0, 0, 1, 1, 1, 2, 2, 2])
+        ->and($store['cc'])->toBe(2)
+        ->and($store['next'])->toBe(9);
+});
+
+test('each chunk remembers when it was first listed', function () {
+    $t = ltTimeline();
+    $t->ingest(ltPlaylist(ltChunks('live', 0, 2)), new AdDetector);
+    test()->travel(5)->seconds();
+    $t->ingest(ltPlaylist(ltChunks('live', 0, 3)), new AdDetector);
+
+    $seen = [];
+    $t->render(function (string $u, ?int $listedAt) use (&$seen) {
+        $seen[] = $listedAt;
+
+        return $u;
+    });
+    $at = now()->timestamp;
+
+    expect($seen)->toBe([$at - 5, $at - 5, $at])
+        ->and(LiveTimeline::fromState(json_decode(json_encode($t->toState()), true))->toState())->toBe($t->toState());
+
+    $bad = $t->toState();
+    $bad['segments'][0]['at'] = 'soon';
+    expect(LiveTimeline::fromState($bad)->toState())->toBe(ltTimeline()->toState());
+});

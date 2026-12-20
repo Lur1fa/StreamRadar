@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\Relay\VideoRelay;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Cache;
@@ -24,14 +25,16 @@ beforeEach(function () {
     Http::fake([
         '*gql.twitch.tv/*' => Http::response(json_decode(file_get_contents(base_path('tests/Fixtures/twitch/gql/playback_token.json')), true)),
         '*usher.ttvnw.net/*' => Http::response(file_get_contents(base_path('tests/Fixtures/twitch/hls/master.m3u8'))),
-        '*.playlist.ttvnw.net/*' => fn (ClientRequest $r) => Http::response(lwUpstream(
-            $this->upstream,
-            (int) preg_replace('#.*REDACTED-(\d+)\.m3u8$#', '$1', $r->url()),
-        )),
+        '*.playlist.ttvnw.net/*' => fn (ClientRequest $r) => ($this->upstream['fail'] ?? false)
+            ? Http::response('nope', 500)
+            : Http::response(lwUpstream(
+                $this->upstream,
+                (int) preg_replace('#.*REDACTED-(\d+)\.m3u8$#', '$1', $r->url()),
+            )),
     ]);
 });
 
-/** @param  array{from: int, useq: int, ads: list<int>}  $u */
+/** @param  array{from: int, useq: int, ads: list<int>, fail?: bool}  $u */
 function lwUpstream(array $u, int $variant): string
 {
     $base = new DateTimeImmutable('2026-12-15T20:00:00.000Z');
@@ -161,4 +164,97 @@ test('while another quality holds the channel numbering, a quality serves what i
     $lock->release();
     $this->travel(2)->seconds();
     lwExpectAligned([lwFetch('1080p60'), lwFetch('480p30')], 8);
+});
+
+/** @return array<string, string> each rendered chunk's URL, keyed by PDT */
+function lwUrls(string $body): array
+{
+    $out = [];
+    $pdt = null;
+    foreach (explode("\n", $body) as $line) {
+        if (str_starts_with($line, '#EXT-X-PROGRAM-DATE-TIME:')) {
+            $pdt = substr($line, 25);
+        } elseif (str_starts_with($line, '/relay/v/')) {
+            $out[$pdt] = $line;
+        }
+    }
+
+    return $out;
+}
+
+test('a chunk keeps the same URL on every reload of its playlist', function () {
+    // hls.js rejects a reload that lists a known sequence number under another URL
+    // ("media sequence mismatch"), so the signed URL must not change between reloads.
+    $first = lwUrls($this->get('/watch/live/tumblurr/1080p60.m3u8')->assertOk()->getContent());
+    foreach (range(1, 4) as $w) {
+        $this->travel(2)->seconds();
+        $this->upstream = ['from' => $w, 'useq' => 500 + $w, 'ads' => []];
+        $now = lwUrls($this->get('/watch/live/tumblurr/1080p60.m3u8')->assertOk()->getContent());
+        $shared = array_intersect_key($first, $now);
+        expect(count($shared))->toBeGreaterThanOrEqual(8 - $w)
+            ->and(array_intersect_key($now, $first))->toBe($shared);
+    }
+
+    // Every URL is still valid, and for at least half the chunk lifetime.
+    $ttl = (int) config('relay.live_chunk_ttl');
+    foreach ($now as $url) {
+        expect(preg_match('#^/relay/v/([A-Za-z0-9_-]{22})/([0-9]{10})/(.+)$#', $url, $m))->toBe(1)
+            ->and((int) $m[2])->toBeGreaterThanOrEqual(now()->timestamp + intdiv($ttl, 2))
+            ->and(app(VideoRelay::class)->verify($m[1], (int) $m[2], $m[3], session('relay_token')))->toBeTrue();
+    }
+});
+
+test('a chunk listed for a long time gets a fresh expiry before its URL runs out', function () {
+    $ttl = (int) config('relay.live_chunk_ttl');
+    $before = lwUrls($this->get('/watch/live/tumblurr/1080p60.m3u8')->assertOk()->getContent());
+
+    // Upstream holds the same window (as during an ad break) far past half the lifetime.
+    foreach (range(1, 4) as $i) {
+        $this->travel(intdiv($ttl, 3))->seconds();
+        $now = lwUrls($this->get('/watch/live/tumblurr/1080p60.m3u8')->assertOk()->getContent());
+        expect(array_keys($now))->toBe(array_keys($before));
+        foreach ($now as $url) {
+            preg_match('#^/relay/v/[A-Za-z0-9_-]{22}/([0-9]{10})/#', $url, $m);
+            expect((int) $m[1])->toBeGreaterThanOrEqual(now()->timestamp + intdiv($ttl, 2));
+        }
+    }
+});
+
+test('the channel numbering lives as long as any quality keeps its timeline', function () {
+    $first = $this->get('/watch/live/tumblurr/1080p60.m3u8')->assertOk()->getContent();
+    preg_match('/#EXT-X-DISCONTINUITY-SEQUENCE:(\d+)/', $first, $d0);
+
+    // A long upstream outage: the quality keeps serving its timeline the whole time.
+    $this->upstream['fail'] = true;
+    foreach (range(1, 40) as $i) {
+        $this->travel(4)->seconds();
+        $this->get('/watch/live/tumblurr/1080p60.m3u8')->assertOk();
+    }
+    expect(Cache::get('watch:live:tumblurr:numbering'))->toBeArray();
+
+    // Upstream comes back further on: a discontinuity, and the numbers carry on.
+    $this->upstream = ['from' => 100, 'useq' => 0, 'ads' => []];
+    $this->travel(4)->seconds();
+    $body = $this->get('/watch/live/tumblurr/1080p60.m3u8')->assertOk()->getContent();
+    preg_match('/#EXT-X-DISCONTINUITY-SEQUENCE:(\d+)/', $body, $d1);
+
+    expect($body)->toContain('#EXT-X-DISCONTINUITY'."\n")
+        ->and((int) $d1[1])->toBeGreaterThanOrEqual((int) $d0[1])
+        ->and(array_column(lwNumbers($body), 'seq'))->toBe(range(1, 15))
+        ->and(array_column(lwNumbers($body), 'cc'))->toBe([...array_fill(0, 7, 0), ...array_fill(0, 8, 1)]);
+});
+
+test('an expired channel numbering picks up where a surviving timeline left off', function () {
+    $this->get('/watch/live/tumblurr/1080p60.m3u8')->assertOk();
+    Cache::forget('watch:live:tumblurr:numbering');
+
+    $this->upstream = ['from' => 100, 'useq' => 0, 'ads' => []];
+    $this->travel(4)->seconds();
+    $hi = $this->get('/watch/live/tumblurr/1080p60.m3u8')->assertOk()->getContent();
+
+    expect($hi)->toContain('#EXT-X-DISCONTINUITY'."\n")
+        ->and($hi)->toContain('#EXT-X-DISCONTINUITY-SEQUENCE:0')
+        ->and(array_column(lwNumbers($hi), 'seq'))->toBe(range(1, 15))
+        ->and(array_column(lwNumbers($hi), 'cc'))->toBe([...array_fill(0, 7, 0), ...array_fill(0, 8, 1)]);
+    lwExpectAligned([lwNumbers($hi), lwFetch('480p30')], 8);
 });

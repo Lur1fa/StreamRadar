@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Browse\FilteredPager;
+use App\Services\Browse\SlicedPage;
 
 function fakeUpstream(array $pages, int &$calls, array &$cursors = []): Closure
 {
@@ -85,4 +86,20 @@ test('an id returned on two upstream pages comes back once', function () {
     expect($result['items'])->toHaveCount(5)
         ->and(array_column($result['items'], 'id'))->toBe([1, 2, 3])
         ->and($calls)->toBe(2);
+});
+
+test('heavy blacklist ends cleanly', function () {
+    $all = ids(1, 100);
+    $fetches = 0;
+    $fetch = function (?string $cursor) use ($all, &$fetches) {
+        $fetches++;
+
+        return SlicedPage::slice($all, $cursor, 30);
+    };
+
+    $result = app(FilteredPager::class)->page($fetch, fn ($s) => $s['id'] % 20 === 0, null, 30);
+
+    expect($result['items'])->toHaveCount(5)
+        ->and($result['cursor'])->toBeNull()
+        ->and($fetches)->toBeLessThanOrEqual(4);
 });

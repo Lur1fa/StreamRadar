@@ -33,7 +33,64 @@ const CLIP_ITEM_KEYS = ['broadcaster', 'category', 'created_at', 'curator', 'dur
 
 beforeEach(fn () => Cache::flush());
 
-test('channelVideos maps videos with template thumbnails and the last edge cursor', function () {
+/** The fixture's connection padded to $n edges with unique ids. */
+function vodPadded(string $fixture, array $path, int $n = 100): array
+{
+    $body = vodFixture($fixture);
+    $connection = &$body;
+    foreach ($path as $key) {
+        $connection = &$connection[$key];
+    }
+    $edges = [];
+    for ($i = 0; $i < $n; $i++) {
+        $edge = $connection['edges'][$i % count($connection['edges'])];
+        $edge['node']['id'] = (string) (5000 + $i);
+        $edges[] = $edge;
+    }
+    $connection['edges'] = $edges;
+
+    return $body;
+}
+
+/** Walks every slice and returns the item counts, asserting one upstream request. */
+function vodSliceCounts(Closure $fetch): array
+{
+    $counts = [];
+    $cursor = null;
+    do {
+        $page = $fetch($cursor);
+        $counts[] = count($page['items']);
+        $cursor = $page['cursor'];
+    } while ($cursor !== null);
+
+    return $counts;
+}
+
+test('every paged list asks for 100 without a cursor, slices 30, 30, 30, 10 and reuses its request', function (string $fixture, array $path, Closure $fetch) {
+    vodFake(vodPadded($fixture, $path));
+    $service = app(TwitchGqlService::class);
+
+    expect(vodSliceCounts(fn ($cursor) => $fetch($service, $cursor)))->toBe([30, 30, 30, 10]);
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => $r['variables']['first'] === 100 && ! array_key_exists('after', $r['variables']));
+})->with([
+    'channelVideos' => ['channel_videos', ['data', 'user', 'videos'], fn ($s, $c) => $s->channelVideos('shroud', 'archive', 'time', $c)],
+    'channelClips' => ['channel_clips', ['data', 'user', 'clips'], fn ($s, $c) => $s->channelClips('shroud', 'week', $c)],
+    'categoryClips' => ['category_clips', ['data', 'game', 'clips'], fn ($s, $c) => $s->categoryClips('509658', 'week', $c)],
+]);
+
+test('a list is fetched again after a minute', function () {
+    vodFake(vodPadded('channel_videos', ['data', 'user', 'videos']));
+    $service = app(TwitchGqlService::class);
+
+    $service->channelVideos('shroud', 'archive', 'time', null);
+    $this->travel(61)->seconds();
+    $service->channelVideos('shroud', 'archive', 'time', '30');
+
+    Http::assertSentCount(2);
+});
+
+test('channelVideos maps videos with template thumbnails', function () {
     $fixture = vodFixture('channel_videos');
     vodFake($fixture);
     $edges = $fixture['data']['user']['videos']['edges'];
@@ -49,26 +106,21 @@ test('channelVideos maps videos with template thumbnails and the last edge curso
         ->and($page['items'][0]['thumbnail_url'])->toEndWith('thumb0-{width}x{height}.jpg')
         ->and($page['items'][0]['thumbnail_url'])->toContain('//thumb/')
         ->and($page['items'][0]['category'])->toBe(['id' => '1702520304', 'name' => 'Path of Exile 2'])
-        ->and($page['cursor'])->toBe(end($edges)['cursor']);
+        ->and($page['cursor'])->toBeNull();
 });
 
 test('channelVideos maps type and sort to Twitch enums and lowercases the login', function () {
     vodFake(vodFixture('channel_videos'));
-    app(TwitchGqlService::class)->channelVideos('Shroud', 'highlight', 'views', 'abc', 10);
+    app(TwitchGqlService::class)->channelVideos('Shroud', 'highlight', 'views', null, 10);
 
-    Http::assertSent(fn ($r) => $r['variables'] === ['login' => 'shroud', 'first' => 10, 'after' => 'abc', 'type' => 'HIGHLIGHT', 'sort' => 'VIEWS']);
+    Http::assertSent(fn ($r) => $r['variables'] === ['login' => 'shroud', 'type' => 'HIGHLIGHT', 'sort' => 'VIEWS', 'first' => 100]);
 
     vodFake(vodFixture('channel_videos'));
     app(TwitchGqlService::class)->channelVideos('shroud', 'upload', 'time', null);
     Http::assertSent(fn ($r) => $r['variables']['type'] === 'UPLOAD' && $r['variables']['sort'] === 'TIME' && ! isset($r['variables']['after']));
 });
 
-test('channelVideos has no cursor on the last page and none for an unknown channel', function () {
-    $fixture = vodFixture('channel_videos');
-    $fixture['data']['user']['videos']['pageInfo']['hasNextPage'] = false;
-    vodFake($fixture);
-    expect(app(TwitchGqlService::class)->channelVideos('shroud', 'archive', 'time', null)['cursor'])->toBeNull();
-
+test('channelVideos is empty for an unknown channel', function () {
     vodFake(['data' => ['user' => null]]);
     expect(app(TwitchGqlService::class)->channelVideos('nobody', 'archive', 'time', null))->toBe(['items' => [], 'cursor' => null]);
 });
@@ -77,27 +129,26 @@ test('channelVideos rejects an unknown type or sort', function () {
     app(TwitchGqlService::class)->channelVideos('shroud', 'bogus', 'time', null);
 })->throws(InvalidArgumentException::class);
 
-test('channelClips maps clips and takes the cursor from the last edge, not the null first one', function () {
+test('channelClips maps clips', function () {
     $fixture = vodFixture('channel_clips');
     vodFake($fixture);
     $edges = $fixture['data']['user']['clips']['edges'];
 
     $page = app(TwitchGqlService::class)->channelClips('shroud', 'week', null);
 
-    expect($edges[0]['cursor'])->toBeNull()
-        ->and($page['items'])->toHaveCount(count($edges))
+    expect($page['items'])->toHaveCount(count($edges))
         ->and(vodKeys($page['items'][0]))->toBe(CLIP_ITEM_KEYS)
         ->and($page['items'][0]['thumbnail_url'])->toEndWith('thumb-0000000000-{width}x{height}.jpg')
         ->and($page['items'][0]['broadcaster'])->toBe(['login' => 'shroud', 'display_name' => 'shroud'])
         ->and($page['items'][0]['curator'])->toBe(['login' => 'sirstyx98', 'display_name' => 'SirStyx98'])
         ->and($page['items'][0]['category'])->toBe('Path of Exile 2')
-        ->and($page['cursor'])->toBe(end($edges)['cursor'])->toBe('NQ==');
+        ->and($page['cursor'])->toBeNull();
 });
 
 test('channelClips maps the period', function (string $period, string $enum) {
     vodFake(vodFixture('channel_clips'));
     app(TwitchGqlService::class)->channelClips('shroud', $period, null);
-    Http::assertSent(fn ($r) => $r['variables']['period'] === $enum && $r['variables']['first'] === 30);
+    Http::assertSent(fn ($r) => $r['variables']['period'] === $enum && $r['variables']['first'] === 100);
 })->with([['day', 'LAST_DAY'], ['week', 'LAST_WEEK'], ['month', 'LAST_MONTH'], ['all', 'ALL_TIME']]);
 
 test('channelClips rejects an unknown period', function () {
@@ -118,13 +169,12 @@ test('channelClips tolerates a missing curator and category', function () {
 test('categoryClips queries the game by id', function () {
     $fixture = vodFixture('category_clips');
     vodFake($fixture);
-    $edges = $fixture['data']['game']['clips']['edges'];
 
     $page = app(TwitchGqlService::class)->categoryClips('509658', 'week', null, 5);
 
     expect(vodKeys($page['items'][0]))->toBe(CLIP_ITEM_KEYS)
-        ->and($page['cursor'])->toBe(end($edges)['cursor']);
-    Http::assertSent(fn ($r) => $r['variables'] === ['id' => '509658', 'first' => 5, 'period' => 'LAST_WEEK']);
+        ->and($page['items'])->toHaveCount(min(5, count($fixture['data']['game']['clips']['edges'])));
+    Http::assertSent(fn ($r) => $r['variables'] === ['id' => '509658', 'period' => 'LAST_WEEK', 'first' => 100]);
 });
 
 test('categoryClips for an unknown category is empty', function () {

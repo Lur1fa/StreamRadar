@@ -36,29 +36,55 @@ function sortedKeys(array $a): array
     return $k;
 }
 
-test('topCategories maps categories with a box art template and a cursor', function () {
-    fakeGql(browseFixture('top_categories'));
-    $edges = browseFixture('top_categories')['data']['games']['edges'];
-    $last = end($edges)['cursor'];
+/** The fixture's first connection padded to $n edges, with ids made unique. */
+function padEdges(array $body, array $path, int $n = 100): array
+{
+    $connection = &$body;
+    foreach ($path as $key) {
+        $connection = &$connection[$key];
+    }
+    $base = $connection['edges'];
+    $edges = [];
+    for ($i = 0; $i < $n; $i++) {
+        $edge = $base[$i % count($base)];
+        $edge['node']['id'] = (string) (1000 + $i);
+        $edges[] = $edge;
+    }
+    $connection['edges'] = $edges;
+
+    return $body;
+}
+
+test('topCategories maps categories with a box art template and an offset cursor', function () {
+    fakeGql(padEdges(browseFixture('top_categories'), ['data', 'games']));
     $page = app(TwitchGqlService::class)->topCategories(null);
 
-    expect($page['items'])->not->toBeEmpty()
+    expect($page['items'])->toHaveCount(30)
         ->and(sortedKeys($page['items'][0]))->toBe(CATEGORY_KEYS)
         ->and($page['items'][0]['box_art_url'])->toContain('{width}x{height}')
         ->and($page['items'][0]['viewers'])->toBeInt()
-        ->and($page['cursor'])->toBe($last);
-    Http::assertSent(fn ($r) => $r['variables']['first'] === 30 && ! isset($r['variables']['after']));
+        ->and($page['cursor'])->toBe('30');
+    Http::assertSent(fn ($r) => $r['variables']['first'] === 100 && ! array_key_exists('after', $r['variables']));
 });
 
-test('topCategories sends the cursor and returns null cursor without a next page', function () {
-    $body = browseFixture('top_categories');
-    $body['data']['games']['pageInfo']['hasNextPage'] = false;
-    fakeGql($body);
+test('topCategories serves 100 items as 30, 30, 30 and 10 from one request', function () {
+    fakeGql(padEdges(browseFixture('top_categories'), ['data', 'games']));
+    $service = app(TwitchGqlService::class);
 
-    $page = app(TwitchGqlService::class)->topCategories('abc');
+    $pages = [$service->topCategories(null)];
+    foreach (['30', '60', '90'] as $cursor) {
+        $pages[] = $service->topCategories($cursor);
+    }
 
-    expect($page['cursor'])->toBeNull();
-    Http::assertSent(fn ($r) => $r['variables']['after'] === 'abc');
+    expect(array_map(fn ($p) => count($p['items']), $pages))->toBe([30, 30, 30, 10])
+        ->and(array_map(fn ($p) => $p['cursor'], $pages))->toBe(['30', '60', '90', null]);
+    Http::assertSentCount(1);
+});
+
+test('topCategories ends the list for a cursor that is not an offset', function () {
+    fakeGql(padEdges(browseFixture('top_categories'), ['data', 'games']));
+
+    expect(app(TwitchGqlService::class)->topCategories('eyJzIjozMCwiZCI6ZmFsc2UsInQiOnRydWV9'))->toBe(['items' => [], 'cursor' => null]);
 });
 
 test('category finds a category by slug', function () {
@@ -89,30 +115,58 @@ test('category is null when neither slug nor name match', function () {
 });
 
 test('categoryStreams sends uppercase languages and tags and maps cards', function () {
-    fakeGql(browseFixture('category_streams_filtered'));
+    fakeGql(padEdges(browseFixture('category_streams_filtered'), ['data', 'game', 'streams']));
     $page = app(TwitchGqlService::class)->categoryStreams('509658', ['de', 'En'], ['Deutsch'], null);
 
-    expect(sortedKeys($page['items'][0]))->toBe(CARD_KEYS)
+    expect($page['items'])->toHaveCount(30)
+        ->and(sortedKeys($page['items'][0]))->toBe(CARD_KEYS)
         ->and($page['items'][0]['thumbnail_url'])->toContain('{width}x{height}')
         ->and($page['items'][0]['profile_image_url'])->toBeString()
-        ->and($page['cursor'])->not->toBeNull();
+        ->and($page['cursor'])->toBe('30');
     Http::assertSent(fn ($r) => $r['variables']['languages'] === ['DE', 'EN']
         && $r['variables']['tags'] === ['Deutsch']
         && $r['variables']['id'] === '509658'
-        && $r['variables']['first'] === 30);
+        && $r['variables']['first'] === 100
+        && ! array_key_exists('after', $r['variables']));
 });
 
-test('categoryStreams sends null filters when none are given and has a null cursor at the end', function () {
-    $body = browseFixture('category_streams_filtered');
-    $body['data']['game']['streams']['pageInfo']['hasNextPage'] = false;
-    fakeGql($body);
+test('categoryStreams slices 100 items as 30, 30, 30 and 10 from one request', function () {
+    fakeGql(padEdges(browseFixture('category_streams_filtered'), ['data', 'game', 'streams']));
+    $service = app(TwitchGqlService::class);
 
-    $page = app(TwitchGqlService::class)->categoryStreams('1', [], [], 'cur');
+    $counts = [];
+    $cursor = null;
+    do {
+        $page = $service->categoryStreams('1', [], [], $cursor);
+        $counts[] = count($page['items']);
+        $cursor = $page['cursor'];
+    } while ($cursor !== null);
 
-    expect($page['cursor'])->toBeNull();
-    Http::assertSent(fn ($r) => ($r['variables']['languages'] ?? null) === null
-        && ($r['variables']['tags'] ?? null) === null
-        && $r['variables']['after'] === 'cur');
+    expect($counts)->toBe([30, 30, 30, 10]);
+    Http::assertSentCount(1);
+});
+
+test('categoryStreams sends no filter variables when none are given and ends at the last slice', function () {
+    fakeGql(padEdges(browseFixture('category_streams_filtered'), ['data', 'game', 'streams'], 40));
+
+    $page = app(TwitchGqlService::class)->categoryStreams('1', [], [], '30');
+
+    expect($page['items'])->toHaveCount(10)->and($page['cursor'])->toBeNull();
+    Http::assertSent(fn ($r) => ! isset($r['variables']['languages']) && ! isset($r['variables']['tags']) && ! array_key_exists('after', $r['variables']));
+});
+
+test('a second filter set is fetched separately', function () {
+    fakeGql(
+        padEdges(browseFixture('category_streams_filtered'), ['data', 'game', 'streams']),
+        padEdges(browseFixture('category_streams_filtered'), ['data', 'game', 'streams']),
+    );
+    $service = app(TwitchGqlService::class);
+
+    $service->categoryStreams('1', ['de'], [], null);
+    $service->categoryStreams('1', ['en'], [], null);
+    $service->categoryStreams('1', ['de'], [], '30');
+
+    Http::assertSentCount(2);
 });
 
 test('categoryStreams returns an empty page for an unknown category', function () {

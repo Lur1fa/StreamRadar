@@ -20,23 +20,23 @@ class GqlQueries
 
     public const PLAYBACK_TOKEN = 'query($login: String!) { streamPlaybackAccessToken(channelName: $login, params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } }';
 
-    public const TOP_CATEGORIES = 'query($first: Int, $after: Cursor) { games(first: $first, after: $after, options: { sort: VIEWER_COUNT }) { pageInfo { hasNextPage } edges { cursor node { id name slug displayName viewersCount boxArtURL(width: 144, height: 192) } } } }';
+    public const TOP_CATEGORIES = 'query($first: Int) { games(first: $first, options: { sort: VIEWER_COUNT }) { pageInfo { hasNextPage } edges { cursor node { id name slug displayName viewersCount boxArtURL(width: 144, height: 192) } } } }';
 
     public const CATEGORY_BY_SLUG = 'query($slug: String!) { game(slug: $slug) { id name slug displayName viewersCount followersCount boxArtURL(width: 144, height: 192) } }';
 
     public const CATEGORY_BY_NAME = 'query($name: String!) { game(name: $name) { id name slug displayName viewersCount followersCount boxArtURL(width: 144, height: 192) } }';
 
-    public const CATEGORY_STREAMS_FILTERED = 'query($id: ID!, $first: Int, $after: Cursor, $languages: [Language!], $tags: [String!]) { game(id: $id) { streams(first: $first, after: $after, options: { sort: VIEWER_COUNT, broadcasterLanguages: $languages, freeformTags: $tags }) { pageInfo { hasNextPage } edges { cursor node { '.self::STREAM_FIELDS.' } } } } }';
+    public const CATEGORY_STREAMS_FILTERED = 'query($id: ID!, $first: Int, $languages: [Language!], $tags: [String!]) { game(id: $id) { streams(first: $first, options: { sort: VIEWER_COUNT, broadcasterLanguages: $languages, freeformTags: $tags }) { pageInfo { hasNextPage } edges { cursor node { '.self::STREAM_FIELDS.' } } } } }';
 
     private const VIDEO_FIELDS = 'id title lengthSeconds viewCount publishedAt broadcastType previewThumbnailURL(width: 320, height: 180) game { id name }';
 
     private const CLIP_FIELDS = 'id slug title viewCount durationSeconds createdAt thumbnailURL broadcaster { login displayName } curator { login displayName } game { name }';
 
-    public const CHANNEL_VIDEOS = 'query($login: String!, $first: Int, $after: Cursor, $type: BroadcastType, $sort: VideoSort) { user(login: $login) { videos(first: $first, after: $after, type: $type, sort: $sort) { pageInfo { hasNextPage } edges { cursor node { '.self::VIDEO_FIELDS.' } } } } }';
+    public const CHANNEL_VIDEOS = 'query($login: String!, $first: Int, $type: BroadcastType, $sort: VideoSort) { user(login: $login) { videos(first: $first, type: $type, sort: $sort) { pageInfo { hasNextPage } edges { cursor node { '.self::VIDEO_FIELDS.' } } } } }';
 
-    public const CHANNEL_CLIPS = 'query($login: String!, $first: Int, $after: Cursor, $period: ClipsPeriod) { user(login: $login) { clips(first: $first, after: $after, criteria: { period: $period, sort: VIEWS_DESC }) { pageInfo { hasNextPage } edges { cursor node { '.self::CLIP_FIELDS.' } } } } }';
+    public const CHANNEL_CLIPS = 'query($login: String!, $first: Int, $period: ClipsPeriod) { user(login: $login) { clips(first: $first, criteria: { period: $period, sort: VIEWS_DESC }) { pageInfo { hasNextPage } edges { cursor node { '.self::CLIP_FIELDS.' } } } } }';
 
-    public const CATEGORY_CLIPS = 'query($id: ID!, $first: Int, $after: Cursor, $period: ClipsPeriod) { game(id: $id) { clips(first: $first, after: $after, criteria: { period: $period }) { pageInfo { hasNextPage } edges { cursor node { '.self::CLIP_FIELDS.' } } } } }';
+    public const CATEGORY_CLIPS = 'query($id: ID!, $first: Int, $period: ClipsPeriod) { game(id: $id) { clips(first: $first, criteria: { period: $period }) { pageInfo { hasNextPage } edges { cursor node { '.self::CLIP_FIELDS.' } } } } }';
 
     public const VIDEO = 'query($id: ID!) { video(id: $id) { '.self::VIDEO_FIELDS.' owner { id login displayName profileImageURL(width: 300) } } }';
 

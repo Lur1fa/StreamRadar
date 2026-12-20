@@ -171,13 +171,13 @@ test('more returns the next filtered page', function () {
     fakeCategory();
     BlacklistRule::factory()->channel('klupatwins')->create();
 
-    $response = $this->getJson('/category/just-chatting/more?cursor=abc&languages[]=de&tag=Cozy')
+    $response = $this->getJson('/category/just-chatting/more?cursor=0&languages[]=de&tag=Cozy')
         ->assertOk()
         ->assertJsonStructure(['items' => [['id', 'login', 'name', 'title', 'viewers', 'language', 'started_at', 'tags', 'is_mature', 'category', 'thumbnail_url', 'profile_image_url']], 'cursor']);
 
     expect(collect($response->json('items'))->pluck('login'))->not->toContain('klupatwins');
     assertNoThirdPartyImageUrls($response->json());
-    Http::assertSent(fn ($r) => str_contains($r->body(), 'abc') && $r['variables']['languages'] === ['DE'] && $r['variables']['tags'] === ['Cozy']);
+    Http::assertSent(fn ($r) => str_contains($r->body(), 'streams(') && ! array_key_exists('after', $r['variables']) && $r['variables']['languages'] === ['DE'] && $r['variables']['tags'] === ['Cozy']);
 });
 
 test('more requires a cursor and a known category', function () {

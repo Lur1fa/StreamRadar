@@ -2,10 +2,18 @@
 
 namespace App\Services\Twitch;
 
+use App\Services\Browse\SlicedPage;
 use App\Support\Twitch;
+use Illuminate\Support\Facades\Cache;
 
 class TwitchGqlService
 {
+    /** The most items Twitch serves on one page, and the most any list shows (it refuses cursors without its website's integrity check). */
+    public const LIST_LIMIT = 100;
+
+    /** Seconds a fetched list is reused while it is sliced. */
+    private const LIST_CACHE_SECONDS = 60;
+
     /** Logins or ids per users query. */
     private const BATCH_SIZE = 100;
 
@@ -41,9 +49,7 @@ class TwitchGqlService
     /** @return array{items: list<array{id: string, name: string, slug: string, viewers: int, box_art_url: ?string}>, cursor: ?string} */
     public function topCategories(?string $cursor, int $first = 30): array
     {
-        $data = $this->gql->query(GqlQueries::TOP_CATEGORIES, $this->paging($first, $cursor));
-
-        return $this->edgesPage($data['games'] ?? null, $this->browseCategory(...), 'node');
+        return $this->listPage(GqlQueries::TOP_CATEGORIES, [], fn (array $d) => $d['games'] ?? null, $this->browseCategory(...), $cursor, $first);
     }
 
     /** @return ?array{id: string, name: string, slug: string, viewers: int, followers: int, box_art_url: ?string} the category by slug, else by name */
@@ -67,7 +73,7 @@ class TwitchGqlService
      */
     public function categoryStreams(string $id, array $languages, array $tags, ?string $cursor, int $first = 30): array
     {
-        $variables = ['id' => $id] + $this->paging($first, $cursor);
+        $variables = ['id' => $id];
         if ($languages !== []) {
             $variables['languages'] = array_values(array_map('strtoupper', $languages));
         }
@@ -75,9 +81,7 @@ class TwitchGqlService
             $variables['tags'] = array_values($tags);
         }
 
-        $data = $this->gql->query(GqlQueries::CATEGORY_STREAMS_FILTERED, $variables);
-
-        return $this->edgesPage($data['game']['streams'] ?? null, StreamMapper::toCard(...), 'node');
+        return $this->listPage(GqlQueries::CATEGORY_STREAMS_FILTERED, $variables, fn (array $d) => $d['game']['streams'] ?? null, StreamMapper::toCard(...), $cursor, $first);
     }
 
     /** @return array{items: list<array{id: string, login: string, display_name: string, profile_image_url: ?string, live: bool, viewers: ?int, category: ?string}>, cursor: ?string} */
@@ -110,6 +114,36 @@ class TwitchGqlService
         $data = $this->gql->query(GqlQueries::SEARCH_STREAMS, ['q' => $q] + $this->paging($first, $cursor));
 
         return $this->edgesPage($data['searchStreams'] ?? null, StreamMapper::toCard(...), 'node');
+    }
+
+    /**
+     * Twitch refuses cursors, so a list is fetched once as its first LIST_LIMIT items, kept for a minute and served in offset slices.
+     *
+     * @param  array<string, mixed>  $variables
+     * @param  callable(array): ?array  $connection  picks the edges connection out of the response data
+     * @return array{items: list<array>, cursor: ?string}
+     */
+    private function listPage(string $query, array $variables, callable $connection, callable $map, ?string $cursor, int $first): array
+    {
+        $variables += ['first' => self::LIST_LIMIT];
+
+        $items = Cache::remember(
+            'twitch:list:'.sha1($query.json_encode($variables)),
+            self::LIST_CACHE_SECONDS,
+            function () use ($query, $variables, $connection, $map) {
+                $edges = $connection($this->gql->query($query, $variables))['edges'] ?? [];
+                $items = [];
+                foreach ($edges as $edge) {
+                    if (! empty($edge['node'])) {
+                        $items[] = $map($edge['node']);
+                    }
+                }
+
+                return $items;
+            },
+        );
+
+        return SlicedPage::slice($items, $cursor, $first);
     }
 
     /** @return array<string, mixed> */
@@ -362,13 +396,13 @@ class TwitchGqlService
      */
     public function channelVideos(string $login, string $type, string $sort, ?string $cursor, int $first = 30): array
     {
-        $variables = ['login' => strtolower($login)] + $this->paging($first, $cursor) + [
+        $variables = [
+            'login' => strtolower($login),
             'type' => self::VIDEO_TYPES[$type] ?? throw new \InvalidArgumentException("Unknown video type {$type}"),
             'sort' => self::VIDEO_SORTS[$sort] ?? throw new \InvalidArgumentException("Unknown video sort {$sort}"),
         ];
-        $data = $this->gql->query(GqlQueries::CHANNEL_VIDEOS, $variables);
 
-        return $this->edgesPage($data['user']['videos'] ?? null, $this->videoItem(...), 'node');
+        return $this->listPage(GqlQueries::CHANNEL_VIDEOS, $variables, fn (array $d) => $d['user']['videos'] ?? null, $this->videoItem(...), $cursor, $first);
     }
 
     /**
@@ -377,10 +411,9 @@ class TwitchGqlService
      */
     public function channelClips(string $login, string $period, ?string $cursor, int $first = 30): array
     {
-        $variables = ['login' => strtolower($login)] + $this->paging($first, $cursor) + ['period' => $this->clipPeriod($period)];
-        $data = $this->gql->query(GqlQueries::CHANNEL_CLIPS, $variables);
+        $variables = ['login' => strtolower($login), 'period' => $this->clipPeriod($period)];
 
-        return $this->edgesPage($data['user']['clips'] ?? null, $this->clipItem(...), 'node');
+        return $this->listPage(GqlQueries::CHANNEL_CLIPS, $variables, fn (array $d) => $d['user']['clips'] ?? null, $this->clipItem(...), $cursor, $first);
     }
 
     /**
@@ -389,10 +422,9 @@ class TwitchGqlService
      */
     public function categoryClips(string $categoryId, string $period, ?string $cursor, int $first = 30): array
     {
-        $variables = ['id' => $categoryId] + $this->paging($first, $cursor) + ['period' => $this->clipPeriod($period)];
-        $data = $this->gql->query(GqlQueries::CATEGORY_CLIPS, $variables);
+        $variables = ['id' => $categoryId, 'period' => $this->clipPeriod($period)];
 
-        return $this->edgesPage($data['game']['clips'] ?? null, $this->clipItem(...), 'node');
+        return $this->listPage(GqlQueries::CATEGORY_CLIPS, $variables, fn (array $d) => $d['game']['clips'] ?? null, $this->clipItem(...), $cursor, $first);
     }
 
     /** @return ?array{id: string, title: string, length_seconds: int, views: int, published_at: ?string, type: string, thumbnail_url: ?string, category: ?array{id: string, name: string}, owner: array{id: string, login: string, display_name: string, profile_image_url: ?string}} */

@@ -41,12 +41,20 @@ test('caches the first page for a minute', function () {
 test('more returns the next page for a cursor', function () {
     Http::fake(['gql.twitch.tv/*' => Http::response(browsePageFixture())]);
 
-    $response = $this->getJson('/browse/more?cursor=abc')->assertOk()
+    $response = $this->getJson('/browse/more?cursor=0')->assertOk()
         ->assertJsonStructure(['items' => [['id', 'name', 'slug', 'viewers', 'box_art_url']], 'cursor']);
 
     expect($response->json('items.0.box_art_url'))->toStartWith('/relay/img/');
     assertNoThirdPartyImageUrls($response->json());
-    Http::assertSent(fn ($request) => str_contains($request->body(), 'abc'));
+    Http::assertSent(fn ($request) => str_contains($request->body(), 'games(') && ! array_key_exists('after', $request['variables']));
+});
+
+test('a pre-deploy Twitch cursor ends the list instead of failing', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(browsePageFixture())]);
+
+    $this->getJson('/browse/more?cursor=eyJzIjozMCwiZCI6ZmFsc2UsInQiOnRydWV9')
+        ->assertOk()
+        ->assertExactJson(['items' => [], 'cursor' => null]);
 });
 
 test('more without a cursor is a validation error', function () {
@@ -60,7 +68,7 @@ test('guests are redirected', function () {
     auth()->logout();
 
     $this->get('/browse')->assertRedirect('/login');
-    $this->getJson('/browse/more?cursor=abc')->assertUnauthorized();
+    $this->getJson('/browse/more?cursor=0')->assertUnauthorized();
 });
 
 test('page renders as unavailable when Twitch is down', function () {
@@ -80,5 +88,5 @@ test('page renders as unavailable when Twitch is down', function () {
 test('more answers 503 when Twitch is down', function () {
     Http::fake(['gql.twitch.tv/*' => Http::response('', 500)]);
 
-    $this->getJson('/browse/more?cursor=abc')->assertStatus(503)->assertExactJson(['error' => 'unavailable']);
+    $this->getJson('/browse/more?cursor=0')->assertStatus(503)->assertExactJson(['error' => 'unavailable']);
 });

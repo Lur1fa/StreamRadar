@@ -101,24 +101,24 @@ test('invalid tab and filter values fall back to the defaults', function () {
 test('the videos more endpoint passes the cursor and relays thumbnails', function () {
     fakeChannelTabs();
 
-    $response = $this->getJson('/channel/twitch/videos?type=upload&sort=views&cursor=abc')
+    $response = $this->getJson('/channel/twitch/videos?type=upload&sort=views&cursor=0')
         ->assertOk()
         ->assertJsonStructure(['items' => [['id', 'title', 'length_seconds', 'views', 'published_at', 'thumbnail_url']], 'cursor']);
 
     assertNoThirdPartyImageUrls($response->json());
     expect($response->json('items.0.thumbnail_url'))->toStartWith('/relay/img/')
-        ->and(sentVariables('videos(')[0])->toMatchArray(['type' => 'UPLOAD', 'sort' => 'VIEWS', 'after' => 'abc']);
+        ->and(sentVariables('videos(')[0])->toMatchArray(['type' => 'UPLOAD', 'sort' => 'VIEWS', 'first' => 100]);
 });
 
 test('the clips more endpoint passes the cursor and relays thumbnails', function () {
     fakeChannelTabs();
 
-    $response = $this->getJson('/channel/twitch/clips?period=day&cursor=abc')
+    $response = $this->getJson('/channel/twitch/clips?period=day&cursor=0')
         ->assertOk()
         ->assertJsonStructure(['items' => [['id', 'slug', 'title', 'thumbnail_url']], 'cursor']);
 
     assertNoThirdPartyImageUrls($response->json());
-    expect(sentVariables('clips(')[0])->toMatchArray(['period' => 'LAST_DAY', 'after' => 'abc']);
+    expect(sentVariables('clips(')[0])->toMatchArray(['period' => 'LAST_DAY', 'first' => 100]);
 });
 
 test('lists are cached raw for a minute', function () {

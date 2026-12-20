@@ -89,7 +89,7 @@ async function recover() {
     const quality = current.value?.quality;
     const result = await fetchQualities();
     if (result.status !== 'ok') {
-        state.value = 'down';
+        state.value = result.status;
         return;
     }
     qualities.value = result.qualities;
@@ -164,6 +164,8 @@ watch(() => props.clip?.slug, load, { immediate: true });
                         class="w-full h-full"
                         @error="recover"
                         @playing="recovered"
+                        @loadeddata="recovered"
+                        @canplay="recovered"
                     ></video>
                     <div v-else-if="state === 'loading'" class="absolute inset-0 flex items-center justify-center text-sm text-zinc-400">Loading clip...</div>
                     <div v-else class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm text-zinc-300">

@@ -94,6 +94,26 @@ streamradar.example.com {
 
 With an `https://` `APP_URL`, every link and redirect (including the SSO callback address) is built from that URL and the session cookie is marked `Secure`, so the app is only usable through that address, not by IP over plain HTTP. `TRUSTED_PROXIES` (IPs or CIDR ranges of your proxy) lets the app see the real client IP for login throttling and logs.
 
+### Testing an unreleased image
+
+`:latest` and the version tags (for example `:2.0.0`) are releases. Two more tags exist for trying changes before they ship:
+
+- `:main` is rebuilt on every merge to `main`.
+- `:sha-<short commit>` is a fixed copy of each of those builds. It uses the 7-character short SHA, for example `:sha-1a2b3c4`.
+
+To try one, set the image in `.env`, then pull and restart:
+
+```bash
+echo "STREAMRADAR_IMAGE=ghcr.io/lur1fa/streamradar:main" >> .env
+docker compose pull && docker compose up -d
+```
+
+To go back, remove that line (or set it to a release tag) and run the same two commands.
+
+A maintainer can publish any branch from **Actions → docker-publish → Run workflow**; it is tagged `:<branch-name>` with `/` replaced by `-`.
+
+**Back up first.** An unreleased image may run a database migration that cannot be undone, so going back to a release afterwards can fail. Copy `./database` (including the `-wal` and `-shm` files) and your `APP_KEY` as described under *Backing up the database* above.
+
 ---
 
 ## Getting started
@@ -136,7 +156,7 @@ Click a live stream to open `/channel/<login>`: the player and the chat run insi
 - **Bandwidth.** Each viewer's video passes through the server, so traffic is about the stream bitrate times the number of viewers, both in from Twitch and out to the viewers: roughly 3.4 Mbit/s per viewer at 720p60 and 8.5 Mbit/s at 1080p60.
 - **Past broadcasts and clips.** The **Videos** tab lists a channel's videos (past broadcasts, highlights or uploads, with a type filter), and a VOD page (`/videos/<id>`) plays one with chat replay; seeking jumps the chat to the new position. The **Clips** tab lists the channel's most-viewed clips (the last week by default, or pick a period), and `/clip/<slug>` plays one with a quality menu. Chat replay is fetched from Twitch on demand. Subscriber-only or deleted videos show a message instead of a player. VODs are not ad-filtered. Past-broadcast and clip links stay valid for 6 hours, so a page left open can be paused and resumed.
 - **Bandwidth for VODs and clips.** Their video passes through the server too, in from Twitch's CDN and out to the viewer. A VOD can be watched at full source quality (several Mbit/s, like a live stream), and seeking or scrubbing fetches more data, so VODs can be heavy on a small server or a metered connection. Clips are short MP4 files and cost much less.
-- **Browsing.** Browse, category (Streams and Clips) and search pages read the same unofficial API, anonymously and from your server. Images (box art, thumbnails, avatars) are relayed too. "Load more" fetches up to five Twitch pages per click to fill a page of 30, after your blacklist is applied.
+- **Browsing.** Browse, category (Streams and Clips) and search pages read the same unofficial API, anonymously and from your server. Images (box art, thumbnails, avatars) are relayed too. Lists show up to 100 items, the most Twitch serves without its website's integrity check. "Load more" reveals 30 at a time from that one page, after your blacklist is applied.
 - **Connection test.** **Settings → Twitch connection** (admins) checks the whole chain: GraphQL, playback token, playlist, video chunk and chat. `php artisan twitch:check` runs the same checks.
 
 ---

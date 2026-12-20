@@ -32,6 +32,12 @@ jobs:
           npm ci
           npm run build
 
+      - name: Check code style
+        run: vendor/bin/pint --test
+
+      - name: Type-check frontend
+        run: npm run typecheck
+
       - name: Prepare app
         run: |
           cp .env.example .env

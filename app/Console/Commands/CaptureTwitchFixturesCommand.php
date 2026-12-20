@@ -125,9 +125,10 @@ class CaptureTwitchFixturesCommand extends Command
             'tags' => ['Deutsch'],
         ]));
 
-        $this->saveGql($out, 'search_channels', $gql->query(GqlQueries::SEARCH_CHANNELS, ['q' => 'minecraft']));
-        $this->saveGql($out, 'search_games', $gql->query(GqlQueries::SEARCH_GAMES, ['q' => 'minecraft']));
-        $this->saveGql($out, 'search_streams', $gql->query(GqlQueries::SEARCH_STREAMS, ['q' => 'minecraft', 'first' => 30]));
+        // Twitch refuses searchFor and cursors, so search is three first-page queries; 40 results is enough to test slicing.
+        $this->saveGql($out, 'search_users', $gql->query(GqlQueries::SEARCH_USERS, ['q' => 'minecraft', 'first' => 40]));
+        $this->saveGql($out, 'search_categories_page', $gql->query(GqlQueries::SEARCH_GAMES, ['q' => 'minecraft', 'first' => 40]));
+        $this->saveGql($out, 'search_streams', $gql->query(GqlQueries::SEARCH_STREAMS, ['q' => 'minecraft', 'first' => 40]));
     }
 
     /** Past broadcasts, clips and chat replay of a channel with archives, plus the VOD playlists. */

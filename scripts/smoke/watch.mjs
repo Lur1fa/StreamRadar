@@ -94,13 +94,14 @@ try {
                 await page.waitForFunction(() => (document.querySelector('video')?.currentTime ?? 0) > 1, null, { timeout: 45000 });
             } catch {
                 failures.push(`${label}: video did not start within 45 s`);
-                return;
+                return false;
             }
             const from = await page.evaluate(() => document.querySelector('video').currentTime);
             await page.waitForTimeout(seconds * 1000);
             const to = await page.evaluate(() => document.querySelector('video').currentTime);
             if (to - from < seconds * 0.6) failures.push(`${label}: played ${(to - from).toFixed(1)} s of ${seconds} s`);
             console.log(`${label}: played ${(to - from).toFixed(1)} s (currentTime ${to.toFixed(1)})`);
+            return true;
         };
 
         // VOD: Videos tab, first video, play, seek, chat replay
@@ -114,36 +115,39 @@ try {
         }
         if (vodHref) {
             await Promise.all([page.waitForURL((u) => u.pathname === vodHref, { timeout: 30000 }), page.click(`a[href="${vodHref}"]`)]);
-            await playFor('vod', 10);
-            const duration = await page.evaluate(() => document.querySelector('video').duration);
-            if (!Number.isFinite(duration) || duration < 60) {
-                failures.push(`vod: unusable duration ${duration}`);
-            } else {
-                const target = duration / 2;
-                await page.evaluate((t) => { document.querySelector('video').currentTime = t; }, target);
-                try {
-                    await page.waitForFunction((t) => {
-                        const v = document.querySelector('video');
-                        return Math.abs(v.currentTime - t) < 30 && !v.seeking && v.readyState >= 3;
-                    }, target, { timeout: 45000 });
-                } catch {
-                    failures.push(`vod: no playback after seeking to ${target.toFixed(0)} s`);
+            const started = await playFor('vod', 10);
+            // A failed start already failed the run; the seek and replay checks would only add noise.
+            if (started) {
+                const duration = await page.evaluate(() => document.querySelector('video').duration);
+                if (!Number.isFinite(duration) || duration < 60) {
+                    failures.push(`vod: unusable duration ${duration}`);
+                } else {
+                    const target = duration / 2;
+                    await page.evaluate((t) => { document.querySelector('video').currentTime = t; }, target);
+                    try {
+                        await page.waitForFunction((t) => {
+                            const v = document.querySelector('video');
+                            return Math.abs(v.currentTime - t) < 30 && !v.seeking && v.readyState >= 3;
+                        }, target, { timeout: 45000 });
+                    } catch {
+                        failures.push(`vod: no playback after seeking to ${target.toFixed(0)} s`);
+                    }
+                    const afterSeek = await page.evaluate(() => document.querySelector('video').currentTime);
+                    await page.waitForTimeout(3000);
+                    const later = await page.evaluate(() => document.querySelector('video').currentTime);
+                    if (later <= afterSeek) failures.push('vod: time did not advance after the seek');
+                    console.log(`vod seek: target ${target.toFixed(0)} s, after ${afterSeek.toFixed(1)} s, later ${later.toFixed(1)} s`);
                 }
-                const afterSeek = await page.evaluate(() => document.querySelector('video').currentTime);
-                await page.waitForTimeout(3000);
-                const later = await page.evaluate(() => document.querySelector('video').currentTime);
-                if (later <= afterSeek) failures.push('vod: time did not advance after the seek');
-                console.log(`vod seek: target ${target.toFixed(0)} s, after ${afterSeek.toFixed(1)} s, later ${later.toFixed(1)} s`);
+                let replayLines = 0;
+                const replayDeadline = Date.now() + 30000;
+                while (Date.now() < replayDeadline) {
+                    replayLines = await page.evaluate(() => document.querySelectorAll('[data-chat-line]').length);
+                    if (replayLines >= 1) break;
+                    await page.waitForTimeout(500);
+                }
+                if (replayLines < 1) failures.push('vod: no chat replay line within 30 s');
+                console.log(`vod chat replay lines: ${replayLines}`);
             }
-            let replayLines = 0;
-            const replayDeadline = Date.now() + 30000;
-            while (Date.now() < replayDeadline) {
-                replayLines = await page.evaluate(() => document.querySelectorAll('[data-chat-line]').length);
-                if (replayLines >= 1) break;
-                await page.waitForTimeout(500);
-            }
-            if (replayLines < 1) failures.push('vod: no chat replay line within 30 s');
-            console.log(`vod chat replay lines: ${replayLines}`);
         }
 
         // Clip: Clips tab, first clip, play

@@ -23,19 +23,49 @@ function streamsPage(array $ids, bool $hasNext): array
 
 beforeEach(fn () => Cache::flush());
 
-test('getAllStreamsForCategory follows cursors and stops at maxPages', function () {
-    Http::fake(['gql.twitch.tv/*' => Http::sequence()->push(streamsPage([1, 2], true))->push(streamsPage([3], false))]);
+test('getAllStreamsForCategory asks once for the first 100 and never sends a cursor', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(streamsPage([1, 2], true))]);
     $streams = app(TwitchGqlService::class)->getAllStreamsForCategory('1');
-    expect(array_column($streams, 'id'))->toBe(['1', '2', '3'])->and($streams[0])->toHaveKey('user_login');
-    Http::assertSentCount(2);
-    Http::assertSent(fn ($r) => ($r['variables']['after'] ?? null) === 'c2' && $r['variables']['first'] === 100);
-
+    expect(array_column($streams, 'id'))->toBe(['1', '2'])->and($streams[0])->toHaveKey('user_login');
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => $r['variables']['first'] === 100 && ! array_key_exists('after', $r['variables']) && ! array_key_exists('languages', $r['variables']));
 });
 
-test('getAllStreamsForCategory stops at maxPages', function () {
-    Http::fake(['gql.twitch.tv/*' => Http::sequence()->push(streamsPage([1, 2], true))->push(streamsPage([3], false))]);
-    expect(app(TwitchGqlService::class)->getAllStreamsForCategory('1', 1))->toHaveCount(2);
-    Http::assertSentCount(1);
+test('getAllStreamsForCategory honours the first argument', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(streamsPage([1], false))]);
+    app(TwitchGqlService::class)->getAllStreamsForCategory('1', [], 1);
+    Http::assertSent(fn ($r) => $r['variables']['first'] === 1);
+});
+
+test('getAllStreamsForCategory scans each language once and merges without duplicates', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::sequence()->push(streamsPage([1, 2], false))->push(streamsPage([2, 3], false))]);
+    $streams = app(TwitchGqlService::class)->getAllStreamsForCategory('1', ['de', 'fr']);
+    expect(array_column($streams, 'id'))->toBe(['1', '2', '3']);
+    Http::assertSentCount(2);
+    $sent = Http::recorded()->map(fn ($pair) => $pair[0]['variables']);
+    expect($sent->pluck('languages')->all())->toBe([['DE'], ['FR']])
+        ->and($sent->every(fn ($v) => $v['first'] === 100 && ! array_key_exists('after', $v)))->toBeTrue();
+});
+
+test('getAllStreamsForCategory scans at most ten languages, ignoring duplicates and unknown codes', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(streamsPage([1], false))]);
+    $codes = ['de', 'DE', 'xx', 'en', 'fr', 'es', 'it', 'pt', 'ru', 'ja', 'ko', 'nl', 'pl', 'sv'];
+    app(TwitchGqlService::class)->getAllStreamsForCategory('1', $codes);
+    Http::assertSentCount(10);
+    $langs = Http::recorded()->map(fn ($pair) => $pair[0]['variables']['languages'][0])->all();
+    expect($langs)->toBe(['DE', 'EN', 'FR', 'ES', 'IT', 'PT', 'RU', 'JA', 'KO', 'NL']);
+});
+
+test('getAllStreamsForCategory scans 12 languages as 10 requests', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(streamsPage([1], false))]);
+    app(TwitchGqlService::class)->getAllStreamsForCategory('1', ['ar', 'bg', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fi', 'fr', 'hi']);
+    Http::assertSentCount(10);
+});
+
+test('getAllStreamsForCategory with only unknown languages makes no request', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(streamsPage([1], false))]);
+    expect(app(TwitchGqlService::class)->getAllStreamsForCategory('1', ['xx']))->toBe([]);
+    Http::assertNothingSent();
 });
 
 test('getAllStreamsForCategory returns nothing for an unknown category', function () {

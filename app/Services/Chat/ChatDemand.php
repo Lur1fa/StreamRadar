@@ -2,7 +2,9 @@
 
 namespace App\Services\Chat;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 /** Which channels have at least one browser watching chat, as login => unix time of last touch. */
 class ChatDemand
@@ -13,11 +15,16 @@ class ChatDemand
     {
         $login = strtolower($login);
 
-        Cache::lock('chat:demand:lock', 5)->block(5, function () use ($login) {
-            $all = $this->prune(Cache::get(self::KEY, []), 600);
-            $all[$login] = now()->getTimestamp();
-            Cache::put(self::KEY, $all, 3600);
-        });
+        try {
+            Cache::lock('chat:demand:lock', 5)->block(5, function () use ($login) {
+                $all = $this->prune(Cache::get(self::KEY, []), 600);
+                $all[$login] = now()->getTimestamp();
+                Cache::put(self::KEY, $all, 3600);
+            });
+        } catch (LockTimeoutException) {
+            // A heartbeat repeats every 30 s; one missed under load is harmless.
+            Log::debug('Chat presence skipped: demand lock busy', ['login' => $login]);
+        }
     }
 
     /** @return list<string> */

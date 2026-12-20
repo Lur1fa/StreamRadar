@@ -1,5 +1,6 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import type { Paged } from '@/types';
+import { SignedOutError } from '@/utils/getJson';
 
 /**
  * A list that grows page by page. `initial` is the server-rendered first page
@@ -40,11 +41,12 @@ export function usePagedList<T extends { id: string | number }>(
             if (started !== generation) return;
             items.value.push(...unique(page.items, new Set(items.value.map((item) => item.id))));
             cursor.value = page.cursor;
-        } catch {
+        } catch (e) {
+            // Signed out: the page is reloading to the sign-in page, so keep the list as it is.
+            if (e instanceof SignedOutError) return;
             if (started === generation) failed.value = true;
-        } finally {
-            if (started === generation) loading.value = false;
         }
+        if (started === generation) loading.value = false;
     }
 
     return { items, cursor, loading, failed, done: computed(() => !cursor.value), loadMore };

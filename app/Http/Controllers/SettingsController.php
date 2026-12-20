@@ -11,6 +11,7 @@ use App\Models\Setting;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Models\UserSetting;
+use App\Rules\TwitchLanguageList;
 use App\Services\ConfigImportService;
 use App\Services\Mail\SmtpSettings;
 use App\Services\Notifications\DestinationType;
@@ -45,6 +46,14 @@ class SettingsController extends Controller
         $settings = UserSetting::publicView($user, Setting::ACCOUNT_KEYS, Setting::DEFAULTS);
         if ($user->isAdmin()) {
             $settings += Setting::publicView(Setting::SERVER_KEYS, Setting::DEFAULTS);
+        }
+
+        // Codes Twitch does not accept are ignored everywhere they are read; do not hand them back to be saved.
+        if (is_string($settings['global_languages'] ?? null)) {
+            $codes = json_decode($settings['global_languages'], true);
+            if (is_array($codes) && array_is_list($codes)) {
+                $settings['global_languages'] = json_encode(array_values(array_filter($codes, fn ($code) => is_string($code) && TwitchLanguageList::unknown([$code]) === [])));
+            }
         }
 
         return Inertia::render('Settings', [
@@ -162,7 +171,12 @@ class SettingsController extends Controller
 
         $summary = collect($counts)->filter()->map(fn ($n, $k) => "{$n} ".str_replace('_', ' ', $k))->implode(', ');
 
-        return back()->with('success', 'Configuration imported successfully'.($summary ? " ({$summary})." : '.'));
+        $notes = collect($importer->warnings())->map(fn (string $warning) => " {$warning}")->implode('');
+        if ($notes !== '') {
+            Log::warning('Configuration import left something out', ['warnings' => $importer->warnings()]);
+        }
+
+        return back()->with('success', 'Configuration imported successfully'.($summary ? " ({$summary})." : '.').$notes);
     }
 
     // ── Test endpoints (generic results only; details go to the log, scrubbed) ──

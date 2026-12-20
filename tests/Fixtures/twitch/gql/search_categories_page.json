@@ -1,0 +1,332 @@
+{
+    "data": {
+        "searchCategories": {
+            "edges": [
+                {
+                    "node": {
+                        "id": "27471",
+                        "name": "Minecraft",
+                        "slug": "minecraft",
+                        "viewersCount": 17369,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/27471_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "2042681592",
+                        "name": "Minecraft Dungeons II",
+                        "slug": "minecraft-dungeons-ii",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2042681592_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "509725",
+                        "name": "Minecraft Dungeons",
+                        "slug": "minecraft-dungeons",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/509725_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "490130",
+                        "name": "Minecraft: Story Mode",
+                        "slug": "minecraft-story-mode",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/490130_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "596148161",
+                        "name": "Minecraft PSP",
+                        "slug": "minecraft-psp",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/596148161_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1219059137",
+                        "name": "Minecraft: Story Mode - Season Two",
+                        "slug": "minecraft-story-mode-season-two",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1219059137_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "290655618",
+                        "name": "MINECRAFT: Legends",
+                        "slug": "minecraft-legends",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/290655618_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1736285087",
+                        "name": "Minecraft Blast",
+                        "slug": "minecraft-blast",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1736285087_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "437143927",
+                        "name": "Minecraft Education",
+                        "slug": "minecraft-education-edition",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/437143927_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "152106609",
+                        "name": "Minecraft x Crocs: Choose Your Mode",
+                        "slug": "minecraft-x-crocs-choose-your-mode",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/152106609_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1847045158",
+                        "name": "Minecraft Powerpoint Edition",
+                        "slug": "minecraft-powerpoint-edition",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1847045158-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1817240123",
+                        "name": "Minecraft: Gear VR Edition",
+                        "slug": "minecraft-for-gear-vr",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1817240123_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1175133722",
+                        "name": "Minecraft Dungeons Arcade",
+                        "slug": "minecraft-dungeons-arcade",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1175133722_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1109371867",
+                        "name": "Minecraft Tower Defence 2",
+                        "slug": "minecraft-tower-defence-2",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1109371867_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "512663",
+                        "name": "Minecraft Earth",
+                        "slug": "minecraft-earth",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/512663_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1493998391",
+                        "name": "Minecraftle",
+                        "slug": "minecraftle",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1493998391_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1900455944",
+                        "name": "Minecraft Lovehunt",
+                        "slug": "minecraft-lovehunt",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1900455944_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1094371038",
+                        "name": "Minecraft Tower Defence",
+                        "slug": "minecraft-tower-defence",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1094371038_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1594527138",
+                        "name": "Minecraft Interactive Watch",
+                        "slug": "minecraft-interactive-watch",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1594527138_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1202237073",
+                        "name": "Minecraft vs. Zombies 2",
+                        "slug": "minecraft-vs-zombies-2",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1202237073_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1393603888",
+                        "name": "Minecraft: Music Disc 11",
+                        "slug": "minecraft-music-disc-11",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1393603888-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1812490366",
+                        "name": "LEGO Minecraft",
+                        "slug": "lego-minecraft",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1812490366_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1374264548",
+                        "name": "Floppy Minecraft",
+                        "slug": "floppy-minecraft",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1374264548_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "803692708",
+                        "name": "Google Minecraft",
+                        "slug": "google-minecraft",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/803692708-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "635029657",
+                        "name": "Five Nights in Minecraft",
+                        "slug": "five-nights-in-minecraft",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/635029657_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1581763337",
+                        "name": "Five Nights in Minecraft 2",
+                        "slug": "five-nights-in-minecraft-2",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1581763337_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "338535850",
+                        "name": "Five Nights in Minecraft: Remastered",
+                        "slug": "five-nights-in-minecraft-remastered",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/338535850_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1078970694",
+                        "name": "MineCart - 3D Mine Cart Game for MineCraft",
+                        "slug": "minecart-3d-mine-cart-game-for-minecraft",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1078970694-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "785977394",
+                        "name": "C::Reactris",
+                        "slug": "c-reactris",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/785977394_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "538777036",
+                        "name": "Mineshaft",
+                        "slug": "mineshaft",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/538777036-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "752209654",
+                        "name": "Minicraft",
+                        "slug": "minicraft-2011",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/752209654_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1844384045",
+                        "name": "Minicraft",
+                        "slug": "minicraft-2022",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1844384045_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "38750692",
+                        "name": "MiniCraft Adventure",
+                        "slug": "minicraft-adventure",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/38750692-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "791949338",
+                        "name": "Minicraft+",
+                        "slug": "minicraft",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/791949338_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1113002875",
+                        "name": "Minicraft Shooter",
+                        "slug": "minicraft-shooter",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1113002875_IGDB-144x192.jpg"
+                    }
+                },
+                {
+                    "node": {
+                        "id": "1578328351",
+                        "name": "Minicraft Deluxe",
+                        "slug": "minicraft-deluxe",
+                        "viewersCount": null,
+                        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1578328351_IGDB-144x192.jpg"
+                    }
+                }
+            ]
+        }
+    }
+}

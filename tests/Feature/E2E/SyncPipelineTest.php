@@ -376,9 +376,9 @@ test('E2E: alert with category_tags only triggers for matching tagged category',
     AlertRule::factory()->withDiscord()->create(['category_tags' => ['retro']]);
 
     $twitch->shouldReceive('getAllStreamsForCategory')
-        ->with($retro->twitch_id)->andReturn([twitchStream(['user_login' => 'retro_player'])]);
+        ->with($retro->twitch_id, [])->andReturn([twitchStream(['user_login' => 'retro_player'])]);
     $twitch->shouldReceive('getAllStreamsForCategory')
-        ->with($fps->twitch_id)->andReturn([twitchStream(['user_login' => 'fps_player'])]);
+        ->with($fps->twitch_id, [])->andReturn([twitchStream(['user_login' => 'fps_player'])]);
     $twitch->shouldReceive('getStreamsByUsers')->andReturn([]);
     $twitch->shouldReceive('getUsersByIds')->andReturn([]);
 
@@ -629,7 +629,7 @@ test('E2E: full scenario — multiple categories, filters, blacklist, alerts, no
 
     // Mainstream category streams
     $twitch->shouldReceive('getAllStreamsForCategory')
-        ->with($mainstream->twitch_id)->andReturn([
+        ->with($mainstream->twitch_id, [])->andReturn([
             twitchStream(['user_login' => 'big_streamer', 'viewer_count' => 200]),
             twitchStream(['user_login' => 'small_streamer', 'viewer_count' => 10]),  // below global 50
             twitchStream(['user_login' => 'spammer', 'viewer_count' => 300]),  // blacklisted
@@ -637,7 +637,7 @@ test('E2E: full scenario — multiple categories, filters, blacklist, alerts, no
 
     // Retro category streams
     $twitch->shouldReceive('getAllStreamsForCategory')
-        ->with($retro->twitch_id)->andReturn([
+        ->with($retro->twitch_id, [])->andReturn([
             twitchStream(['user_login' => 'retro_fan', 'viewer_count' => 8]),  // passes tag filter (>=5)
         ]);
 

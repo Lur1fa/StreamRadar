@@ -30,7 +30,7 @@ class ChatAssets
             $out = [];
             foreach ([$sets['global'], $sets['channel']] as $list) {
                 foreach ($list as $b) {
-                    $url = $this->images->url($b['imageURL'] ?? null);
+                    $url = is_string($b['imageURL'] ?? null) ? $this->images->url($b['imageURL']) : null;
                     if ($url !== null) {
                         $out["{$b['setID']}/{$b['version']}"] = $url;
                     }

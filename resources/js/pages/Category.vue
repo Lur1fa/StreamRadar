@@ -10,6 +10,7 @@ import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import { usePagedList } from '@/composables/usePagedList';
 import { sizedImage, withItem, withoutItem } from '@/utils';
+import { getJson } from '@/utils/getJson';
 import type { CategoryDetail, ClipItem, LiveStream, Paged } from '@/types';
 
 defineOptions({ layout: AppLayout });
@@ -69,9 +70,7 @@ const { items, loading, failed, done, loadMore } = usePagedList<LiveStream>(
         const params = new URLSearchParams({ cursor, name: categoryName.value });
         languages.value.forEach((l) => params.append('languages[]', l));
         if (tag.value) params.set('tag', tag.value);
-        const res = await fetch(`${base.value}/more?${params}`, { headers: { Accept: 'application/json' } });
-        if (!res.ok) throw new Error(String(res.status));
-        return res.json();
+        return getJson(`${base.value}/more?${params}`);
     },
 );
 
@@ -79,9 +78,7 @@ const clipList = usePagedList<ClipItem>(
     () => props.clips ?? EMPTY,
     async (cursor) => {
         const params = new URLSearchParams({ cursor, name: categoryName.value, period: props.clipFilters?.period ?? 'week' });
-        const res = await fetch(`${base.value}/clips?${params}`, { headers: { Accept: 'application/json' } });
-        if (!res.ok) throw new Error(String(res.status));
-        return res.json();
+        return getJson(`${base.value}/clips?${params}`);
     },
 );
 

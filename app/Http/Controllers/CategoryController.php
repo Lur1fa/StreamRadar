@@ -11,6 +11,7 @@ use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
 use App\Support\SettingValue;
+use App\Support\Twitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -24,12 +25,6 @@ class CategoryController extends Controller
     private const TABS = ['streams', 'clips'];
 
     private const CLIP_PERIODS = ['day', 'week', 'month', 'all'];
-
-    /** Language codes Twitch's `Language` enum accepts (checked against gql.twitch.tv); anything else fails validation upstream. */
-    private const LANGUAGES = [
-        'ar', 'asl', 'bg', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fi', 'fr', 'hi', 'hu', 'id', 'it', 'ja', 'ko',
-        'ms', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'sk', 'sv', 'th', 'tl', 'tr', 'uk', 'vi', 'zh',
-    ];
 
     public function __construct(
         private readonly TwitchGqlService $twitch,
@@ -91,7 +86,7 @@ class CategoryController extends Controller
             ...$common,
             'streams' => $streams,
             'filters' => ['languages' => $languages, 'tag' => $tag],
-            'availableLanguages' => self::LANGUAGES,
+            'availableLanguages' => Twitch::LANGUAGES,
             'unavailable' => $unavailable,
         ]);
     }
@@ -140,7 +135,7 @@ class CategoryController extends Controller
             ...$props,
             'streams' => $empty,
             'filters' => ['languages' => $languages, 'tag' => $this->tag($request)],
-            'availableLanguages' => self::LANGUAGES,
+            'availableLanguages' => Twitch::LANGUAGES,
         ]);
     }
 
@@ -162,15 +157,8 @@ class CategoryController extends Controller
      */
     private function streams(string $id, array $languages, ?string $tag, ?string $cursor, Blacklist $blacklist): array
     {
-        $sorted = $languages;
-        sort($sorted);
-
-        // Twitch pages are shared by all accounts; the blacklist is applied after the cache.
-        $fetch = fn (?string $after) => Cache::remember(
-            'category:streams:'.sha1(json_encode([$id, $sorted, $tag, $after])),
-            30,
-            fn () => $this->twitch->categoryStreams($id, $languages, $tag === null ? [] : [$tag], $after, self::PAGE_SIZE),
-        );
+        // The service caches the list (shared by all accounts, one copy for the offset slices); the blacklist is applied after.
+        $fetch = fn (?string $after) => $this->twitch->categoryStreams($id, $languages, $tag === null ? [] : [$tag], $after, self::PAGE_SIZE);
 
         $page = $this->pager->page($fetch, fn (array $stream) => ! $blacklist->blocks($stream), $cursor, self::PAGE_SIZE);
         $page['items'] = array_map(StreamCardData::from(...), $page['items']);
@@ -181,12 +169,8 @@ class CategoryController extends Controller
     /** @return array{items: list<array<string, mixed>>, cursor: ?string} */
     private function clips(string $id, string $period, ?string $cursor, Blacklist $blacklist): array
     {
-        // Raw upstream pages are cached for all accounts; relaying and the blacklist come after the cache.
-        $fetch = fn (?string $after) => Cache::remember(
-            'category:clips:'.sha1(json_encode([$id, $period, $after])),
-            60,
-            fn () => $this->twitch->categoryClips($id, $period, $after, self::PAGE_SIZE),
-        );
+        // The service caches the list for all accounts; relaying and the blacklist come after.
+        $fetch = fn (?string $after) => $this->twitch->categoryClips($id, $period, $after, self::PAGE_SIZE);
 
         $keep = fn (array $clip) => ! $blacklist->blocks([
             'user_login' => $clip['broadcaster']['login'],
@@ -232,7 +216,7 @@ class CategoryController extends Controller
             }
         }
 
-        return array_values(array_intersect(array_keys($codes), self::LANGUAGES));
+        return array_values(array_intersect(array_keys($codes), Twitch::LANGUAGES));
     }
 
     /** @return list<string> */
@@ -242,7 +226,7 @@ class CategoryController extends Controller
 
         return array_values(array_filter(
             array_map(fn ($c) => strtolower((string) $c), $stored),
-            fn (string $c) => in_array($c, self::LANGUAGES, true),
+            fn (string $c) => in_array($c, Twitch::LANGUAGES, true),
         ));
     }
 

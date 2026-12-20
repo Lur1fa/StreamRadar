@@ -25,10 +25,6 @@ function routeSlug(name: string): string {
     return categorySlug(name).slice(0, 100) || '-';
 }
 
-export function twitchCategoryUrl(name: string): string {
-    return 'https://www.twitch.tv/directory/category/' + categorySlug(name);
-}
-
 /** In-app category page; the name lets the server find categories whose Twitch slug differs. */
 export function categoryUrl(name: string, slug?: string): string {
     return `/category/${encodeURIComponent(slug || routeSlug(name))}?name=${encodeURIComponent(name)}`;

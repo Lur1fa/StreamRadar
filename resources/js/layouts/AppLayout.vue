@@ -30,7 +30,7 @@ function triggerSync() {
 let autoReloadInterval: ReturnType<typeof setInterval>;
 onMounted(() => {
     autoReloadInterval = setInterval(() => {
-        router.reload({ only: ['stats', 'appSettings'], preserveScroll: true });
+        router.reload({ only: ['stats', 'appSettings'] });
     }, 60000);
 });
 onUnmounted(() => clearInterval(autoReloadInterval));
@@ -137,7 +137,7 @@ function formatLastSync(iso: string | null): string {
         </main>
 
         <footer class="py-4 text-center text-[11px] text-gray-300 dark:text-zinc-700">
-            <a href="https://github.com/stmn/StreamRadar" target="_blank" class="hover:text-gray-500 dark:hover:text-zinc-500 transition-colors">StreamRadar</a>
+            <a href="https://github.com/stmn/StreamRadar" target="_blank" rel="noopener noreferrer" class="hover:text-gray-500 dark:hover:text-zinc-500 transition-colors">StreamRadar</a>
         </footer>
     </div>
 </template>

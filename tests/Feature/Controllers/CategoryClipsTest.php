@@ -93,13 +93,13 @@ test('more returns the next clip page as JSON, filtered and relayed', function (
     fakeCategoryClips();
     BlacklistRule::factory()->channel('qoqsik')->create();
 
-    $response = $this->getJson('/category/just-chatting/clips?period=day&cursor=abc')->assertOk();
+    $response = $this->getJson('/category/just-chatting/clips?period=day&cursor=0')->assertOk();
 
     expect(collect($response->json('items'))->pluck('broadcaster.login'))->not->toContain('qoqsik')->toContain('kaicenat')
         ->and($response->json('items.0.thumbnail_url'))->toStartWith('/relay/img/');
     assertNoThirdPartyImageUrls($response->json());
     expect($response->json('items.0.broadcaster'))->toHaveKeys(['login', 'display_name']);
-    expect(clipRequestVariables()[0])->toMatchArray(['period' => 'LAST_DAY', 'after' => 'abc']);
+    expect(clipRequestVariables()[0])->toMatchArray(['period' => 'LAST_DAY', 'first' => 100]);
 });
 
 test('more requires a cursor', function () {
@@ -109,7 +109,7 @@ test('more requires a cursor', function () {
 
 test('more answers 503 when Twitch is down', function () {
     Http::fake(['gql.twitch.tv/*' => Http::response('', 500)]);
-    $this->getJson('/category/just-chatting/clips?cursor=abc')->assertStatus(503);
+    $this->getJson('/category/just-chatting/clips?cursor=0')->assertStatus(503);
 });
 
 test('raw pages are cached per period while the blacklist applies per request', function () {

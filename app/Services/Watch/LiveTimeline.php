@@ -5,15 +5,19 @@ namespace App\Services\Watch;
 use Carbon\CarbonImmutable;
 
 /**
- * A live playlist we own: upstream chunks minus ads, renumbered from zero so
- * viewers never see sequence gaps. Shared per channel and persisted as state.
+ * A live playlist we own: upstream chunks minus ads, renumbered so viewers
+ * never see sequence gaps. One per channel and quality, persisted as state.
+ *
+ * Given the channel's LiveNumbering, chunks take the channel's numbers, so
+ * every quality numbers the same chunk alike; without it (or for chunks with
+ * no PDT) the timeline numbers its own chunks from zero.
  */
 final class LiveTimeline
 {
     public const WINDOW = 15;
 
     /**
-     * @param  list<array{seq: int, uri: string, duration: float, pdt: ?string, disc: bool}>  $segments
+     * @param  list<array{seq: int, uri: string, duration: float, pdt: ?string, disc: bool, cc?: int, at?: int}>  $segments  cc: the channel's discontinuity sequence number, for shared numbers; at: when the chunk was first listed (epoch seconds)
      * @param  array{remaining: ?int}|null  $ad
      */
     private function __construct(
@@ -26,6 +30,7 @@ final class LiveTimeline
         private bool $ended = false,
         private ?array $ad = null,
         private ?string $map = null,
+        private ?int $mapAt = null,
         private array $segments = [],
     ) {}
 
@@ -64,16 +69,24 @@ final class LiveTimeline
                 || ! isset($s['seq'], $s['duration'], $s['uri'])
                 || ! is_numeric($s['seq']) || ! is_numeric($s['duration']) || ! is_string($s['uri'])
                 || ! array_key_exists('disc', $s)
-                || (isset($s['pdt']) && ! is_string($s['pdt']))) {
+                || (isset($s['pdt']) && ! is_string($s['pdt']))
+                || (array_key_exists('cc', $s) && ! is_numeric($s['cc']))
+                || (array_key_exists('at', $s) && ! is_numeric($s['at']))) {
                 return null;
             }
-            $segments[] = [
+            $segment = [
                 'seq' => (int) $s['seq'],
                 'uri' => $s['uri'],
                 'duration' => (float) $s['duration'],
                 'pdt' => $s['pdt'] ?? null,
                 'disc' => (bool) $s['disc'],
             ];
+            foreach (['cc', 'at'] as $k) {
+                if (array_key_exists($k, $s)) {
+                    $segment[$k] = (int) $s[$k];
+                }
+            }
+            $segments[] = $segment;
         }
 
         return new self(
@@ -86,6 +99,7 @@ final class LiveTimeline
             ended: (bool) ($state['ended'] ?? false),
             ad: is_array($state['ad'] ?? null) ? $state['ad'] : null,
             map: is_string($state['map'] ?? null) ? $state['map'] : null,
+            mapAt: isset($state['map_at']) && is_numeric($state['map_at']) ? (int) $state['map_at'] : null,
             segments: $segments,
         );
     }
@@ -103,14 +117,23 @@ final class LiveTimeline
             'ended' => $this->ended,
             'ad' => $this->ad,
             'map' => $this->map,
+            'map_at' => $this->mapAt,
             'segments' => $this->segments,
         ];
     }
 
-    public function ingest(MediaPlaylist $upstream, AdDetector $ads): void
+    public function ingest(MediaPlaylist $upstream, AdDetector $ads, ?LiveNumbering $numbering = null): void
     {
+        if ($numbering !== null) {
+            $this->seed($numbering);
+        }
+        $listedAt = (int) now()->timestamp;
+
         $this->target = max($this->target, $upstream->targetDuration);
         $this->ended = $upstream->ended;
+        if ($upstream->mapUri !== $this->map || $this->mapAt === null) {
+            $this->mapAt = $listedAt; // the init segment keeps one URL for as long as it is listed
+        }
         $this->map = $upstream->mapUri;
 
         $lastMs = self::time($this->lastPdt);
@@ -155,15 +178,24 @@ final class LiveTimeline
                 continue;
             }
 
+            $disc = $this->pendingDisc || $gap || $s->discontinuity;
+            $this->pendingDisc = false;
+
+            if ($numbering !== null && $ms !== null) {
+                $this->appendShared($numbering, $s, $ms, $disc, $listedAt);
+
+                continue;
+            }
+
             $this->segments[] = [
                 'seq' => $this->nextSeq,
                 'uri' => $s->uri,
                 'duration' => $s->duration,
                 'pdt' => $s->programDateTime,
-                'disc' => ($this->pendingDisc || $gap || $s->discontinuity) && $this->nextSeq > 0,
+                'disc' => $disc && $this->nextSeq > 0,
+                'at' => $listedAt,
             ];
             $this->nextSeq++;
-            $this->pendingDisc = false;
         }
 
         while (count($this->segments) > self::WINDOW) {
@@ -172,10 +204,63 @@ final class LiveTimeline
                 $this->discSeq++;
             }
         }
+        // With shared numbers the channel's count of discontinuities is authoritative.
+        $head = $this->segments[0] ?? null;
+        if ($head !== null && isset($head['cc'])) {
+            $this->discSeq = $head['cc'] - ($head['disc'] ? 1 : 0);
+        }
 
         $this->ad = $ads->adBreak($upstream);
     }
 
+    /** Hand a numbering nobody has used yet (new, or expired) our last chunk to carry on from. */
+    private function seed(LiveNumbering $numbering): void
+    {
+        $last = $this->segments[array_key_last($this->segments)] ?? null;
+        $lastMs = $last !== null && isset($last['cc']) ? self::time($last['pdt']) : null;
+        if ($last === null || $lastMs === null) {
+            $numbering->seed($this->nextSeq);
+
+            return;
+        }
+        $numbering->seed($last['seq'] + 1, $last['cc'], $lastMs, (int) round($last['duration'] * 1000));
+    }
+
+    /** Append a content chunk under the channel's numbers. */
+    private function appendShared(LiveNumbering $numbering, Segment $s, int $ms, bool $disc, int $listedAt): void
+    {
+        $last = $this->segments[array_key_last($this->segments)] ?? null;
+        // What this quality saw before the chunk only speaks for the channel when
+        // this quality holds the channel's latest chunk; otherwise the PDT decides.
+        $followsChannel = $last !== null && isset($last['cc']) && $last['seq'] === $numbering->last();
+        $n = $numbering->number($ms, (int) round($s->duration * 1000), $s->discontinuity || ($disc && $followsChannel));
+        if ($n === null) {
+            // The channel has numbered past this chunk without it: leave it out.
+            return;
+        }
+
+        if ($last !== null && (! isset($last['cc']) || $last['seq'] !== $n['seq'] - 1)) {
+            // Our window no longer joins the channel's numbers (this quality fell
+            // behind, or its state predates them): restart it from this chunk.
+            $this->segments = [];
+        }
+        $this->segments[] = [
+            'seq' => $n['seq'],
+            'uri' => $s->uri,
+            'duration' => $s->duration,
+            'pdt' => $s->programDateTime,
+            'disc' => $n['disc'],
+            'cc' => $n['cc'],
+            'at' => $listedAt,
+        ];
+        $this->nextSeq = $n['seq'] + 1;
+    }
+
+    /**
+     * @param  \Closure(string, ?int): string  $chunkUrl  signs an upstream URL; gets the time the
+     *                                                    chunk was first listed (the map's too) so
+     *                                                    a chunk can keep one URL across reloads
+     */
     public function render(\Closure $chunkUrl): string
     {
         $out = [
@@ -186,7 +271,7 @@ final class LiveTimeline
             '#EXT-X-DISCONTINUITY-SEQUENCE:'.$this->discSeq,
         ];
         if ($this->map !== null) {
-            $out[] = '#EXT-X-MAP:URI="'.$chunkUrl($this->map).'"';
+            $out[] = '#EXT-X-MAP:URI="'.$chunkUrl($this->map, $this->mapAt).'"';
         }
         foreach ($this->segments as $s) {
             if ($s['disc']) {
@@ -196,7 +281,7 @@ final class LiveTimeline
                 $out[] = '#EXT-X-PROGRAM-DATE-TIME:'.$s['pdt'];
             }
             $out[] = '#EXTINF:'.number_format($s['duration'], 3, '.', '').',live';
-            $out[] = $chunkUrl($s['uri']);
+            $out[] = $chunkUrl($s['uri'], $s['at'] ?? null);
         }
         if ($this->ended) {
             $out[] = '#EXT-X-ENDLIST';

@@ -1,13 +1,14 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\ViewErrorBag;
 
 /** Read the first "email" validation message out of the session in any shape. */
 function loginEmailError(): string
 {
     $errors = app('session.store')->get('errors');
 
-    if ($errors instanceof \Illuminate\Support\ViewErrorBag) {
+    if ($errors instanceof ViewErrorBag) {
         return (string) $errors->getBag('default')->first('email');
     }
     if (is_object($errors) && method_exists($errors, 'first')) {

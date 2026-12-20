@@ -111,7 +111,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/following', [FollowingController::class, 'index'])->name('following.index');
 
     // Category page with language and tag filters
-    Route::get('/category/{slug}', [CategoryController::class, 'show'])->where('slug', '[a-z0-9-]{1,100}')->name('category.show');
+    Route::get('/category/{slug}', [CategoryController::class, 'show'])->where('slug', '[a-z0-9-]{1,100}')->middleware('throttle:browse')->name('category.show');
     Route::get('/category/{slug}/more', [CategoryController::class, 'more'])->where('slug', '[a-z0-9-]{1,100}')->middleware('throttle:browse')->name('category.more');
     Route::get('/category/{slug}/clips', [CategoryController::class, 'moreClips'])->where('slug', '[a-z0-9-]{1,100}')->middleware('throttle:browse')->name('category.more-clips');
 
@@ -121,15 +121,15 @@ Route::middleware('auth')->group(function () {
 
     // Channel page (search must precede {login})
     Route::get('/channel', [ChannelController::class, 'search'])->name('channel.search');
-    Route::get('/channel/{login}', [ChannelController::class, 'show'])->name('channel.show');
+    Route::get('/channel/{login}', [ChannelController::class, 'show'])->middleware('throttle:browse')->name('channel.show');
     Route::get('/channel/{login}/videos', [ChannelController::class, 'moreVideos'])->middleware('throttle:browse')->name('channel.videos');
     Route::get('/channel/{login}/clips', [ChannelController::class, 'moreClips'])->middleware('throttle:browse')->name('channel.clips');
 
     // Past broadcast page
-    Route::get('/videos/{id}', [VideoController::class, 'show'])->where('id', '[0-9]{1,20}')->name('video.show');
+    Route::get('/videos/{id}', [VideoController::class, 'show'])->where('id', '[0-9]{1,20}')->middleware('throttle:browse')->name('video.show');
 
     // Clip page
-    Route::get('/clip/{slug}', [ClipController::class, 'show'])->where('slug', '[A-Za-z0-9_-]{1,100}')->name('clip.show');
+    Route::get('/clip/{slug}', [ClipController::class, 'show'])->where('slug', '[A-Za-z0-9_-]{1,100}')->middleware('throttle:browse')->name('clip.show');
 
     // Live playback: playlists for the player (chunks go through /relay/v/).
     // master.m3u8 must precede the {variant}.m3u8 route.

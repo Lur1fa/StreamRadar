@@ -5,6 +5,7 @@ import CategoryTile from '@/components/CategoryTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import { usePagedList } from '@/composables/usePagedList';
 import type { CategoryItem, Paged } from '@/types';
+import { getJson } from '@/utils/getJson';
 
 defineOptions({ layout: AppLayout });
 
@@ -15,13 +16,7 @@ const props = defineProps<{
 
 const { items, loading, failed, done, loadMore } = usePagedList<CategoryItem>(
     () => props.categories,
-    async (cursor) => {
-        const res = await fetch(`/browse/more?cursor=${encodeURIComponent(cursor)}`, {
-            headers: { Accept: 'application/json' },
-        });
-        if (!res.ok) throw new Error(String(res.status));
-        return res.json();
-    },
+    (cursor) => getJson(`/browse/more?cursor=${encodeURIComponent(cursor)}`),
 );
 
 function retry() {
@@ -39,6 +34,8 @@ function retry() {
             Twitch is not answering right now.
             <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
         </div>
+
+        <p v-else-if="!items.length" class="py-12 text-center text-sm text-gray-500 dark:text-zinc-400">No categories right now.</p>
 
         <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
             <CategoryTile v-for="category in items" :key="category.id" :category="category" />

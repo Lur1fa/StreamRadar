@@ -18,6 +18,12 @@ final class Twitch
     /** A Twitch login: letters, digits and underscores, at most 25 characters. */
     public const LOGIN_PATTERN = '/^[A-Za-z0-9_]{1,25}$/';
 
+    /** Language codes Twitch's `Language` enum accepts (checked against gql.twitch.tv); anything else fails validation upstream. */
+    public const LANGUAGES = [
+        'ar', 'asl', 'bg', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fi', 'fr', 'hi', 'hu', 'id', 'it', 'ja', 'ko',
+        'ms', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'sk', 'sv', 'th', 'tl', 'tr', 'uk', 'vi', 'zh',
+    ];
+
     public static function channelUrl(string $login): string
     {
         return 'https://www.twitch.tv/'.rawurlencode($login);

@@ -13,6 +13,7 @@ use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Models\User;
 use App\Rules\SafeWebhookUrl;
+use App\Rules\TwitchLanguageList;
 use App\Services\Notifications\DestinationType;
 use App\Services\Notifications\LegacyDestinations;
 use App\Support\SettingValue;
@@ -33,7 +34,20 @@ class ConfigImportService
 {
     public const MAX_ITEMS = 2000;
 
+    /** @var list<string> */
+    private array $warnings = [];
+
     public function __construct(private AlertTemplateValidator $templates) {}
+
+    /**
+     * What the last import or validation left out, for the person to read.
+     *
+     * @return list<string>
+     */
+    public function warnings(): array
+    {
+        return $this->warnings;
+    }
 
     /**
      * Import into one account. Tracking, blacklist, alerts and destinations
@@ -125,6 +139,8 @@ class ConfigImportService
      */
     public function validate(array $data): array
     {
+        $this->warnings = [];
+
         $unknown = array_diff(array_keys($data), ['settings', 'categories', 'channels', 'blacklist', 'tag_filters', 'alerts', 'destinations', 'exported_at', 'format', 'app']);
         if ($unknown !== []) {
             throw ValidationException::withMessages(['file' => 'Unsupported section(s): '.implode(', ', array_map('strval', $unknown))]);
@@ -223,6 +239,7 @@ class ConfigImportService
                     unset($settings[$key]);
                 }
             }
+            $settings = $this->dropUnknownLanguages($settings);
             $validated['settings'] = Validator::make($settings, UpdateSettingsRequest::settingRules())->validate();
         }
 
@@ -246,6 +263,30 @@ class ConfigImportService
         }
 
         return $validated;
+    }
+
+    /**
+     * The default languages of a backup, without codes Twitch does not accept
+     * (the Settings page rejects those; a backup is applied without them).
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array<string, mixed>
+     */
+    private function dropUnknownLanguages(array $settings): array
+    {
+        $codes = is_string($settings['global_languages'] ?? null) ? json_decode($settings['global_languages'], true) : null;
+        if (! is_array($codes) || ! array_is_list($codes)) {
+            return $settings; // left to the rule, which rejects it
+        }
+
+        $unknown = TwitchLanguageList::unknown($codes);
+        $kept = array_map('strtolower', array_filter($codes, fn ($code) => ! in_array($code, $unknown, true)));
+        $settings['global_languages'] = json_encode(array_values($kept));
+        if ($unknown !== []) {
+            $this->warnings[] = 'Ignored language codes Twitch does not accept: '.implode(', ', array_map(fn ($code) => is_scalar($code) ? (string) $code : 'invalid', $unknown)).'.';
+        }
+
+        return $settings;
     }
 
     /**

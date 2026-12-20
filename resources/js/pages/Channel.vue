@@ -11,6 +11,7 @@ import LoadMore from '@/components/LoadMore.vue';
 import { usePagedList } from '@/composables/usePagedList';
 import { useNow } from '@/composables/useNow';
 import { relativeTime, categoryUrl, channelUrl } from '@/utils';
+import { getJson } from '@/utils/getJson';
 import type { RequestPayload } from '@inertiajs/core';
 import type { Channel, ClipItem, Paged, VideoItem } from '@/types';
 
@@ -70,10 +71,8 @@ const clipPeriods = [
 
 const EMPTY = { items: [], cursor: null } as Paged<never>;
 
-async function fetchPage<T>(path: string, params: URLSearchParams): Promise<Paged<T>> {
-    const res = await fetch(`${channelUrl(props.channel.login)}/${path}?${params}`, { headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error(String(res.status));
-    return res.json();
+function fetchPage<T>(path: string, params: URLSearchParams): Promise<Paged<T>> {
+    return getJson(`${channelUrl(props.channel.login)}/${path}?${params}`);
 }
 
 const videoList = usePagedList<VideoItem>(

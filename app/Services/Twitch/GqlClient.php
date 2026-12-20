@@ -110,6 +110,15 @@ class GqlClient
             return null;
         }
 
+        if (collect($errors)->contains(fn ($e) => is_array($e)
+            && (($e['extensions']['code'] ?? null) === 'IntegrityCheckFailed' || ($e['message'] ?? null) === 'failed integrity check'))) {
+            // Twitch answered, so the transport is healthy: never count it toward the breaker.
+            $this->recordSuccess();
+            $label = $this->integrityLabel($body);
+            $this->warnIntegrity($label);
+            throw new TwitchIntegrityRequired("Twitch requires an integrity token for: {$label}");
+        }
+
         if (! is_array($json) || ! isset($json['data']) || ! is_array($json['data'])) {
             $this->recordFailure();
             $message = $errors[0]['message'] ?? 'empty response';
@@ -119,6 +128,28 @@ class GqlClient
         $this->recordSuccess();
 
         return $json;
+    }
+
+    /** The first field of the query's selection, e.g. `games` or `searchFor`. */
+    private function integrityLabel(array $body): string
+    {
+        if (is_string($body['query'] ?? null) && preg_match('/\{\s*(\w+)/', $body['query'], $m)) {
+            return $m[1];
+        }
+
+        return is_string($body['operationName'] ?? null) ? $body['operationName'] : 'unknown';
+    }
+
+    /** Logged at most once an hour so operators can see it without flooding the log. */
+    private function warnIntegrity(string $label): void
+    {
+        try {
+            if (Cache::add('twitch:integrity-warned', true, 3600)) {
+                Log::warning("Twitch now requires an integrity token for: {$label}");
+            }
+        } catch (\Throwable) {
+            // A failing cache or log must never turn a refusal into a different error.
+        }
     }
 
     private function recordSuccess(): void

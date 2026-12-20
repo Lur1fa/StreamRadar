@@ -82,7 +82,7 @@ test('returns cached value on connection exception', function () {
     ChannelStats::create(['user_login' => 'timeout', 'avg_viewers' => 75, 'fetched_at' => now()->subHours(25)]);
 
     Http::fake([
-        'twitchtracker.com/*' => fn () => throw new \Exception('Connection timeout'),
+        'twitchtracker.com/*' => fn () => throw new Exception('Connection timeout'),
     ]);
 
     $service = new TwitchTrackerService;

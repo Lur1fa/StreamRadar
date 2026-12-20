@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import type Hls from 'hls.js';
 import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, Settings, Volume2, VolumeX } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils';
@@ -30,12 +30,13 @@ interface LevelOption { index: number; label: string }
 
 const container = ref<HTMLElement | null>(null);
 const video = ref<HTMLVideoElement | null>(null);
-const hls = ref<Hls | null>(null);
+const hls = shallowRef<Hls | null>(null);
 
 const loading = ref(true);
 const failed = ref(false);
 const failureMessage = ref('Playback failed');
 const failureRetry = ref(true);
+let reloadToRetry = false;
 const playing = ref(false);
 const currentTime = ref(0);
 const duration = ref(0);
@@ -59,6 +60,7 @@ let timers: number[] = [];
 let scrubbing = false; // the seek thumb is being dragged
 let timeTimer: number | undefined;
 let lastTime = 0; // where a rebuilt VOD player resumes
+let wantsPlay = true; // the viewer's intent; only the viewer changes it, never a rebuild
 
 function later(fn: () => void, ms: number) {
     const id = window.setTimeout(fn, ms);
@@ -129,7 +131,17 @@ async function start() {
         return;
     }
 
-    const { default: HlsLib } = await import('hls.js');
+    let HlsLib: typeof Hls;
+    try {
+        HlsLib = (await import('hls.js')).default;
+    } catch {
+        // A failed dynamic import can stay cached by the browser: only a reload helps.
+        if (mine === generation) {
+            reloadToRetry = true;
+            giveUp('The player could not be loaded');
+        }
+        return;
+    }
     if (mine !== generation) return;
 
     if (HlsLib.isSupported()) {
@@ -141,11 +153,11 @@ async function start() {
                 .map((level, index) => ({ index, label: levelLabel(level.name, level.height, index), bitrate: level.bitrate }))
                 .sort((a, b) => b.bitrate - a.bitrate)
                 .map(({ index, label }) => ({ index, label }));
-            play();
+            if (wantsPlay) play();
         });
 
         instance.on(HlsLib.Events.LEVEL_UPDATED, (_event, data) => {
-            if (props.live && mine === generation && data.details.live === false) checkEnded();
+            if (props.live && mine === generation && data.details.live === false && wantsPlay) checkEnded();
         });
 
         instance.on(HlsLib.Events.ERROR, (_event, data) => {
@@ -164,7 +176,7 @@ async function start() {
     } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
         el.src = url;
         if (startPosition > 0) el.addEventListener('loadedmetadata', () => { el.currentTime = startPosition; }, { once: true });
-        play();
+        if (wantsPlay) play();
     } else {
         giveUp('This browser cannot play the stream', false);
     }
@@ -240,7 +252,12 @@ function scheduleRebuild() {
 }
 
 function retry() {
+    if (reloadToRetry) {
+        window.location.reload();
+        return;
+    }
     rebuilds = 0;
+    wantsPlay = true; // Retry is an explicit request to play
     start();
 }
 
@@ -258,7 +275,11 @@ function play() {
 function onPlaying() {
     loading.value = false;
     playing.value = true;
-    // Only playback that holds for a while counts as recovered.
+    armStableTimer();
+}
+
+/** Only playback (or a paused rebuild with data) that holds for a while counts as recovered. */
+function armStableTimer() {
     clearTimeout(stableTimer);
     stableTimer = window.setTimeout(() => { rebuilds = 0; endChecks = 0; }, 10000);
 }
@@ -266,7 +287,32 @@ function onPlaying() {
 function togglePlay() {
     const el = video.value;
     if (!el) return;
-    if (el.paused) play(); else el.pause();
+    if (el.paused) {
+        wantsPlay = true;
+        play();
+    } else {
+        wantsPlay = false;
+        el.pause();
+    }
+}
+
+/** A `pause` the media element reports by itself (stream end, detaching during a rebuild) is not the viewer's. */
+function onPause() {
+    playing.value = false;
+    const el = video.value;
+    if (el && !el.ended && el.readyState > 0) wantsPlay = false;
+}
+
+function onPlay() {
+    wantsPlay = true;
+}
+
+/** A rebuilt stream that stays paused never fires `playing`: stop the spinner once it has data. */
+function onLoadedData() {
+    if (video.value?.paused) {
+        loading.value = false;
+        armStableTimer();
+    }
 }
 
 function setQuality(index: number) {
@@ -349,6 +395,7 @@ function seekTo(seconds: number) {
     const el = video.value;
     if (!el || !duration.value) return;
     expectUserSeek();
+    startPending = null; // a viewer seek ends the wait for the start position
     el.currentTime = Math.min(duration.value, Math.max(0, seconds));
     syncTime();
 }
@@ -433,11 +480,13 @@ onBeforeUnmount(() => {
             playsinline
             @click="togglePlay"
             @playing="onPlaying"
-            @pause="playing = false"
+            @play="onPlay"
+            @pause="onPause"
+            @loadeddata="onLoadedData"
             @seeked="onSeeked"
             @loadedmetadata="syncTime"
             @durationchange="syncTime"
-            @ended="props.live && checkEnded()"
+            @ended="props.live && wantsPlay && checkEnded()"
             @waiting="loading = true"
         ></video>
 

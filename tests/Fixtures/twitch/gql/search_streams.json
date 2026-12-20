@@ -1,31 +1,21 @@
 {
     "data": {
         "searchStreams": {
-            "pageInfo": {
-                "hasNextPage": true
-            },
             "edges": [
                 {
-                    "cursor": "",
                     "node": {
-                        "id": "318673335140",
-                        "title": "-JOSELANDIA EP5 - con texture pack realista +18 !libro !prime !josecristo !palabra",
-                        "viewersCount": 86,
-                        "language": "ES",
-                        "createdAt": "2026-12-16T04:37:28Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_josecristo_-440x248.jpg",
+                        "id": "318711250916",
+                        "title": "Hermitcraft in the merning",
+                        "viewersCount": 321,
+                        "language": "EN",
+                        "createdAt": "2026-12-20T11:15:18Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_xisuma-440x248.jpg",
                         "freeformTags": [
                             {
-                                "name": "Spanish"
+                                "name": "Hermitcraft"
                             },
                             {
-                                "name": "minecraft"
-                            },
-                            {
-                                "name": "valorant"
-                            },
-                            {
-                                "name": "Español"
+                                "name": "English"
                             }
                         ],
                         "game": {
@@ -33,10 +23,10 @@
                             "name": "Minecraft"
                         },
                         "broadcaster": {
-                            "id": "210708721",
-                            "login": "josecristo_",
-                            "displayName": "josecristo_",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/657d860f-037c-481a-8c23-e9ac48144b8c-profile_image-300x300.png",
+                            "id": "27273690",
+                            "login": "xisuma",
+                            "displayName": "Xisuma",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/17bd758c-1de4-43d5-a1c3-ba84f938262c-profile_image-300x300.png",
                             "broadcastSettings": {
                                 "isMature": false
                             }
@@ -44,13 +34,107 @@
                     }
                 },
                 {
-                    "cursor": "",
                     "node": {
-                        "id": "317545384916",
-                        "title": "Анархия Minecraft на SuroLand 🔥 Сколько продержусь? | !ip",
-                        "viewersCount": 81,
+                        "id": "316498496618",
+                        "title": "FTB Continuum 2 w/ NEW TWITCH INTEGRATION!  !hth 35% off ALL GIFT SUBS!!!",
+                        "viewersCount": 131,
+                        "language": "EN",
+                        "createdAt": "2026-12-20T00:00:05Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_generikb-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "AuditoryASMR"
+                            },
+                            {
+                                "name": "FamilyFriendly"
+                            },
+                            {
+                                "name": "NoBackseating"
+                            },
+                            {
+                                "name": "VisualASMR"
+                            },
+                            {
+                                "name": "English"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "165785",
+                            "login": "generikb",
+                            "displayName": "Generikb",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/1f07ae8b-3a7f-45e2-b1cd-dc167a40cd53-profile_image-300x300.jpg",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "319676481767",
+                        "title": "NACHTSCHLEIFE 🌙 SUBATHON TAG 567 🌙 FOLLOW +1 MIN | SUB +5 MIN | SPENDEN x3 🌙",
+                        "viewersCount": 105,
+                        "language": "DE",
+                        "createdAt": "2026-12-19T13:14:44Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_logo-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "Deutsch"
+                            },
+                            {
+                                "name": "drops"
+                            },
+                            {
+                                "name": "cape"
+                            },
+                            {
+                                "name": "craftattack"
+                            },
+                            {
+                                "name": "craftattack14"
+                            },
+                            {
+                                "name": "ca14"
+                            },
+                            {
+                                "name": "logo"
+                            },
+                            {
+                                "name": "Create"
+                            },
+                            {
+                                "name": "CreateMod"
+                            },
+                            {
+                                "name": "DropsAktiviert"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "60185310",
+                            "login": "logo",
+                            "displayName": "LOGO",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/5652d1ff-73f7-43ef-965c-36ceefb74689-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "317485309013",
+                        "title": "Анархия Minecraft Fix читов заходите делаем анти чит на сервере| !ip",
+                        "viewersCount": 67,
                         "language": "RU",
-                        "createdAt": "2026-12-15T17:49:18Z",
+                        "createdAt": "2026-12-20T08:56:58Z",
                         "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_kep4ikyt-440x248.jpg",
                         "freeformTags": [
                             {
@@ -88,13 +172,12 @@
                     }
                 },
                 {
-                    "cursor": "",
                     "node": {
-                        "id": "321681252444",
+                        "id": "321969210976",
                         "title": "Playing the Oldest Joinable Minecraft SMP (12 yrs) | Bedrock & Java | 1.21 Minecraft Survival SMP",
                         "viewersCount": 3,
                         "language": "EN",
-                        "createdAt": "2026-12-15T08:19:20Z",
+                        "createdAt": "2026-12-19T08:19:23Z",
                         "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_oldestminecraft-440x248.jpg",
                         "freeformTags": [
                             {
@@ -144,13 +227,138 @@
                     }
                 },
                 {
-                    "cursor": "",
                     "node": {
-                        "id": "319631579751",
-                        "title": "Kaktus ohne Ende!",
+                        "id": "322936239323",
+                        "title": "Checking in",
                         "viewersCount": 1,
+                        "language": "EN",
+                        "createdAt": "2026-12-19T18:12:50Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_minecraftingbananass-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "English"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "1402718996",
+                            "login": "minecraftingbananass",
+                            "displayName": "minecraftingbananass",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c495ade3-a1d3-4bad-8c36-9113d624d155-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "318711161700",
+                        "title": "Prehistoric Era isn't too bad | !subgoal !cc #ad - FTB Continuum 2",
+                        "viewersCount": 122,
+                        "language": "EN",
+                        "createdAt": "2026-12-20T11:00:42Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_matrixis-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "English"
+                            },
+                            {
+                                "name": "UK"
+                            },
+                            {
+                                "name": "British"
+                            },
+                            {
+                                "name": "bald"
+                            },
+                            {
+                                "name": "Survival"
+                            },
+                            {
+                                "name": "FTBPartner"
+                            },
+                            {
+                                "name": "1440p"
+                            },
+                            {
+                                "name": "AIOptedOut"
+                            },
+                            {
+                                "name": "Modded"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "32776386",
+                            "login": "matrixis",
+                            "displayName": "Matrixis",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/7667b26d-c356-41fa-87cd-de70cca7c3cb-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "318712839139",
+                        "title": "Directo Solidario Juegaterapia 2026 #StreamingSolidario !juegaterapia !dona !horario !certificado !panel",
+                        "viewersCount": 3492,
+                        "language": "ES",
+                        "createdAt": "2026-12-20T11:01:38Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_l3tcraft-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "Español"
+                            },
+                            {
+                                "name": "solidario"
+                            },
+                            {
+                                "name": "Juegaterapia"
+                            },
+                            {
+                                "name": "L3tcraft"
+                            },
+                            {
+                                "name": "Alexelcapo"
+                            },
+                            {
+                                "name": "Tonacho"
+                            },
+                            {
+                                "name": "Chincheto"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "73522418",
+                            "login": "l3tcraft",
+                            "displayName": "L3tcraft",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/l3tcraft-profile_image-6b1a494192c43c88-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "319856621670",
+                        "title": "Kaktus ohne Ende!",
+                        "viewersCount": 43,
                         "language": "DE",
-                        "createdAt": "2026-12-15T21:14:03Z",
+                        "createdAt": "2026-12-19T01:25:50Z",
                         "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_trymacskaktuskoenig-440x248.jpg",
                         "freeformTags": [
                             {
@@ -173,13 +381,154 @@
                     }
                 },
                 {
-                    "cursor": "",
                     "node": {
-                        "id": "319758600805",
-                        "title": "!styles !pack 🟣2. xySUBATHON 🟣 Tag 8 🟣 freelancer live 🟣 !LURK 🟣NRC CC: xyzoom 🟣 MOGGER LIVE 🟣 !GRUPPE !D&I !INSTA !SUBATHON",
-                        "viewersCount": 234,
+                        "id": "319816269157",
+                        "title": "fortnite  gdzie jest token",
+                        "viewersCount": 1,
+                        "language": "EN",
+                        "createdAt": "2026-12-19T20:24:30Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_minecraft0sagi-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "Powtórka"
+                            },
+                            {
+                                "name": "Polski"
+                            }
+                        ],
+                        "game": {
+                            "id": "33214",
+                            "name": "Fortnite"
+                        },
+                        "broadcaster": {
+                            "id": "1608184968",
+                            "login": "minecraft0sagi",
+                            "displayName": "minecraft0sagi",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/user-default-pictures-uv/13e5fa74-defa-11e9-809c-784f43822e80-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "319689416167",
+                        "title": "Starting CS after 2weeks of doing nothing",
+                        "viewersCount": 1,
+                        "language": "EN",
+                        "createdAt": "2026-12-20T11:29:13Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_minecrafter770-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "English"
+                            },
+                            {
+                                "name": "counterstrike2"
+                            },
+                            {
+                                "name": "counterstrike"
+                            },
+                            {
+                                "name": "funny"
+                            }
+                        ],
+                        "game": {
+                            "id": "32399",
+                            "name": "Counter-Strike"
+                        },
+                        "broadcaster": {
+                            "id": "1532606157",
+                            "login": "minecrafter770",
+                            "displayName": "minecrafter770",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/a2b8801f-2cb6-4e8d-9921-e91b44bf4015-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "316448214504",
+                        "title": "YUNGY x JADEN-MAN SUBATHON - DAY 4",
+                        "viewersCount": 162,
+                        "language": "EN",
+                        "createdAt": "2026-12-19T17:09:42Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_yungy-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "English"
+                            },
+                            {
+                                "name": "lifesteal"
+                            },
+                            {
+                                "name": "LifestealSMP"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "232041571",
+                            "login": "yungy",
+                            "displayName": "yungy",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/2eb29082-6ee0-4c38-abd3-e4587c680a84-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "322782944729",
+                        "title": "Survie 26.3 +800 jours : farm farm farm !projet",
+                        "viewersCount": 75,
+                        "language": "FR",
+                        "createdAt": "2026-12-20T09:29:36Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_thatdamngirll-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "minecraft"
+                            },
+                            {
+                                "name": "survie"
+                            },
+                            {
+                                "name": "Français"
+                            },
+                            {
+                                "name": "frhypechallenge"
+                            },
+                            {
+                                "name": "minecraft"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "149723346",
+                            "login": "thatdamngirll",
+                            "displayName": "thatdamngirll",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/cc624eb1-39ca-41db-84a1-7a3c9809fb7f-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "319672414695",
+                        "title": "!pack  🟣2. xySUBATHON 🟣 Tag 10 🟣 freelancer live 🟣 !LURK 🟣NRC CC: xyzoom 🟣 MOGGER LIVE 🟣 !GRUPPE !D&I !INSTA !SUBATHON",
+                        "viewersCount": 370,
                         "language": "DE",
-                        "createdAt": "2026-12-15T16:58:35Z",
+                        "createdAt": "2026-12-19T02:42:35Z",
                         "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_xyzoom-440x248.jpg",
                         "freeformTags": [
                             {
@@ -202,26 +551,22 @@
                     }
                 },
                 {
-                    "cursor": "",
                     "node": {
-                        "id": "316480902890",
-                        "title": "💥🎄THEBMAS SPECIAL💥🎅UNCAPPED SUBATHON🎄💥@crud",
-                        "viewersCount": 203,
-                        "language": "EN",
-                        "createdAt": "2026-12-16T02:51:08Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_theb-440x248.jpg",
+                        "id": "319688519271",
+                        "title": "🔴7 TAGE HUGO SMP🔴 | !ip !dc",
+                        "viewersCount": 83,
+                        "language": "DE",
+                        "createdAt": "2026-12-20T09:47:02Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_tryus-440x248.jpg",
                         "freeformTags": [
                             {
-                                "name": "pvp"
+                                "name": "Deutsch"
                             },
                             {
-                                "name": "pirategame"
+                                "name": "minecraft"
                             },
                             {
-                                "name": "lootswindling"
-                            },
-                            {
-                                "name": "English"
+                                "name": "Fortnite"
                             }
                         ],
                         "game": {
@@ -229,48 +574,10 @@
                             "name": "Minecraft"
                         },
                         "broadcaster": {
-                            "id": "663722997",
-                            "login": "theb",
-                            "displayName": "theb",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/b4bfb411-34f4-4910-86a9-3b6317660adb-profile_image-300x300.png",
-                            "broadcastSettings": {
-                                "isMature": true
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "321627059934",
-                        "title": "Ultimo baile :D",
-                        "viewersCount": 17,
-                        "language": "ES",
-                        "createdAt": "2026-12-16T06:09:05Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_rasecorcust-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "Mexico"
-                            },
-                            {
-                                "name": "Español"
-                            },
-                            {
-                                "name": "humor"
-                            },
-                            {
-                                "name": "Latinoamérica"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "553300303",
-                            "login": "rasecorcust",
-                            "displayName": "RasecOrcust",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/1c8bbb40-4cd4-4b67-ac90-e24b70323470-profile_image-300x300.png",
+                            "id": "680795070",
+                            "login": "tryus",
+                            "displayName": "Tryus",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/9944214f-e9a8-4f47-988f-5d992c16826d-profile_image-300x300.png",
                             "broadcastSettings": {
                                 "isMature": false
                             }
@@ -278,13 +585,239 @@
                     }
                 },
                 {
-                    "cursor": "",
                     "node": {
-                        "id": "321681252316",
-                        "title": "Super Old Minecraft Whitelisted Survival Server (14 years) | Come Join!",
+                        "id": "319813497445",
+                        "title": "1 ФОЛЛОВЕР = +20 МИНУТ СТРИМА | ЗАХОДИ К НАМ | ДОНАТОФОН 2 ДЕНЬ",
+                        "viewersCount": 108,
+                        "language": "RU",
+                        "createdAt": "2026-12-19T17:32:44Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_so0olnce-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "drakeoffc"
+                            },
+                            {
+                                "name": "SASAVOT"
+                            },
+                            {
+                                "name": "mzlff"
+                            },
+                            {
+                                "name": "bratishkinoff"
+                            },
+                            {
+                                "name": "T2x2"
+                            },
+                            {
+                                "name": "Русский"
+                            },
+                            {
+                                "name": "English"
+                            },
+                            {
+                                "name": "Україна"
+                            },
+                            {
+                                "name": "5opka"
+                            },
+                            {
+                                "name": "DropsВключены"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "237316598",
+                            "login": "so0olnce",
+                            "displayName": "so0olnce",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/cda5dbfe-f399-4107-87d8-83606bbbc51d-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "319920587253",
+                        "title": "RR SURVIVE !FARM !XP !DAYS",
                         "viewersCount": 1,
                         "language": "EN",
-                        "createdAt": "2026-12-15T08:19:20Z",
+                        "createdAt": "2026-12-20T07:18:54Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_ctg_s1-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "Português"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "1078943038",
+                            "login": "ctg_s1",
+                            "displayName": "cTg_s1",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/ce900722-7514-4297-bd2c-ac1ab9ae723f-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "317578758484",
+                        "title": "🩸 Strength SMP Grinding 🔴 NEW MERCH OUT! // !lunar !merch !discord",
+                        "viewersCount": 329,
+                        "language": "EN",
+                        "createdAt": "2026-12-20T10:05:56Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_airokun-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "minecraft"
+                            },
+                            {
+                                "name": "English"
+                            },
+                            {
+                                "name": "MoneySMP"
+                            },
+                            {
+                                "name": "MCSR"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "1069272670",
+                            "login": "airokun",
+                            "displayName": "AiroKun",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/7160b5e7-03f8-4de2-a3cf-9cabdc3b8285-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "318712229603",
+                        "title": "BUILD Nouvelle DIMENSION The SIFT  | Minecraft Hardcore❤️JOUR : 10020🌍 !tcg !projet !sub !chaise",
+                        "viewersCount": 128,
+                        "language": "FR",
+                        "createdAt": "2026-12-20T09:00:24Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_golriver_-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "survie"
+                            },
+                            {
+                                "name": "redstone"
+                            },
+                            {
+                                "name": "build"
+                            },
+                            {
+                                "name": "aventure"
+                            },
+                            {
+                                "name": "Français"
+                            },
+                            {
+                                "name": "minecraft"
+                            },
+                            {
+                                "name": "ego"
+                            },
+                            {
+                                "name": "chomage"
+                            },
+                            {
+                                "name": "aigri"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "163324442",
+                            "login": "golriver_",
+                            "displayName": "GOLRIVER_",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/7c555751-daa7-4213-9724-f7754254124f-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "319872798822",
+                        "title": "Mining & Crafting 🌸 Pixie SMP 🌸 !mcyt !ig",
+                        "viewersCount": 71,
+                        "language": "EN",
+                        "createdAt": "2026-12-20T10:00:55Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_melou-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "English"
+                            },
+                            {
+                                "name": "singleplayer"
+                            },
+                            {
+                                "name": "she"
+                            },
+                            {
+                                "name": "woman"
+                            },
+                            {
+                                "name": "minecraft"
+                            },
+                            {
+                                "name": "NoBackseating"
+                            },
+                            {
+                                "name": "NotFamilyFriendly"
+                            },
+                            {
+                                "name": "AiOptedOut"
+                            },
+                            {
+                                "name": "YesIAmTired"
+                            },
+                            {
+                                "name": "DropsEnabled"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "256789943",
+                            "login": "melou",
+                            "displayName": "Melou",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/13d53c60-991b-41ac-b603-a0f30346a72b-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "321734771292",
+                        "title": "Super Old Minecraft Whitelisted Survival Server (14 years) | Come Join!",
+                        "viewersCount": 3,
+                        "language": "EN",
+                        "createdAt": "2026-12-19T08:19:24Z",
                         "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_jaystechvault-440x248.jpg",
                         "freeformTags": [
                             {
@@ -307,160 +840,12 @@
                     }
                 },
                 {
-                    "cursor": "",
                     "node": {
-                        "id": "319877614965",
-                        "title": "O Ritual das Velas e a vingança contra o Krampus - FRONTEIRA | 259 dias de SubathElfo !discord !pix !infinita",
-                        "viewersCount": 97,
-                        "language": "PT",
-                        "createdAt": "2026-12-15T18:26:02Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_elfo-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "Português"
-                            },
-                            {
-                                "name": "minecraft"
-                            },
-                            {
-                                "name": "batepapo"
-                            },
-                            {
-                                "name": "LGTBQFriendly"
-                            },
-                            {
-                                "name": "EspaçoSeguro"
-                            },
-                            {
-                                "name": "psicologia"
-                            },
-                            {
-                                "name": "FRONTEIRA"
-                            },
-                            {
-                                "name": "minecraftfronteira"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "558527391",
-                            "login": "elfo",
-                            "displayName": "Elfo",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c6e70476-bd70-4d8f-b267-4d1eb8a024a3-profile_image-300x300.png",
-                            "broadcastSettings": {
-                                "isMature": false
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "322883578331",
-                        "title": "Dia 5 de Extensible🚨!metas !Precio",
-                        "viewersCount": 21,
-                        "language": "ES",
-                        "createdAt": "2026-12-15T17:16:27Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_morphosis97-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "Español"
-                            },
-                            {
-                                "name": "shooters"
-                            },
-                            {
-                                "name": "estrategia"
-                            },
-                            {
-                                "name": "PokemonCommunityGame"
-                            },
-                            {
-                                "name": "Competitive"
-                            },
-                            {
-                                "name": "Guatemala"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "247870132",
-                            "login": "morphosis97",
-                            "displayName": "Morphosis97",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/741448de-70ae-4093-ae95-cdf625f69cb2-profile_image-300x300.jpeg",
-                            "broadcastSettings": {
-                                "isMature": false
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "320285127767",
-                        "title": "🎄[DROPS] COMMUNITY SERVER HUGE ANNOUNCEMENT STREAM COME JOIN🎁| !discord !socials",
-                        "viewersCount": 167,
-                        "language": "EN",
-                        "createdAt": "2026-12-16T02:41:58Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_tiffachuftw-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "Filipino"
-                            },
-                            {
-                                "name": "Woman"
-                            },
-                            {
-                                "name": "egirl"
-                            },
-                            {
-                                "name": "English"
-                            },
-                            {
-                                "name": "Variety"
-                            },
-                            {
-                                "name": "burp"
-                            },
-                            {
-                                "name": "feet"
-                            },
-                            {
-                                "name": "Giveaways"
-                            },
-                            {
-                                "name": "Birthday"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "62591022",
-                            "login": "tiffachuftw",
-                            "displayName": "TiffachuFTW",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/7ffdc51b-1f20-4fcd-b565-782b5698dc51-profile_image-300x300.png",
-                            "broadcastSettings": {
-                                "isMature": true
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "319766602213",
+                        "id": "319689324263",
                         "title": "🔴 ALL ADVANCEMENTS 🔴 BIOMES PLEASE DONT TROLL ME 🔴 GAMING HARD 🔴 HARDLY GAMING 🔴",
-                        "viewersCount": 211,
+                        "viewersCount": 243,
                         "language": "EN",
-                        "createdAt": "2026-12-16T07:23:49Z",
+                        "createdAt": "2026-12-20T11:18:47Z",
                         "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_nofearr1337-440x248.jpg",
                         "freeformTags": [
                             {
@@ -489,13 +874,77 @@
                     }
                 },
                 {
-                    "cursor": "",
                     "node": {
-                        "id": "319867614837",
+                        "id": "319822899813",
+                        "title": "⚠️Craft Attack für alle die kein Winterevent schauen wollen ⚠️",
+                        "viewersCount": 52,
+                        "language": "DE",
+                        "createdAt": "2026-12-20T11:08:03Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_hawaiivalle-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "Deutsch"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "46153727",
+                            "login": "hawaiivalle",
+                            "displayName": "HawaiiValle",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/7eb8bf92-7bb5-46b9-a0f4-be8bfdd42f77-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "318711160548",
+                        "title": "PREMIER SPEEDRUN et 18H CHAINED TOGETHER AVEC UNE NOOB | !sr musique request !maxesport | !link !discord",
+                        "viewersCount": 51,
+                        "language": "FR",
+                        "createdAt": "2026-12-20T11:00:32Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_nelog0at-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "francais"
+                            },
+                            {
+                                "name": "girl"
+                            },
+                            {
+                                "name": "english"
+                            },
+                            {
+                                "name": "Français"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "189363533",
+                            "login": "nelog0at",
+                            "displayName": "NeloG0AT",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/7df50d0a-6fbf-42df-a080-46a7f5833438-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "319961351028",
                         "title": "🟢 TODO MUNDO MINECRAFT - CHUVA E TROVÕES",
-                        "viewersCount": 39,
+                        "viewersCount": 26,
                         "language": "PT",
-                        "createdAt": "2026-12-14T16:22:21Z",
+                        "createdAt": "2026-12-19T17:15:51Z",
                         "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_animetvon-440x248.jpg",
                         "freeformTags": [
                             {
@@ -524,97 +973,28 @@
                     }
                 },
                 {
-                    "cursor": "",
                     "node": {
-                        "id": "316458961129",
-                        "title": "thebmas ft @theb",
-                        "viewersCount": 75,
-                        "language": "EN",
-                        "createdAt": "2026-12-16T02:51:28Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_crud-440x248.jpg",
+                        "id": "319688680551",
+                        "title": "Homestead 2.0",
+                        "viewersCount": 25,
+                        "language": "DE",
+                        "createdAt": "2026-12-20T10:06:06Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_chksn-440x248.jpg",
                         "freeformTags": [
                             {
-                                "name": "English"
+                                "name": "CHKSN"
                             },
                             {
-                                "name": "Australia"
-                            },
-                            {
-                                "name": "crudgoblin"
-                            },
-                            {
-                                "name": "ChatReader"
-                            },
-                            {
-                                "name": "Completionist"
-                            },
-                            {
-                                "name": "seaofthieves"
-                            },
-                            {
-                                "name": "Tall"
-                            },
-                            {
-                                "name": "OCE"
-                            },
-                            {
-                                "name": "crudfest"
-                            },
-                            {
-                                "name": "sotrant"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "90050981",
-                            "login": "crud",
-                            "displayName": "crud",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/d7e3d360-3039-48f4-a982-2e4f39de6647-profile_image-300x300.png",
-                            "broadcastSettings": {
-                                "isMature": false
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "319766289765",
-                        "title": "Dokopałem się do pierwszych diamenów jasperRADOSC | Gry od widzów !gry",
-                        "viewersCount": 101,
-                        "language": "PL",
-                        "createdAt": "2026-12-16T06:14:40Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_birtek-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "Hawking"
-                            },
-                            {
-                                "name": "Polski"
-                            },
-                            {
-                                "name": "retrogaming"
-                            },
-                            {
-                                "name": "gaming"
-                            },
-                            {
-                                "name": "Staregry"
-                            },
-                            {
-                                "name": "Elbląg"
-                            },
-                            {
-                                "name": "gry"
+                                "name": "Deutsch"
                             },
                             {
                                 "name": "minecraft"
                             },
                             {
-                                "name": "Minecraftfirsttime"
+                                "name": "homestead"
+                            },
+                            {
+                                "name": "survival"
                             }
                         ],
                         "game": {
@@ -622,10 +1002,10 @@
                             "name": "Minecraft"
                         },
                         "broadcaster": {
-                            "id": "32168777",
-                            "login": "birtek",
-                            "displayName": "Birtek",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/2e00ba2d-11e6-4219-8dd8-b45e328da908-profile_image-300x300.png",
+                            "id": "146665400",
+                            "login": "chksn",
+                            "displayName": "CHKSN",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/400ad60e-6bcc-457c-890a-f91157ba0427-profile_image-300x300.png",
                             "broadcastSettings": {
                                 "isMature": false
                             }
@@ -633,13 +1013,227 @@
                     }
                 },
                 {
-                    "cursor": "",
                     "node": {
-                        "id": "321612921822",
+                        "id": "318711815523",
+                        "title": "LA CHASSE AUX POKÉMON⚡ on avance dans l'aventure et on en capture un max | JOUR 2❗PokeIsland❗hellofresh❗MS❗FULLLIFE",
+                        "viewersCount": 39,
+                        "language": "FR",
+                        "createdAt": "2026-12-20T07:00:51Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_sartar_-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "France"
+                            },
+                            {
+                                "name": "Discussion"
+                            },
+                            {
+                                "name": "Build"
+                            },
+                            {
+                                "name": "1440p"
+                            },
+                            {
+                                "name": "2k"
+                            },
+                            {
+                                "name": "Découverte"
+                            },
+                            {
+                                "name": "Français"
+                            },
+                            {
+                                "name": "phylosophy"
+                            },
+                            {
+                                "name": "Chıll"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "457954696",
+                            "login": "sartar_",
+                            "displayName": "Sartar_",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/b44ae83c-c90d-4258-9334-79c08704f4d8-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "318710970468",
+                        "title": "☀️Mapmaking RPG - Le terraforming de l'île [Jour 94] - 15h-17h Suvivalis serveur semi-RP - !patreon !minestrator stream [Chill] #ad",
+                        "viewersCount": 34,
+                        "language": "FR",
+                        "createdAt": "2026-12-20T10:30:55Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_boitameu-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "chilling"
+                            },
+                            {
+                                "name": "Français"
+                            },
+                            {
+                                "name": "goodvibes"
+                            },
+                            {
+                                "name": "build"
+                            },
+                            {
+                                "name": "mapmaking"
+                            },
+                            {
+                                "name": "LevelDesign"
+                            },
+                            {
+                                "name": "LGBTQIAPlus"
+                            },
+                            {
+                                "name": "beaufdefrance"
+                            },
+                            {
+                                "name": "SafeSpace"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "52358014",
+                            "login": "boitameu",
+                            "displayName": "Boitameu",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/5b5f401e-adc9-47e6-824a-bf5460f8c414-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "319688065127",
+                        "title": "⛏️CRAFT ATTACK DER NEUE IN DER RUNDE!☃️SLOP GAMES☃️ZOCKUNG☃️ !noble !ducky ᵂᴱᴿᴮᵁᴺᴳ",
+                        "viewersCount": 218,
+                        "language": "EN",
+                        "createdAt": "2026-12-20T08:46:14Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_cezzy-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "Deutsch"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "136789153",
+                            "login": "cezzy",
+                            "displayName": "Cezzy",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/adf165df-caa5-444d-942c-990e2e3d52e5-profile_image-300x300.jpeg",
+                            "broadcastSettings": {
+                                "isMature": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "316945182963",
+                        "title": "㊗りんふぁ生誕祭",
+                        "viewersCount": 183,
+                        "language": "JA",
+                        "createdAt": "2026-12-20T01:59:11Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_rinka___tw-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "日本語"
+                            },
+                            {
+                                "name": "VALORANT"
+                            },
+                            {
+                                "name": "Drops有効"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "657142847",
+                            "login": "rinka___tw",
+                            "displayName": "りんふぁ_",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/65225cb4-5125-4318-9807-3a02c9f3e4ae-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "315804894959",
+                        "title": "KTMC🔥Gävle Goat MineCraftin' Gävlebocken",
+                        "viewersCount": 112,
+                        "language": "EN",
+                        "createdAt": "2026-12-20T10:12:49Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_ktqtpi-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "furry"
+                            },
+                            {
+                                "name": "English"
+                            },
+                            {
+                                "name": "Macro"
+                            },
+                            {
+                                "name": "Fox"
+                            },
+                            {
+                                "name": "Vtuber"
+                            },
+                            {
+                                "name": "chill"
+                            },
+                            {
+                                "name": "Paws"
+                            },
+                            {
+                                "name": "Chatty"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "92469265",
+                            "login": "ktqtpi",
+                            "displayName": "KTqtpi",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/238c4e79-5bd1-42a1-bb09-45a55ed0b129-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "321670177630",
                         "title": "Playing on a 12 Year Old Minecraft SMP | Bedrock & Java | Joinable 1.21 Minecraft Survival Server",
                         "viewersCount": 1,
                         "language": "EN",
-                        "createdAt": "2026-12-15T08:19:20Z",
+                        "createdAt": "2026-12-19T08:19:24Z",
                         "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_aviencesmp-440x248.jpg",
                         "freeformTags": [
                             {
@@ -689,38 +1283,22 @@
                     }
                 },
                 {
-                    "cursor": "",
                     "node": {
-                        "id": "320282615895",
-                        "title": "🎄Minecrafting w/ @minh_i_mart @delavetta @kimpression @bebesaur_ @outlawjc_🍁 !kofi !pogshop",
-                        "viewersCount": 30,
+                        "id": "320334681303",
+                        "title": "bliss smp lalala***",
+                        "viewersCount": 218,
                         "language": "EN",
-                        "createdAt": "2026-12-15T23:17:17Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_supbirdy_-440x248.jpg",
+                        "createdAt": "2026-12-20T09:12:02Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_nezoshoki-440x248.jpg",
                         "freeformTags": [
-                            {
-                                "name": "anime"
-                            },
-                            {
-                                "name": "drinking"
-                            },
-                            {
-                                "name": "chill"
-                            },
                             {
                                 "name": "English"
                             },
                             {
-                                "name": "art"
+                                "name": "Chatting"
                             },
                             {
-                                "name": "artist"
-                            },
-                            {
-                                "name": "manga"
-                            },
-                            {
-                                "name": "egirlbathwater"
+                                "name": "DropsEnabled"
                             }
                         ],
                         "game": {
@@ -728,10 +1306,10 @@
                             "name": "Minecraft"
                         },
                         "broadcaster": {
-                            "id": "101159019",
-                            "login": "supbirdy_",
-                            "displayName": "supbirdy_",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/dfe96576-bc31-446a-9fae-a57811b13e23-profile_image-300x300.png",
+                            "id": "775604180",
+                            "login": "nezoshoki",
+                            "displayName": "nezoshoki",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/24bbac08-956d-42b8-a8bb-970123ffd02d-profile_image-300x300.png",
                             "broadcastSettings": {
                                 "isMature": false
                             }
@@ -739,41 +1317,136 @@
                     }
                 },
                 {
-                    "cursor": "",
                     "node": {
-                        "id": "320287053015",
-                        "title": "Just some Minecraft",
-                        "viewersCount": 94,
-                        "language": "EN",
-                        "createdAt": "2026-12-16T05:05:40Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_causeimdanjones-440x248.jpg",
+                        "id": "322780611545",
+                        "title": "EXTENSIBLE NAVIDEÑO VIERNES DE AHORCAR SUBS ❄️ !EXT !slots",
+                        "viewersCount": 8,
+                        "language": "ES",
+                        "createdAt": "2026-12-20T05:07:21Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_drabbud-440x248.jpg",
                         "freeformTags": [
+                            {
+                                "name": "Español"
+                            },
+                            {
+                                "name": "locura"
+                            },
+                            {
+                                "name": "doc"
+                            },
+                            {
+                                "name": "drama"
+                            },
+                            {
+                                "name": "ai"
+                            },
+                            {
+                                "name": "DeadWeight"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "402159683",
+                            "login": "drabbud",
+                            "displayName": "DrAbbud",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/cf045924-02f2-4394-9518-4d1db16b5857-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "319688173287",
+                        "title": "10 STUNDEN LIVE! 🔥 Minecraft Omnia 8 Start -> !omnia | 27.12. mein 1000€ CoC Turnier! -> !cup | Code: Henrik | !prime !insta !discord",
+                        "viewersCount": 58,
+                        "language": "DE",
+                        "createdAt": "2026-12-20T09:00:43Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_byhenrik-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "Deutsch"
+                            },
+                            {
+                                "name": "DropsAktiviert"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "81789701",
+                            "login": "byhenrik",
+                            "displayName": "byHenrik",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c8f14668-8572-4121-a13d-5090ca2290ca-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "317578846292",
+                        "title": "tØmmerMænD & minecraft",
+                        "viewersCount": 28,
+                        "language": "EN",
+                        "createdAt": "2026-12-20T10:20:52Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_bani032-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "Dansk"
+                            },
+                            {
+                                "name": "playthrough"
+                            },
+                            {
+                                "name": "danish"
+                            },
+                            {
+                                "name": "Danishstreamer"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "119829933",
+                            "login": "bani032",
+                            "displayName": "bani032",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/e7f353a6-11b9-49b9-a930-71738aed21ba-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "321984461280",
+                        "title": "🌅a good morning 🌅",
+                        "viewersCount": 4,
+                        "language": "EN",
+                        "createdAt": "2026-12-20T11:43:58Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_maximoman99-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "English"
+                            },
+                            {
+                                "name": "Vtuber"
+                            },
+                            {
+                                "name": "ADHD"
+                            },
                             {
                                 "name": "Cozy"
-                            },
-                            {
-                                "name": "DampeDumper"
-                            },
-                            {
-                                "name": "Variety"
-                            },
-                            {
-                                "name": "Coffee"
-                            },
-                            {
-                                "name": "English"
-                            },
-                            {
-                                "name": "KoolooLimpah"
-                            },
-                            {
-                                "name": "Dandori"
-                            },
-                            {
-                                "name": "dnd5e"
-                            },
-                            {
-                                "name": "Randomizer"
                             }
                         ],
                         "game": {
@@ -781,10 +1454,10 @@
                             "name": "Minecraft"
                         },
                         "broadcaster": {
-                            "id": "26487885",
-                            "login": "causeimdanjones",
-                            "displayName": "CauseImDanJones",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/2b0a229e-b2e1-487b-9eba-260e37127197-profile_image-300x300.png",
+                            "id": "437381943",
+                            "login": "maximoman99",
+                            "displayName": "maximoman99",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/ec788bbf-7396-4dad-88aa-188b28dfc973-profile_image-300x300.jpeg",
                             "broadcastSettings": {
                                 "isMature": true
                             }
@@ -792,234 +1465,31 @@
                     }
                 },
                 {
-                    "cursor": "",
                     "node": {
-                        "id": "317456359765",
-                        "title": "майнкрафт",
-                        "viewersCount": 2,
-                        "language": "RU",
-                        "createdAt": "2026-12-16T07:46:54Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_onerooy-440x248.jpg",
+                        "id": "319873736678",
+                        "title": "🌵CactusClicker Season 8 🌵 Farmwelt pushen | !dc | !sheet |",
+                        "viewersCount": 13,
+                        "language": "DE",
+                        "createdAt": "2026-12-20T11:32:03Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_screamingblatz-440x248.jpg",
                         "freeformTags": [
                             {
-                                "name": "Русский"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "1487460406",
-                            "login": "onerooy",
-                            "displayName": "onerooy",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/8057d109-191d-4419-8df1-6d99ecd51676-profile_image-300x300.png",
-                            "broadcastSettings": {
-                                "isMature": false
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "322766431322",
-                        "title": "Sin titulo me quede sin ideas|| !discord",
-                        "viewersCount": 16,
-                        "language": "ES",
-                        "createdAt": "2026-12-16T05:02:23Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_naokiyume-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "Español"
+                                "name": "Anime"
                             },
                             {
-                                "name": "Latinoamérica"
+                                "name": "Deutsch"
                             },
                             {
-                                "name": "CDMX"
+                                "name": "Cobble"
                             },
                             {
-                                "name": "risas"
+                                "name": "grind"
                             },
                             {
-                                "name": "droopsactivados"
+                                "name": "Grinder"
                             },
                             {
-                                "name": "girlsgamers"
-                            },
-                            {
-                                "name": "terror"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "659435667",
-                            "login": "naokiyume",
-                            "displayName": "NaokiYume",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/f8636712-305a-4f01-aa17-e337e6d12dd1-profile_image-300x300.png",
-                            "broadcastSettings": {
-                                "isMature": false
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "322724695897",
-                        "title": "JUGANDO ADDONS DE MINECRAFT!!",
-                        "viewersCount": 1,
-                        "language": "ES",
-                        "createdAt": "2026-12-16T03:02:47Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_peloness190-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "Español"
-                            },
-                            {
-                                "name": "México"
-                            },
-                            {
-                                "name": "Fortnite"
-                            },
-                            {
-                                "name": "Inglés"
-                            },
-                            {
-                                "name": "tiktok"
-                            },
-                            {
-                                "name": "charla"
-                            },
-                            {
-                                "name": "videojuegos"
-                            },
-                            {
-                                "name": "minecraft"
-                            },
-                            {
-                                "name": "mc"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "688766960",
-                            "login": "peloness190",
-                            "displayName": "peloness190",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/87a12c28-4a7d-450c-9aee-cf589d8ba322-profile_image-300x300.png",
-                            "broadcastSettings": {
-                                "isMature": true
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "319766482789",
-                        "title": "29000+ Days Solo Survival - City of novigrad!! - !yt !discord !adv",
-                        "viewersCount": 137,
-                        "language": "EN",
-                        "createdAt": "2026-12-16T06:58:05Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_hoef-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "English"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "616556060",
-                            "login": "hoef",
-                            "displayName": "Hoef",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/9b39e320-1694-4d2a-bfb9-6aa0cd38ec01-profile_image-300x300.png",
-                            "broadcastSettings": {
-                                "isMature": true
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "317456143317",
-                        "title": "ПОКОРИТЕЛИ ONEBLOCK McSkill !drops !tg",
-                        "viewersCount": 86,
-                        "language": "RU",
-                        "createdAt": "2026-12-16T06:52:08Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_listrisegym-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "Русский"
-                            },
-                            {
-                                "name": "English"
-                            },
-                            {
-                                "name": "Russian"
-                            },
-                            {
-                                "name": "Волейбол"
-                            },
-                            {
-                                "name": "Volleyball"
-                            },
-                            {
-                                "name": "sport"
-                            },
-                            {
-                                "name": "спорт"
-                            },
-                            {
-                                "name": "тренажерныйзал"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "113605717",
-                            "login": "listrisegym",
-                            "displayName": "listrisegym",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/04c5f9fd-8cd9-467e-a4cf-b1867d04f85a-profile_image-300x300.jpeg",
-                            "broadcastSettings": {
-                                "isMature": false
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "322768099674",
-                        "title": "🔴99B+LARGE LOOT DROP RIGHT NOWW ! !🔴 | DAY 4 | 💎RATING BASES💎 | 💎 Auctions 💎| DONUT SMP | DONUT",
-                        "viewersCount": 1,
-                        "language": "EN",
-                        "createdAt": "2026-12-16T08:00:18Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_ignjxstn19-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "English"
-                            },
-                            {
-                                "name": "lootdrop"
-                            },
-                            {
-                                "name": "DonutSMP"
-                            },
-                            {
-                                "name": "donutsmplive"
+                                "name": "CactusClicker"
                             },
                             {
                                 "name": "minecraft"
@@ -1030,259 +1500,10 @@
                             "name": "Minecraft"
                         },
                         "broadcaster": {
-                            "id": "658808031",
-                            "login": "ignjxstn19",
-                            "displayName": "ignjxstn19",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/7e4a0d11-2a88-493d-8c34-5186e0dc94f8-profile_image-300x300.png",
-                            "broadcastSettings": {
-                                "isMature": false
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "316432317800",
-                        "title": "Taking it easy this evening [Project Architect 2]",
-                        "viewersCount": 131,
-                        "language": "EN",
-                        "createdAt": "2026-12-16T05:20:26Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_sublimiter-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "NoBackseatingUnlessAsked"
-                            },
-                            {
-                                "name": "English"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "403519334",
-                            "login": "sublimiter",
-                            "displayName": "sublimiter",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/a8bfab2c-257f-49ec-a67b-9733fc861b8e-profile_image-300x300.png",
-                            "broadcastSettings": {
-                                "isMature": true
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "317491170902",
-                        "title": "го на сервер",
-                        "viewersCount": 8,
-                        "language": "RU",
-                        "createdAt": "2026-12-16T07:45:07Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_vl4dcrazy-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "общение"
-                            },
-                            {
-                                "name": "Русский"
-                            },
-                            {
-                                "name": "chill"
-                            },
-                            {
-                                "name": "drops"
-                            },
-                            {
-                                "name": "Майнкрафт"
-                            },
-                            {
-                                "name": "сервер"
-                            },
-                            {
-                                "name": "сервермайнкрафт"
-                            },
-                            {
-                                "name": "FM2Y"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "158271663",
-                            "login": "vl4dcrazy",
-                            "displayName": "vl4dcrazy",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/039a1061-aa3a-49ed-86bf-93777d986978-profile_image-300x300.png",
-                            "broadcastSettings": {
-                                "isMature": true
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "317490963542",
-                        "title": "Donut SMP getting 1b / rating bases paying money per tp each",
-                        "viewersCount": 2,
-                        "language": "EN",
-                        "createdAt": "2026-12-16T06:36:19Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_florizfromtsbg-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "English"
-                            },
-                            {
-                                "name": "DonutSMP"
-                            },
-                            {
-                                "name": "cpvp"
-                            },
-                            {
-                                "name": "drdonut"
-                            },
-                            {
-                                "name": "Trapper"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "1549252119",
-                            "login": "florizfromtsbg",
-                            "displayName": "florizfromtsbg",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/078c4e95-2c40-483d-8c81-8c9ac6254c8e-profile_image-300x300.jpeg",
-                            "broadcastSettings": {
-                                "isMature": false
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "319785261942",
-                        "title": "CONSTRUYENDO EL LOBBY DEL SERVIDOR",
-                        "viewersCount": 8,
-                        "language": "ES",
-                        "createdAt": "2026-12-16T06:12:12Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_tiovalar-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "Español"
-                            },
-                            {
-                                "name": "IRL"
-                            },
-                            {
-                                "name": "Argentina"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "896280451",
-                            "login": "tiovalar",
-                            "displayName": "TioValar",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/027bfa49-e6e8-4e59-bea5-5f91e2811fb9-profile_image-300x300.jpeg",
-                            "broadcastSettings": {
-                                "isMature": false
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "",
-                    "node": {
-                        "id": "318880144984",
-                        "title": "A little bit of this and that",
-                        "viewersCount": 25,
-                        "language": "EN",
-                        "createdAt": "2026-12-16T04:02:24Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_mypuppyteyla-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "cozystream"
-                            },
-                            {
-                                "name": "dropsenabled"
-                            },
-                            {
-                                "name": "English"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "173466362",
-                            "login": "mypuppyteyla",
-                            "displayName": "MyPuppyTeyla",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/0d6b6296-0dc3-447f-ba5f-b93eaae49102-profile_image-300x300.png",
-                            "broadcastSettings": {
-                                "isMature": false
-                            }
-                        }
-                    }
-                },
-                {
-                    "cursor": "MzA=",
-                    "node": {
-                        "id": "319766675429",
-                        "title": "Майнкрафт Хардкор Со Зрителями !тгк !сервер",
-                        "viewersCount": 18,
-                        "language": "RU",
-                        "createdAt": "2026-12-16T07:38:42Z",
-                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_andrew_craft1-440x248.jpg",
-                        "freeformTags": [
-                            {
-                                "name": "ру"
-                            },
-                            {
-                                "name": "общение"
-                            },
-                            {
-                                "name": "RussianStreamer"
-                            },
-                            {
-                                "name": "Русский"
-                            },
-                            {
-                                "name": "Майнкрафт"
-                            },
-                            {
-                                "name": "LetsPlay"
-                            },
-                            {
-                                "name": "игра"
-                            },
-                            {
-                                "name": "играем"
-                            },
-                            {
-                                "name": "MinecraftХардкор"
-                            },
-                            {
-                                "name": "Повтор"
-                            }
-                        ],
-                        "game": {
-                            "id": "27471",
-                            "name": "Minecraft"
-                        },
-                        "broadcaster": {
-                            "id": "1293936457",
-                            "login": "andrew_craft1",
-                            "displayName": "andrew_craft1",
-                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/e45ffc0d-1bc4-484b-8b05-cee5c843fa50-profile_image-300x300.png",
+                            "id": "63028123",
+                            "login": "screamingblatz",
+                            "displayName": "ScreamingBlatz",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/0e444dcf-9556-492f-90ec-95d79b22d228-profile_image-300x300.png",
                             "broadcastSettings": {
                                 "isMature": false
                             }

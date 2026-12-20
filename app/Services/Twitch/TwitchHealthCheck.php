@@ -56,7 +56,7 @@ class TwitchHealthCheck
     /** Master and first variant of the first live channel in a busy category; returns its first chunk URL. */
     private function firstLiveChunk(): string
     {
-        $login = $this->twitch->getAllStreamsForCategory(self::PROBE_CATEGORY, 1)[0]['user_login'] ?? null;
+        $login = $this->twitch->getAllStreamsForCategory(self::PROBE_CATEGORY, [], 1)[0]['user_login'] ?? null;
         if (! is_string($login) || $login === '') {
             throw new RuntimeException('No live channel');
         }

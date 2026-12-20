@@ -15,8 +15,8 @@ function fakeSearch(array $failing = [], ?array $streams = null): void
     Http::fake(['gql.twitch.tv/*' => function ($request) use ($failing, $streams) {
         $body = $request->body();
         $section = match (true) {
-            str_contains($body, 'index: CHANNEL') => 'channels',
-            str_contains($body, 'index: GAME') => 'categories',
+            str_contains($body, 'searchUsers') => 'channels',
+            str_contains($body, 'searchCategories') => 'categories',
             str_contains($body, 'searchStreams') => 'streams',
             default => 'users',
         };
@@ -25,8 +25,8 @@ function fakeSearch(array $failing = [], ?array $streams = null): void
         }
 
         return Http::response(match ($section) {
-            'channels' => searchFixture('search_channels'),
-            'categories' => searchFixture('search_games'),
+            'channels' => searchFixture('search_users'),
+            'categories' => searchFixture('search_categories_page'),
             'streams' => $streams ?? searchFixture('search_streams'),
             'users' => searchFixture('users_by_login'),
         });
@@ -154,7 +154,7 @@ test('each section fails on its own', function () {
 test('more returns one section as JSON', function (string $section) {
     fakeSearch();
 
-    $json = $this->getJson('/search/more?q=minecraft&section='.$section.'&cursor=abc')
+    $json = $this->getJson('/search/more?q=minecraft&section='.$section.'&cursor=30')
         ->assertOk()
         ->assertJsonStructure(['items', 'cursor'])
         ->json();
@@ -167,7 +167,7 @@ test('more applies the blacklist', function () {
     BlacklistRule::factory()->channel('minecraft')->create();
     fakeSearch();
 
-    $logins = collect($this->getJson('/search/more?q=minecraft&section=channels&cursor=abc')->json('items'))->pluck('login');
+    $logins = collect($this->getJson('/search/more?q=minecraft&section=channels&cursor=30')->json('items'))->pluck('login');
 
     expect($logins)->not->toContain('minecraft')->not->toBeEmpty();
 });
@@ -175,16 +175,16 @@ test('more applies the blacklist', function () {
 test('more answers 503 when Twitch fails', function () {
     fakeSearch(failing: ['categories']);
 
-    $this->getJson('/search/more?q=minecraft&section=categories&cursor=abc')
+    $this->getJson('/search/more?q=minecraft&section=categories&cursor=30')
         ->assertStatus(503)->assertJson(['error' => 'unavailable']);
 });
 
 test('more validates its input', function () {
     Http::fake();
 
-    $this->getJson('/search/more?q=minecraft&section=bogus&cursor=abc')->assertUnprocessable();
+    $this->getJson('/search/more?q=minecraft&section=bogus&cursor=30')->assertUnprocessable();
     $this->getJson('/search/more?q=minecraft&section=streams')->assertUnprocessable();
-    $this->getJson('/search/more?q=&section=streams&cursor=abc')->assertOk()->assertJson(['items' => [], 'cursor' => null]);
+    $this->getJson('/search/more?q=&section=streams&cursor=30')->assertOk()->assertJson(['items' => [], 'cursor' => null]);
     Http::assertNothingSent();
 });
 
@@ -194,9 +194,22 @@ test('raw results are cached for the same query and cursor', function () {
     $this->get('/search?q=Minecraft')->assertOk();
     $this->get('/search?q=minecraft')->assertOk();
 
-    expect(Http::recorded(fn ($r) => str_contains($r->body(), 'index: GAME'))->count())->toBe(1);
+    expect(Http::recorded(fn ($r) => str_contains($r->body(), 'searchCategories'))->count())->toBe(1);
 });
 
 test('the phase-1 channel route still works', function () {
     $this->get('/channel?login=')->assertStatus(302);
+});
+
+test('search never sends searchFor or a cursor to Twitch and pages by offset', function () {
+    fakeSearch();
+
+    $page = $this->get('/search?q=minecraft')->assertOk();
+    foreach (['channels', 'categories', 'streams'] as $section) {
+        expect($page->inertiaProps("{$section}.cursor"))->toBe('30');
+        $more = $this->getJson("/search/more?q=minecraft&section={$section}&cursor=30")->assertOk()->json();
+        expect($more['items'])->not->toBeEmpty()->and($more['cursor'])->toBeNull();
+    }
+
+    expect(Http::recorded(fn ($r) => str_contains($r->body(), 'searchFor') || str_contains($r->body(), '$after') || isset($r['variables']['after']))->count())->toBe(0);
 });

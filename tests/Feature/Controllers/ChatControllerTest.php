@@ -2,8 +2,11 @@
 
 use App\Models\User;
 use App\Services\Chat\ChatDemand;
+use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 beforeEach(fn () => Cache::flush());
 
@@ -73,4 +76,16 @@ test('presence touches demand', function () {
 
 test('invalid logins are not routed', function () {
     $this->actingAs(User::factory()->create())->post('/chat/bad-login!/presence')->assertNotFound();
+});
+
+test('presence answers 204 and logs at debug level when the demand lock times out', function () {
+    $lock = Mockery::mock(Lock::class);
+    $lock->shouldReceive('block')->once()->andThrow(new LockTimeoutException);
+    Cache::partialMock()->shouldReceive('lock')->with('chat:demand:lock', 5)->andReturn($lock);
+    Log::spy();
+
+    $this->post('/chat/tumblurr/presence')->assertNoContent();
+
+    Log::shouldHaveReceived('debug')->once();
+    Log::shouldNotHaveReceived('error');
 });

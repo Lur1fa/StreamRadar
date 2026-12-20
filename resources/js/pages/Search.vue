@@ -7,6 +7,7 @@ import LiveStreamCard from '@/components/LiveStreamCard.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import { usePagedList } from '@/composables/usePagedList';
 import { channelUrl } from '@/utils';
+import { getJson } from '@/utils/getJson';
 import type { CategoryItem, ChannelResult, LiveStream, SearchSection } from '@/types';
 
 defineOptions({ layout: AppLayout });
@@ -22,9 +23,7 @@ const props = defineProps<{
 function fetcher<T>(section: 'channels' | 'categories' | 'streams') {
     return async (cursor: string) => {
         const params = new URLSearchParams({ q: props.q, section, cursor });
-        const res = await fetch(`/search/more?${params}`, { headers: { Accept: 'application/json' } });
-        if (!res.ok) throw new Error(String(res.status));
-        return (await res.json()) as { items: T[]; cursor: string | null };
+        return getJson<{ items: T[]; cursor: string | null }>(`/search/more?${params}`);
     };
 }
 

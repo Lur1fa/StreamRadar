@@ -117,7 +117,7 @@ const choice = (on: boolean) => ['inline-flex px-2.5 py-1 rounded-full text-xs f
         <div class="flex flex-wrap items-center gap-2">
             <span class="text-sm font-semibold text-gray-900 dark:text-white">in</span>
             <select v-model="categoryMode" :class="select">
-                <option value="any">any tracked category</option>
+                <option value="any">any followed category</option>
                 <option value="specific">specific categories</option>
                 <option v-if="availableTags.length" value="tagged">tagged categories</option>
             </select>

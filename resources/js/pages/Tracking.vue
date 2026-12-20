@@ -214,7 +214,7 @@ function deleteChannel(ch: TrackedChannel) { router.delete(`/tracking/channels/$
                 <!-- Search Panel -->
                 <div class="lg:sticky lg:top-20 lg:self-start">
                     <div class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none">
-                        <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Track Category</h2>
+                        <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Follow Category</h2>
                         <div class="relative">
                             <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                             <input v-model="searchQuery" @input="onSearch" @keydown="onKeydown" autocomplete="off" type="text" placeholder="Search Twitch categories..."
@@ -232,14 +232,14 @@ function deleteChannel(ch: TrackedChannel) { router.delete(`/tracking/channels/$
                                 <button v-if="!result.is_tracked" @click="trackCategory(result)" :disabled="tracking === result.id"
                                     class="shrink-0 px-3 py-1 text-xs font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1 disabled:opacity-50">
                                     <Loader2 v-if="tracking === result.id" class="w-3 h-3 animate-spin" />
-                                    <Plus v-else class="w-3 h-3" /> Track
+                                    <Plus v-else class="w-3 h-3" /> Follow
                                 </button>
-                                <span v-else class="shrink-0 px-3 py-1 text-xs font-medium text-green-600 dark:text-green-400 flex items-center gap-1"><Check class="w-3 h-3" /> Tracked</span>
+                                <span v-else class="shrink-0 px-3 py-1 text-xs font-medium text-green-600 dark:text-green-400 flex items-center gap-1"><Check class="w-3 h-3" /> Following</span>
                             </div>
                         </div>
                         <div v-else-if="searchQuery.length >= 2 && !searching && !searchError" class="mt-4 text-center text-sm text-gray-400 dark:text-zinc-500">No categories found.</div>
                         <p v-if="searchResults.length > 0" class="mt-2 text-[11px] text-gray-400 dark:text-zinc-600">
-                            <kbd class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-[10px]">↑↓</kbd> navigate, <kbd class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-[10px]">Enter</kbd> track
+                            <kbd class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-[10px]">↑↓</kbd> navigate, <kbd class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-[10px]">Enter</kbd> follow
                         </p>
                     </div>
 
@@ -329,8 +329,8 @@ function deleteChannel(ch: TrackedChannel) { router.delete(`/tracking/channels/$
                     </div>
                     <div v-if="categories.length === 0" class="text-center py-16">
                         <Package class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-                        <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No categories tracked</h3>
-                        <p class="mt-1 text-sm text-gray-500 dark:text-zinc-500">Search for a Twitch category to start tracking.</p>
+                        <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">You don't follow any categories yet</h3>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-zinc-500">Search for a Twitch category to start following it.</p>
                     </div>
                     <TransitionGroup v-else name="list" tag="div" class="space-y-3">
                         <div v-for="cat in sortedCategories" :key="cat.id" class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden">
@@ -461,14 +461,14 @@ function deleteChannel(ch: TrackedChannel) { router.delete(`/tracking/channels/$
                     class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center gap-1.5">
                     <Loader2 v-if="addingChannel" class="w-4 h-4 animate-spin" />
                     <Plus v-else class="w-4 h-4" />
-                    Track
+                    Follow
                 </button>
             </form>
 
             <div v-if="channels.length === 0" class="text-center py-16">
                 <User class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-                <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No channels tracked</h3>
-                <p class="mt-1 text-sm text-gray-500 dark:text-zinc-500">Add a Twitch channel login to track their streams.</p>
+                <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">You don't follow any channels yet</h3>
+                <p class="mt-1 text-sm text-gray-500 dark:text-zinc-500">Add a Twitch channel login to follow them.</p>
             </div>
 
             <TransitionGroup v-else name="list" tag="div" class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden divide-y divide-gray-100/60 dark:divide-zinc-800/60">

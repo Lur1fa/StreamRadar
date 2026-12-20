@@ -5,7 +5,7 @@ import { ExternalLink, ShieldBan, UserMinus, UserPlus, Pin, PinOff } from 'lucid
 import { channelUrl } from '@/utils';
 
 /**
- * Pin, open, track/untrack and blacklist buttons of a stream. `labelled`
+ * Pin, open, follow/unfollow and blacklist buttons of a stream. `labelled`
  * shows text buttons (card view); otherwise icons with tooltips (compact rows).
  */
 const props = defineProps<{
@@ -61,8 +61,8 @@ const actions = computed<Action[]>(() => [
         ? [{
             key: 'untrack',
             icon: UserMinus,
-            label: 'Untrack',
-            tooltip: 'Untrack channel',
+            label: 'Unfollow',
+            tooltip: 'Unfollow channel',
             run: () => router.delete(`/tracking/channels/by-login/${encodeURIComponent(props.login)}`, { preserveScroll: true }),
             iconClass: 'hover:text-orange-500',
             labelledClass: `${neutral} hover:text-orange-600 dark:hover:text-orange-400`,
@@ -70,8 +70,8 @@ const actions = computed<Action[]>(() => [
         : [{
             key: 'track',
             icon: UserPlus,
-            label: 'Track',
-            tooltip: 'Track channel',
+            label: 'Follow',
+            tooltip: 'Follow channel',
             run: () => post('/tracking/channels', { user_login: props.login }),
             iconClass: 'hover:text-green-500',
             labelledClass: `${neutral} hover:text-green-600 dark:hover:text-green-400`,

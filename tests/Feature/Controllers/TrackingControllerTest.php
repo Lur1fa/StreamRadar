@@ -150,3 +150,29 @@ test('DELETE /tracking/channels/{id} deletes channel', function () {
 
     $this->assertDatabaseMissing('tracked_channels', ['id' => $channel->id]);
 });
+
+test('flash messages use follow wording', function () {
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
+        $mock->shouldReceive('getUsers')->andReturn([
+            ['id' => '123', 'login' => 'shroud', 'display_name' => 'shroud', 'profile_image_url' => null],
+        ]);
+        $mock->shouldReceive('getStreamsByUsers')->andReturn([]);
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+
+    $this->post('/tracking/categories', ['twitch_id' => '12345', 'name' => 'Just Chatting'])
+        ->assertSessionHas('success', fn ($m) => str_contains($m, 'Following') && ! str_contains(strtolower($m), 'track'));
+
+    $this->post('/tracking/channels', ['user_login' => 'shroud'])
+        ->assertSessionHas('success', fn ($m) => str_contains($m, 'Following') && ! str_contains(strtolower($m), 'track'));
+
+    $this->post('/tracking/channels', ['user_login' => 'shroud'])
+        ->assertSessionHas('error', fn ($m) => str_contains($m, 'already follow'));
+
+    $this->delete('/tracking/channels/by-login/shroud')
+        ->assertSessionHas('success', fn ($m) => str_contains($m, 'Unfollowed'));
+
+    $this->from('/tracking')->post('/tracking/categories', ['twitch_id' => '12345', 'name' => 'Again'])
+        ->assertSessionHasErrors(['twitch_id' => 'You already follow this category.']);
+});

@@ -152,7 +152,7 @@ function toggleTrack() {
                 >
                     <UserMinus v-if="tracked" class="w-4 h-4" />
                     <UserPlus v-else class="w-4 h-4" />
-                    {{ tracked ? 'Untrack' : 'Track' }}
+                    {{ tracked ? 'Unfollow' : 'Follow' }}
                 </button>
                 <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-purple-600 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-500/10 transition-colors">
                     <ExternalLink class="w-4 h-4" />

@@ -155,7 +155,7 @@ function retry() {
                 @click="toggleTracking"
             >
                 <Check v-if="tracked" class="w-4 h-4" /><Plus v-else class="w-4 h-4" />
-                {{ tracked ? 'Untrack' : 'Track' }}
+                {{ tracked ? 'Unfollow' : 'Follow' }}
             </button>
         </header>
         <h1 v-else class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{ categoryName || 'Category' }}</h1>

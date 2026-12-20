@@ -237,7 +237,7 @@ const sortOptions = [
         <div v-if="isEmpty" class="text-center py-20">
             <Video class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
             <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No streams found</h3>
-            <p class="mt-1 text-sm text-gray-500 dark:text-zinc-500">Add categories or channels to start tracking streams, then scan.</p>
+            <p class="mt-1 text-sm text-gray-500 dark:text-zinc-500">Add categories or channels to start following streams, then scan.</p>
         </div>
 
         <!-- Grouped View -->
@@ -246,7 +246,7 @@ const sortOptions = [
                 <div class="w-full flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none mb-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors" @click="toggleGroup(group.name)">
                     <img v-if="group.boxArtUrl" :src="sizedImage(group.boxArtUrl, 40, 54)" :alt="group.name" class="w-8 h-10 rounded object-cover" />
                     <span class="min-w-0" @click.stop><Link :href="categoryUrl(group.name)" class="block text-base font-bold text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 transition-colors truncate">{{ group.name }}</Link></span>
-                    <span v-if="!group.tracked" class="px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 rounded shrink-0">Not tracked</span>
+                    <span v-if="!group.tracked" class="px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 rounded shrink-0">Not followed</span>
                     <span class="flex-1"></span>
                     <span class="text-sm text-gray-400 dark:text-zinc-500 shrink-0">
                         {{ group.streams.length }} streams &middot; {{ group.streams.reduce((s, x) => s + x.viewer_count, 0).toLocaleString() }} viewers

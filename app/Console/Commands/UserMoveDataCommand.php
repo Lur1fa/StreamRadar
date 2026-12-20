@@ -14,7 +14,7 @@ class UserMoveDataCommand extends Command
                             {--replace : Delete the target account\'s own tracking, alerts, blacklist and history first}
                             {--force : Do not ask for confirmation}';
 
-    protected $description = 'Move tracking, alerts, blacklist, history and alert destinations from one account to another';
+    protected $description = 'Move followed categories and channels, alerts, blacklist, history and alert destinations from one account to another';
 
     public function handle(AccountDataService $accounts): int
     {
@@ -36,7 +36,7 @@ class UserMoveDataCommand extends Command
         $replace = (bool) $this->option('replace');
 
         if (! $replace && $accounts->hasConfiguration($to)) {
-            $this->error("{$to->email} already has tracking data of its own. Nothing was moved.");
+            $this->error("{$to->email} already has followed categories, alerts or other data of its own. Nothing was moved.");
             $this->line('Run again with --replace to delete that data and move the data over it.');
 
             return self::FAILURE;
@@ -81,9 +81,9 @@ class UserMoveDataCommand extends Command
     private function rows(array $counts): array
     {
         $labels = [
-            'categories' => 'Tracked categories',
+            'categories' => 'Followed categories',
             'tag_filters' => 'Tag filters',
-            'tracked_channels' => 'Tracked channels',
+            'tracked_channels' => 'Followed channels',
             'blacklist_rules' => 'Blacklist entries',
             'alert_rules' => 'Alerts',
             'notification_destinations' => 'Alert destinations',

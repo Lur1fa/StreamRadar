@@ -2,7 +2,7 @@
   <img src="public/images/logo.png" alt="StreamRadar" width="500">
 </p>
 
-<p align="center">A self-hosted dashboard for monitoring Twitch streams. Track categories and channels, filter by language and viewers, get alerts via ntfy, email, Discord, Telegram or webhooks.</p>
+<p align="center">A self-hosted dashboard for monitoring Twitch streams. Follow categories and channels, filter by language and viewers, get alerts via ntfy, email, Discord, Telegram or webhooks.</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="License">
@@ -16,11 +16,11 @@ StreamRadar watches the categories and channels you pick, checks for new streams
 
 ## What it does
 
-- **Track categories** — follow Twitch game categories (e.g. "Just Chatting", "Fortnite")
-- **Track channels** — follow specific Twitch channels regardless of what they stream
+- **Follow categories** — follow Twitch game categories (e.g. "Just Chatting", "Fortnite")
+- **Follow channels** — follow specific Twitch channels regardless of what they stream
 - **Watch** — open any live stream in StreamRadar with its chat, read-only. Video, chat and images are relayed by your server, so Twitch only ever sees your server, never your browser
 - **Past broadcasts and clips** — a channel page has **Live**, **Videos** and **Clips** tabs. Play a past broadcast (VOD) with a seek bar and a read-only **chat replay** that follows the player, or open a clip. Category pages get a **Clips** tab next to **Streams**
-- **Browse** — top categories, category pages with language and tag filters (and a **Track category** button), search for live streams, channels and categories, and a **Following** page for your tracked channels. Your blacklist applies to all of it; a blacklisted channel's page still opens, with a note and a **Remove from blacklist** button
+- **Browse** — top categories, category pages with language and tag filters (and a **Follow category** button), search for live streams, channels and categories, and a **Following** page for your followed channels. Your blacklist applies to all of it; a blacklisted channel's page still opens, with a note and a **Remove from blacklist** button
 - **Live dashboard** — see all live streams in one place with sorting, grouping, and filtering
 - **Alerts** — get notified when streams go live via ntfy, email, Discord, Telegram, or generic webhook
 - **Blacklist** — block channels, keywords, or tags from appearing in results
@@ -120,18 +120,18 @@ A maintainer can publish any branch from **Actions → docker-publish → Run wo
 
 StreamRadar needs no Twitch account and no API keys.
 
-### 1. Track your first category
+### 1. Follow your first category
 
-1. Go to the **Tracking** tab
+1. Open **Following** in the top bar and go to the categories list
 2. Type a category name (e.g. "Just Chatting")
-3. Select from the dropdown and click **Track**
+3. Select from the dropdown and click **Follow**
 4. StreamRadar will immediately fetch live streams for that category
 
-### 2. Track a specific channel
+### 2. Follow a specific channel
 
-1. In the **Tracking** tab, switch to **Channels**
-2. Type a channel login (e.g. "shroud") and click **Track**
-3. Their stream will appear on the dashboard whenever they're live
+1. On the **Following** page, switch to **Channels**
+2. Type a channel login (e.g. "shroud") and click **Follow**
+3. Their stream will appear under Following whenever they're live
 
 ### 3. Set up alerts (optional)
 
@@ -142,7 +142,7 @@ StreamRadar needs no Twitch account and no API keys.
 
 Add the destinations under **Settings → Notifications** first. A rule sends to every enabled destination of each type it has switched on.
 
-Tracked channels and alerts work as before. Alerts can include a `{watch_url}` field that links to the channel page inside StreamRadar.
+Followed channels and alerts work as before. Alerts can include a `{watch_url}` field that links to the channel page inside StreamRadar.
 
 ---
 
@@ -193,12 +193,12 @@ Authentication is always required — there is no open mode and no default passw
 
 **Accounts and roles.** Each person has their own account with one of two roles:
 
-- **user** — their own streams, tracking, alerts, blacklist and history, their own default filters, and their own alert destinations (ntfy, webhook, e-mail, Telegram, Discord).
+- **user** — their own streams, followed categories and channels, alerts, blacklist and history, their own default filters, and their own alert destinations (ntfy, webhook, e-mail, Telegram, Discord).
 - **admin** — the same for their own account, plus the installation: Twitch connection settings, scanning, SMTP server, backup, and user management.
 
-**Each account has its own data.** Tracked categories and channels, alerts, blacklist, history and the stream list belong to the account that created them; no account sees or changes another account's. Alerts are delivered to the destinations of the account that owns the alert. Twitch is still asked only once per category on each scan, however many accounts track it. Deleting an account deletes its data.
+**Each account has its own data.** Followed categories and channels, alerts, blacklist, history and the stream list belong to the account that created them; no account sees or changes another account's. Alerts are delivered to the destinations of the account that owns the alert. Twitch is still asked only once per category on each scan, however many accounts follow it. Deleting an account deletes its data.
 
-Because every account can add tracked categories and outbound alert destinations, only give accounts to people you trust with that: each tracked category costs Twitch requests, e-mails go out through your SMTP server, and webhooks can reach the hosts listed in `WEBHOOK_ALLOWED_HOSTS`.
+Because every account can follow categories and outbound alert destinations, only give accounts to people you trust with that: each followed category costs Twitch requests, e-mails go out through your SMTP server, and webhooks can reach the hosts listed in `WEBHOOK_ALLOWED_HOSTS`.
 
 **Upgrading from a version with shared data.** Everything that existed goes to the oldest administrator account; other accounts start empty. If you use a different account day to day (for example one created by single sign-on), move the data to it:
 
@@ -206,7 +206,7 @@ Because every account can add tracked categories and outbound alert destinations
 php artisan user:move-data old-admin@example.com you@example.com
 ```
 
-The command lists what it will move and asks before doing it. It refuses if the target account already has tracking data of its own, unless you add `--replace`, which deletes that data first.
+The command lists what it will move and asks before doing it. It refuses if the target account already has followed categories, alerts or other data of its own, unless you add `--replace`, which deletes that data first.
 
 Admins manage accounts under **Users**, or from the command line (`user:create`, `user:password`, `user:role`, `user:list`, `user:delete`). The last administrator can never be demoted, disabled or deleted, so you cannot lock yourself out.
 
@@ -262,7 +262,7 @@ Run them inside the container: `docker compose exec streamradar php artisan <com
 | `php artisan user:password <email>` | Reset an account's password (recovery) |
 | `php artisan user:role <email> <role>` | Change an account's role |
 | `php artisan user:list` | List accounts |
-| `php artisan user:move-data <from> <to>` | Move one account's tracking, alerts, blacklist, history and alert destinations to another account |
+| `php artisan user:move-data <from> <to>` | Move one account's followed categories and channels, alerts, blacklist, history and alert destinations to another account |
 | `php artisan user:delete <email>` | Delete an account |
 
 ## License

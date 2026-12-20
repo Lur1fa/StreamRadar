@@ -11,7 +11,7 @@ class SyncStreamsCommand extends Command
 {
     protected $signature = 'streams:sync {--force : Skip frequency check}';
 
-    protected $description = 'Sync live streams from tracked Twitch categories';
+    protected $description = 'Sync live streams from followed Twitch categories';
 
     public function handle(SyncService $sync): int
     {

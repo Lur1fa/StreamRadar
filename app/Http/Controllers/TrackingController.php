@@ -100,7 +100,7 @@ class TrackingController extends Controller
             'twitch_id' => ['required', 'string', Rule::unique('categories', 'twitch_id')->where('owner_id', $user->id)],
             'name' => 'required|string|max:255',
             'box_art_url' => 'nullable|string',
-        ]);
+        ], ['twitch_id.unique' => 'You already follow this category.']);
 
         // The browser holds relay URLs; the database keeps the Twitch CDN URL.
         $validated['box_art_url'] = $images->unwrap($validated['box_art_url'] ?? null)
@@ -116,7 +116,7 @@ class TrackingController extends Controller
         // Show its streams right away; the scheduled sync catches up if this fails.
         rescue(fn () => $sync->syncCategory($category, silentAlerts: true), report: false);
 
-        return back()->with('success', "Tracking \"{$validated['name']}\" — {$category->streams()->count()} streams found.");
+        return back()->with('success', "Following \"{$validated['name']}\" — {$category->streams()->count()} streams found.");
     }
 
     public function updateCategory(Request $request, Category $category): RedirectResponse
@@ -224,7 +224,7 @@ class TrackingController extends Controller
         $login = strtolower($request->input('user_login'));
 
         if (TrackedChannel::ownedBy($user)->where('user_login', $login)->exists()) {
-            return back()->with('error', "Channel \"{$login}\" is already tracked.");
+            return back()->with('error', "You already follow \"{$login}\".");
         }
 
         $userId = $login;
@@ -247,7 +247,7 @@ class TrackingController extends Controller
 
         // The login may have been normalised by Twitch; check again before inserting.
         if (TrackedChannel::ownedBy($user)->where(fn ($q) => $q->where('user_login', $login)->orWhere('twitch_user_id', $userId))->exists()) {
-            return back()->with('error', "Channel \"{$userName}\" is already tracked.");
+            return back()->with('error', "You already follow \"{$userName}\".");
         }
 
         TrackedChannel::createFor($user, [
@@ -260,12 +260,12 @@ class TrackingController extends Controller
         // Show its stream right away; the scheduled sync catches up if this fails.
         rescue(fn () => $sync->syncTrackedChannels($user, silentAlerts: true), report: false);
 
-        return back()->with('success', "Tracking channel \"{$userName}\".");
+        return back()->with('success', "Following \"{$userName}\".");
     }
 
     public function destroyChannel(TrackedChannel $channel): RedirectResponse
     {
-        return back()->with('success', "Channel \"{$this->untrack($channel)}\" removed.");
+        return back()->with('success', "Unfollowed \"{$this->untrack($channel)}\".");
     }
 
     public function destroyChannelByLogin(Request $request, string $login): RedirectResponse
@@ -275,7 +275,7 @@ class TrackingController extends Controller
             return back()->with('error', 'Channel not found.');
         }
 
-        return back()->with('success', "Channel \"{$this->untrack($channel)}\" untracked.");
+        return back()->with('success', "Unfollowed \"{$this->untrack($channel)}\".");
     }
 
     /**

@@ -98,7 +98,7 @@ function confirmDelete() {
                         <p v-else-if="sso.passwordOptional" class="text-xs text-gray-500 dark:text-zinc-500 mt-1">Leave empty for an account that can only sign in with SSO. Use the same e-mail as at the provider.</p>
                     </div>
                 </div>
-                <p class="text-xs text-gray-500 dark:text-zinc-500">Every account has its own tracking, alerts, blacklist and history. An <strong>admin</strong> can also change the app settings (Twitch connection, scanning, SMTP server) and manage users.</p>
+                <p class="text-xs text-gray-500 dark:text-zinc-500">Every account has its own followed categories and channels, alerts, blacklist and history. An <strong>admin</strong> can also change the app settings (Twitch connection, scanning, SMTP server) and manage users.</p>
                 <button type="submit" :disabled="form.processing" class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">Create user</button>
             </form>
 
@@ -161,6 +161,6 @@ function confirmDelete() {
             </p>
         </div>
 
-        <ConfirmModal :show="!!deleting" title="Delete user?" :message="`${deleting?.name} will no longer be able to sign in. Their tracking, alerts, blacklist and history are deleted too.`" confirm-label="Delete" @confirm="confirmDelete" @cancel="deleting = null" />
+        <ConfirmModal :show="!!deleting" title="Delete user?" :message="`${deleting?.name} will no longer be able to sign in. Their followed categories, channels, alerts, blacklist and history are deleted too.`" confirm-label="Delete" @confirm="confirmDelete" @cancel="deleting = null" />
     </AppLayout>
 </template>

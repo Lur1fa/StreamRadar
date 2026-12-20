@@ -134,7 +134,7 @@ class AccountDataService
         }
 
         if (! $replace && $this->hasConfiguration($to)) {
-            throw new \RuntimeException('The target account already has tracking data.');
+            throw new \RuntimeException('The target account already has followed categories, alerts or other data of its own.');
         }
 
         return DB::transaction(function () use ($from, $to, $replace) {

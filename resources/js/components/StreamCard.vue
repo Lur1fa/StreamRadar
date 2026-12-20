@@ -38,7 +38,7 @@ function timeSince(dateStr: string | null): string {
 <template>
     <!-- Compact row -->
     <div v-if="compact" :class="['flex items-center gap-3 px-4 py-2.5 bg-white dark:bg-zinc-900 hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors group', isPinned && 'bg-amber-50/50 dark:bg-amber-500/[0.03]']">
-        <Link :href="channelUrl" class="shrink-0">
+        <Link :href="channelUrl" class="shrink-0" aria-hidden="true" tabindex="-1">
             <SmartImage :src="stream.profile_image_url" kind="avatar" alt="" :label="stream.user_name" class="w-8 h-8 rounded-full hover:ring-2 hover:ring-purple-400 transition-all" />
         </Link>
 
@@ -100,7 +100,7 @@ function timeSince(dateStr: string | null): string {
 
         <div class="p-3">
             <div class="flex items-start gap-2.5">
-                <Link :href="channelUrl" class="shrink-0 mt-0.5">
+                <Link :href="channelUrl" class="shrink-0 mt-0.5" aria-hidden="true" tabindex="-1">
                     <SmartImage :src="stream.profile_image_url" kind="avatar" alt="" :label="stream.user_name" class="w-9 h-9 rounded-full hover:ring-2 hover:ring-purple-400 transition-all" />
                 </Link>
 

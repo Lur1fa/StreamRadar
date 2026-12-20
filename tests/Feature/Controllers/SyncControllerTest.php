@@ -64,27 +64,46 @@ test('sync status is empty before the first sync', function () {
         ->and($json['streams_kept'])->toBe(0);
 });
 
-test('sync status reports a failed sync until a later success', function () {
+test('sync status reports failed, then partial, then ok', function () {
+    $this->travelTo(now()->startOfMinute());
+    Category::factory()->create(['is_active' => true]);
     Category::factory()->create(['is_active' => true]);
 
-    $this->mock(TwitchGqlService::class, function ($mock) {
-        $mock->shouldReceive('getAllStreamsForCategory')->andThrow(new RuntimeException('Twitch exploded'));
+    $gql = fn (callable $categories) => $this->mock(TwitchGqlService::class, function ($mock) use ($categories) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andReturnUsing($categories);
         $mock->shouldReceive('getStreamsByUsers')->andReturn([]);
         $mock->shouldReceive('getUsersByIds')->andReturn([]);
     });
 
-    app(SyncService::class)->syncAccount(testOwner());
-
+    // The sync itself throws: failed.
+    $gql(fn () => throw new Error('Twitch exploded'));
+    expect(fn () => app(SyncService::class)->syncAccount(testOwner()))->toThrow(Error::class);
     $this->getJson('/sync/status')->assertOk()
         ->assertJsonPath('last_result.status', 'failed')
         ->assertJsonPath('last_result.message', 'Twitch exploded');
 
+    // Some fetches fail while the rest syncs: partial.
+    $this->travel(5)->seconds();
+    $gql(fn () => throw new RuntimeException('Twitch said no'));
+    app(SyncService::class)->syncAccount(testOwner());
+    $this->travel(5)->seconds();
+    $this->getJson('/sync/status')->assertOk()
+        ->assertJsonPath('last_result.status', 'partial')
+        ->assertJsonPath('last_result.message', fn ($m) => str_contains($m, '2 categories could not be fetched') && str_contains($m, 'Twitch said no'));
+
+    // A clean sync clears it.
+    $this->travel(5)->seconds();
+    $gql(fn () => []);
+    app(SyncService::class)->syncAccount(testOwner());
+    $this->getJson('/sync/status')->assertOk()->assertJsonPath('last_result.status', 'ok');
+});
+
+test('POST /sync answers JSON when asked to', function () {
     $this->mock(TwitchGqlService::class, function ($mock) {
         $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
         $mock->shouldReceive('getStreamsByUsers')->andReturn([]);
         $mock->shouldReceive('getUsersByIds')->andReturn([]);
     });
-    app(SyncService::class)->syncAccount(testOwner());
 
-    $this->getJson('/sync/status')->assertOk()->assertJsonPath('last_result.status', 'ok');
+    $this->postJson('/sync')->assertOk()->assertJsonStructure(['message']);
 });

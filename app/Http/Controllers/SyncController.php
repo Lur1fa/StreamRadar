@@ -19,11 +19,16 @@ class SyncController extends Controller
      * "Sync now" refreshes the signed-in account only; the scheduled sync
      * keeps covering everyone.
      */
-    public function trigger(Request $request, SyncService $sync): RedirectResponse
+    public function trigger(Request $request, SyncService $sync): RedirectResponse|JsonResponse
     {
         $result = $sync->syncAccount($request->user());
+        $message = "Sync complete: {$result->newStreams} new, {$result->updatedStreams} updated, {$result->endedStreams} ended.";
 
-        return back()->with('success', "Sync complete: {$result->newStreams} new, {$result->updatedStreams} updated, {$result->endedStreams} ended.");
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message]);
+        }
+
+        return back()->with('success', $message);
     }
 
     /**
@@ -46,11 +51,13 @@ class SyncController extends Controller
         $meta = $latest?->metadata ?? [];
 
         $error = json_decode((string) Setting::get(SyncService::failureKey($account)), true);
-        $failedAt = is_array($error) && isset($error['at']) ? Carbon::parse($error['at']) : null;
-        $failed = $failedAt && (! $latest?->created_at || $failedAt->gte($latest->created_at));
 
-        if ($failed) {
-            $result = ['status' => 'failed', 'message' => (string) ($error['message'] ?? 'Sync failed.'), 'at' => $failedAt->toIso8601String()];
+        if (is_array($error) && isset($error['message'])) {
+            $result = [
+                'status' => ($error['status'] ?? 'failed') === 'partial' ? 'partial' : 'failed',
+                'message' => (string) $error['message'],
+                'at' => $error['at'] ?? null,
+            ];
         } elseif ($latest) {
             $result = [
                 'status' => 'ok',

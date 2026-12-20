@@ -35,7 +35,7 @@ class SyncService
     /** @var array<int, bool> per account: does any active alert need average viewers? */
     private array $alertsNeedAvg = [];
 
-    /** @var array<int, string> account id => first Twitch error a category or channel fetch hit during this collect */
+    /** @var array<int, array{categories: int, channels: int, first: string}> account id => Twitch fetches that failed during this collect */
     private array $softFailures = [];
 
     /** True while a full sync runs and Twitch responses are shared between accounts. */
@@ -128,23 +128,44 @@ class SyncService
         return $this->finish([$run], $start);
     }
 
-    /** Setting key holding an account's latest sync failure ({message, at}). */
+    /** Setting key holding an account's latest sync problem ({status, message, at}). */
     public static function failureKey(User|int $account): string
     {
         return 'last_sync_error_'.($account instanceof User ? $account->getKey() : $account);
     }
 
+    /** The account's sync threw. Never raises: it must not mask the original error. */
     public static function recordFailure(User|int $account, Throwable $e): void
     {
-        Setting::set(static::failureKey($account), json_encode([
-            'message' => Redactor::message($e->getMessage()) ?: $e::class,
-            'at' => now()->toIso8601String(),
-        ]));
+        static::writeStatus($account, 'failed', Redactor::message($e->getMessage()) ?: $e::class);
     }
 
     public static function clearFailure(User|int $account): void
     {
-        Setting::forget(static::failureKey($account));
+        try {
+            Setting::forget(static::failureKey($account));
+        } catch (Throwable $e) {
+            Log::warning('Could not clear the sync status: '.Redactor::message($e->getMessage()));
+        }
+    }
+
+    private static function writeStatus(User|int $account, string $status, string $message): void
+    {
+        try {
+            Setting::set(static::failureKey($account), json_encode([
+                'status' => $status,
+                'message' => $message,
+                'at' => now()->toIso8601String(),
+            ]));
+        } catch (Throwable $e) {
+            Log::warning('Could not record the sync status: '.Redactor::message($e->getMessage()));
+        }
+    }
+
+    private function noteSoftFailure(int $ownerId, string $kind, \Exception $e): void
+    {
+        $this->softFailures[$ownerId] ??= ['categories' => 0, 'channels' => 0, 'first' => Redactor::message($e->getMessage()) ?: $e::class];
+        $this->softFailures[$ownerId][$kind]++;
     }
 
     /**
@@ -221,7 +242,12 @@ class SyncService
 
         // Fetch errors are tolerated (the run goes on with what Twitch gave), but the status shows them.
         if (isset($this->softFailures[$account->id])) {
-            static::recordFailure($account, new \RuntimeException($this->softFailures[$account->id]));
+            $soft = $this->softFailures[$account->id];
+            $what = array_filter([
+                $soft['categories'] ? $soft['categories'].' '.($soft['categories'] === 1 ? 'category' : 'categories') : null,
+                $soft['channels'] ? ($soft['channels'] > 1 ? $soft['channels'].' channel lookups' : 'the channel lookup') : null,
+            ]);
+            static::writeStatus($account, 'partial', implode(' and ', $what).' could not be fetched: '.$soft['first']);
         } else {
             static::clearFailure($account);
         }
@@ -433,7 +459,7 @@ class SyncService
             $twitchStreams = $this->categoryStreams($category->twitch_id, $filters['languages'] ?? []);
         } catch (\Exception $e) {
             Log::error("Failed to fetch streams for category {$category->name}: ".Redactor::message($e->getMessage()));
-            $this->softFailures[$ownerId] ??= Redactor::message($e->getMessage()) ?: $e::class;
+            $this->noteSoftFailure($ownerId, 'categories', $e);
 
             return self::EMPTY_RESULT;
         }
@@ -465,7 +491,7 @@ class SyncService
             $twitchStreams = $this->channelStreams($logins);
         } catch (\Exception $e) {
             Log::error('Failed to fetch tracked channel streams: '.Redactor::message($e->getMessage()));
-            $this->softFailures[$ownerId] ??= Redactor::message($e->getMessage()) ?: $e::class;
+            $this->noteSoftFailure($ownerId, 'channels', $e);
 
             return self::EMPTY_RESULT;
         }

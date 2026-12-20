@@ -233,3 +233,16 @@ test('POST /settings/import keeps valid default languages without a warning', fu
     $this->post('/settings/import', ['file' => $file])
         ->assertSessionHas('success', fn ($message) => ! str_contains($message, 'language'));
 });
+
+test('sync status settings are never exported or imported', function () {
+    $key = 'last_sync_error_'.testOwner()->id;
+    Setting::set($key, json_encode(['status' => 'failed', 'message' => 'x', 'at' => now()->toIso8601String()]));
+
+    $export = $this->get('/settings/export')->json();
+    expect(array_keys($export['settings']))->not->toContain($key, 'last_sync_at');
+
+    $export['settings'][$key] = 'tampered';
+    $file = UploadedFile::fake()->createWithContent('backup.json', json_encode($export));
+    $this->post('/settings/import', ['file' => $file])->assertSessionMissing('success');
+    expect(Setting::get($key))->not->toBe('tampered');
+});

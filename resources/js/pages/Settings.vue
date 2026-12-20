@@ -157,14 +157,14 @@ interface SyncStatus {
     last_sync_at: string | null;
     sync_frequency_minutes: number | string;
     next_sync_at: string | null;
-    last_result: { status: 'ok' | 'failed'; message: string; at: string | null } | null;
+    last_result: { status: 'ok' | 'partial' | 'failed'; message: string; at: string | null } | null;
     categories_scanned: number;
     channels_scanned: number;
     streams_kept: number;
 }
 const syncStatus = ref<SyncStatus | null>(null);
 const syncing = ref(false);
-const syncMessage = ref<string | null>(null);
+const syncMessage = ref<{ ok: boolean; text: string } | null>(null);
 
 async function loadSyncStatus() {
     try {
@@ -179,9 +179,10 @@ async function syncNow() {
     syncing.value = true;
     syncMessage.value = null;
     try {
-        await window.axios.post('/sync', {}, { headers: { Accept: 'application/json' } });
+        const { data } = await window.axios.post<{ message?: string }>('/sync', {}, { headers: { Accept: 'application/json' } });
+        syncMessage.value = { ok: true, text: data.message ?? 'Sync complete.' };
     } catch (e) {
-        syncMessage.value = requestErrorMessage(e, 'Sync failed.');
+        syncMessage.value = { ok: false, text: requestErrorMessage(e, 'Sync failed.') };
     } finally {
         syncing.value = false;
         await loadSyncStatus();
@@ -192,7 +193,7 @@ const nextSyncLabel = computed(() => {
     const s = syncStatus.value;
     if (!s) return '-';
     if (!s.next_sync_at) return form.auto_sync_enabled ? '-' : 'Off';
-    return new Date(s.next_sync_at).getTime() < Date.now() ? 'Overdue' : formatWhen(s.next_sync_at);
+    return Date.now() - new Date(s.next_sync_at).getTime() > 2 * 60_000 ? 'Overdue' : formatWhen(s.next_sync_at);
 });
 
 function formatWhen(iso: string | null | undefined): string {
@@ -365,7 +366,7 @@ onMounted(() => {
                             <dt class="text-xs text-gray-500 dark:text-zinc-400">Last result</dt>
                             <dd class="font-medium text-gray-900 dark:text-white">
                                 <template v-if="syncStatus?.last_result">
-                                    <span :class="syncStatus.last_result.status === 'ok' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'">{{ syncStatus.last_result.status === 'ok' ? 'OK' : 'Failed' }}</span>
+                                    <span :class="{ ok: 'text-green-600 dark:text-green-400', partial: 'text-amber-600 dark:text-amber-400', failed: 'text-red-600 dark:text-red-400' }[syncStatus.last_result.status]">{{ { ok: 'OK', partial: 'Partial', failed: 'Failed' }[syncStatus.last_result.status] }}</span>
                                     <span class="block text-xs font-normal text-gray-500 dark:text-zinc-400">{{ syncStatus.last_result.message }}</span>
                                 </template>
                                 <template v-else>-</template>
@@ -395,7 +396,7 @@ onMounted(() => {
                             <RefreshCw class="w-4 h-4" :class="syncing && 'animate-spin'" aria-hidden="true" />
                             {{ syncing ? 'Syncing...' : 'Sync now' }}
                         </button>
-                        <p v-if="syncMessage" role="alert" class="text-xs text-red-600 dark:text-red-400">{{ syncMessage }}</p>
+                        <p v-if="syncMessage" :role="syncMessage.ok ? 'status' : 'alert'" class="text-xs" :class="syncMessage.ok ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'">{{ syncMessage.text }}</p>
                     </div>
                 </div>
 

@@ -38,7 +38,7 @@ const uptime = computed(() => {
         </Link>
 
         <div class="flex gap-2 mt-2">
-            <Link :href="href" class="shrink-0">
+            <Link :href="href" class="shrink-0" aria-hidden="true" tabindex="-1">
                 <SmartImage :src="stream.profile_image_url" kind="avatar" alt="" :label="stream.name" class="w-9 h-9 rounded-full" />
             </Link>
             <div class="min-w-0 flex-1">

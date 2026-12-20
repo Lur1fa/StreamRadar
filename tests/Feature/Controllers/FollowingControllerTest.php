@@ -164,3 +164,19 @@ test('following pages redirect guests', function (string $url) {
 
     $this->get($url)->assertRedirect('/login');
 })->with(['/following', '/following/channels', '/following/categories', '/following/categories/all', '/', '/tracking']);
+
+test('flash messages survive the redirects from old urls', function () {
+    Http::fake();
+
+    foreach (['/' => '/following', '/tracking' => '/following/categories'] as $from => $to) {
+        $this->withSession(['success' => 'Hello there'])->get($from)->assertRedirect($to)->assertSessionHas('success', 'Hello there');
+    }
+
+    $this->withSession(['success' => 'Hello there'])->followingRedirects()->get('/')
+        ->assertInertia(fn ($page) => $page->component('Following')->where('flash.success', 'Hello there'));
+});
+
+test('following a channel with an over-long login returns a validation error', function () {
+    $this->from('/following/channels')->post('/tracking/channels', ['user_login' => str_repeat('a', 300)])
+        ->assertRedirect('/following/channels')->assertSessionHasErrors('user_login');
+});

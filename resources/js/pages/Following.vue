@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Loader2, Plus, UserMinus } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';
 import LiveStreamCard from '@/components/LiveStreamCard.vue';
 import StreamActions from '@/components/StreamActions.vue';
 import SmartImage from '@/components/SmartImage.vue';
+import FieldError from '@/components/FieldError.vue';
 import { channelUrl } from '@/utils';
 import type { FollowingChannel, FollowingChannelRow, LiveStream } from '@/types';
 
@@ -24,6 +25,8 @@ function retry() {
     router.reload();
 }
 
+const page = usePage();
+const loginError = computed(() => (page.props.errors as Record<string, string> | undefined)?.user_login ?? null);
 const loginInput = ref('');
 const adding = ref(false);
 
@@ -44,7 +47,7 @@ function unfollow(channel: FollowingChannelRow) {
 </script>
 
 <template>
-    <Head :title="props.tab === 'channels' ? 'Following: Channels' : 'Following'" />
+    <Head :title="props.tab === 'channels' ? 'Following: Channels' : 'Following: Live'" />
 
     <div class="space-y-6">
         <h1 class="text-lg font-semibold text-gray-900 dark:text-white">Following</h1>
@@ -89,13 +92,16 @@ function unfollow(channel: FollowingChannelRow) {
 
         <!-- ==================== CHANNELS ==================== -->
         <template v-else>
-            <form class="flex gap-2" @submit.prevent="followChannel">
+            <form @submit.prevent="followChannel">
+                <div class="flex gap-2">
                 <label for="follow-channel-login" class="sr-only">Channel login</label>
                 <input
                     id="follow-channel-login"
                     v-model="loginInput"
                     autocomplete="off"
                     type="text"
+                    :aria-invalid="loginError ? 'true' : undefined"
+                    aria-describedby="follow-channel-error"
                     placeholder="Follow a channel (login, e.g. shroud)"
                     class="flex-1 max-w-sm px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"
                 />
@@ -108,6 +114,8 @@ function unfollow(channel: FollowingChannelRow) {
                     <Plus v-else class="w-4 h-4" aria-hidden="true" />
                     Follow
                 </button>
+                </div>
+                <div id="follow-channel-error" role="alert"><FieldError :message="loginError" /></div>
             </form>
 
             <div v-if="!channels?.length" class="p-6 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400 text-center">

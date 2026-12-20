@@ -54,10 +54,19 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->
 | so another account's record is a 404 here.
 */
 Route::middleware('auth')->group(function () {
-    Route::redirect('/', '/following')->name('dashboard');
+    // These redirects keep one-shot flash messages alive for the page they land on.
+    Route::get('/', function () {
+        session()->reflash();
+
+        return redirect()->route('following.index');
+    })->name('dashboard');
 
     // Tracking
-    Route::redirect('/tracking', '/following/categories')->name('tracking.index');
+    Route::get('/tracking', function () {
+        session()->reflash();
+
+        return redirect()->route('following.categories');
+    })->name('tracking.index');
     // Temporary: the old Tracking page until Task 9 removes it.
     Route::get('/tracking/manage', [TrackingController::class, 'index'])->name('tracking.legacy');
     Route::get('/tracking/search', [TrackingController::class, 'searchCategories'])->middleware('throttle:twitch-search')->name('tracking.search');

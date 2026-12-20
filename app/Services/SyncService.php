@@ -461,11 +461,20 @@ class SyncService
      */
     private function categoryStreams(string $twitchId, array $languages): array
     {
+        $requested = $languages;
+        $languages = TwitchGqlService::scanLanguages($languages);
+        if ($requested !== [] && $languages === []) {
+            return []; // Twitch knows none of the languages asked for, so nothing can match.
+        }
+
         if (! $this->sharing) {
             return $this->twitch->getAllStreamsForCategory($twitchId, $languages);
         }
 
-        $key = $twitchId.'|'.implode(',', collect($languages)->map(fn ($l) => strtolower((string) $l))->unique()->sort()->values()->all());
+        // The scanned set is the capped one, so the key is that set, sorted: the same set in another order is the same scan.
+        $sorted = $languages;
+        sort($sorted);
+        $key = $twitchId.'|'.implode(',', $sorted);
 
         return $this->sharedCategoryStreams[$key] ??= $this->twitch->getAllStreamsForCategory($twitchId, $languages);
     }

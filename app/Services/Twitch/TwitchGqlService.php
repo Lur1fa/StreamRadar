@@ -200,7 +200,11 @@ class TwitchGqlService
      */
     public function getAllStreamsForCategory(string $gameId, array $languages = [], int $first = 100): array
     {
-        $languages = $this->scanLanguages($languages);
+        $requested = $languages;
+        $languages = self::scanLanguages($languages);
+        if ($requested !== [] && $languages === []) {
+            return [];
+        }
         $scans = $languages === [] ? [[]] : array_map(fn (string $l) => [$l], $languages);
 
         $all = [];
@@ -219,10 +223,12 @@ class TwitchGqlService
     }
 
     /**
+     * The languages a scan really queries: lowercase, unique, known to Twitch, in the given order, capped.
+     *
      * @param  list<string>  $languages
-     * @return list<string> lowercase, unique, known to Twitch, in the given order and capped
+     * @return list<string>
      */
-    private function scanLanguages(array $languages): array
+    public static function scanLanguages(array $languages): array
     {
         $known = array_values(array_unique(array_filter(
             array_map(fn ($l) => strtolower(trim((string) $l)), $languages),

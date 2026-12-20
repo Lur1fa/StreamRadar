@@ -62,11 +62,10 @@ test('getAllStreamsForCategory scans 12 languages as 10 requests', function () {
     Http::assertSentCount(10);
 });
 
-test('getAllStreamsForCategory with only unknown languages scans without a language filter', function () {
+test('getAllStreamsForCategory with only unknown languages makes no request', function () {
     Http::fake(['gql.twitch.tv/*' => Http::response(streamsPage([1], false))]);
-    app(TwitchGqlService::class)->getAllStreamsForCategory('1', ['xx']);
-    Http::assertSentCount(1);
-    Http::assertSent(fn ($r) => ! array_key_exists('languages', $r['variables']));
+    expect(app(TwitchGqlService::class)->getAllStreamsForCategory('1', ['xx']))->toBe([]);
+    Http::assertNothingSent();
 });
 
 test('getAllStreamsForCategory returns nothing for an unknown category', function () {

@@ -94,3 +94,43 @@ test('accounts tracking a category with the same languages share one fetch, what
 
     app(SyncService::class)->sync();
 });
+
+test('more than ten languages in different orders that cap to different sets are fetched separately', function () {
+    $a = ['de', 'en', 'fr', 'es', 'it', 'pt', 'ru', 'ja', 'ko', 'nl', 'pl'];
+    $b = ['pl', 'nl', 'ko', 'ja', 'ru', 'pt', 'it', 'es', 'fr', 'en', 'de'];
+    $first = Category::factory()->for(regularUser(), 'owner')->withLocalFilters(0, $a)->create(['filter_source' => 'custom']);
+    Category::factory()->for(regularUser(), 'owner')->withLocalFilters(0, $b)->create(['filter_source' => 'custom', 'twitch_id' => $first->twitch_id]);
+
+    $twitch = $this->mock(TwitchGqlService::class);
+    $this->mock(TwitchTrackerService::class);
+    $twitch->shouldReceive('getAllStreamsForCategory')->twice()->andReturn([]);
+    $twitch->shouldReceive('getUsersByIds')->andReturn([]);
+    $twitch->shouldReceive('getStreamsByUsers')->andReturn([]);
+
+    app(SyncService::class)->sync();
+});
+
+test('the same capped set in another order, with unknown codes, shares one fetch', function () {
+    $first = Category::factory()->for(regularUser(), 'owner')->withLocalFilters(0, ['de', 'xx', 'fr'])->create(['filter_source' => 'custom']);
+    Category::factory()->for(regularUser(), 'owner')->withLocalFilters(0, ['FR', 'de'])->create(['filter_source' => 'custom', 'twitch_id' => $first->twitch_id]);
+
+    $twitch = $this->mock(TwitchGqlService::class);
+    $this->mock(TwitchTrackerService::class);
+    $twitch->shouldReceive('getAllStreamsForCategory')->once()->andReturn([]);
+    $twitch->shouldReceive('getUsersByIds')->andReturn([]);
+    $twitch->shouldReceive('getStreamsByUsers')->andReturn([]);
+
+    app(SyncService::class)->sync();
+});
+
+test('a category whose languages Twitch does not know is not fetched', function () {
+    Category::factory()->for(regularUser(), 'owner')->withLocalFilters(0, ['xx'])->create(['filter_source' => 'custom']);
+
+    $twitch = $this->mock(TwitchGqlService::class);
+    $this->mock(TwitchTrackerService::class);
+    $twitch->shouldNotReceive('getAllStreamsForCategory');
+    $twitch->shouldReceive('getUsersByIds')->andReturn([]);
+    $twitch->shouldReceive('getStreamsByUsers')->andReturn([]);
+
+    app(SyncService::class)->sync();
+});

@@ -41,6 +41,15 @@ jobs:
             type=ref,event=branch
             type=sha
 
+      # Semver tags use the version as is; branch builds get "<branch>-<sha7>".
+      - name: App version
+        run: |
+          version="${{ steps.meta.outputs.version }}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+            version="${version}-${GITHUB_SHA::7}"
+          fi
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+
       - id: push
         uses: docker/build-push-action@v7
         with:
@@ -50,6 +59,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          build-args: APP_VERSION=${{ env.APP_VERSION }}
           provenance: false
 
       # Signed build provenance. Verify an image with:

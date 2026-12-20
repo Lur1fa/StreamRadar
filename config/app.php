@@ -29,6 +29,13 @@ return [
     'env' => env('APP_ENV', 'production'),
 
     /*
+    | Release version shown in the UI. Set by the Docker build (APP_VERSION);
+    | when empty the app falls back to `git describe`, then "dev".
+    */
+
+    'version' => env('APP_VERSION'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
     |--------------------------------------------------------------------------

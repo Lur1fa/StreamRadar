@@ -30,6 +30,7 @@ final class LiveTimeline
         private bool $ended = false,
         private ?array $ad = null,
         private ?string $map = null,
+        private ?int $mapAt = null,
         private array $segments = [],
     ) {}
 
@@ -98,6 +99,7 @@ final class LiveTimeline
             ended: (bool) ($state['ended'] ?? false),
             ad: is_array($state['ad'] ?? null) ? $state['ad'] : null,
             map: is_string($state['map'] ?? null) ? $state['map'] : null,
+            mapAt: isset($state['map_at']) && is_numeric($state['map_at']) ? (int) $state['map_at'] : null,
             segments: $segments,
         );
     }
@@ -115,6 +117,7 @@ final class LiveTimeline
             'ended' => $this->ended,
             'ad' => $this->ad,
             'map' => $this->map,
+            'map_at' => $this->mapAt,
             'segments' => $this->segments,
         ];
     }
@@ -128,6 +131,9 @@ final class LiveTimeline
 
         $this->target = max($this->target, $upstream->targetDuration);
         $this->ended = $upstream->ended;
+        if ($upstream->mapUri !== $this->map || $this->mapAt === null) {
+            $this->mapAt = $listedAt; // the init segment keeps one URL for as long as it is listed
+        }
         $this->map = $upstream->mapUri;
 
         $lastMs = self::time($this->lastPdt);
@@ -252,7 +258,7 @@ final class LiveTimeline
 
     /**
      * @param  \Closure(string, ?int): string  $chunkUrl  signs an upstream URL; gets the time the
-     *                                                    chunk was first listed (null for the map) so
+     *                                                    chunk was first listed (the map's too) so
      *                                                    a chunk can keep one URL across reloads
      */
     public function render(\Closure $chunkUrl): string
@@ -265,7 +271,7 @@ final class LiveTimeline
             '#EXT-X-DISCONTINUITY-SEQUENCE:'.$this->discSeq,
         ];
         if ($this->map !== null) {
-            $out[] = '#EXT-X-MAP:URI="'.$chunkUrl($this->map, null).'"';
+            $out[] = '#EXT-X-MAP:URI="'.$chunkUrl($this->map, $this->mapAt).'"';
         }
         foreach ($this->segments as $s) {
             if ($s['disc']) {

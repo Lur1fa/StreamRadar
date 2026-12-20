@@ -257,6 +257,7 @@ function retry() {
         return;
     }
     rebuilds = 0;
+    wantsPlay = true; // Retry is an explicit request to play
     start();
 }
 
@@ -274,7 +275,11 @@ function play() {
 function onPlaying() {
     loading.value = false;
     playing.value = true;
-    // Only playback that holds for a while counts as recovered.
+    armStableTimer();
+}
+
+/** Only playback (or a paused rebuild with data) that holds for a while counts as recovered. */
+function armStableTimer() {
     clearTimeout(stableTimer);
     stableTimer = window.setTimeout(() => { rebuilds = 0; endChecks = 0; }, 10000);
 }
@@ -304,7 +309,10 @@ function onPlay() {
 
 /** A rebuilt stream that stays paused never fires `playing`: stop the spinner once it has data. */
 function onLoadedData() {
-    if (video.value?.paused) loading.value = false;
+    if (video.value?.paused) {
+        loading.value = false;
+        armStableTimer();
+    }
 }
 
 function setQuality(index: number) {

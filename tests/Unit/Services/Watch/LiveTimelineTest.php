@@ -504,3 +504,41 @@ test('each chunk remembers when it was first listed', function () {
     $bad['segments'][0]['at'] = 'soon';
     expect(LiveTimeline::fromState($bad)->toState())->toBe(ltTimeline()->toState());
 });
+
+test('the init segment keeps one listing time across reloads and gets a new one when it changes', function () {
+    $withMap = function (string $map, int $from) {
+        $p = ltPlaylist(ltChunks('live', $from, 3));
+        $raw = "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:100\n#EXT-X-MAP:URI=\"{$map}\"\n";
+        foreach ($p->segments as $s) {
+            $raw .= '#EXT-X-PROGRAM-DATE-TIME:'.$s->programDateTime."\n#EXTINF:2.000,live\n{$s->uri}\n";
+        }
+
+        return MediaPlaylist::parse($raw);
+    };
+    $mapAt = function (LiveTimeline $t) {
+        $at = 'none';
+        $t->render(function (string $u, ?int $listedAt) use (&$at) {
+            if (str_contains($u, 'init')) {
+                $at = $listedAt;
+            }
+
+            return $u;
+        });
+
+        return $at;
+    };
+
+    $t = ltTimeline();
+    $t->ingest($withMap('https://video.example/init-a.mp4', 0), new AdDetector);
+    $first = $mapAt($t);
+    test()->travel(6)->seconds();
+    $t->ingest($withMap('https://video.example/init-a.mp4', 0), new AdDetector);
+
+    expect($first)->toBe(now()->timestamp - 6)->and($mapAt($t))->toBe($first);
+
+    $t = LiveTimeline::fromState(json_decode(json_encode($t->toState()), true));
+    test()->travel(4)->seconds();
+    $t->ingest($withMap('https://video.example/init-b.mp4', 0), new AdDetector);
+
+    expect($mapAt($t))->toBe(now()->timestamp);
+});

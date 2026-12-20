@@ -5,11 +5,15 @@ namespace App\Services\Twitch;
 use App\Services\Browse\SlicedPage;
 use App\Support\Twitch;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class TwitchGqlService
 {
     /** The most items Twitch serves on one page, and the most any list shows (it refuses cursors without its website's integrity check). */
     public const LIST_LIMIT = 100;
+
+    /** The most languages a sync scans for one category, one request each. */
+    public const MAX_SCAN_LANGUAGES = 10;
 
     /** Seconds a fetched list is reused while it is sliced. */
     private const LIST_CACHE_SECONDS = 60;
@@ -70,10 +74,7 @@ class TwitchGqlService
      */
     public function categoryStreams(string $id, array $languages, array $tags, ?string $cursor, int $first = 30): array
     {
-        $variables = ['id' => $id];
-        if ($languages !== []) {
-            $variables['languages'] = array_values(array_map('strtoupper', $languages));
-        }
+        $variables = ['id' => $id] + $this->languageVariables($languages);
         if ($tags !== []) {
             $variables['tags'] = array_values($tags);
         }
@@ -191,38 +192,57 @@ class TwitchGqlService
     }
 
     /**
-     * Streams of a category, most viewed first, following cursors.
+     * Streams of a category, most viewed first. Twitch refuses cursors, so this is one request of $first streams, or one per language when
+     * given, merged by stream id.
      *
+     * @param  list<string>  $languages  language codes; codes Twitch does not know are ignored, and at most MAX_SCAN_LANGUAGES are scanned
      * @return array<int, array<string, mixed>> Helix-shaped streams
      */
-    public function getAllStreamsForCategory(string $gameId, int $maxPages = 5): array
+    public function getAllStreamsForCategory(string $gameId, array $languages = [], int $first = 100): array
     {
+        $languages = $this->scanLanguages($languages);
+        $scans = $languages === [] ? [[]] : array_map(fn (string $l) => [$l], $languages);
+
         $all = [];
-        $after = null;
-
-        for ($page = 0; $page < $maxPages; $page++) {
-            $variables = ['id' => $gameId, 'first' => 100];
-            if ($after !== null) {
-                $variables['after'] = $after;
-            }
-            $streams = $this->gql->query(GqlQueries::CATEGORY_STREAMS, $variables)['game']['streams'] ?? null;
-            $edges = $streams['edges'] ?? [];
-
-            if (empty($edges)) {
-                break;
-            }
-
+        foreach ($scans as $scan) {
+            $variables = ['id' => $gameId, 'first' => $first] + $this->languageVariables($scan);
+            $edges = $this->gql->query(GqlQueries::CATEGORY_STREAMS_FILTERED, $variables)['game']['streams']['edges'] ?? [];
             foreach ($edges as $edge) {
-                $all[] = StreamMapper::toHelix($edge['node']);
-            }
-
-            $after = end($edges)['cursor'] ?? null;
-            if (! ($streams['pageInfo']['hasNextPage'] ?? false) || $after === null) {
-                break;
+                if (! empty($edge['node'])) {
+                    $stream = StreamMapper::toHelix($edge['node']);
+                    $all[$stream['id']] ??= $stream;
+                }
             }
         }
 
-        return $all;
+        return array_values($all);
+    }
+
+    /**
+     * @param  list<string>  $languages
+     * @return list<string> lowercase, unique, known to Twitch, in the given order and capped
+     */
+    private function scanLanguages(array $languages): array
+    {
+        $known = array_values(array_unique(array_filter(
+            array_map(fn ($l) => strtolower(trim((string) $l)), $languages),
+            fn (string $l) => in_array($l, Twitch::LANGUAGES, true),
+        )));
+
+        if (count($known) > self::MAX_SCAN_LANGUAGES) {
+            Log::debug('Category scan limited to '.self::MAX_SCAN_LANGUAGES.' languages', ['ignored' => array_slice($known, self::MAX_SCAN_LANGUAGES)]);
+        }
+
+        return array_slice($known, 0, self::MAX_SCAN_LANGUAGES);
+    }
+
+    /**
+     * @param  list<string>  $languages  language codes, sent as Twitch's uppercase enum
+     * @return array{languages?: list<string>}
+     */
+    private function languageVariables(array $languages): array
+    {
+        return $languages === [] ? [] : ['languages' => array_values(array_map('strtoupper', $languages))];
     }
 
     /** @return array<int, array<string, mixed>> Helix-shaped streams of the live channels */

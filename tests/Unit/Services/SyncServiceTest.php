@@ -36,7 +36,7 @@ test('syncCategory creates new streams from Twitch data', function () {
     $this->mock(TwitchTrackerService::class);
     $category = Category::factory()->create();
 
-    $twitch->shouldReceive('getAllStreamsForCategory')->with($category->twitch_id)->andReturn([makeTwitchStream()]);
+    $twitch->shouldReceive('getAllStreamsForCategory')->with($category->twitch_id, [])->andReturn([makeTwitchStream()]);
     $twitch->shouldReceive('getUsersByIds')->andReturn([]);
 
     $sync = app(SyncService::class);

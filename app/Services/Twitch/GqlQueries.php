@@ -8,7 +8,7 @@ class GqlQueries
 
     public const SEARCH_CATEGORIES = 'query($query: String!, $first: Int) { searchCategories(query: $query, first: $first) { edges { node { id name boxArtURL(width: 52, height: 72) } } } }';
 
-    public const CATEGORY_STREAMS = 'query($id: ID!, $first: Int, $after: Cursor) { game(id: $id) { id name streams(first: $first, after: $after, options: { sort: VIEWER_COUNT }) { pageInfo { hasNextPage } edges { cursor node { '.self::STREAM_FIELDS.' } } } } }';
+    public const CATEGORY_STREAMS = 'query($id: ID!, $first: Int) { game(id: $id) { id name streams(first: $first, options: { sort: VIEWER_COUNT }) { pageInfo { hasNextPage } edges { cursor node { '.self::STREAM_FIELDS.' } } } } }';
 
     public const USERS_BY_LOGIN = 'query($logins: [String!]) { users(logins: $logins) { id login displayName profileImageURL(width: 300) stream { '.self::STREAM_FIELDS.' } } }';
 

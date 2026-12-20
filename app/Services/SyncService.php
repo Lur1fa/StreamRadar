@@ -40,7 +40,7 @@ class SyncService
     /** True while an account is collected; missing avatars are then fetched once at the end. */
     private bool $deferAvatars = false;
 
-    /** @var array<string, array<int, array<string, mixed>>> Twitch category id => live streams */
+    /** @var array<string, array<int, array<string, mixed>>> Twitch category id and sorted languages => live streams */
     private array $sharedCategoryStreams = [];
 
     /** @var array<int, array<string, mixed>>|null live streams of every tracked channel of every account */
@@ -290,15 +290,16 @@ class SyncService
     {
         $ownerId = (int) $category->owner_id;
 
+        $filters = $category->effectiveFilters();
+
         try {
-            $twitchStreams = $this->categoryStreams($category->twitch_id);
+            $twitchStreams = $this->categoryStreams($category->twitch_id, $filters['languages'] ?? []);
         } catch (\Exception $e) {
             Log::error("Failed to fetch streams for category {$category->name}: ".Redactor::message($e->getMessage()));
 
             return self::EMPTY_RESULT;
         }
 
-        $filters = $category->effectiveFilters();
         $avgViewers = $this->avgViewersFor($ownerId, $twitchStreams, filterNeedsIt: ! empty($filters['min_avg_viewers']));
 
         return $this->storeStreams($ownerId, $twitchStreams, $silentAlerts,
@@ -452,18 +453,21 @@ class SyncService
     }
 
     /**
-     * Live streams of a Twitch category. During a full sync the answer is
-     * reused for every account that tracks the same category.
+     * Live streams of a Twitch category, scanned per language. During a full sync the answer is
+     * reused for every account that tracks the same category with the same languages.
      *
+     * @param  list<string>  $languages
      * @return array<int, array<string, mixed>>
      */
-    private function categoryStreams(string $twitchId): array
+    private function categoryStreams(string $twitchId, array $languages): array
     {
         if (! $this->sharing) {
-            return $this->twitch->getAllStreamsForCategory($twitchId);
+            return $this->twitch->getAllStreamsForCategory($twitchId, $languages);
         }
 
-        return $this->sharedCategoryStreams[$twitchId] ??= $this->twitch->getAllStreamsForCategory($twitchId);
+        $key = $twitchId.'|'.implode(',', collect($languages)->map(fn ($l) => strtolower((string) $l))->unique()->sort()->values()->all());
+
+        return $this->sharedCategoryStreams[$key] ??= $this->twitch->getAllStreamsForCategory($twitchId, $languages);
     }
 
     /**

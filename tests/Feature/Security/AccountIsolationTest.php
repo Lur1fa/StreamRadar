@@ -231,7 +231,7 @@ test('a sync asks Twitch once per category and gives each account its own filter
     setAccountSetting('global_min_viewers', '1000', $this->bob);
     BlacklistRule::factory()->for($this->alice, 'owner')->create(['type' => 'channel', 'value' => 'blocked_by_alice']);
 
-    $twitch->shouldReceive('getAllStreamsForCategory')->once()->with('777')->andReturn([
+    $twitch->shouldReceive('getAllStreamsForCategory')->once()->with('777', [])->andReturn([
         liveStream(['user_login' => 'small', 'viewer_count' => 50]),
         liveStream(['user_login' => 'big', 'viewer_count' => 5000]),
         liveStream(['user_login' => 'blocked_by_alice', 'viewer_count' => 9000]),
@@ -283,7 +283,7 @@ test('a disabled account is not synced', function () {
     Category::factory()->for($this->alice, 'owner')->create(['twitch_id' => '777']);
     Category::factory()->for($this->bob, 'owner')->create(['twitch_id' => '888']);
 
-    $twitch->shouldReceive('getAllStreamsForCategory')->once()->with('777')->andReturn([liveStream()]);
+    $twitch->shouldReceive('getAllStreamsForCategory')->once()->with('777', [])->andReturn([liveStream()]);
     $twitch->shouldReceive('getStreamsByUsers')->never();
     $twitch->shouldReceive('getUsersByIds')->andReturn([]);
 
@@ -300,7 +300,7 @@ test('"sync now" refreshes only the signed-in account', function () {
     Category::factory()->for($this->alice, 'owner')->create(['twitch_id' => '777']);
     Category::factory()->for($this->bob, 'owner')->create(['twitch_id' => '888']);
 
-    $twitch->shouldReceive('getAllStreamsForCategory')->once()->with('888')->andReturn([liveStream()]);
+    $twitch->shouldReceive('getAllStreamsForCategory')->once()->with('888', [])->andReturn([liveStream()]);
     $twitch->shouldReceive('getUsersByIds')->andReturn([]);
 
     $this->actingAs($this->bob)->post('/sync')->assertRedirect();

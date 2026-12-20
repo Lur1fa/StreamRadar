@@ -228,7 +228,7 @@ test('a windowed IVS master logs one rate-limited warning and is still served', 
 
     $this->get('/watch/video/2958742009/master.m3u8')->assertOk()->assertSee('/watch/video/2958742009/1080p60.m3u8');
     $this->get('/watch/video/2958742009/master.m3u8?refresh=1')->assertOk();
-    Cache::forget('watch:vod:2958742009:master');
+    Cache::forget('watch:vod:v2:2958742009:master');
     $this->get('/watch/video/2958742009/master.m3u8')->assertOk();
 
     Log::shouldHaveReceived('warning')->once()->withArgs(fn ($m) => str_contains($m, 'windowed VOD format'));
@@ -256,4 +256,14 @@ test('a failing log channel during the windowed-format warning does not break pl
 
     $this->get('/watch/video/2958742009/master.m3u8')->assertOk();
     $this->get('/watch/video/2958742009/720p60.m3u8')->assertOk();
+});
+
+test('playlists cached under the old key format are not served', function () {
+    vodWatchSignIn();
+    vodWatchFake();
+    Cache::put('watch:vod:2958742009:master', ['variants' => []], 600);
+
+    $this->get('/watch/video/2958742009/master.m3u8')->assertOk()->assertSee('/watch/video/2958742009/1080p60.m3u8');
+
+    expect(Cache::has('watch:vod:v2:2958742009:master'))->toBeTrue();
 });

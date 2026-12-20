@@ -33,7 +33,7 @@ class VodPlaybackService
      */
     public function variants(string $videoId, bool $refresh = false): array
     {
-        $key = "watch:vod:{$videoId}:master";
+        $key = "watch:vod:v2:{$videoId}:master";
 
         $cached = $refresh ? null : Cache::get($key);
         if (is_array($cached) && is_array($cached['variants'] ?? null)) {
@@ -100,7 +100,7 @@ class VodPlaybackService
      */
     public function media(string $videoId, string $variant): array
     {
-        $key = "watch:vod:{$videoId}:{$variant}";
+        $key = "watch:vod:v2:{$videoId}:{$variant}";
 
         $cached = Cache::get($key);
         if (is_array($cached) && is_string($cached['body'] ?? null) && is_string($cached['url'] ?? null)) {

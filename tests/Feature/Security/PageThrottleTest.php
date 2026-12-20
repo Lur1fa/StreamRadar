@@ -1,8 +1,27 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 // Each of these pages asks Twitch when it loads, like the JSON endpoints behind them.
 test('pages that call Twitch carry the browse limiter', function (string $name) {
     expect(Route::getRoutes()->getByName($name)->gatherMiddleware())->toContain('throttle:browse');
 })->with(['category.show', 'channel.show', 'video.show', 'clip.show']);
+
+test('a rate-limited page visit sends the person back with a message, not an error page', function () {
+    $this->actingAs(User::factory()->create());
+    Route::middleware(['web', 'auth'])->get('/__limited', fn () => abort(429))->name('limited');
+
+    $this->from('/browse')->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())])->get('/__limited')
+        ->assertRedirect('/browse')
+        ->assertSessionHas('error', 'Too many requests, try again in a minute.')
+        ->assertHeader('Content-Security-Policy');
+});
+
+test('a rate-limited plain request keeps the 429 and the CSP header', function () {
+    $this->actingAs(User::factory()->create());
+    Route::middleware(['web', 'auth'])->get('/__limited', fn () => abort(429));
+
+    $this->get('/__limited')->assertStatus(429)->assertHeader('Content-Security-Policy');
+});

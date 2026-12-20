@@ -52,6 +52,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 return back()->with('error', 'You do not have permission to perform this action.');
             }
 
+            // A rate-limited page visit goes back with a message instead of Inertia's raw error modal.
+            if ($e instanceof HttpExceptionInterface && $e->getStatusCode() === 429 && $request->header('X-Inertia')) {
+                return app(ContentSecurityPolicy::class)->apply($request, back()->with('error', 'Too many requests, try again in a minute.'));
+            }
+
             // 404s for unknown URLs never pass through the web middleware.
             return app(ContentSecurityPolicy::class)->apply($request, $response);
         });

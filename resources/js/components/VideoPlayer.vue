@@ -36,6 +36,7 @@ const loading = ref(true);
 const failed = ref(false);
 const failureMessage = ref('Playback failed');
 const failureRetry = ref(true);
+let reloadToRetry = false;
 const playing = ref(false);
 const currentTime = ref(0);
 const duration = ref(0);
@@ -133,7 +134,11 @@ async function start() {
     try {
         HlsLib = (await import('hls.js')).default;
     } catch {
-        if (mine === generation) giveUp('The player could not be loaded');
+        // A failed dynamic import can stay cached by the browser: only a reload helps.
+        if (mine === generation) {
+            reloadToRetry = true;
+            giveUp('The player could not be loaded');
+        }
         return;
     }
     if (mine !== generation) return;
@@ -246,6 +251,10 @@ function scheduleRebuild() {
 }
 
 function retry() {
+    if (reloadToRetry) {
+        window.location.reload();
+        return;
+    }
     rebuilds = 0;
     start();
 }

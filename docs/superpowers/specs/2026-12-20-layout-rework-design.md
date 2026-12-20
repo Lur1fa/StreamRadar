@@ -1,6 +1,6 @@
 # Layout rework: design
 
-Date: 2026-12-20. Status: draft for approval. Mockups (private): https://claude.ai/artifact/9dPZPgAsL9GGPqSP2VemDV ("Option 1" and "Channel page" artboards; Option 2 was rejected).
+Date: 2026-12-20. Status: ready for approval. Mockups (private): https://claude.ai/artifact/9dPZPgAsL9GGPqSP2VemDV ("Option 1" and "Channel page" artboards; Option 2 was rejected).
 
 ## 1. Intent
 
@@ -203,7 +203,17 @@ Success: someone who uses Twitch finds their way around without thinking, the pl
    - category page Follow, "Your matches", the Filters panel and Settings → Filters.
 3. **Channel page:** new layout, About, Schedule, Home and theatre mode.
 
-## 8. Left to the builder
+## 8. Calls made during review (builder check)
+
+These are the designer's calls, not owner decisions. They are listed so the owner can check them.
+
+- **Followed channels keep feeding the radar.** A followed (tracked) channel keeps its role in sync, alerts and history exactly as today. Its live stream shows in Following → Live, and in "All categories" as today's Dashboard query includes it.
+- **Matches come from the database.** "Your matches", the match badges and "All categories" read the streams the last sync kept (`missing_since` null, today's Dashboard query) and make no Twitch call. A category's "Your matches" shows only streams in that category.
+- **Stream actions stay.** Match and stream cards keep today's stream actions (`StreamActions`: blacklist, alert, …).
+- **Channels row.** It shows Live, or "Offline" with no last-seen time, because nothing records one today and adding it isn't worth a migration. It has Unfollow, plus the existing pause/resume (`is_active`) toggle if the current UI exposes it, otherwise Unfollow only.
+- **Alert bell.** A plain link to Alerts, with no unread dot.
+
+## 9. Left to the builder
 
 - Component structure and file names.
 - Exact spacing and breakpoints within the mockup's look.

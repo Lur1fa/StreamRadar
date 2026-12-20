@@ -104,6 +104,7 @@ Success: someone who uses Twitch finds their way around without thinking, the pl
 - **Tabs.** These are real URLs: `/following` (Live), `/following/categories`, `/following/channels`.
 - **Live.** Followed channels that are live: today's "Live now" from the Following page, as cards in the stream-card grid. There is an empty state with a link to Browse.
 - **Categories.** Followed categories as tiles.
+  - **"All categories" tile (owner decision).** It comes first in the grid and opens today's combined Streams list: every stream the radar kept across all followed categories, plus live followed channels. It has the Dashboard's search, sort and min-viewers controls and its stream actions. Route: `/following/categories/all`. This keeps the radar's cross-category view.
   - Each tile shows box art, name, viewers, and a match badge. The badge is the number of live streams the radar currently keeps for that category, after filters and the blacklist: today's Dashboard query, grouped by category.
   - A "Follow a category" button opens today's Track-category search (the same endpoint).
   - Paused categories show greyed out, with a "Paused" label.

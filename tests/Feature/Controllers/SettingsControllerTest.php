@@ -251,7 +251,7 @@ test('sync status settings are never exported or imported', function () {
 
 test('settings page lists tag filters', function () {
     $other = User::factory()->create();
-    TagFilter::createFor($this->user ?? auth()->user(), ['tag' => 'cozy', 'min_viewers' => 5]);
+    TagFilter::createFor(testOwner(), ['tag' => 'cozy', 'min_viewers' => 5]);
     TagFilter::createFor($other, ['tag' => 'not-mine']);
     Category::factory()->create(['tags' => ['cozy', 'retro']]);
 
@@ -272,4 +272,10 @@ test('tag filter endpoints still work', function () {
 
     $this->delete("/tracking/tag-filters/{$filter->id}")->assertRedirect();
     $this->assertDatabaseMissing('tag_filters', ['id' => $filter->id]);
+});
+
+test('an invalid tag filter is rejected with errors on its fields', function () {
+    $this->post('/tracking/tag-filters', ['tag' => '', 'min_viewers' => -1, 'min_avg_viewers' => 'many', 'languages' => 'en'])
+        ->assertSessionHasErrors(['tag', 'min_viewers', 'min_avg_viewers', 'languages']);
+    expect(TagFilter::count())->toBe(0);
 });

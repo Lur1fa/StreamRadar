@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
 import { RefreshCw, X } from 'lucide-vue-next';
 import { useChipInput } from '@/composables/useChipInput';
 import { describeFilters } from '@/utils';
@@ -21,15 +21,11 @@ const props = defineProps<{
     globalFilters: GlobalFilters | null;
     /** Every tag used by any of the account's followed categories: the `tag:X` choices of the "Filters:" source. */
     availableTags: string[];
-    /** Show "edit tag filter" / "create filter" links (only where a tag filter editor exists). */
-    tagFilterActions?: boolean;
 }>();
 
 const emit = defineEmits<{
     saved: [];
     cancel: [];
-    'edit-tag-filter': [];
-    'create-tag-filter': [tag: string];
 }>();
 
 const uid = `cf-${props.category.id}`;
@@ -93,11 +89,12 @@ const filterSourceOptions = computed(() => [
                 <div v-if="editForm.filter_source.startsWith('tag:')" class="text-xs text-gray-500 dark:text-zinc-500">
                     <template v-if="selectedTagFilter">
                         <span>{{ describeFilters(selectedTagFilter, 'No filters (inherits global)') }}</span>
-                        <span v-if="tagFilterActions" class="ml-1">·</span>
-                        <button v-if="tagFilterActions" type="button" @click="emit('edit-tag-filter')" class="text-purple-500 dark:text-purple-400 hover:underline ml-0.5">edit tag filter</button>
+                        <span class="ml-1">·</span>
+                        <Link href="/settings#section-filters" class="text-purple-500 dark:text-purple-400 hover:underline ml-0.5">Edit tag filter</Link>
                     </template>
                     <template v-else>
-                        Uses global filters. <button v-if="tagFilterActions" type="button" @click="emit('create-tag-filter', editForm.filter_source.substring(4))" class="text-purple-500 dark:text-purple-400 hover:underline">Create filter for "{{ editForm.filter_source.substring(4) }}"</button>
+                        Uses global filters until you add one.
+                        <Link href="/settings#section-filters" class="text-purple-500 dark:text-purple-400 hover:underline">Create filter for "{{ editForm.filter_source.substring(4) }}"</Link>
                     </template>
                 </div>
 

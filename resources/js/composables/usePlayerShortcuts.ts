@@ -2,7 +2,7 @@ import { onBeforeUnmount, onMounted } from 'vue';
 import { isTyping, modalOpen } from '@/utils/keyboard';
 
 /** Shortcut labels, the single source for tooltip text. */
-export const SHORTCUTS = { play: 'Space', mute: 'M', fullscreen: 'F', theatre: 'Alt+T' } as const;
+export const SHORTCUTS = { play: 'Space', mute: 'M', fullscreen: 'F', theatre: 'Alt+T', speed: '< >' } as const;
 
 export const VOLUME_STEP = 0.05;
 export const SEEK_STEP = 10;
@@ -13,6 +13,8 @@ export interface PlayerShortcutActions {
     toggleFullscreen(): void;
     changeVolume(delta: number): void;
     seekBy(seconds: number): void;
+    /** One step slower (-1) or faster (1). */
+    changeSpeed(step: number): void;
     live: () => boolean;
     /** Nothing acts while this is false. */
     enabled: () => boolean;
@@ -20,7 +22,7 @@ export interface PlayerShortcutActions {
 
 /**
  * Twitch's player shortcuts on the document: Space/K play, M mute, F fullscreen, up/down volume,
- * left/right seek (VODs only). Alt+T and Escape belong to useTheatre (or the player's own theatre on
+ * left/right seek and < > speed (VODs only). Alt+T and Escape belong to useTheatre (or the player's own theatre on
  * a VOD). Nothing acts while typing, with a modal dialog open, with Ctrl/Meta/Alt held, or for an
  * event another handler already took. A held toggle key acts once; held arrows repeat.
  */
@@ -58,6 +60,11 @@ export function usePlayerShortcuts(actions: PlayerShortcutActions): void {
                 // Sliders handle their own arrow keys.
                 if (actions.live() || target?.matches('input[type="range"]')) return;
                 actions.seekBy(e.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP);
+                break;
+            case '<':
+            case '>':
+                if (actions.live()) return;
+                actions.changeSpeed(e.key === '>' ? 1 : -1);
                 break;
             default:
                 return;

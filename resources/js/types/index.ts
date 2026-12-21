@@ -285,6 +285,8 @@ export interface PlayerPrefs {
     /** Percent per wheel step. */
     volume_step: number;
     miniplayer: boolean;
+    /** Split the playback bar of past broadcasts at their chapters. */
+    chapters_on_bar: boolean;
 }
 
 export interface Prefs {

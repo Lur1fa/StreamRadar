@@ -66,6 +66,11 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <ToggleSwitch id="player-start-time" :model-value="player.start_time_tooltip" @update:model-value="set('start_time_tooltip', $event)" />
             </SettingRow>
 
+            <h4 :class="subheadClass">Past broadcasts</h4>
+            <SettingRow label="Chapters on the playback bar" description="Split the bar where the category changes. The chapter names and the chapter list are always there." for="player-chapters-on-bar">
+                <ToggleSwitch id="player-chapters-on-bar" :model-value="player.chapters_on_bar" @update:model-value="set('chapters_on_bar', $event)" />
+            </SettingRow>
+
             <h4 :class="subheadClass">Mouse</h4>
             <SettingRow v-for="click in clicks" :key="click.key" :label="click.label" :description="click.description" :for="`player-${click.key}`">
                 <select :id="`player-${click.key}`" :class="selectClass" :value="player[click.key]" @change="set(click.key, str<ClickAction>($event))">

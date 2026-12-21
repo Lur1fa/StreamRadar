@@ -7,12 +7,16 @@ use Symfony\Component\HttpFoundation\Cookie;
 
 class RelaySession
 {
+    /**
+     * Derived from the session id, so that requests running side by side in a new session, of which
+     * only the last one's session data is kept, still agree on the token.
+     */
     public function token(Request $request): string
     {
         $session = $request->session();
 
         if (! is_string($token = $session->get('relay_token')) || $token === '') {
-            $token = bin2hex(random_bytes(16));
+            $token = substr(hash_hmac('sha256', 'relay-session:'.$session->getId(), config('relay.secret')), 0, 32);
             $session->put('relay_token', $token);
         }
 

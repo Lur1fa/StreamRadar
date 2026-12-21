@@ -639,6 +639,48 @@ class TwitchGqlService
     }
 
     /**
+     * Chapters (category changes), parts without sound and where the seek previews are described.
+     *
+     * @return ?array{recording: bool, chapters: list<array{start: int, title: string}>, muted: list<array{start: int, end: int}>, previews_url: ?string}
+     */
+    public function videoExtras(string $id): ?array
+    {
+        $v = $this->gql->query(GqlQueries::VIDEO_EXTRAS, ['id' => $id])['video'] ?? null;
+        if (empty($v)) {
+            return null;
+        }
+
+        $chapters = [];
+        foreach ($v['moments']['edges'] ?? [] as $edge) {
+            $node = $edge['node'] ?? [];
+            $title = (string) ($node['details']['game']['displayName'] ?? $node['description'] ?? '');
+            if ($title !== '' && $title !== ($chapters[array_key_last($chapters) ?? 0]['title'] ?? null)) {
+                $chapters[] = ['start' => intdiv((int) ($node['positionMilliseconds'] ?? 0), 1000), 'title' => $title];
+            }
+        }
+
+        $muted = [];
+        foreach ($v['muteInfo']['mutedSegmentConnection']['nodes'] ?? [] as $node) {
+            $start = (int) ($node['offset'] ?? 0);
+            $end = $start + (int) ($node['duration'] ?? 0);
+            $last = array_key_last($muted);
+            // Blocks that follow each other are one part; their edges are off by a second or two.
+            if ($last !== null && $start <= $muted[$last]['end'] + 2) {
+                $muted[$last]['end'] = max($muted[$last]['end'], $end);
+            } elseif ($end > $start) {
+                $muted[] = ['start' => $start, 'end' => $end];
+            }
+        }
+
+        return [
+            'recording' => ($v['status'] ?? null) === 'RECORDING',
+            'chapters' => count($chapters) > 1 ? $chapters : [],
+            'muted' => $muted,
+            'previews_url' => $v['seekPreviewsURL'] ?? null,
+        ];
+    }
+
+    /**
      * @return ?array{value: string, signature: string} null when the video does not exist
      *                                                  (Twitch answers a null token without errors)
      */

@@ -27,6 +27,25 @@ test('the relay token is stable within a session and changes after logout', func
     expect($service->token($request))->not->toBe($first);
 });
 
+test('a token that another request of the same session dropped comes back the same', function () {
+    $request = relayRequest();
+    $first = app(RelaySession::class)->token($request);
+
+    // The session is saved whole: a request that started before the token was there drops it.
+    $request->session()->forget('relay_token');
+
+    expect(app(RelaySession::class)->token($request))->toBe($first);
+});
+
+test('the token outlives a new session id', function () {
+    $request = relayRequest();
+    $first = app(RelaySession::class)->token($request);
+
+    $request->session()->regenerate();
+
+    expect(app(RelaySession::class)->token($request))->toBe($first);
+});
+
 test('the cookie is scoped to the relay and readable by nginx', function () {
     config(['session.secure' => true, 'session.lifetime' => 120]);
     $cookie = app(RelaySession::class)->cookie('abc');

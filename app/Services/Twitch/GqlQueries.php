@@ -48,6 +48,9 @@ class GqlQueries
 
     public const VIDEO = 'query($id: ID!) { video(id: $id) { '.self::VIDEO_FIELDS.' status owner { id login displayName profileImageURL(width: 300) } } }';
 
+    /** What the player shows on a video's seek bar. */
+    public const VIDEO_EXTRAS = 'query($id: ID!) { video(id: $id) { status seekPreviewsURL moments(first: 50, momentRequestType: VIDEO_CHAPTER_MARKERS) { edges { node { description positionMilliseconds details { ... on GameChangeMomentDetails { game { displayName } } } } } } muteInfo { mutedSegmentConnection { nodes { offset duration } } } } }';
+
     public const VIDEO_TOKEN = 'query($id: ID!) { videoPlaybackAccessToken(id: $id, params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } }';
 
     public const CLIP = 'query($slug: ID!) { clip(slug: $slug) { '.self::CLIP_FIELDS.' playbackAccessToken(params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } videoQualities { quality frameRate sourceURL } } }';

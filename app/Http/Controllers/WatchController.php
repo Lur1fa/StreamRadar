@@ -11,6 +11,7 @@ use App\Services\Watch\LivePlaylistService;
 use App\Services\Watch\PlaybackForbidden;
 use App\Services\Watch\PlaybackService;
 use App\Services\Watch\VideoUnavailable;
+use App\Services\Watch\VodExtrasService;
 use App\Services\Watch\VodPlaybackService;
 use App\Services\Watch\VodPlaylistRenderer;
 use Closure;
@@ -71,6 +72,18 @@ class WatchController extends Controller
             }
 
             return $this->playlist($request, $body);
+        });
+    }
+
+    /** Chapters, muted parts and seek previews for the player's bar. */
+    public function vodExtras(Request $request, string $id, VodExtrasService $extras): Response
+    {
+        return $this->guard(function () use ($request, $id, $extras) {
+            $token = $this->relaySession->token($request);
+
+            return response()->json($extras->extras($id, $token))
+                ->header('Cache-Control', 'no-store')
+                ->withCookie($this->relaySession->cookie($token));
         });
     }
 

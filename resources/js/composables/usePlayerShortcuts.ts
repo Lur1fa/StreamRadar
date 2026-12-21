@@ -22,7 +22,7 @@ export interface PlayerShortcutActions {
 
 /**
  * Twitch's player shortcuts on the document: Space/K play, M mute, F fullscreen, up/down volume,
- * left/right seek and < > speed (VODs only). Alt+T and Escape belong to useTheatre (or the player's own theatre on
+ * left/right seek and < > speed (not while live). Alt+T and Escape belong to useTheatre (or the player's own theatre on
  * a VOD). Nothing acts while typing, with a modal dialog open, with Ctrl/Meta/Alt held, or for an
  * event another handler already took. A held toggle key acts once; held arrows repeat.
  */
@@ -58,7 +58,7 @@ export function usePlayerShortcuts(actions: PlayerShortcutActions): void {
             case 'ArrowLeft':
             case 'ArrowRight':
                 // Sliders handle their own arrow keys.
-                if (actions.live() || target?.matches('input[type="range"]')) return;
+                if (target?.matches('input[type="range"]')) return;
                 actions.seekBy(e.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP);
                 break;
             case '<':

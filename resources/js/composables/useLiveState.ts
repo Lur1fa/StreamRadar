@@ -39,6 +39,8 @@ export function useLiveState(getUrl: () => string) {
         run++;
         clearInterval(timer);
         timer = undefined;
+        adBreak.value = null;
+        switching.value = false;
     }
 
     onBeforeUnmount(stopPolling);

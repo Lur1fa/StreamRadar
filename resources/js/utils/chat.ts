@@ -14,12 +14,14 @@ export type EmoteToken = EmoteImage & {
     overlays: EmoteImage[];
     /** It (or an overlay) is not on 7TV's public list. */
     unlisted: boolean;
+    /** FrankerFaceZ effect flags, see emoteEffects.ts. */
+    fx: number;
 };
 
 export type ChatToken = { kind: 'text'; value: string } | { kind: 'gif'; name: string; url: string } | EmoteToken;
 
 export interface TokenOptions {
-    /** Stack zero-width emotes on the emote before them. */
+    /** Stack zero-width emotes on the emote before them, and apply effects to it. */
     effects: boolean;
     unlisted: 'show' | 'blur' | 'hide';
 }
@@ -38,13 +40,17 @@ function pushText(out: ChatToken[], value: string) {
     else out.push({ kind: 'text', value });
 }
 
-/** Put a zero-width emote on the emote before it (only whitespace between); false when there is none. */
+/** Put a zero-width emote or an effect on the emote before it (only whitespace between); false when there is none. */
 function stack(out: ChatToken[], name: string, entry: EmoteEntry): boolean {
     const last = out[out.length - 1];
     const spaced = last?.kind === 'text' && /^\s+$/.test(last.value);
     const base = spaced ? out[out.length - 2] : last;
     if (base?.kind !== 'emote') return false;
     if (spaced) out.pop();
+    if (entry.fx) {
+        base.fx |= entry.fx;
+        return true;
+    }
     base.overlays.push({ name, url: entry.u, url2: entry.u2 });
     if (entry.h) base.unlisted = true;
     return true;
@@ -55,8 +61,8 @@ function words(out: ChatToken[], text: string, thirdParty: Map<string, EmoteEntr
     for (const piece of text.split(/(\s+)/)) {
         const entry = piece !== '' && !/^\s+$/.test(piece) ? thirdParty.get(piece) : undefined;
         if (!entry || (entry.h && opts.unlisted === 'hide')) pushText(out, piece);
-        else if (!(entry.z && opts.effects && stack(out, piece, entry))) {
-            out.push({ kind: 'emote', name: piece, url: entry.u, url2: entry.u2, overlays: [], unlisted: entry.h === true });
+        else if (!((entry.z || entry.fx) && opts.effects && stack(out, piece, entry))) {
+            out.push({ kind: 'emote', name: piece, url: entry.u, url2: entry.u2, overlays: [], unlisted: entry.h === true, fx: 0 });
         }
     }
 }
@@ -79,7 +85,7 @@ export function tokenize(text: string, twitchEmotes: EmoteRange[], thirdParty: M
         words(out, chars.slice(cursor, r.start).join(''), thirdParty, opts);
         const name = chars.slice(r.start, end + 1).join('');
         if (r.gif) out.push({ kind: 'gif', name, url: r.url });
-        else out.push({ kind: 'emote', name, url: r.url, url2: r.url2 ?? null, overlays: [], unlisted: false });
+        else out.push({ kind: 'emote', name, url: r.url, url2: r.url2 ?? null, overlays: [], unlisted: false, fx: 0 });
         cursor = end + 1;
     }
     words(out, chars.slice(cursor).join(''), thirdParty, opts);

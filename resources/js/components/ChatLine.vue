@@ -3,14 +3,14 @@ import { computed, ref } from 'vue';
 import { tokenize } from '@/utils/chat';
 import { chatName, formatTimestamp } from '@/utils/chatFormat';
 import { usePrefs } from '@/composables/usePrefs';
-import type { ChatMessage } from '@/types';
+import type { ChatMessage, EmoteEntry } from '@/types';
 
 type Body = Omit<ChatMessage, 'type' | 'channel'>;
 
 const props = defineProps<{
     message: Body;
     badges: Map<string, string>;
-    emotes: Map<string, string>;
+    emotes: Map<string, EmoteEntry>;
     /** Gets the alternating background (every other message, when that option is on). */
     alt?: boolean;
     /** Removed by a moderator, a timeout or a ban; shown as the deleted-message option says. */
@@ -21,7 +21,21 @@ const props = defineProps<{
 
 const { chat } = usePrefs();
 
-const tokens = computed(() => tokenize(props.message.text, props.message.emotes, props.emotes));
+const tokens = computed(() =>
+    tokenize(props.message.text, props.message.emotes, props.emotes, {
+        effects: chat.value?.emote_effects ?? true,
+        unlisted: chat.value?.unlisted_emotes ?? 'show',
+    }),
+);
+/** Both sizes at the density they have at the chosen emote size, so large emotes stay sharp. */
+function srcset(e: { url: string; url2: string | null }): string | undefined {
+    const scale = chat.value?.emote_scale ?? 1;
+    return e.url2 ? `${e.url} ${1 / scale}x, ${e.url2} ${2 / scale}x` : undefined;
+}
+const blurClass = (e: { unlisted: boolean }) => (e.unlisted && chat.value?.unlisted_emotes === 'blur' ? 'blur-sm hover:blur-none' : '');
+const extraBadges = computed(() =>
+    (props.message.extra_badges ?? []).filter((b) => (b.key.startsWith('ffz:') ? chat.value?.badges_ffz : chat.value?.badges_chatterino) ?? true),
+);
 const badgeUrls = computed(() =>
     props.message.badges
         .map((b) => ({ key: `${b.set}/${b.version}`, url: props.badges.get(`${b.set}/${b.version}`) }))
@@ -64,6 +78,18 @@ const meStyle = computed(() => (props.message.action ? (chat.value?.me_style ?? 
             height="18"
             class="inline-block w-[18px] h-[18px] mr-1 align-middle"
         />
+        <img
+            v-for="b in extraBadges"
+            :key="b.key"
+            data-extra-badge
+            :src="b.url"
+            :alt="b.title"
+            :title="b.title"
+            width="18"
+            height="18"
+            class="inline-block w-[18px] h-[18px] mr-1 rounded-sm align-middle"
+            :style="{ backgroundColor: b.color }"
+        />
         <span class="font-semibold" :style="{ color }">{{ name }}</span><span v-if="!message.action">: </span><span v-else> </span>
         <button
             v-if="deletedStyle === 'hidden' && !revealed"
@@ -73,12 +99,26 @@ const meStyle = computed(() => (props.message.action ? (chat.value?.me_style ?? 
             @click="revealed = true"
         >message deleted</button>
         <span v-else :class="meStyle === 'colored' || meStyle === 'italic' ? 'italic' : ''" :style="meStyle === 'colored' ? { color } : undefined"><template v-for="(t, i) in tokens" :key="i"><img
-                    v-if="t.kind === 'emote'"
+                    v-if="t.kind === 'emote' && !t.overlays.length"
                     data-emote
                     :src="t.url"
+                    :srcset="srcset(t)"
                     :alt="t.name"
                     :title="t.name"
-                    class="inline-block max-w-none align-middle"
-                /><template v-else>{{ t.value }}</template></template></span>
+                    :class="['inline-block max-w-none align-middle', blurClass(t)]"
+                /><span
+                    v-else-if="t.kind === 'emote'"
+                    data-emote-stack
+                    :title="[t, ...t.overlays].map((e) => e.name).join(' ')"
+                    :class="['inline-grid place-items-center align-middle', blurClass(t)]"
+                ><img
+                        v-for="(e, j) in [t, ...t.overlays]"
+                        :key="j"
+                        data-emote
+                        :src="e.url"
+                        :srcset="srcset(e)"
+                        :alt="e.name"
+                        class="max-w-none [grid-area:1/1]"
+                    /></span><template v-else>{{ t.value }}</template></template></span>
     </div>
 </template>

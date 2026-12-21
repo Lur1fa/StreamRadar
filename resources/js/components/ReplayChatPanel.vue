@@ -13,7 +13,7 @@ import { useChatLook } from '@/composables/useChatLook';
 import { useChatScroll } from '@/composables/useChatScroll';
 import { usePrefs } from '@/composables/usePrefs';
 import { makeHideFilter, makeHighlighter } from '@/utils/chatRules';
-import type { ChatBootstrap, ChatMessage } from '@/types';
+import type { ChatBootstrap, ChatMessage, EmoteEntry } from '@/types';
 
 type ReplayMessage = Omit<ChatMessage, 'type' | 'channel'> & { offset: number };
 
@@ -42,7 +42,7 @@ const props = defineProps<{
 
 const messages = shallowRef<ReplayMessage[]>([]);
 const badges = ref<Map<string, string>>(new Map());
-const emotes = ref<Map<string, string>>(new Map());
+const emotes = ref<Map<string, EmoteEntry>>(new Map());
 const unavailable = ref(false);
 const scroller = ref<HTMLElement | null>(null);
 const { attrs: lookAttrs, reverse, alternating } = useChatLook();
@@ -84,7 +84,7 @@ watch(
 
 async function loadAssets() {
     try {
-        const res = await fetch(`/chat/${encodeURIComponent(props.login)}/bootstrap`, {
+        const res = await fetch(`/chat/${encodeURIComponent(props.login)}/bootstrap?format=${chat.value?.emote_format ?? 'webp'}`, {
             headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             credentials: 'same-origin',
         });

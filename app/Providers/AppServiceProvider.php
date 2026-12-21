@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\Chat\SevenTvCosmetics;
 use App\Services\Http\OutboundUrlGuard;
 use App\Services\Twitch\TwitchGqlService;
 use App\Support\RedactingEntriesRepository;
@@ -21,6 +22,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(TwitchGqlService::class);
+        // One copy, so the 7TV feed and the chat events of the relay worker share it.
+        $this->app->singleton(SevenTvCosmetics::class);
         $this->app->singleton(OutboundUrlGuard::class, fn () => new OutboundUrlGuard);
 
         // Inertia DevTools: store entries only after pattern/value based redaction.

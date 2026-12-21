@@ -1,0 +1,184 @@
+[
+ {
+  "type": "cosmetic.create",
+  "body": {
+   "id": "01BADGE",
+   "kind": 10,
+   "object": {
+    "id": "01BADGE",
+    "kind": "BADGE",
+    "data": {
+     "id": "01BADGE",
+     "name": "Test",
+     "tag": "t",
+     "tooltip": "Test Badge",
+     "host": {
+      "url": "//cdn.7tv.app/badge/01BADGE",
+      "files": [
+       {
+        "name": "1x.webp"
+       },
+       {
+        "name": "2x.webp"
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "cosmetic.create",
+  "body": {
+   "id": "01LINEAR",
+   "kind": 10,
+   "object": {
+    "id": "01LINEAR",
+    "kind": "PAINT",
+    "data": {
+     "id": "01LINEAR",
+     "name": "Linear",
+     "color": null,
+     "gradients": [],
+     "shadows": [
+      {
+       "x_offset": 0,
+       "y_offset": 1,
+       "radius": 4,
+       "color": 8716287
+      },
+      {
+       "x_offset": 0,
+       "y_offset": 0,
+       "radius": 0.1,
+       "color": 4160255
+      }
+     ],
+     "text": null,
+     "repeat": false,
+     "angle": 90,
+     "shape": "circle",
+     "image_url": "",
+     "stops": [
+      {
+       "at": 0,
+       "color": -1
+      },
+      {
+       "at": 0.33333,
+       "color": 12582911
+      },
+      {
+       "at": 1,
+       "color": -1857617921
+      }
+     ],
+     "function": "LINEAR_GRADIENT"
+    }
+   }
+  }
+ },
+ {
+  "type": "cosmetic.create",
+  "body": {
+   "id": "01IMAGE",
+   "kind": 10,
+   "object": {
+    "id": "01IMAGE",
+    "kind": "PAINT",
+    "data": {
+     "id": "01IMAGE",
+     "name": "Image",
+     "color": null,
+     "gradients": [],
+     "shadows": [],
+     "text": null,
+     "repeat": false,
+     "angle": 0,
+     "shape": "circle",
+     "image_url": "https://cdn.7tv.app/paint/01IMAGE/layer/01L/1x.webp",
+     "stops": [],
+     "function": "URL"
+    }
+   }
+  }
+ },
+ {
+  "type": "entitlement.create",
+  "body": {
+   "id": "0",
+   "kind": 10,
+   "object": {
+    "id": "0",
+    "kind": "BADGE",
+    "ref_id": "01BADGE",
+    "user": {
+     "id": "01USER",
+     "username": "viewer2",
+     "connections": [
+      {
+       "id": "2002",
+       "platform": "TWITCH"
+      },
+      {
+       "id": "yt",
+       "platform": "YOUTUBE"
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "type": "entitlement.create",
+  "body": {
+   "id": "0",
+   "kind": 10,
+   "object": {
+    "id": "0",
+    "kind": "PAINT",
+    "ref_id": "01LINEAR",
+    "user": {
+     "id": "01USER",
+     "username": "viewer2",
+     "connections": [
+      {
+       "id": "2002",
+       "platform": "TWITCH"
+      },
+      {
+       "id": "yt",
+       "platform": "YOUTUBE"
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "type": "entitlement.create",
+  "body": {
+   "id": "0",
+   "kind": 10,
+   "object": {
+    "id": "0",
+    "kind": "EMOTE_SET",
+    "ref_id": "01SET",
+    "user": {
+     "id": "01USER",
+     "username": "viewer2",
+     "connections": [
+      {
+       "id": "2002",
+       "platform": "TWITCH"
+      },
+      {
+       "id": "yt",
+       "platform": "YOUTUBE"
+      }
+     ]
+    }
+   }
+  }
+ }
+]

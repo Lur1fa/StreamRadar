@@ -15,7 +15,7 @@ class ReplayChat
 {
     private const TTL = 300;
 
-    public function __construct(private TwitchGqlService $twitch, private ImageRelay $images, private ThirdPartyBadges $userBadges) {}
+    public function __construct(private TwitchGqlService $twitch, private ImageRelay $images, private ThirdPartyBadges $userBadges, private SevenTvCosmetics $sevenTv) {}
 
     /**
      * About 60 messages around the exact offset (Twitch's window is centred on it).
@@ -30,7 +30,9 @@ class ReplayChat
         $offset = max(0, $offset);
 
         return Cache::remember("chat:replay:{$videoId}:{$offset}", self::TTL, function () use ($videoId, $offset) {
-            $out = array_map($this->map(...), $this->twitch->videoComments($videoId, $offset));
+            $comments = $this->twitch->videoComments($videoId, $offset);
+            $this->sevenTv->preload(array_column($comments, 'user_id'));
+            $out = array_map($this->map(...), $comments);
             usort($out, fn ($a, $b) => [$a['offset'], $a['id']] <=> [$b['offset'], $b['id']]);
 
             return $out;
@@ -60,6 +62,8 @@ class ReplayChat
             $position += $length;
         }
 
+        $cosmetics = $this->sevenTv->forUser($c['user_id'] ?? '');
+
         return [
             'id' => $c['id'],
             'user_id' => $c['user_id'] ?? '',
@@ -67,7 +71,8 @@ class ReplayChat
             'name' => $c['name'] !== '' ? $c['name'] : $c['login'],
             'color' => ($c['color'] ?? '') !== '' ? $c['color'] : null,
             'badges' => $c['badges'],
-            'extra_badges' => $this->userBadges->for($c['user_id'] ?? ''),
+            'extra_badges' => [...$this->userBadges->for($c['user_id'] ?? ''), ...array_filter([$cosmetics['badge']])],
+            'paint' => $cosmetics['paint'],
             'text' => $text,
             'action' => false,
             'emotes' => $emotes,

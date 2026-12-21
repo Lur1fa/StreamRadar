@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Services\Chat\ChatAssets;
 use App\Services\Chat\ChatDemand;
+use App\Services\Chat\SevenTvCosmetics;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
@@ -151,3 +152,40 @@ test('the user card is 503 when Twitch is unavailable', function () {
 
     $this->getJson('/chat/user?login=viewer1')->assertServiceUnavailable();
 });
+
+test('paints are given by id', function () {
+    foreach (json_decode(file_get_contents(base_path('tests/Fixtures/7tv/events.json')), true) as $event) {
+        app(SevenTvCosmetics::class)->handle($event);
+    }
+
+    $this->getJson('/chat/paints?ids=01LINEAR,unknown')->assertOk()->assertJsonCount(1)->assertJsonPath('01LINEAR.angle', 90);
+    $this->getJson('/chat/paints?ids=../x')->assertUnprocessable();
+});
+
+test('the 7TV avatar prefers the largest animated WEBP and is cached', function () {
+    $image = fn (string $file, int $scale, int $frames, string $mime = 'image/webp') => [
+        'url' => "https://cdn.7tv.app/user/u/profile-picture/p/{$file}", 'mime' => $mime, 'scale' => $scale, 'frameCount' => $frames,
+    ];
+    Http::fake(['api.7tv.app/*' => Http::response(['data' => ['users' => ['userByConnection' => ['style' => ['activeProfilePicture' => ['images' => [
+        $image('4x_static.webp', 4, 1), $image('1x.webp', 1, 20), $image('4x.webp', 4, 20), $image('4x.gif', 4, 20, 'image/gif'),
+    ]]]]]]])]);
+
+    foreach ([1, 2] as $_) {
+        $this->getJson('/chat/avatar?id=1000')->assertOk()
+            ->assertJsonPath('avatar', fn ($v) => str_starts_with($v, '/relay/img/') && str_ends_with($v, '/4x.webp'));
+    }
+    Http::assertSentCount(1);
+});
+
+test('no 7TV avatar, or no answer, is null', function (mixed $body, int $status) {
+    Http::fake(['api.7tv.app/*' => Http::response($body, $status)]);
+
+    foreach ([1, 2] as $_) {
+        $this->getJson('/chat/avatar?id=1000')->assertOk()->assertJsonPath('avatar', null);
+    }
+    Http::assertSentCount(1);
+})->with([
+    [['data' => ['users' => ['userByConnection' => null]]], 200],
+    [['data' => ['users' => ['userByConnection' => ['style' => ['activeProfilePicture' => null]]]]], 200],
+    ['x', 500],
+]);

@@ -6,7 +6,7 @@ use App\Services\Relay\ImageRelay;
 
 final class ChatEventMapper
 {
-    public function __construct(private ImageRelay $images, private ThirdPartyBadges $userBadges) {}
+    public function __construct(private ImageRelay $images, private ThirdPartyBadges $userBadges, private SevenTvCosmetics $sevenTv) {}
 
     /** @return array<string, mixed>|null */
     public function map(IrcMessage $m): ?array
@@ -69,14 +69,18 @@ final class ChatEventMapper
         $name = ($m->tags['display-name'] ?? '') !== '' ? $m->tags['display-name'] : $login;
         $replyLogin = $m->tags['reply-parent-user-login'] ?? '';
 
+        $userId = $m->tags['user-id'] ?? '';
+        $cosmetics = $this->sevenTv->forUser($userId);
+
         return [
             'id' => $m->tags['id'] ?? '',
-            'user_id' => $m->tags['user-id'] ?? '',
+            'user_id' => $userId,
             'login' => $login,
             'name' => $name,
             'color' => ($m->tags['color'] ?? '') !== '' ? $m->tags['color'] : null,
             'badges' => $this->badges($m->tags['badges'] ?? ''),
-            'extra_badges' => $this->userBadges->for($m->tags['user-id'] ?? ''),
+            'extra_badges' => [...$this->userBadges->for($userId), ...array_filter([$cosmetics['badge']])],
+            'paint' => $cosmetics['paint'],
             'text' => $text,
             'action' => $action,
             'emotes' => $this->emotes($m->tags['emotes'] ?? ''),

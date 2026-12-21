@@ -2,6 +2,7 @@
 
 use App\Services\Chat\ChatEventMapper;
 use App\Services\Chat\IrcMessage;
+use App\Services\Chat\SevenTvCosmetics;
 use App\Services\Relay\ImageRelay;
 use App\Services\Relay\RelaySigner;
 
@@ -12,7 +13,7 @@ beforeEach(function () {
         {
             return $url === null ? null : '/relay/test?u='.$url;
         }
-    }, userBadges(['1001' => [['key' => 'ffz:3', 'title' => 'FFZ Supporter', 'url' => '/relay/x']]]));
+    }, userBadges(['1001' => [['key' => 'ffz:3', 'title' => 'FFZ Supporter', 'url' => '/relay/x']]]), app(SevenTvCosmetics::class));
     $this->map = fn (string $line) => $this->mapper->map(IrcMessage::parse($line));
 });
 
@@ -130,3 +131,16 @@ test('gifs are parsed and asked for by id, without the tracking query', function
 test('a malformed gifs tag is ignored', function (string $tag) {
     expect(($this->map)("@id=m1;gifs={$tag} :viewer1!viewer1@viewer1.tmi.twitch.tv PRIVMSG #chan :hi")['gifs'])->toBe([]);
 })->with(['x', '0-4', '0-4|../x|https://media1.giphy.com/a', '0-4|abc|https://evil.example/media1.giphy.com/', '0-4|abc|']);
+
+test('the mapper attaches the 7TV badge and paint', function () {
+    $sevenTv = app(SevenTvCosmetics::class);
+    foreach (json_decode(file_get_contents(base_path('tests/Fixtures/7tv/events.json')), true) as $event) {
+        $sevenTv->handle($event);
+    }
+
+    $e = ($this->map)('@id=m1;user-id=2002 :viewer2!viewer2@viewer2.tmi.twitch.tv PRIVMSG #chan :hi');
+    expect(array_column($e['extra_badges'], 'key'))->toBe(['7tv:01BADGE'])->and($e['paint'])->toBe('01LINEAR');
+
+    $e = ($this->map)('@id=m2;user-id=1001 :viewer1!viewer1@viewer1.tmi.twitch.tv PRIVMSG #chan :hi');
+    expect(array_column($e['extra_badges'], 'key'))->toBe(['ffz:3'])->and($e['paint'])->toBeNull();
+});

@@ -3,6 +3,7 @@
 use App\Events\ChatEvents;
 use App\Services\Chat\ChatEventMapper;
 use App\Services\Chat\ChatRelay;
+use App\Services\Chat\SevenTvCosmetics;
 use App\Services\Relay\ImageRelay;
 use App\Services\Relay\RelaySigner;
 use Illuminate\Support\Facades\Event;
@@ -16,7 +17,7 @@ function chatRelay(): ChatRelay
         {
             return $url === null ? null : '/relay/test?u='.$url;
         }
-    }, userBadges()));
+    }, userBadges(), app(SevenTvCosmetics::class)));
 }
 
 function privmsg(string $channel, string $text, string $id = 'm1'): string
@@ -193,4 +194,15 @@ test('a failing broadcast logs at most once per 30 s and counts the rest', funct
     expect($logged)->toHaveCount(2)
         ->and($logged[0])->toBe(['exception' => RuntimeException::class, 'suppressed' => 0])
         ->and($logged[1]['suppressed'])->toBe(2);
+});
+
+test('room ids are known from ROOMSTATE until the channel is parted', function () {
+    $relay = chatRelay();
+    $relay->sync(['a'], 0.0);
+    $relay->receive("@room-id=1001 :tmi.twitch.tv ROOMSTATE #a\r\n");
+    $relay->receive("@slow=5;room-id=1001 :tmi.twitch.tv ROOMSTATE #a\r\n");
+    expect($relay->roomIds())->toBe(['1001']);
+
+    $relay->sync([], 10.0);
+    expect($relay->roomIds())->toBe([]);
 });

@@ -22,8 +22,8 @@ test('an entitlement gives the user a badge and a paint', function () {
     expect($user['paint'])->toBe('01LINEAR')
         ->and($user['badge'])->toMatchArray(['key' => '7tv:01BADGE', 'title' => 'Test Badge'])
         ->and($user['badge']['url'])->toStartWith('/relay/img/')->toEndWith('cdn.7tv.app/badge/01BADGE/2x.webp')
-        ->and($this->cosmetics->forUser('1'))->toBe(['badge' => null, 'paint' => null])
-        ->and($this->cosmetics->forUser(''))->toBe(['badge' => null, 'paint' => null]);
+        ->and($this->cosmetics->forUser('1'))->toBe(['badge' => null, 'paint' => null, 'emote_set' => null])
+        ->and($this->cosmetics->forUser(''))->toBe(['badge' => null, 'paint' => null, 'emote_set' => null]);
 });
 
 test('another process reads the same cosmetics from the cache', function () {
@@ -69,3 +69,25 @@ test('malformed events are ignored', function (array $event) {
     [['type' => 'cosmetic.create', 'body' => ['object' => ['kind' => 'BADGE', 'data' => ['id' => '01X', 'host' => ['url' => '//evil.example/x']]]]]],
     [['type' => 'entitlement.create', 'body' => ['object' => ['kind' => 'PAINT', 'ref_id' => ['x'], 'user' => ['connections' => 'x']]]]],
 ]);
+
+test('a personal emote set follows its updates', function () {
+    $names = fn () => array_column($this->cosmetics->emoteSets(['01SET', 'unknown'])['01SET'], 'name');
+    $update = fn (array $changes) => $this->cosmetics->handle(['type' => 'emote_set.update', 'body' => ['id' => '01SET', ...$changes]]);
+
+    expect($this->cosmetics->forUser('2002')['emote_set'])->toBe('01SET')
+        ->and($names())->toBe(['MyCat', 'MyRain']);
+
+    $update(['updated' => [['key' => 'emotes', 'old_value' => ['id' => '01E1', 'name' => 'MyCat'], 'value' => ['id' => '01E1', 'name' => 'Cat2']]]]);
+    expect($names())->toBe(['MyRain', 'Cat2']);
+
+    $update(['pulled' => [['key' => 'emotes', 'old_value' => ['id' => '01E1', 'name' => 'Cat2']], ['key' => 'emotes', 'old_value' => ['id' => '01E2', 'name' => 'MyRain']]]]);
+    expect($names())->toBe([])
+        ->and($this->cosmetics->forUser('2002')['emote_set'])->toBeNull();
+});
+
+test('sets that are not personal are left out', function () {
+    $this->cosmetics->handle(['type' => 'emote_set.create', 'body' => ['object' => ['id' => '01CHANNEL', 'flags' => 0]]]);
+    $this->cosmetics->handle(['type' => 'emote_set.update', 'body' => ['id' => '01CHANNEL', 'pushed' => [['key' => 'emotes', 'value' => ['id' => '01E1', 'name' => 'X']]]]]);
+
+    expect($this->cosmetics->emoteSets(['01CHANNEL']))->toBe([]);
+});

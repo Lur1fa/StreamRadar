@@ -6,6 +6,7 @@ import { formatTimestamp, nameParts } from '@/utils/chatFormat';
 import { paintStyle } from '@/utils/paint';
 import { DARK_BACKGROUND, LIGHT_BACKGROUND, PAINT_CONTRAST, readableColor } from '@/utils/readableColor';
 import { paintById } from '@/composables/usePaints';
+import { personalEmotes } from '@/composables/usePersonalEmotes';
 import { usePrefs } from '@/composables/usePrefs';
 import { isDark } from '@/composables/useTheme';
 import type { ChatMessage, ChatRoom, EmoteEntry } from '@/types';
@@ -34,11 +35,16 @@ const emit = defineEmits<{ 'open-user': [badges: { key: string; title: string; u
 
 const { chat } = usePrefs();
 
+/** The person's own 7TV emotes come before the channel's. */
+const emoteLookup = computed(() => {
+    const own = personalEmotes[chat.value?.emote_format ?? 'webp'](props.message.emote_set);
+    return own ? { get: (name: string) => own.get(name) ?? props.emotes.get(name) } : props.emotes;
+});
 const tokens = computed(() =>
     tokenize(
         props.message.text,
         props.message.emotes,
-        props.emotes,
+        emoteLookup.value,
         { effects: chat.value?.emote_effects ?? true, unlisted: chat.value?.unlisted_emotes ?? 'show' },
         chat.value?.gif_mode === 'hidden' ? [] : props.message.gifs,
     ),

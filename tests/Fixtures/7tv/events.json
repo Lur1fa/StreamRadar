@@ -156,6 +156,103 @@
   }
  },
  {
+  "type": "emote_set.create",
+  "body": {
+   "id": "01SET",
+   "kind": 3,
+   "object": {
+    "id": "01SET",
+    "name": "Personal Emote Set",
+    "flags": 4,
+    "capacity": 5
+   }
+  }
+ },
+ {
+  "type": "emote_set.update",
+  "body": {
+   "id": "01SET",
+   "kind": 3,
+   "pushed": [
+    {
+     "key": "emotes",
+     "index": 0,
+     "type": "object",
+     "value": {
+      "id": "01E1",
+      "name": "MyCat",
+      "flags": 0,
+      "data": {
+       "id": "01E1",
+       "name": "MyCat",
+       "flags": 0,
+       "listed": true,
+       "host": {
+        "url": "//cdn.7tv.app/emote/01E1",
+        "files": [
+         {
+          "name": "1x.webp"
+         },
+         {
+          "name": "2x.webp"
+         },
+         {
+          "name": "1x.avif"
+         },
+         {
+          "name": "2x.avif"
+         }
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "type": "emote_set.update",
+  "body": {
+   "id": "01SET",
+   "kind": 3,
+   "pushed": [
+    {
+     "key": "emotes",
+     "index": 1,
+     "type": "object",
+     "value": {
+      "id": "01E2",
+      "name": "MyRain",
+      "flags": 1,
+      "data": {
+       "id": "01E2",
+       "name": "MyRain",
+       "flags": 0,
+       "listed": true,
+       "host": {
+        "url": "//cdn.7tv.app/emote/01E2",
+        "files": [
+         {
+          "name": "1x.webp"
+         },
+         {
+          "name": "2x.webp"
+         },
+         {
+          "name": "1x.avif"
+         },
+         {
+          "name": "2x.avif"
+         }
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
   "type": "entitlement.create",
   "body": {
    "id": "0",

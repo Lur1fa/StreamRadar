@@ -26,6 +26,11 @@ export interface TokenOptions {
     unlisted: 'show' | 'blur' | 'hide';
 }
 
+/** Third-party emotes by name; a Map, or several in order. */
+export interface EmoteLookup {
+    get(name: string): EmoteEntry | undefined;
+}
+
 interface EmoteRange {
     start: number;
     end: number;
@@ -57,7 +62,7 @@ function stack(out: ChatToken[], name: string, entry: EmoteEntry): boolean {
 }
 
 /** Split a text part into words and whitespace, replacing third-party emote words. */
-function words(out: ChatToken[], text: string, thirdParty: Map<string, EmoteEntry>, opts: TokenOptions) {
+function words(out: ChatToken[], text: string, thirdParty: EmoteLookup, opts: TokenOptions) {
     for (const piece of text.split(/(\s+)/)) {
         const entry = piece !== '' && !/^\s+$/.test(piece) ? thirdParty.get(piece) : undefined;
         if (!entry || (entry.h && opts.unlisted === 'hide')) pushText(out, piece);
@@ -71,7 +76,7 @@ function words(out: ChatToken[], text: string, thirdParty: Map<string, EmoteEntr
  * Tokenize chat text. Twitch emote and GIF positions are inclusive code-point indices and
  * are untrusted: they are clamped, and invalid or overlapping ranges are ignored.
  */
-export function tokenize(text: string, twitchEmotes: EmoteRange[], thirdParty: Map<string, EmoteEntry>, opts: TokenOptions, gifs: EmoteRange[] = []): ChatToken[] {
+export function tokenize(text: string, twitchEmotes: EmoteRange[], thirdParty: EmoteLookup, opts: TokenOptions, gifs: EmoteRange[] = []): ChatToken[] {
     const chars = Array.from(text);
     const out: ChatToken[] = [];
     const ranges = [...twitchEmotes.map((r) => ({ ...r, gif: false })), ...gifs.map((r) => ({ ...r, gif: true }))].sort((a, b) => a.start - b.start);

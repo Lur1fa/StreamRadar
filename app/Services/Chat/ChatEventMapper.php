@@ -81,6 +81,7 @@ final class ChatEventMapper
             'badges' => $this->badges($m->tags['badges'] ?? ''),
             'extra_badges' => [...$this->userBadges->for($userId), ...array_filter([$cosmetics['badge']])],
             'paint' => $cosmetics['paint'],
+            'emote_set' => $cosmetics['emote_set'],
             'text' => $text,
             'action' => $action,
             'emotes' => $this->emotes($m->tags['emotes'] ?? ''),

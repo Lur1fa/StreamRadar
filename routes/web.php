@@ -186,6 +186,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/chat/paints', [ChatController::class, 'paints'])
         ->middleware('throttle:chat')
         ->name('chat.paints');
+    Route::get('/chat/personal-emotes', [ChatController::class, 'personalEmotes'])
+        ->middleware('throttle:chat')
+        ->name('chat.personal-emotes');
     Route::get('/chat/avatar', [ChatController::class, 'avatar'])
         ->middleware('throttle:chat')
         ->name('chat.avatar');

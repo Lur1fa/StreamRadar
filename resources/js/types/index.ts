@@ -198,7 +198,7 @@ export type PageProps = {
     flash: Flash;
     errors: Record<string, string>;
     /** Signed-in users only (shown in the account menu). */
-    app?: { version: string; repository: string };
+    app?: { version: string; version_url: string | null; repository: string };
 };
 
 export interface PaginatedData<T> {

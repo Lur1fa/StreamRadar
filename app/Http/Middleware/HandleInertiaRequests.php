@@ -36,15 +36,37 @@ class HandleInertiaRequests extends Middleware
             // Public key of the Reverb app; the browser connects to this origin.
             'realtime' => $user ? ['key' => config('reverb.apps.apps.0.key')] : null,
             // Shown in the account menu, so only signed-in users get it.
-            ...($user ? ['app' => fn () => [
-                'version' => self::appVersion(),
-                'repository' => self::REPOSITORY_URL,
-            ]] : []),
+            ...($user ? ['app' => function () {
+                $version = self::appVersion();
+
+                return [
+                    'version' => $version,
+                    'version_url' => self::versionUrl($version),
+                    'repository' => self::REPOSITORY_URL,
+                ];
+            }] : []),
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
             ],
         ];
+    }
+
+    /**
+     * Where a version lives in the repository: a release tag ("1.4.0") or a commit ("main-f5e35b9", "sha-f5e35b9",
+     * git describe's "1.3.0-4-gf5e35b9" or a bare hash). Null for anything else, such as "dev".
+     */
+    public static function versionUrl(string $version): ?string
+    {
+        if (preg_match('/(?:^|-g?)([0-9a-f]{7,40})$/', $version, $m)) {
+            return self::REPOSITORY_URL.'/commit/'.$m[1];
+        }
+
+        if (preg_match('/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/', $version)) {
+            return self::REPOSITORY_URL.'/releases/tag/'.$version;
+        }
+
+        return null;
     }
 
     /**

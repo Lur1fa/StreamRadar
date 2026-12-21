@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Support\GitVersion;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -34,9 +35,22 @@ test('shared props carry app version and repository', function () {
     $this->get('/following')
         ->assertInertia(fn ($page) => $page
             ->where('app.version', '1.4.0')
+            ->where('app.version_url', 'https://github.com/Lur1fa/StreamRadar/releases/tag/1.4.0')
             ->where('app.repository', 'https://github.com/Lur1fa/StreamRadar')
         );
 });
+
+test('the version links to its release or commit', function (string $version, ?string $url) {
+    expect(HandleInertiaRequests::versionUrl($version))->toBe($url);
+})->with([
+    'release' => ['1.4.0', 'https://github.com/Lur1fa/StreamRadar/releases/tag/1.4.0'],
+    'pre-release' => ['1.4.0-rc.1', 'https://github.com/Lur1fa/StreamRadar/releases/tag/1.4.0-rc.1'],
+    'branch build' => ['main-f5e35b9', 'https://github.com/Lur1fa/StreamRadar/commit/f5e35b9'],
+    'untagged build' => ['sha-f5e35b9', 'https://github.com/Lur1fa/StreamRadar/commit/f5e35b9'],
+    'git describe' => ['1.3.0-4-gf5e35b9', 'https://github.com/Lur1fa/StreamRadar/commit/f5e35b9'],
+    'bare hash' => ['f5e35b9', 'https://github.com/Lur1fa/StreamRadar/commit/f5e35b9'],
+    'dev' => ['dev', null],
+]);
 
 test('version falls back when unset', function () {
     config(['app.version' => null]);

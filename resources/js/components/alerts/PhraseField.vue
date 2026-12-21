@@ -13,25 +13,18 @@ const props = defineProps<{
     tone: keyof typeof chipTones;
     /** Whether a new word starts as a whole word. */
     wholeWord: boolean;
-    /** Words offered as one button while some of them are missing. */
-    suggestion?: { label: string; words: string[] };
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: TitlePhrase[]] }>();
 
 const draft = ref('');
-const has = (list: TitlePhrase[], word: string) => list.some((p) => sameWord(p.text, word));
 
-function add(words: string[]) {
+function add() {
     const next = [...props.modelValue];
-    for (const word of words.map((w) => w.trim()).filter(Boolean)) {
-        if (!has(next, word)) next.push({ text: word, whole_word: props.wholeWord, case: false });
+    for (const word of draft.value.split(',').map((w) => w.trim()).filter(Boolean)) {
+        if (!next.some((p) => sameWord(p.text, word))) next.push({ text: word, whole_word: props.wholeWord, case: false });
     }
-    if (next.length !== props.modelValue.length) emit('update:modelValue', next);
-}
-
-function addDraft() {
-    add(draft.value.split(','));
     draft.value = '';
+    if (next.length !== props.modelValue.length) emit('update:modelValue', next);
 }
 
 function toggle(index: number, option: 'whole_word' | 'case') {
@@ -49,7 +42,6 @@ const switchClass = (on: boolean) => [chipButton, on ? 'bg-white dark:bg-zinc-90
             <button type="button" :class="switchClass(p.case)" :aria-pressed="p.case" :aria-label="`Match capitals: ${p.text}`" :title="p.case ? 'Capitals must match' : 'Capitals are ignored'" @click="toggle(i, 'case')"><CaseSensitive class="h-4 w-4" /></button>
             <button type="button" :class="chipButton" :aria-label="`Remove ${p.text}`" @click="emit('update:modelValue', modelValue.filter((_, j) => j !== i))"><X class="h-3 w-3" /></button>
         </span>
-        <input v-model="draft" type="text" maxlength="200" autocomplete="off" :aria-label="label" :placeholder="modelValue.length ? 'or…' : placeholder" :class="[field, 'w-40']" @keydown.enter.prevent="addDraft" @keydown="$event.key === ',' && ($event.preventDefault(), addDraft())" @blur="addDraft" />
-        <button v-if="suggestion && !suggestion.words.every((w) => has(modelValue, w))" type="button" class="rounded-full bg-gray-100 dark:bg-zinc-800 px-2.5 py-1 text-xs text-gray-600 dark:text-zinc-400 hover:text-purple-700 dark:hover:text-purple-300 transition-colors" @click="add(suggestion.words)">+ {{ suggestion.label }}</button>
+        <input v-model="draft" type="text" maxlength="200" autocomplete="off" :aria-label="label" :placeholder="modelValue.length ? 'or…' : placeholder" :class="[field, 'w-40']" @keydown.enter.prevent="add" @keydown="$event.key === ',' && ($event.preventDefault(), add())" @blur="add" />
     </div>
 </template>

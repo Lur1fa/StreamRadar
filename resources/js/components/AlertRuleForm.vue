@@ -10,7 +10,7 @@ import RuleRow from '@/components/alerts/RuleRow.vue';
 import TitleTester from '@/components/alerts/TitleTester.vue';
 import { checkbox, choice, field, fieldBg, note, pillButton, primaryButton, select, softButton } from '@/components/alerts/styles';
 import { destinationChannels, distinctTags } from '@/utils';
-import { ALL_PARTS, applyPreset, partsFrom, RERUN_WORDS } from '@/utils/alertPresets';
+import { ALL_PARTS, applyPreset, partsFrom } from '@/utils/alertPresets';
 import type { AlertPreset, AlertPresetPart, AlertRuleFields, AlertTemplateBlock, AlertTemplateFields, Category, DestinationType, DestinationTypeInfo } from '@/types';
 
 /**
@@ -36,7 +36,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{ submit: []; cancel: []; /** Keep these settings as a preset. */ savePreset: [fields: AlertRuleFields] }>();
 
-const RERUNS = { label: 'Reruns', words: RERUN_WORDS };
 const isPreset = props.variant === 'preset';
 
 const channels = computed(() => destinationChannels(props.types));
@@ -189,7 +188,7 @@ function submit() {
             <RuleRow label="Don’t alert if" :icon="BellOff" tone="red" :included="included('dont_alert')" @update:included="include('dont_alert', $event)">
                 <div class="space-y-3">
                     <RuleLine label="Title contains">
-                        <PhraseField v-model="form.exclude.titles" whole-word tone="red" label="Don't alert if the title contains" placeholder="rerun, replay" :suggestion="RERUNS" />
+                        <PhraseField v-model="form.exclude.titles" whole-word tone="red" label="Don't alert if the title contains" placeholder="rerun, replay" />
                     </RuleLine>
                     <RuleLine label="Twitch tag is">
                         <ChipField v-model="form.exclude.tags" tone="red" label="Don't alert for Twitch tags" placeholder="Rerun" />

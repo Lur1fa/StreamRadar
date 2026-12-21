@@ -9,7 +9,7 @@ import LiveStreamCard from '@/components/LiveStreamCard.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import { usePagedList } from '@/composables/usePagedList';
-import { sizedImage, withItem, withoutItem } from '@/utils';
+import { describeFilters, sizedImage, withItem, withoutItem } from '@/utils';
 import { getJson } from '@/utils/getJson';
 import type { CategoryDetail, ClipItem, GlobalFilters, LiveStream, Paged, Stream, TagFilter } from '@/types';
 import CategoryFilters, { type CategorySettings } from '@/components/CategoryFilters.vue';
@@ -171,6 +171,23 @@ const matchParams = computed(() => {
     return params;
 });
 
+/** "Filters: Global (≥100 viewers · en)": what the radar applies to this category. */
+const filterSummary = computed(() => {
+    const followed = props.followed;
+    if (!followed) return '';
+    const source = followed.filter_source;
+    const global = describeFilters(props.globalFilters, 'none set');
+    if (source.startsWith('tag:')) {
+        const tag = source.slice(4);
+        const tagFilter = props.tagFilters?.find(tf => tf.tag === tag);
+        return tagFilter
+            ? `Filters: Tag: ${tag} (${describeFilters(tagFilter, 'no filters')})`
+            : `Filters: Tag: ${tag} (no tag filter yet, uses Global: ${global})`;
+    }
+    if (source === 'custom') return `Filters: Custom (${describeFilters(followed, 'no filters')})`;
+    return `Filters: Global (${global})`;
+});
+
 const filtersOpen = ref(false);
 const filtersPanel = ref<HTMLElement | null>(null);
 
@@ -277,6 +294,11 @@ function retry() {
                 :class="['px-3 py-1.5 text-sm font-medium rounded-md transition-colors', (view ?? 'live') === v[0] ? 'bg-white text-gray-900 shadow-sm dark:bg-zinc-700 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white']"
             >{{ v[1] }}</Link>
         </div>
+
+        <p v-if="followed && inMatches" class="flex flex-wrap items-center gap-x-2 text-xs text-gray-600 dark:text-zinc-400">
+            <span>{{ filterSummary }}</span>
+            <button type="button" class="font-medium text-purple-700 dark:text-purple-300 hover:underline" aria-label="Edit filters" @click="openFilters">Edit</button>
+        </p>
 
         <p v-if="fromRadar && inMatches" class="text-xs text-gray-600 dark:text-zinc-400">
             Twitch details aren't available right now. Your matches come from the radar's last sync.

@@ -171,6 +171,7 @@ class CaptureTwitchFixturesCommand extends Command
             return false;
         }
 
+        $this->saveGql($out, 'users_videos', $gql->query(GqlQueries::USERS_VIDEOS, ['logins' => [$login, 'gorgc'], 'first' => 3, 'type' => null]));
         $this->saveGql($out, 'channel_clips', $gql->query(GqlQueries::CHANNEL_CLIPS, ['login' => $login, 'first' => 5, 'period' => 'LAST_WEEK']));
         $this->saveGql($out, 'category_clips', $gql->query(GqlQueries::CATEGORY_CLIPS, ['id' => '509658', 'first' => 5, 'period' => 'LAST_WEEK']));
         $this->saveGql($out, 'video', $gql->query(GqlQueries::VIDEO, ['id' => $id]));

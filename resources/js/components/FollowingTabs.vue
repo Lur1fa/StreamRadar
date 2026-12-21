@@ -6,6 +6,7 @@ const page = usePage();
 
 const tabs = [
     { name: 'Live', href: '/following', exact: true },
+    { name: 'Videos', href: '/following/videos', exact: false },
     { name: 'Categories', href: '/following/categories', exact: false },
     { name: 'Channels', href: '/following/channels', exact: false },
 ];

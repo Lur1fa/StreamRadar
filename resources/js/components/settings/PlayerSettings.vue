@@ -44,7 +44,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
         <p class="text-xs text-gray-500 dark:text-zinc-400">How the player behaves on channel and video pages. These options follow your account to every device.</p>
 
         <div class="divide-y divide-gray-100 dark:divide-zinc-800">
-            <SettingRow label="Miniplayer" description="Keep playing in a small player when you leave a stream or video." for="player-miniplayer">
+            <SettingRow label="Miniplayer" description="Keep playing in a small player when you leave a stream, video or clip." for="player-miniplayer">
                 <ToggleSwitch id="player-miniplayer" :model-value="player.miniplayer" @update:model-value="set('miniplayer', $event)" />
             </SettingRow>
 

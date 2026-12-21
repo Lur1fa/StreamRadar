@@ -1,22 +1,22 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, Clock, ExternalLink } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import CollapseChatButton from '@/components/CollapseChatButton.vue';
 import FollowButton from '@/components/FollowButton.vue';
+import PlayerSlot from '@/components/PlayerSlot.vue';
 import ReplayChatPanel from '@/components/ReplayChatPanel.vue';
 import SmartImage from '@/components/SmartImage.vue';
-import VideoPlayer from '@/components/VideoPlayer.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
 import { useNow } from '@/composables/useNow';
-import { pauseMini } from '@/composables/usePlayerHost';
+import { positionOf } from '@/composables/usePlayerHost';
 import { categoryUrl, channelUrl, formatDuration, relativeTime } from '@/utils';
 import type { ClipDetail } from '@/types';
 
 defineOptions({ layout: AppLayout });
 
-defineProps<{
+const props = defineProps<{
     clip: ClipDetail | null;
     /** Missing when Twitch did not answer. */
     tracked?: boolean;
@@ -25,8 +25,18 @@ defineProps<{
 }>();
 
 const now = useNow(60_000);
+const session = computed(() => props.clip && {
+    key: `clip:${props.clip.slug}`,
+    src: `/watch/clip/${encodeURIComponent(props.clip.slug)}`,
+    live: false,
+    clip: true,
+    href: `/clip/${props.clip.slug}`,
+    name: props.clip.broadcaster.display_name,
+    title: props.clip.title,
+});
 // The player's position in the clip, and where the viewer jumped to last, for the chat.
-const time = ref(0);
+// Coming back from the miniplayer, the clip goes on where it is.
+const time = ref((session.value && positionOf(session.value)) ?? 0);
 const seekTarget = ref<number | null>(null);
 
 function onSeeked(seconds: number) {
@@ -42,7 +52,7 @@ function retry() {
 <template>
     <Head :title="clip?.title ?? 'Clip'" />
 
-    <div v-if="unavailable || !clip" class="px-4 sm:px-6 lg:px-8 py-6 space-y-3">
+    <div v-if="unavailable || !clip || !session" class="px-4 sm:px-6 lg:px-8 py-6 space-y-3">
         <div class="p-4 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400">
             Twitch is not answering right now.
             <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
@@ -55,15 +65,11 @@ function retry() {
 
     <WatchLayout v-else active>
         <template #player="{ theatre, toggleTheatre }">
-            <!-- Its own player, not the app's: a clip ends with its page and only pauses the miniplayer. -->
-            <VideoPlayer
+            <PlayerSlot
                 :key="clip.slug"
-                :src="`/watch/clip/${encodeURIComponent(clip.slug)}`"
-                :live="false"
-                clip
+                :session="session"
                 :theatre="theatre"
                 @theatre="toggleTheatre()"
-                @play="pauseMini"
                 @time="time = $event"
                 @seeked="onSeeked"
             />

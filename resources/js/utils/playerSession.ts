@@ -1,9 +1,11 @@
 /** What the player plays, and where its page is. */
 export interface PlayerSession {
-    /** `live:{login}` or `video:{id}`. */
+    /** `live:{login}`, `video:{id}` or `clip:{slug}`. */
     key: string;
     src: string;
     live: boolean;
+    /** `src` answers with a clip's files instead of a playlist. */
+    clip?: boolean;
     startAt?: number;
     /** Where the account stopped last time; only used when nothing plays it yet. */
     resumeAt?: number;

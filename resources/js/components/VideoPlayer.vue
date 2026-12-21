@@ -39,7 +39,6 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
     offline: [];
     theatre: [];
-    play: [];
     time: [seconds: number];
     seeked: [seconds: number];
     duration: [seconds: number];
@@ -494,7 +493,6 @@ function onPause() {
 
 function onPlay() {
     wantsPlay = true;
-    emit('play');
     const paused = pausedAt.value;
     pausedAt.value = null;
     // The live stream has moved on too far: go on in the recording.
@@ -881,7 +879,6 @@ defineExpose({
     wantsToPlay: () => wantsPlay && video.value?.ended !== true,
     togglePlay,
     toggleMute,
-    pause: () => { if (video.value && !video.value.paused) togglePlay(); },
     seekTo,
     focus: () => container.value?.focus({ preventScroll: true }),
     announce: () => {

@@ -35,6 +35,13 @@ A throwaway script requested anonymous live tokens with different `playerType`/`
 
 The token's own flags (`server_ads: true`, `show_ads: true`) were the same for every type, so they don't predict ads. Only the playlists do. The sample is small and comes from one server's IP. Twitch closes holes like this from time to time, which is why the fallback below exists.
 
+**The types line up.** A second check fetched the same quality from site/web, popout/web, frontpage/web and popout/ios at the same moment, on two channels:
+- Media sequence numbers and program date-times (to the millisecond) were identical. The only difference was which chunk was the live edge at the moment of each fetch.
+- Chunk durations were the same (2 s), and every chunk was titled `live`, which `AdDetector` already trusts.
+- Variant lists and codecs were identical across all five types.
+
+So a switch is a change of where the playlists come from. Chunks keep their numbers through the existing PDT numbering, with no re-anchoring and no change of quality.
+
 ## Goals
 
 1. **No ads, full quality.** Live streams play without ads at full quality whenever Twitch offers a player type that serves none.

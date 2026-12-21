@@ -5,6 +5,7 @@ import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, Settings, Volume2, 
 import { readStored, writeStored } from '@/utils';
 import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
+import VideoStats from '@/components/VideoStats.vue';
 import { SEEK_STEP, SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
 
 const props = withDefaults(defineProps<{
@@ -28,7 +29,7 @@ const HINT_MS = 1000;
 
 /** The live ad-break state sits next to the master playlist: .../master.m3u8 -> .../state. */
 const stateUrl = () => props.src.replace(/master\.m3u8$/, 'state');
-const { adBreak, startPolling, stopPolling } = useLiveState(stateUrl);
+const { adBreak, source, switchedAt, startPolling, stopPolling } = useLiveState(stateUrl);
 
 const MAX_REBUILDS = 5;
 const REBUILD_DELAY_MS = 3000;
@@ -50,10 +51,14 @@ const currentTime = ref(0);
 const duration = ref(0);
 const levels = ref<LevelOption[]>([]);
 const selectedLevel = ref(-1);
+const activeLevel = ref(-1); // the level hls is playing (differs from selectedLevel on Auto)
 const menuOpen = ref(false);
 const menuButton = ref<HTMLButtonElement | null>(null);
 const fullscreen = ref(false);
 const hint = ref('');
+const showStats = ref(readStored<boolean>('sr.videoStats', false) === true);
+const nowSeconds = ref(Math.floor(Date.now() / 1000));
+let nowTimer: number | undefined;
 
 const saved = readStored<{ volume?: number; muted?: boolean }>('player.volume', {});
 const volume = ref(typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1);
@@ -167,6 +172,8 @@ async function start() {
                 .map(({ index, label }) => ({ index, label }));
             if (wantsPlay) play();
         });
+
+        instance.on(HlsLib.Events.LEVEL_SWITCHED, (_event, data) => { activeLevel.value = data.level; });
 
         instance.on(HlsLib.Events.LEVEL_UPDATED, (_event, data) => {
             if (props.live && mine === generation && data.details.live === false && wantsPlay) checkEnded();
@@ -325,6 +332,12 @@ function onLoadedData() {
         loading.value = false;
         armStableTimer();
     }
+}
+
+function toggleStats() {
+    showStats.value = !showStats.value;
+    writeStored('sr.videoStats', showStats.value);
+    menuOpen.value = false;
 }
 
 function setQuality(index: number) {
@@ -489,13 +502,22 @@ function formatTime(seconds: number): string {
     return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
+const SWITCH_LABEL_SECONDS = 15;
+/** "Auto (720p60)" or the chosen level's label, for the stats panel. */
+const levelMode = computed(() => {
+    const current = levels.value.find((l) => l.index === (selectedLevel.value === -1 ? activeLevel.value : selectedLevel.value));
+    return selectedLevel.value === -1 ? (current ? `Auto (${current.label})` : 'Auto') : (current?.label ?? 'Auto');
+});
+
 const adLabel = computed(() => adBreak.value === null
     ? ''
+    : switchedAt.value !== null && nowSeconds.value - switchedAt.value <= SWITCH_LABEL_SECONDS ? 'Ad break, switching to backup stream'
     : adBreak.value.remaining === null ? 'Ad break' : `Ad break, back in about ${adBreak.value.remaining} s`);
 
 usePlayerShortcuts({ togglePlay, toggleMute, toggleFullscreen, changeVolume, seekBy, live: () => props.live });
 
 onMounted(() => {
+    nowTimer = window.setInterval(() => { nowSeconds.value = Math.floor(Date.now() / 1000); }, 1000);
     applyVolume();
     if (!controlledTheatre.value) emit('theatre', ownTheatre.value);
     document.addEventListener('fullscreenchange', onFullscreenChange);
@@ -520,6 +542,7 @@ onBeforeUnmount(() => {
     clearTimers();
     stopPolling();
     clearInterval(timeTimer);
+    clearInterval(nowTimer);
     clearTimeout(stableTimer);
     clearTimeout(hintTimer);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
@@ -557,6 +580,8 @@ onBeforeUnmount(() => {
         <div v-if="adLabel && !failed" class="absolute inset-0 flex items-center justify-center bg-black/50 pointer-events-none" role="status">
             <span class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium">{{ adLabel }}</span>
         </div>
+
+        <VideoStats v-if="showStats" :video="video" :hls="hls" :live="live" :source="source" :level-mode="levelMode" @close="toggleStats" />
 
         <div v-if="failed" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
             <p class="text-sm font-medium">{{ failureMessage }}</p>
@@ -603,6 +628,15 @@ onBeforeUnmount(() => {
                             :class="['block w-full px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800', selectedLevel === option.index && 'text-purple-400 font-semibold']"
                             @click="setQuality(option.index)"
                         >{{ option.label }}</button>
+                    </li>
+                    <li class="border-t border-white/10 mt-1 pt-1">
+                        <button
+                            type="button"
+                            role="menuitemcheckbox"
+                            :aria-checked="showStats"
+                            :class="['block w-full px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800', showStats && 'text-purple-400 font-semibold']"
+                            @click="toggleStats"
+                        >Video stats</button>
                     </li>
                 </ul>
             </div>

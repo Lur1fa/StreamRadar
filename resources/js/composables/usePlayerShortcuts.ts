@@ -29,7 +29,7 @@ export function usePlayerShortcuts(actions: PlayerShortcutActions): void {
         switch (e.key) {
             case ' ':
                 // A focused button or link (or menu item) activates itself once on Space.
-                if (target?.closest('button, a, [role="menuitemradio"]')) return;
+                if (target?.closest('button, a, [role="menuitemradio"], [role="menuitemcheckbox"]')) return;
                 actions.togglePlay();
                 break;
             case 'k':

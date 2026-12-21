@@ -34,7 +34,34 @@ test('no Inertia page ships a third-party image URL', function (string $path) {
     $props = $response->json('props');
     expect($props)->toBeArray();
     assertNoThirdPartyImageUrls($props);
-})->with(['/following', '/following/channels', '/following/categories', '/blacklist', '/history', '/alerts', '/settings']);
+})->with(['/following', '/following/channels', '/following/categories', '/following/categories/all', '/blacklist', '/history', '/alerts', '/settings']);
+
+test('a followed category\'s matches ship relayed images only', function (bool $twitchUp) {
+    $cdn = 'https://static-cdn.jtvnw.net/';
+    Http::fake(['gql.twitch.tv/*' => $twitchUp
+        ? Http::response(json_decode(file_get_contents(base_path('tests/Fixtures/twitch/gql/category_by_slug.json')), true))
+        : Http::response('', 500)]);
+    $category = Category::factory()->create([
+        'twitch_id' => '509658',
+        'name' => 'Just Chatting',
+        'box_art_url' => $cdn.'ttv-boxart/509658-{width}x{height}.jpg',
+    ]);
+    Stream::factory()->forCategory($category)->create([
+        'thumbnail_url' => $cdn.'previews-ttv/live_user_e-{width}x{height}.jpg',
+        'profile_image_url' => $cdn.'jtv_user_pictures/e.png',
+        'game_box_art_url' => $cdn.'ttv-boxart/509658-{width}x{height}.jpg',
+    ]);
+    $version = app(HandleInertiaRequests::class)->version(request());
+
+    $response = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $version])
+        ->get('/category/just-chatting?name='.urlencode('Just Chatting').'&view=matches');
+
+    $response->assertOk();
+    expect($response->json('props.view'))->toBe('matches')
+        ->and($response->json('props.matches.items'))->toHaveCount(1)
+        ->and($response->json('props.category.box_art_url'))->toStartWith('/relay/img/');
+    assertNoThirdPartyImageUrls($response->json('props'));
+})->with(['Twitch answering' => true, 'Twitch down' => false]);
 
 test('the relay trait output is a relay URL for relayed attributes only', function () {
     $category = Category::first();

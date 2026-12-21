@@ -11,7 +11,7 @@ import SmartImage from '@/components/SmartImage.vue';
  * viewers of the matching streams; elsewhere it is the category's viewers.
  */
 const props = defineProps<{
-    category: Pick<CategoryItem, 'name' | 'slug' | 'box_art_url'> & { viewers?: number };
+    category: Pick<CategoryItem, 'name' | 'box_art_url'> & { slug?: string; viewers?: number };
     /** Streams passing the filters right now; shows a badge on the box art. */
     matches?: number;
     /** Shows a "Paused" badge instead of the match count. */

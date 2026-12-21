@@ -84,7 +84,6 @@ class FollowingController extends Controller
             ->map(fn (Category $c) => [
                 'id' => $c->id,
                 'name' => $c->name,
-                'slug' => Category::routeSlug($c->name),
                 'box_art_url' => $images->url($c->getAttribute('box_art_url')),
                 'is_active' => (bool) $c->is_active,
                 'notifications_enabled' => (bool) $c->notifications_enabled,

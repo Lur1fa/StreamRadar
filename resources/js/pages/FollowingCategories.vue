@@ -6,13 +6,13 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';
 import CategoryTile from '@/components/CategoryTile.vue';
 import FollowCategoryDialog from '@/components/FollowCategoryDialog.vue';
+import { categoryUrl } from '@/utils';
 
 defineOptions({ layout: AppLayout });
 
 interface FollowedCategory {
     id: number;
     name: string;
-    slug: string;
     box_art_url: string | null;
     is_active: boolean;
     notifications_enabled: boolean;
@@ -99,7 +99,7 @@ const sortedCategories = computed(() => {
                     :matches="category.matches"
                     :paused="!category.is_active"
                     :notifications-off="!category.notifications_enabled"
-                    :href="`/category/${encodeURIComponent(category.slug)}?name=${encodeURIComponent(category.name)}&view=matches`"
+                    :href="`${categoryUrl(category.name)}&view=matches`"
                 />
             </li>
         </ul>

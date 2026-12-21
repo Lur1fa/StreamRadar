@@ -34,7 +34,8 @@ test('followed category defaults to matches', function () {
         ->assertInertia(fn ($page) => $page
             ->component('Category')
             ->where('view', 'matches')
-            ->where('tracked', true)
+            ->missing('tracked')
+            ->missing('trackedId')
             ->where('followed.id', $category->id)
             ->where('followed.is_active', true)
             ->where('followed.filter_source', 'global')
@@ -107,7 +108,6 @@ test('unfollowed category is the live view with a follow action', function () {
     $this->get('/category/just-chatting')
         ->assertInertia(fn ($page) => $page
             ->where('view', 'live')
-            ->where('tracked', false)
             ->where('followed', null)
             ->where('matches', null)
             ->has('streams.items', 30));

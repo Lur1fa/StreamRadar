@@ -48,8 +48,6 @@ test('a followed category shows its matches while Twitch is down', function () {
         ->assertInertia(fn ($page) => $page
             ->component('Category')
             ->where('view', 'matches')
-            ->where('tracked', true)
-            ->where('trackedId', $category->id)
             ->where('followed.id', $category->id)
             ->where('followed.min_viewers', 5)
             ->where('category.id', '509658')
@@ -113,7 +111,6 @@ test('all live and clips say Twitch is unavailable but keep the follow', functio
     $this->get('/category/just-chatting'.$query)
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->where('tracked', true)
             ->where('followed.id', $category->id)
             ->where('category.name', 'Just Chatting')
             ->where('unavailable', true));
@@ -151,7 +148,7 @@ test('an unfollowed category while Twitch is down keeps the unavailable page', f
         ->assertInertia(fn ($page) => $page
             ->where('category', null)
             ->where('followed', null)
-            ->where('tracked', false)
+            ->missing('tracked')
             ->where('unavailable', true));
 });
 

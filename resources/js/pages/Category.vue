@@ -33,8 +33,7 @@ const props = defineProps<{
     availableLanguages?: string[];
     clips?: Paged<ClipItem>;
     clipFilters?: { period: string };
-    tracked: boolean;
-    trackedId: number | null;
+    /** The account's follow of this category, null when not followed. */
     followed?: CategorySettings | null;
     view?: 'matches' | 'live';
     matches?: {
@@ -135,7 +134,7 @@ function clearTag() {
 const confirmingUnfollow = ref(false);
 
 function onToggle() {
-    if (props.tracked) confirmingUnfollow.value = true;
+    if (props.followed) confirmingUnfollow.value = true;
     else toggleTracking();
 }
 
@@ -145,8 +144,8 @@ function toggleTracking() {
     toggling.value = true;
     // A full reload: following changes which view the page opens on.
     const options = { preserveScroll: true, onFinish: () => { toggling.value = false; } };
-    if (props.tracked && props.trackedId) {
-        router.delete(`/tracking/categories/${props.trackedId}`, options);
+    if (props.followed) {
+        router.delete(`/tracking/categories/${props.followed.id}`, options);
     } else {
         router.post('/tracking/categories', {
             twitch_id: props.category.id,
@@ -235,11 +234,11 @@ function retry() {
             <button
                 type="button"
                 :disabled="toggling"
-                :class="['inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors disabled:opacity-50', tracked ? 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700' : 'bg-purple-600 text-white hover:bg-purple-700']"
+                :class="['inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors disabled:opacity-50', followed ? 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700' : 'bg-purple-600 text-white hover:bg-purple-700']"
                 @click="onToggle"
             >
-                <Check v-if="tracked" class="w-4 h-4" /><Plus v-else class="w-4 h-4" />
-                {{ tracked ? 'Unfollow' : 'Follow' }}
+                <Check v-if="followed" class="w-4 h-4" /><Plus v-else class="w-4 h-4" />
+                {{ followed ? 'Unfollow' : 'Follow' }}
             </button>
             <button
                 v-if="followed && tab === 'streams'"

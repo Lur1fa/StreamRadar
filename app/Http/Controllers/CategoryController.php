@@ -65,8 +65,6 @@ class CategoryController extends Controller
         $common = [
             'category' => $header,
             'tab' => $tab,
-            'tracked' => $tracked !== null,
-            'trackedId' => $tracked?->id,
             'followed' => $tracked === null ? null : $this->followed($tracked),
             // The header comes from the stored follow, without Twitch's viewer and follower counts.
             'fromRadar' => $category === null,
@@ -248,7 +246,7 @@ class CategoryController extends Controller
     private function unavailablePage(string $slug, ?string $name, Request $request, string $tab): Response
     {
         $empty = ['items' => [], 'cursor' => null];
-        $props = ['category' => null, 'slug' => $slug, 'name' => $name, 'tab' => $tab, 'tracked' => false, 'trackedId' => null, 'followed' => null, 'fromRadar' => false, 'view' => 'live', 'matches' => null, 'tagFilters' => [], 'availableTags' => [], 'globalFilters' => null, 'unavailable' => true];
+        $props = ['category' => null, 'slug' => $slug, 'name' => $name, 'tab' => $tab, 'followed' => null, 'fromRadar' => false, 'view' => 'live', 'matches' => null, 'tagFilters' => [], 'availableTags' => [], 'globalFilters' => null, 'unavailable' => true];
 
         if ($tab === 'clips') {
             return Inertia::render('Category', [...$props, 'clips' => $empty, 'clipFilters' => $this->clipFilters($request)]);

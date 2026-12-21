@@ -19,7 +19,7 @@ test('categories tab lists followed categories with badges, paused last', functi
             ->component('FollowingCategories')
             ->has('categories', 3)
             ->where('categories.0.name', 'Alpha')
-            ->where('categories.0.slug', 'alpha')
+            ->missing('categories.0.slug')
             ->where('categories.0.matches', 1)
             ->where('categories.0.viewers', 15)
             ->where('categories.0.is_active', true)

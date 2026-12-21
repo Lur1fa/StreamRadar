@@ -1,0 +1,260 @@
+{
+    "data": {
+        "streams": {
+            "edges": [
+                {
+                    "node": {
+                        "id": "318711250916",
+                        "title": "Hermitcraft in the merning",
+                        "viewersCount": 321,
+                        "language": "EN",
+                        "createdAt": "2026-12-20T11:15:18Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_xisuma-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "Hermitcraft"
+                            },
+                            {
+                                "name": "English"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "27273690",
+                            "login": "xisuma",
+                            "displayName": "Xisuma",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/17bd758c-1de4-43d5-a1c3-ba84f938262c-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "316498496618",
+                        "title": "FTB Continuum 2 w/ NEW TWITCH INTEGRATION!  !hth 35% off ALL GIFT SUBS!!!",
+                        "viewersCount": 131,
+                        "language": "EN",
+                        "createdAt": "2026-12-20T00:00:05Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_generikb-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "AuditoryASMR"
+                            },
+                            {
+                                "name": "FamilyFriendly"
+                            },
+                            {
+                                "name": "NoBackseating"
+                            },
+                            {
+                                "name": "VisualASMR"
+                            },
+                            {
+                                "name": "English"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "165785",
+                            "login": "generikb",
+                            "displayName": "Generikb",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/1f07ae8b-3a7f-45e2-b1cd-dc167a40cd53-profile_image-300x300.jpg",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "319676481767",
+                        "title": "NACHTSCHLEIFE \ud83c\udf19 SUBATHON TAG 567 \ud83c\udf19 FOLLOW +1 MIN | SUB +5 MIN | SPENDEN x3 \ud83c\udf19",
+                        "viewersCount": 105,
+                        "language": "DE",
+                        "createdAt": "2026-12-19T13:14:44Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_logo-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "Deutsch"
+                            },
+                            {
+                                "name": "drops"
+                            },
+                            {
+                                "name": "cape"
+                            },
+                            {
+                                "name": "craftattack"
+                            },
+                            {
+                                "name": "craftattack14"
+                            },
+                            {
+                                "name": "ca14"
+                            },
+                            {
+                                "name": "logo"
+                            },
+                            {
+                                "name": "Create"
+                            },
+                            {
+                                "name": "CreateMod"
+                            },
+                            {
+                                "name": "DropsAktiviert"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "60185310",
+                            "login": "logo",
+                            "displayName": "LOGO",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/5652d1ff-73f7-43ef-965c-36ceefb74689-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "317485309013",
+                        "title": "\u0410\u043d\u0430\u0440\u0445\u0438\u044f Minecraft Fix \u0447\u0438\u0442\u043e\u0432 \u0437\u0430\u0445\u043e\u0434\u0438\u0442\u0435 \u0434\u0435\u043b\u0430\u0435\u043c \u0430\u043d\u0442\u0438 \u0447\u0438\u0442 \u043d\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0435| !ip",
+                        "viewersCount": 67,
+                        "language": "RU",
+                        "createdAt": "2026-12-20T08:56:58Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_kep4ikyt-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "\u0420\u0443\u0441\u0441\u043a\u0438\u0439"
+                            },
+                            {
+                                "name": "\u0410\u043d\u0430\u0440\u0445\u0438\u044f"
+                            },
+                            {
+                                "name": "SuroLand"
+                            },
+                            {
+                                "name": "\u0412\u044b\u0436\u0438\u0432\u0430\u043d\u0438\u0435"
+                            },
+                            {
+                                "name": "\u0418\u0433\u0440\u0430\u0441\u043e\u0437\u0440\u0438\u0442\u0435\u043b\u044f\u043c\u0438"
+                            },
+                            {
+                                "name": "MinecraftJava"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "276572386",
+                            "login": "kep4ikyt",
+                            "displayName": "Kep4ikYT",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/a4e76db5-be8b-4b4b-8e40-b37a3ede4480-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "321969210976",
+                        "title": "Playing the Oldest Joinable Minecraft SMP (12 yrs) | Bedrock & Java | 1.21 Minecraft Survival SMP",
+                        "viewersCount": 3,
+                        "language": "EN",
+                        "createdAt": "2026-12-19T08:19:23Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_oldestminecraft-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "English"
+                            },
+                            {
+                                "name": "M\u0130necraft"
+                            },
+                            {
+                                "name": "Minecraft"
+                            },
+                            {
+                                "name": "minecraft"
+                            },
+                            {
+                                "name": "SMP"
+                            },
+                            {
+                                "name": "survival"
+                            },
+                            {
+                                "name": "joinablesmp"
+                            },
+                            {
+                                "name": "JOINABLE"
+                            },
+                            {
+                                "name": "Bedrock"
+                            },
+                            {
+                                "name": "Java"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "877302469",
+                            "login": "oldestminecraft",
+                            "displayName": "OldestMinecraft",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/87d682c5-8a00-46ed-a829-c16f5a1638c2-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "node": {
+                        "id": "322936239323",
+                        "title": "Checking in",
+                        "viewersCount": 1,
+                        "language": "EN",
+                        "createdAt": "2026-12-19T18:12:50Z",
+                        "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_minecraftingbananass-440x248.jpg",
+                        "freeformTags": [
+                            {
+                                "name": "English"
+                            }
+                        ],
+                        "game": {
+                            "id": "27471",
+                            "name": "Minecraft"
+                        },
+                        "broadcaster": {
+                            "id": "1402718996",
+                            "login": "minecraftingbananass",
+                            "displayName": "minecraftingbananass",
+                            "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c495ade3-a1d3-4bad-8c36-9113d624d155-profile_image-300x300.png",
+                            "broadcastSettings": {
+                                "isMature": false
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+    }
+}

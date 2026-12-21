@@ -50,6 +50,8 @@ class GqlQueries
 
     public const SEARCH_GAMES = 'query($q: String!, $first: Int) { searchCategories(query: $q, first: $first) { edges { node { id name slug viewersCount boxArtURL(width: 144, height: 192) } } } }';
 
+    public const TOP_STREAMS = 'query($first: Int) { streams(first: $first) { edges { node { '.self::STREAM_FIELDS.' } } } }';
+
     public const SEARCH_STREAMS = 'query($q: String!, $first: Int) { searchStreams(userQuery: $q, first: $first) { edges { node { '.self::STREAM_FIELDS.' } } } }';
 
     /** One query fetching several categories by id, aliased c0 … c{n-1}. */

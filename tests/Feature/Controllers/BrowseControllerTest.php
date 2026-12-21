@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\BlacklistRule;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -89,4 +90,54 @@ test('more answers 503 when Twitch is down', function () {
     Http::fake(['gql.twitch.tv/*' => Http::response('', 500)]);
 
     $this->getJson('/browse/more?cursor=0')->assertStatus(503)->assertExactJson(['error' => 'unavailable']);
+});
+
+function topStreamsFixture(): array
+{
+    return json_decode(file_get_contents(base_path('tests/Fixtures/twitch/gql/top_streams.json')), true);
+}
+
+test('live tab lists the top streams without a cursor', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(topStreamsFixture())]);
+
+    $this->get('/browse?tab=live')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Browse')
+        ->where('tab', 'live')
+        ->where('unavailable', false)
+        ->where('streams.items.0.login', 'xisuma')
+        ->where('streams.cursor', null)
+    );
+});
+
+test('live tab applies the blacklist', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(topStreamsFixture())]);
+    BlacklistRule::factory()->channel('Xisuma')->create();
+
+    $response = $this->get('/browse?tab=live')->assertOk();
+    $logins = collect($response->inertiaProps('streams.items'))->pluck('login');
+
+    expect($logins)->not->toContain('xisuma')->and($logins)->toContain('generikb');
+});
+
+test('live tab relays thumbnails', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(topStreamsFixture())]);
+
+    $response = $this->get('/browse?tab=live')->assertOk();
+
+    expect($response->inertiaProps('streams.items.0.thumbnail_url'))->toStartWith('/relay/img/');
+    assertNoThirdPartyImageUrls($response->inertiaProps());
+});
+
+test('live tab renders as unavailable when Twitch is down', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response('', 500)]);
+
+    $this->get('/browse?tab=live')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('tab', 'live')->where('unavailable', true)->where('streams.items', []));
+});
+
+test('categories stays the default tab', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(browsePageFixture())]);
+
+    $this->get('/browse?tab=nonsense')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('tab', 'categories')->has('categories.items'));
 });

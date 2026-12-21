@@ -12,6 +12,9 @@ class TwitchGqlService
     /** The most items Twitch serves on one page, and the most any list shows (it refuses cursors without its website's integrity check). */
     public const LIST_LIMIT = 100;
 
+    /** Twitch's cap on the top-level streams list. */
+    public const TOP_STREAMS_LIMIT = 30;
+
     /** The most languages a sync scans for one category, one request each. */
     public const MAX_SCAN_LANGUAGES = 10;
 
@@ -109,6 +112,23 @@ class TwitchGqlService
     public function searchStreams(string $q, ?string $cursor, int $first = 30): array
     {
         return $this->listPage(GqlQueries::SEARCH_STREAMS, ['q' => $q], fn (array $d) => $d['searchStreams'] ?? null, StreamMapper::toCard(...), $cursor, $first);
+    }
+
+    /**
+     * Twitch's top live channels: one request for its 30-stream cap, never a cursor, kept for a minute.
+     *
+     * @return list<array<string, mixed>> Helix-shaped stream cards
+     */
+    public function topStreams(): array
+    {
+        return Cache::remember('twitch:top-streams', self::LIST_CACHE_SECONDS, function () {
+            $edges = $this->gql->query(GqlQueries::TOP_STREAMS, ['first' => self::TOP_STREAMS_LIMIT])['streams']['edges'] ?? [];
+
+            return array_values(array_map(
+                fn (array $edge) => StreamMapper::toCard($edge['node']),
+                array_filter($edges, fn ($edge) => ! empty($edge['node'])),
+            ));
+        });
     }
 
     /**

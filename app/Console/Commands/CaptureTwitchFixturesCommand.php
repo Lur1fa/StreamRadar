@@ -115,6 +115,8 @@ class CaptureTwitchFixturesCommand extends Command
     {
         $this->saveGql($out, 'top_categories', $gql->query(GqlQueries::TOP_CATEGORIES, ['first' => 30]));
 
+        $this->saveGql($out, 'top_streams', $gql->query(GqlQueries::TOP_STREAMS, ['first' => 30]));
+
         $category = $gql->query(GqlQueries::CATEGORY_BY_SLUG, ['slug' => 'just-chatting']);
         $this->saveGql($out, 'category_by_slug', $category);
 

@@ -28,7 +28,7 @@ watch(activeTab, () => {
 onMounted(() => setTimeout(() => inputEl.value?.focus(), 100));
 
 const tabConfig = [
-    { key: 'channels', label: 'Channels', icon: User, placeholder: 'Channel login...', type: 'channel' },
+    { key: 'channels', label: 'Channels', icon: User, placeholder: 'Channel to block...', type: 'channel' },
     { key: 'keywords', label: 'Keywords', icon: Type, placeholder: 'Keyword to block...', type: 'keyword' },
     { key: 'tags', label: 'Tags', icon: Tag, placeholder: 'Tag to block...', type: 'tag' },
 ];
@@ -87,11 +87,17 @@ function removeRule(rule: BlacklistRule) {
     </div>
 
     <!-- Single form, changes placeholder per tab -->
-    <form @submit.prevent="addRule" class="flex gap-2 mb-6">
+    <form @submit.prevent="addRule" class="flex gap-2 mb-6" autocomplete="off" data-bwignore>
         <input
             ref="inputEl"
             v-model="inputValue"
             type="text"
+            name="blacklist-entry"
+            autocomplete="off"
+            data-1p-ignore
+            data-lpignore="true"
+            data-bwignore
+            data-form-type="other"
             :placeholder="currentPlaceholder()"
             class="flex-1 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"
         />

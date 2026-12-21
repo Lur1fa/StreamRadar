@@ -71,6 +71,8 @@ class ReplayChat
             'text' => $text,
             'action' => false,
             'emotes' => $emotes,
+            'gifs' => [],
+            'source_room_id' => null,
             'reply' => null,
             'ts' => 0,
             'offset' => $c['offset'],

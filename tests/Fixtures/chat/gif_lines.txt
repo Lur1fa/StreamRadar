@@ -1,0 +1,1 @@
+@badge-info=;badges=;color=;display-name=Viewer1;emotes=;flags=;gifs=0-28|JhSL4vfyXR1HVgYm3s|https://media1.giphy.com/media/JhSL4vfyXR1HVgYm3s/giphy.gif?cid=0000&ep=v1_gifs_search&rid=giphy.gif&ct=g;id=g1;mod=0;room-id=1000;tmi-sent-ts=1700000000123;user-id=1001 :viewer1!viewer1@viewer1.tmi.twitch.tv PRIVMSG #chan :[No Way What GIF by Freeform]

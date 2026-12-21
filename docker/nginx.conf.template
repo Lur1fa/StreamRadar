@@ -44,7 +44,7 @@ server {
         add_header Content-Security-Policy "default-src 'none'; sandbox" always;
     }
 
-    location ~ "^/relay/img/(?<rsig>[A-Za-z0-9_-]{22})/(?<rhost>static-cdn\.jtvnw\.net|cdn\.betterttv\.net|cdn\.frankerfacez\.com|cdn\.7tv\.app|fourtf\.com|panels\.twitch\.tv)/(?<rpath>.+)$" {
+    location ~ "^/relay/img/(?<rsig>[A-Za-z0-9_-]{22})/(?<rhost>static-cdn\.jtvnw\.net|cdn\.betterttv\.net|cdn\.frankerfacez\.com|cdn\.7tv\.app|fourtf\.com|media\.giphy\.com|panels\.twitch\.tv)/(?<rpath>.+)$" {
         set $relay_img_path "$rhost/$rpath";
         secure_link $rsig;
         secure_link_md5 "$relay_img_key __RELAY_SECRET__";

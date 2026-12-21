@@ -1,28 +1,35 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import type Hls from 'hls.js';
-import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, Settings, Volume2, VolumeX } from 'lucide-vue-next';
+import { List, Loader2, Maximize, Minimize, Pause, PanelTop, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils';
 import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
+import SeekBar from '@/components/SeekBar.vue';
 import VideoStats from '@/components/VideoStats.vue';
 import { SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
 import { useLatency } from '@/composables/useLatency';
 import { usePrefs } from '@/composables/usePrefs';
+import { useVodExtras } from '@/composables/useVodExtras';
 import { isTyping, modalOpen } from '@/utils/keyboard';
 import { initialWatch, nextStep } from '@/utils/latencyWatch';
 import { clickAction, wheelStep } from '@/utils/playerInput';
+import { AUTO, isQuality, matchLevel } from '@/utils/quality';
+import type { LevelOption, Quality } from '@/utils/quality';
+import { chapterAt, clock, nextSpeed, spanAt, SPEEDS } from '@/utils/seekBar';
 import type { ClickAction } from '@/types';
 
 const props = withDefaults(defineProps<{
     src: string;
     live: boolean;
     startAt?: number;
+    /** `startAt` is where the account stopped last time: say so and offer to start over. */
+    resumed?: boolean;
     /** Set by a page that owns theatre mode (the channel page): the button then only emits `theatre`. */
     theatre?: boolean;
     /** In the miniplayer: only the picture; the miniplayer has its own controls. */
     mini?: boolean;
-}>(), { startAt: undefined, theatre: undefined, mini: false });
+}>(), { startAt: undefined, resumed: false, theatre: undefined, mini: false });
 
 const emit = defineEmits<{
     offline: [];
@@ -34,6 +41,9 @@ const emit = defineEmits<{
 
 const TIME_EMIT_MS = 250;
 const HINT_MS = 1000;
+const RESUMED_MS = 8000;
+/** After this the notice of a muted part shows with the controls only. */
+const MUTED_NOTICE_MS = 8000;
 /** A trackpad sends many wheel events for one gesture: take one volume step per gap. */
 const WHEEL_GAP_MS = 40;
 
@@ -43,11 +53,12 @@ const { player: prefs } = usePrefs();
 const stateUrl = () => props.src.replace(/master\.m3u8$/, 'state');
 const { adBreak, source, switching, startPolling, stopPolling } = useLiveState(stateUrl);
 
+const { chapters, mutedParts, previews, loadExtras } = useVodExtras(() => props.src.replace(/master\.m3u8$/, 'extras'));
+
 const MAX_REBUILDS = 5;
 const REBUILD_DELAY_MS = 3000;
 const RESUME_DELAY_MS = 2000;
-
-interface LevelOption { index: number; label: string }
+const QUALITY_RETURN_MS = 30_000;
 
 const container = ref<HTMLElement | null>(null);
 const video = ref<HTMLVideoElement | null>(null);
@@ -62,10 +73,13 @@ const playing = ref(false);
 const currentTime = ref(0);
 const duration = ref(0);
 const levels = ref<LevelOption[]>([]);
-const selectedLevel = ref(-1);
+const selectedLevel = ref(AUTO);
 const activeLevel = ref(-1); // the level hls is playing (differs from selectedLevel on Auto)
-const menuOpen = ref(false);
-const menuButton = ref<HTMLButtonElement | null>(null);
+const menu = ref<'quality' | 'chapters' | 'speed' | null>(null);
+const menuButton = ref<HTMLButtonElement | null>(null); // the quality button
+const chaptersButton = ref<HTMLButtonElement | null>(null);
+const speedButton = ref<HTMLButtonElement | null>(null);
+const speed = ref(1);
 const theatreButton = ref<HTMLButtonElement | null>(null);
 const fullscreen = ref(false);
 const hint = ref('');
@@ -74,6 +88,8 @@ const showStats = ref(readStored<boolean>('sr.videoStats', false) === true);
 const saved = readStored<{ volume?: number; muted?: boolean }>('player.volume', {});
 const volume = ref(typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1);
 const muted = ref(saved.muted === true);
+const savedQuality = readStored<unknown>('player.quality', null);
+let wantedQuality: Quality | null = isQuality(savedQuality) ? savedQuality : null; // null is Auto
 const ownTheatre = ref(readStored<boolean>('player.theatre', false) === true);
 const controlledTheatre = computed(() => props.theatre !== undefined);
 const theatre = computed(() => props.theatre ?? ownTheatre.value);
@@ -85,7 +101,7 @@ let unavailable = false; // the last master probe answered 503
 let stableTimer: number | undefined;
 let generation = 0; // bumped on every (re)build and on unmount so stale async work stops
 let timers: number[] = [];
-let scrubbing = false; // the seek thumb is being dragged
+const scrubbing = ref(false); // the seek thumb is being dragged
 let timeTimer: number | undefined;
 let lastTime = 0; // where a rebuilt VOD player resumes
 let wantsPlay = true; // the viewer's intent; only the viewer changes it, never a rebuild
@@ -110,7 +126,7 @@ function destroyHls() {
     hls.value?.destroy();
     hls.value = null;
     levels.value = [];
-    selectedLevel.value = -1;
+    selectedLevel.value = AUTO;
 }
 
 async function start() {
@@ -154,6 +170,7 @@ async function start() {
             throw new Error(`master ${res.status}`);
         }
         unavailable = false;
+        if (!props.live) loadExtras();
     } catch {
         if (mine === generation) scheduleRebuild();
         return;
@@ -175,12 +192,16 @@ async function start() {
     if (HlsLib.isSupported()) {
         const instance = new HlsLib({ enableWorker: true, lowLatencyMode: false, liveSyncDurationCount: 3, startPosition });
         hls.value = instance;
+        let returning = false;
 
         instance.on(HlsLib.Events.MANIFEST_PARSED, () => {
             levels.value = instance.levels
-                .map((level, index) => ({ index, label: levelLabel(level.name, level.height, index), bitrate: level.bitrate }))
+                .map((level, index) => ({ index, label: levelLabel(level.name, level.height, index), height: level.height || 0, fps: level.frameRate || 0, bitrate: level.bitrate }))
                 .sort((a, b) => b.bitrate - a.bitrate)
-                .map(({ index, label }) => ({ index, label }));
+                .map(({ bitrate: _, ...option }) => option);
+            // Set before hls.js loads its first segment, so playback starts in this quality.
+            selectedLevel.value = matchLevel(levels.value, wantedQuality);
+            if (selectedLevel.value !== AUTO) instance.loadLevel = selectedLevel.value;
             if (wantsPlay) play();
         });
 
@@ -192,8 +213,18 @@ async function start() {
 
         instance.on(HlsLib.Events.ERROR, (_event, data) => {
             if (mine !== generation) return;
+            // On a load error hls.js leaves a chosen quality for Auto: go back to it later, keeping the buffer.
+            if (!data.fatal && !returning && selectedLevel.value !== AUTO && instance.autoLevelEnabled) {
+                returning = true;
+                later(() => {
+                    returning = false;
+                    if (selectedLevel.value !== AUTO && instance.autoLevelEnabled) instance.loadLevel = selectedLevel.value;
+                }, QUALITY_RETURN_MS);
+            }
             if (data.fatal) {
                 scheduleRebuild();
+            } else if (data.details === HlsLib.ErrorDetails.INTERNAL_ABORTED) {
+                if (abortsLoop()) restartLoading(instance);
             } else if (data.details === HlsLib.ErrorDetails.LEVEL_EMPTY_ERROR
                 || (data.type === HlsLib.ErrorTypes.NETWORK_ERROR && adBreak.value)) {
                 // An ad break leaves the playlist empty or briefly unreachable: ask again soon.
@@ -210,6 +241,29 @@ async function start() {
     } else {
         giveUp('This browser cannot play the stream', false);
     }
+}
+
+/**
+ * hls.js 1.7.5: a seek while a quality's init segment still loads makes every further load abort
+ * the one before, forever (video-dev/hls.js#8151). Stopping and starting the loader ends it.
+ */
+const ABORT_LOOP = { count: 4, withinMs: 1000 };
+let aborts: number[] = [];
+
+function abortsLoop(): boolean {
+    const now = Date.now();
+    aborts = [...aborts.filter((at) => now - at < ABORT_LOOP.withinMs), now];
+    if (aborts.length < ABORT_LOOP.count) return false;
+    aborts = [];
+    return true;
+}
+
+function restartLoading(instance: Hls) {
+    instance.stopLoad();
+    // The aborted loads must settle while the loader is stopped.
+    later(() => {
+        if (hls.value === instance) instance.startLoad(Math.max(video.value?.currentTime ?? 0, startPending?.position ?? 0));
+    }, 0);
 }
 
 function forbiddenLive(reason: string): string {
@@ -302,9 +356,28 @@ function play() {
     });
 }
 
+let resumedTimer: number | undefined;
+const showResumed = ref(false);
+let announceResumed = props.resumed;
+
+/** Once, when the first picture at the saved position is there. */
+function announceResume() {
+    if (!announceResumed) return;
+    announceResumed = false;
+    showResumed.value = true;
+    resumedTimer = window.setTimeout(() => { showResumed.value = false; }, RESUMED_MS);
+}
+
+function startOver() {
+    showResumed.value = false;
+    seekTo(0);
+    container.value?.focus({ preventScroll: true });
+}
+
 function onPlaying() {
     loading.value = false;
     playing.value = true;
+    announceResume();
     armStableTimer();
 }
 
@@ -348,7 +421,7 @@ function onLoadedData() {
 function toggleStats() {
     showStats.value = !showStats.value;
     writeStored('sr.videoStats', showStats.value);
-    menuOpen.value = false;
+    menu.value = null;
 }
 
 /** The panel's close button goes away with it: give focus back to the menu that opened the panel. */
@@ -361,21 +434,63 @@ async function closeStats() {
 function setQuality(index: number) {
     selectedLevel.value = index;
     if (hls.value) hls.value.currentLevel = index;
-    menuOpen.value = false;
+    const level = levels.value.find((l) => l.index === index);
+    wantedQuality = level ? { label: level.label, height: level.height, fps: level.fps } : null;
+    writeStored('player.quality', wantedQuality);
+    menu.value = null;
 }
 
+function toggleMenu(name: 'quality' | 'chapters' | 'speed') {
+    menu.value = menu.value === name ? null : name;
+}
+
+const buttonOf = { quality: menuButton, chapters: chaptersButton, speed: speedButton };
+
+/** The focused item goes away with its menu: the keyboard goes on at the button, a click leaves the controls. */
+function closeMenu() {
+    const button = menu.value && buttonOf[menu.value].value;
+    const keyboard = document.activeElement?.matches(':focus-visible');
+    menu.value = null;
+    (keyboard ? button : container.value)?.focus({ preventScroll: true });
+}
+
+function setSpeed(value: number) {
+    speed.value = value;
+    if (video.value) {
+        // The default too: the element goes back to it whenever the player is rebuilt.
+        video.value.defaultPlaybackRate = value;
+        video.value.playbackRate = value;
+    }
+    showHint(`Speed ${value}×`);
+}
+
+function openChapter(start: number) {
+    closeMenu();
+    seekTo(start);
+}
+
+const chapter = computed(() => chapterAt(chapters.value, currentTime.value));
+const mutedPart = computed(() => (scrubbing.value ? null : spanAt(mutedParts.value, currentTime.value)));
+const mutedNoticeNew = ref(false);
+let mutedNoticeTimer: number | undefined;
+
+watch(mutedPart, (part) => {
+    clearTimeout(mutedNoticeTimer);
+    mutedNoticeNew.value = part !== null;
+    if (part) mutedNoticeTimer = window.setTimeout(() => { mutedNoticeNew.value = false; }, MUTED_NOTICE_MS);
+});
+
 /**
- * Escape closes the quality menu and puts focus back on its button. It runs in the capture phase and
+ * Escape closes the open menu and puts focus back on its button. It runs in the capture phase and
  * calls preventDefault, so theatre mode (which skips handled keys) stays on.
  */
 function onMenuKeydown(e: KeyboardEvent) {
-    if (e.key !== 'Escape' || !menuOpen.value) return;
+    if (e.key !== 'Escape' || !menu.value) return;
     e.preventDefault();
-    menuOpen.value = false;
-    menuButton.value?.focus();
+    closeMenu();
 }
 
-watch(menuOpen, (open) => {
+watch(menu, (open) => {
     if (open) document.addEventListener('keydown', onMenuKeydown, true);
     else document.removeEventListener('keydown', onMenuKeydown, true);
 });
@@ -537,7 +652,7 @@ const latency = useLatency(hls, () => props.live, checkLatency);
 function syncTime() {
     const el = video.value;
     if (!el) return;
-    if (!scrubbing) currentTime.value = el.currentTime;
+    if (!scrubbing.value) currentTime.value = el.currentTime;
     const length = Number.isFinite(el.duration) ? el.duration : 0;
     if (length !== duration.value) {
         duration.value = length;
@@ -580,38 +695,16 @@ function seekTo(seconds: number) {
 }
 
 /** While dragging, only the displayed position follows the thumb; the seek (and its `seeked`) happens once, on release. */
-function onSeekInput(e: Event) {
-    scrubbing = true;
-    currentTime.value = Number((e.target as HTMLInputElement).value);
-}
-
-function onSeekCommit(e: Event) {
-    scrubbing = false;
-    seekTo(Number((e.target as HTMLInputElement).value));
-}
-
-/** A drag can end without a `change` (returned to the start value, focus lost): stop scrubbing and show the real time again. */
-function onSeekEnd() {
-    // Wait so that a `change` from the same release still reads the thumb's value first.
-    later(() => {
-        if (!scrubbing) return;
-        scrubbing = false;
-        syncTime();
-    }, 100);
-}
-
-function formatTime(seconds: number): string {
-    const total = Math.max(0, Math.floor(seconds));
-    const h = Math.floor(total / 3600);
-    const m = Math.floor((total % 3600) / 60);
-    const s = String(total % 60).padStart(2, '0');
-    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+function onScrub(seconds: number | null) {
+    scrubbing.value = seconds !== null;
+    if (seconds !== null) currentTime.value = seconds;
+    else syncTime();
 }
 
 /** "Auto (720p60)" or the chosen level's label, for the stats panel. */
 const levelMode = computed(() => {
-    const current = levels.value.find((l) => l.index === (selectedLevel.value === -1 ? activeLevel.value : selectedLevel.value));
-    return selectedLevel.value === -1 ? (current ? `Auto (${current.label})` : 'Auto') : (current?.label ?? 'Auto');
+    const current = levels.value.find((l) => l.index === (selectedLevel.value === AUTO ? activeLevel.value : selectedLevel.value));
+    return selectedLevel.value === AUTO ? (current ? `Auto (${current.label})` : 'Auto') : (current?.label ?? 'Auto');
 });
 
 const adLabel = computed(() => adBreak.value === null
@@ -625,12 +718,13 @@ usePlayerShortcuts({
     toggleFullscreen: () => { if (!props.mini) toggleFullscreen(); },
     changeVolume,
     seekBy,
+    changeSpeed: (step) => setSpeed(nextSpeed(speed.value, step)),
     live: () => props.live,
     // Beside another page the keys belong to that page, unless focus is in the miniplayer.
     enabled: () => !props.mini || document.activeElement?.closest('[data-miniplayer]') != null,
 });
 
-watch(() => props.mini, (mini) => { if (mini) menuOpen.value = false; });
+watch(() => props.mini, (mini) => { if (mini) menu.value = null; });
 
 const silent = computed(() => muted.value || volume.value === 0);
 
@@ -681,6 +775,8 @@ onBeforeUnmount(() => {
     clearInterval(timeTimer);
     clearTimeout(stableTimer);
     clearTimeout(hintTimer);
+    clearTimeout(resumedTimer);
+    clearTimeout(mutedNoticeTimer);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     document.removeEventListener('keydown', onMenuKeydown, true);
     document.removeEventListener('keydown', onTheatreKeydown);
@@ -714,9 +810,20 @@ onBeforeUnmount(() => {
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
         </div>
 
+        <div v-if="showResumed && !mini && !failed" data-resumed role="status" class="absolute top-3 left-3 z-20 flex items-center gap-1 rounded-lg bg-zinc-900/95 py-1 pl-3 pr-1 text-sm text-white shadow-lg ring-1 ring-white/10">
+            <span>Resumed at <span class="tabular-nums">{{ clock(startAt ?? 0) }}</span></span>
+            <button type="button" class="ml-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-purple-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" @click="startOver"><RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />Start over</button>
+            <button type="button" class="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" aria-label="Dismiss" @click="showResumed = false"><X class="w-3.5 h-3.5" aria-hidden="true" /></button>
+        </div>
+
         <!-- In the lower half, clear of the picture's centre and above the control bar. -->
         <div class="absolute inset-x-0 bottom-[22%] flex justify-center pointer-events-none" role="status" aria-live="polite">
             <span v-if="hint && !mini" class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium tabular-nums">{{ hint }}</span>
+            <span
+                v-else-if="mutedPart && !mini && !failed"
+                data-muted-notice
+                :class="['px-3 py-1.5 rounded-lg bg-black/70 text-white text-sm font-medium tabular-nums transition-opacity group-hover/player:opacity-100', !mutedNoticeNew && 'opacity-0']"
+            >Muted by Twitch until {{ clock(mutedPart.end) }}</span>
         </div>
 
         <div v-if="adLabel && !failed" class="absolute inset-0 flex items-center justify-center bg-black/50 pointer-events-none" role="status">
@@ -732,9 +839,19 @@ onBeforeUnmount(() => {
 
         <div v-if="!mini" class="absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white opacity-0 group-hover/player:opacity-100 focus-within:opacity-100 transition-opacity">
             <div v-if="!live" class="flex items-center gap-2 text-xs tabular-nums">
-                <span>{{ formatTime(currentTime) }}</span>
-                <input type="range" min="0" :max="duration || 0" step="1" :value="currentTime" :disabled="!duration" aria-label="Seek" class="flex-1 accent-purple-500" @input="onSeekInput" @change="onSeekCommit" @pointerup="onSeekEnd" @blur="onSeekEnd" />
-                <span>{{ formatTime(duration) }}</span>
+                <!-- Room for 10:00:00, so the bar stays where it is. -->
+                <span class="w-[8ch] shrink-0 text-right">{{ clock(currentTime) }}</span>
+                <SeekBar
+                    :position="currentTime"
+                    :duration="duration"
+                    :chapters="chapters"
+                    :muted="mutedParts"
+                    :previews="previews"
+                    :split="prefs?.chapters_on_bar"
+                    @seek="seekTo"
+                    @scrub="onScrub"
+                />
+                <span class="w-[8ch] shrink-0">{{ clock(duration) }}</span>
             </div>
             <div class="flex items-center gap-2">
             <PlayerTooltip v-slot="{ describedby }" :text="playing ? 'Pause' : 'Play'" :shortcut="SHORTCUTS.play">
@@ -767,14 +884,52 @@ onBeforeUnmount(() => {
 
             <span class="ml-auto"></span>
 
-            <div class="relative">
-                <PlayerTooltip v-slot="{ describedby }" text="Quality" :disabled="menuOpen">
-                    <button ref="menuButton" type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-describedby="describedby" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
+            <div v-if="chapters.length" class="relative flex min-w-0">
+                <PlayerTooltip v-slot="{ describedby }" class="max-w-full" text="Chapters" :disabled="menu === 'chapters'">
+                    <button ref="chaptersButton" type="button" class="flex min-w-0 items-center gap-1.5 p-1 text-sm hover:text-purple-300" :aria-label="chapter ? `Chapters, now ${chapter.title}` : 'Chapters'" :aria-describedby="describedby" :aria-expanded="menu === 'chapters'" @click="toggleMenu('chapters')">
+                        <List class="w-5 h-5 shrink-0" />
+                        <span v-if="chapter" class="max-w-40 truncate max-sm:hidden">{{ chapter.title }}</span>
+                    </button>
+                </PlayerTooltip>
+                <ul v-if="menu === 'chapters'" class="absolute bottom-full right-0 mb-2 max-h-56 w-60 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 max-sm:-right-20 max-sm:max-h-28" role="menu" aria-label="Chapters">
+                    <li v-for="item in chapters" :key="item.start">
+                        <button
+                            type="button"
+                            role="menuitemradio"
+                            :aria-checked="item === chapter"
+                            :class="['flex w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-zinc-800', item === chapter && 'text-purple-400 font-semibold']"
+                            @click="openChapter(item.start)"
+                        >
+                            <span class="min-w-0 flex-1 truncate">{{ item.title }}</span>
+                            <span class="text-xs tabular-nums text-zinc-400">{{ clock(item.start) }}</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            <div v-if="!live" class="relative flex">
+                <PlayerTooltip v-slot="{ describedby }" text="Playback speed" :shortcut="SHORTCUTS.speed" :disabled="menu === 'speed'">
+                    <button ref="speedButton" type="button" :class="['min-w-11 p-1 text-sm font-semibold tabular-nums hover:text-purple-300', speed !== 1 && 'text-purple-300']" :aria-label="`Playback speed, ${speed}×`" :aria-describedby="describedby" :aria-expanded="menu === 'speed'" @click="toggleMenu('speed')">{{ speed }}×</button>
+                </PlayerTooltip>
+                <ul v-if="menu === 'speed'" class="absolute bottom-full right-0 mb-2 max-h-56 w-28 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 max-sm:max-h-28" role="menu" aria-label="Playback speed">
+                    <li v-for="value in SPEEDS" :key="value">
+                        <button
+                            type="button"
+                            role="menuitemradio"
+                            :aria-checked="value === speed"
+                            :class="['block w-full px-3 py-1.5 text-left tabular-nums hover:bg-zinc-800', value === speed && 'text-purple-400 font-semibold']"
+                            @click="closeMenu(); setSpeed(value)"
+                        >{{ value === 1 ? 'Normal' : `${value}×` }}</button>
+                    </li>
+                </ul>
+            </div>
+            <div class="relative flex">
+                <PlayerTooltip v-slot="{ describedby }" text="Quality" :disabled="menu === 'quality'">
+                    <button ref="menuButton" type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-describedby="describedby" :aria-expanded="menu === 'quality'" @click="toggleMenu('quality')">
                         <Settings class="w-5 h-5" />
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menuOpen" class="absolute bottom-full right-0 mb-2 min-w-28 py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10" role="menu">
-                    <li v-for="option in [{ index: -1, label: 'Auto' }, ...levels]" :key="option.index">
+                <ul v-if="menu === 'quality'" class="absolute bottom-full right-0 mb-2 min-w-28 py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10" role="menu">
+                    <li v-for="option in [{ index: AUTO, label: 'Auto' }, ...levels]" :key="option.index">
                         <button
                             type="button"
                             role="menuitemradio"

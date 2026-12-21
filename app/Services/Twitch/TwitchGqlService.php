@@ -627,7 +627,7 @@ class TwitchGqlService
         return $this->listPage(GqlQueries::CATEGORY_CLIPS, $variables, fn (array $d) => $d['game']['clips'] ?? null, $this->clipItem(...), $cursor, $first);
     }
 
-    /** @return ?array{id: string, title: string, length_seconds: int, views: int, published_at: ?string, type: string, thumbnail_url: ?string, category: ?array{id: string, name: string}, owner: array{id: string, login: string, display_name: string, profile_image_url: ?string}} */
+    /** @return ?array{id: string, title: string, length_seconds: int, views: int, published_at: ?string, type: string, thumbnail_url: ?string, category: ?array{id: string, name: string}, recording: bool, owner: array{id: string, login: string, display_name: string, profile_image_url: ?string}} */
     public function video(string $id): ?array
     {
         $v = $this->gql->query(GqlQueries::VIDEO, ['id' => $id])['video'] ?? null;
@@ -635,7 +635,49 @@ class TwitchGqlService
             return null;
         }
 
-        return $this->videoItem($v) + ['owner' => $this->user($v['owner'])];
+        return $this->videoItem($v) + ['recording' => ($v['status'] ?? null) === 'RECORDING', 'owner' => $this->user($v['owner'])];
+    }
+
+    /**
+     * Chapters (category changes), parts without sound and where the seek previews are described.
+     *
+     * @return ?array{recording: bool, chapters: list<array{start: int, title: string}>, muted: list<array{start: int, end: int}>, previews_url: ?string}
+     */
+    public function videoExtras(string $id): ?array
+    {
+        $v = $this->gql->query(GqlQueries::VIDEO_EXTRAS, ['id' => $id])['video'] ?? null;
+        if (empty($v)) {
+            return null;
+        }
+
+        $chapters = [];
+        foreach ($v['moments']['edges'] ?? [] as $edge) {
+            $node = $edge['node'] ?? [];
+            $title = (string) ($node['details']['game']['displayName'] ?? $node['description'] ?? '');
+            if ($title !== '' && $title !== ($chapters[array_key_last($chapters) ?? 0]['title'] ?? null)) {
+                $chapters[] = ['start' => intdiv((int) ($node['positionMilliseconds'] ?? 0), 1000), 'title' => $title];
+            }
+        }
+
+        $muted = [];
+        foreach ($v['muteInfo']['mutedSegmentConnection']['nodes'] ?? [] as $node) {
+            $start = (int) ($node['offset'] ?? 0);
+            $end = $start + (int) ($node['duration'] ?? 0);
+            $last = array_key_last($muted);
+            // Blocks that follow each other are one part; their edges are off by a second or two.
+            if ($last !== null && $start <= $muted[$last]['end'] + 2) {
+                $muted[$last]['end'] = max($muted[$last]['end'], $end);
+            } elseif ($end > $start) {
+                $muted[] = ['start' => $start, 'end' => $end];
+            }
+        }
+
+        return [
+            'recording' => ($v['status'] ?? null) === 'RECORDING',
+            'chapters' => count($chapters) > 1 ? $chapters : [],
+            'muted' => $muted,
+            'previews_url' => $v['seekPreviewsURL'] ?? null,
+        ];
     }
 
     /**

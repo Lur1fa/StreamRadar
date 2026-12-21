@@ -86,7 +86,7 @@ export function enterSlot(el: HTMLElement, next: PlayerSession, listeners: SlotE
     clearTimeout(endTimer);
     wentOffline.value = false;
     if (how === 'replace') sessionId.value++;
-    session.value = how === 'continue' ? { ...next, startAt: session.value?.startAt } : next;
+    session.value = how === 'continue' ? { ...next, startAt: session.value?.startAt, resumeAt: session.value?.resumeAt } : next;
     slot = el;
     events = listeners;
     place.value = 'page';
@@ -125,7 +125,7 @@ export function leaveSlot(el: HTMLElement) {
 /** Keep the name, title and theatre state of the page that shows the player up to date. */
 export function updateSlot(el: HTMLElement, next: PlayerSession, pageTheatre: boolean | undefined) {
     if (slot !== el || session.value?.key !== next.key) return;
-    session.value = { ...next, startAt: session.value.startAt };
+    session.value = { ...next, startAt: session.value.startAt, resumeAt: session.value.resumeAt };
     theatre.value = pageTheatre;
 }
 

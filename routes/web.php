@@ -142,6 +142,8 @@ Route::middleware('auth')->group(function () {
 
     // Past broadcast page
     Route::get('/videos/{id}', [VideoController::class, 'show'])->where('id', '[0-9]{1,20}')->middleware('throttle:browse')->name('video.show');
+    Route::put('/videos/{id}/position', [VideoController::class, 'savePosition'])->where('id', '[0-9]{1,20}')->middleware('throttle:watch')->name('video.save-position');
+    Route::delete('/videos/{id}/position', [VideoController::class, 'forgetPosition'])->where('id', '[0-9]{1,20}')->name('video.forget-position');
 
     // Clip page
     Route::get('/clip/{slug}', [ClipController::class, 'show'])->where('slug', '[A-Za-z0-9_-]{1,100}')->middleware('throttle:browse')->name('clip.show');
@@ -162,6 +164,7 @@ Route::middleware('auth')->group(function () {
         ->where(['id' => '[0-9]{1,20}', 'variant' => '[a-z0-9_]{1,32}'])
         ->group(function () {
             Route::get('/watch/video/{id}/master.m3u8', [WatchController::class, 'vodMaster'])->name('watch.vod.master');
+            Route::get('/watch/video/{id}/extras', [WatchController::class, 'vodExtras'])->name('watch.vod.extras');
             Route::get('/watch/video/{id}/{variant}.m3u8', [WatchController::class, 'vodVariant'])->name('watch.vod.variant');
         });
 

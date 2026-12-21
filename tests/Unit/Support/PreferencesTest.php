@@ -105,6 +105,7 @@ test('player defaults and ranges', function () {
         'wheel_volume' => 'off',
         'volume_step' => 5,
         'miniplayer' => true,
+        'chapters_on_bar' => false,
     ])
         ->and(Preferences::normalise('player', ['restart_delay' => 5])['restart_delay'])->toBe(10)
         ->and(Preferences::normalise('player', ['restart_delay' => 43])['restart_delay'])->toBe(45)

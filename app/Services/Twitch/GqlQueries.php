@@ -46,7 +46,10 @@ class GqlQueries
 
     public const CATEGORY_CLIPS = 'query($id: ID!, $first: Int, $period: ClipsPeriod) { game(id: $id) { clips(first: $first, criteria: { period: $period }) { pageInfo { hasNextPage } edges { cursor node { '.self::CLIP_FIELDS.' } } } } }';
 
-    public const VIDEO = 'query($id: ID!) { video(id: $id) { '.self::VIDEO_FIELDS.' owner { id login displayName profileImageURL(width: 300) } } }';
+    public const VIDEO = 'query($id: ID!) { video(id: $id) { '.self::VIDEO_FIELDS.' status owner { id login displayName profileImageURL(width: 300) } } }';
+
+    /** What the player shows on a video's seek bar. */
+    public const VIDEO_EXTRAS = 'query($id: ID!) { video(id: $id) { status seekPreviewsURL moments(first: 50, momentRequestType: VIDEO_CHAPTER_MARKERS) { edges { node { description positionMilliseconds details { ... on GameChangeMomentDetails { game { displayName } } } } } } muteInfo { mutedSegmentConnection { nodes { offset duration } } } } }';
 
     /** The recording Twitch makes of the running stream; null when the channel keeps none. */
     public const LIVE_RECORDING = 'query($login: String!) { user(login: $login) { stream { createdAt archiveVideo { id } } } }';

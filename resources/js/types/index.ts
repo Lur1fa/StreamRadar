@@ -285,6 +285,8 @@ export interface PlayerPrefs {
     /** Percent per wheel step. */
     volume_step: number;
     miniplayer: boolean;
+    /** Split the playback bar of past broadcasts at their chapters. */
+    chapters_on_bar: boolean;
 }
 
 export interface Prefs {
@@ -386,6 +388,19 @@ export interface VideoItem {
     type: string;
     thumbnail_url: string | null;
     category: { id: string; name: string } | null;
+    /** How much of it the account watched, 0 to 1; null when not started. */
+    progress?: number | null;
+}
+
+/** A past broadcast the account stopped in the middle of; `position` and `length` in seconds. */
+export interface ContinueItem {
+    video_id: string;
+    position: number;
+    length: number;
+    title: string;
+    channel_login: string;
+    channel_name: string;
+    thumbnail_url: string | null;
 }
 
 /** A video with its channel (images already behind the relay). */

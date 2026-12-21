@@ -31,6 +31,12 @@ class AccountDataService
 
     public const TABLES = [...self::CONFIG_TABLES, ...self::DESTINATION_TABLES, ...self::DERIVED_TABLES];
 
+    /**
+     * Data that always had an owner. Kept out of TABLES, which older
+     * migrations read before these tables exist.
+     */
+    public const PERSONAL_TABLES = ['watch_positions'];
+
     public function hasOrphans(): bool
     {
         foreach (self::TABLES as $table) {
@@ -100,7 +106,7 @@ class AccountDataService
     public function counts(User $user): array
     {
         $counts = [];
-        foreach (self::TABLES as $table) {
+        foreach ([...self::TABLES, ...self::PERSONAL_TABLES] as $table) {
             $counts[$table] = DB::table($table)->where('owner_id', $user->id)->count();
         }
         $counts['settings'] = DB::table('user_settings')->where('user_id', $user->id)->count();
@@ -145,8 +151,13 @@ class AccountDataService
                 DB::table('streams')->where('owner_id', $to->id)->delete();
             }
 
+            // One position per video and account: the source's wins.
+            DB::table('watch_positions')->where('owner_id', $to->id)
+                ->whereIn('video_id', DB::table('watch_positions')->where('owner_id', $from->id)->select('video_id'))
+                ->delete();
+
             $counts = [];
-            foreach (self::TABLES as $table) {
+            foreach ([...self::TABLES, ...self::PERSONAL_TABLES] as $table) {
                 $counts[$table] = DB::table($table)->where('owner_id', $from->id)->update(['owner_id' => $to->id]);
             }
 
@@ -165,7 +176,7 @@ class AccountDataService
     {
         DB::transaction(function () use ($user, $includingSettings) {
             // stream_alert_tracking rows go with their alert rule (cascade).
-            foreach (array_reverse([...self::CONFIG_TABLES, ...self::DERIVED_TABLES]) as $table) {
+            foreach (array_reverse([...self::CONFIG_TABLES, ...self::DERIVED_TABLES, ...self::PERSONAL_TABLES]) as $table) {
                 DB::table($table)->where('owner_id', $user->id)->delete();
             }
 

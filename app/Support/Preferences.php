@@ -106,6 +106,7 @@ final class Preferences
             'wheel_volume' => ['type' => 'enum', 'default' => 'off', 'values' => ['off', 'on', 'alt', 'ctrl', 'shift']],
             'volume_step' => ['type' => 'int', 'default' => 5, 'min' => 1, 'max' => 20],
             'miniplayer' => ['type' => 'bool', 'default' => true],
+            'chapters_on_bar' => ['type' => 'bool', 'default' => false],
         ],
     ];
 

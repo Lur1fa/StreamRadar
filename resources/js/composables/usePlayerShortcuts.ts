@@ -14,6 +14,8 @@ export interface PlayerShortcutActions {
     changeVolume(delta: number): void;
     seekBy(seconds: number): void;
     live: () => boolean;
+    /** Nothing acts while this is false. */
+    enabled: () => boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ export interface PlayerShortcutActions {
  */
 export function usePlayerShortcuts(actions: PlayerShortcutActions): void {
     function onKeydown(e: KeyboardEvent) {
-        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target) || modalOpen()) return;
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target) || modalOpen() || !actions.enabled()) return;
         const target = e.target instanceof HTMLElement ? e.target : null;
 
         switch (e.key) {

@@ -4,7 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { ChevronsLeft, ChevronsRight, Eye, Clock, ExternalLink, UserMinus, UserPlus, Users } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
-import VideoPlayer from '@/components/VideoPlayer.vue';
+import PlayerSlot from '@/components/PlayerSlot.vue';
 import ChatPanel from '@/components/ChatPanel.vue';
 import VideoTile from '@/components/VideoTile.vue';
 import ClipTile from '@/components/ClipTile.vue';
@@ -48,6 +48,18 @@ const { chat: chatPrefs, player: playerPrefs } = usePrefs();
 const wentOffline = ref(false);
 
 const stream = computed(() => (wentOffline.value ? null : props.channel.stream));
+
+const session = computed(() => {
+    const login = props.channel.login.toLowerCase();
+    return {
+        key: `live:${login}`,
+        src: `/watch/live/${encodeURIComponent(login)}/master.m3u8`,
+        live: true,
+        href: channelUrl(login),
+        name: props.channel.display_name,
+        title: stream.value?.title ?? '',
+    };
+});
 
 // Theatre applies only while the player is up; leaving the page ends it (the top bar returns).
 const { theatre, toggle: toggleTheatre } = useTheatre({
@@ -207,11 +219,10 @@ function toggleTrack() {
     >
         <section aria-label="Player" :class="['relative flex items-center justify-center bg-black lg:col-start-1 lg:row-start-1', theatre ? 'lg:h-full' : '']">
             <div class="w-full" :style="{ maxWidth: theatre ? 'calc(100dvh * 16 / 9)' : 'calc((100dvh - 56px - 120px) * 16 / 9)' }">
-                <VideoPlayer
+                <PlayerSlot
                     v-if="stream"
                     :key="channel.login"
-                    :src="`/watch/live/${encodeURIComponent(channel.login.toLowerCase())}/master.m3u8`"
-                    :live="true"
+                    :session="session"
                     :theatre="theatre"
                     @offline="wentOffline = true"
                     @theatre="toggleTheatre()"

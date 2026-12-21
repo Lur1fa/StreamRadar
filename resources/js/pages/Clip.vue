@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, Clock, ExternalLink } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { useNow } from '@/composables/useNow';
+import { pauseMini } from '@/composables/usePlayerHost';
 import { categoryUrl, channelUrl, formatDuration, relativeTime, sizedImage } from '@/utils';
 import type { ClipItem } from '@/types';
 
@@ -163,6 +164,7 @@ watch(() => props.clip?.slug, load, { immediate: true });
                         preload="metadata"
                         class="w-full h-full"
                         @error="recover"
+                        @play="pauseMini"
                         @playing="recovered"
                         @loadeddata="recovered"
                         @canplay="recovered"

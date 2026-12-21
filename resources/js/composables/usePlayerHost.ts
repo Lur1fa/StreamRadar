@@ -1,0 +1,161 @@
+import { nextTick, readonly, ref, shallowRef } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import { usePrefs } from '@/composables/usePrefs';
+import { claim, keepsPlaying, type PlayerSession } from '@/utils/playerSession';
+
+/**
+ * The one player of the app. AppPlayer (in AppLayout, so it stays mounted between pages) renders it
+ * into a host element, which moves between a page's PlayerSlot and the miniplayer. A video that is
+ * moved in one step never pauses.
+ */
+
+const ENDED_MS = 5000;
+
+export interface SlotEvents {
+    offline: () => void;
+    theatre: (on: boolean) => void;
+    time: (seconds: number) => void;
+    seeked: (seconds: number) => void;
+    duration: (seconds: number) => void;
+}
+
+/** What VideoPlayer exposes; its refs arrive unwrapped. */
+export interface PlayerHandle {
+    playing: boolean;
+    silent: boolean;
+    failed: boolean;
+    currentTime: number;
+    duration: number;
+    /** The viewer wants it to play and it has not ended. */
+    wantsToPlay(): boolean;
+    togglePlay(): void;
+    toggleMute(): void;
+    pause(): void;
+    seekTo(seconds: number): void;
+    focus(): void;
+    /** Emit what a page needs to know when it takes over a running player. */
+    announce(): void;
+}
+
+const session = shallowRef<PlayerSession | null>(null);
+/** Changes with every new playback, also of the same channel. */
+const sessionId = ref(0);
+const place = ref<'page' | 'mini' | null>(null);
+const wentOffline = ref(false);
+/** Set by a page that owns theatre mode. */
+const theatre = ref<boolean | undefined>(undefined);
+const player = shallowRef<PlayerHandle | null>(null);
+
+/** Height of the open miniplayer, else 0: the page keeps this much room at the bottom. */
+export const miniHeight = ref(0);
+/** Height of a bar fixed to the bottom of the page, which the miniplayer sits above. */
+export const bottomBar = ref(0);
+
+let host: HTMLDivElement | null = null;
+let dock: HTMLElement | null = null;
+let slot: HTMLElement | null = null;
+let events: SlotEvents | null = null;
+let endTimer: number | undefined;
+
+export function hostElement(): HTMLDivElement {
+    return (host ??= document.createElement('div'));
+}
+
+/** Where the host element waits when no page shows it (the miniplayer's picture). */
+export function setDock(el: HTMLElement | null) {
+    dock = el;
+    if (dock && !slot) dock.appendChild(hostElement());
+}
+
+export function setPlayer(handle: PlayerHandle | null) {
+    player.value = handle;
+}
+
+export function closePlayer() {
+    clearTimeout(endTimer);
+    session.value = null;
+    place.value = null;
+    wentOffline.value = false;
+    slot = null;
+    events = null;
+}
+
+export function enterSlot(el: HTMLElement, next: PlayerSession, listeners: SlotEvents) {
+    const wasMini = place.value === 'mini';
+    const how = wentOffline.value ? 'replace' : claim(session.value, next);
+    clearTimeout(endTimer);
+    wentOffline.value = false;
+    if (how === 'replace') sessionId.value++;
+    session.value = how === 'continue' ? { ...next, startAt: session.value?.startAt } : next;
+    slot = el;
+    events = listeners;
+    place.value = 'page';
+    el.appendChild(hostElement());
+
+    if (how === 'replace') return;
+    if (how === 'seek') player.value?.seekTo(next.startAt ?? 0);
+    player.value?.announce();
+    if (wasMini) player.value?.focus();
+}
+
+/** Call before the slot leaves the document: the player moves out at once, then its fate is decided. */
+export function leaveSlot(el: HTMLElement) {
+    if (slot !== el) return;
+    const left = session.value;
+    const state = {
+        enabled: usePrefs().player.value?.miniplayer === true,
+        playing: player.value?.wantsToPlay() === true,
+        failed: player.value?.failed === true,
+        offline: wentOffline.value,
+    };
+    slot = null;
+    events = null;
+    theatre.value = undefined;
+    dock?.appendChild(hostElement());
+
+    // The next page is in place after this flush: it may have taken the player already.
+    nextTick(() => {
+        if (slot || !left || session.value?.key !== left.key) return;
+        const samePage = usePage().url.split('?')[0] === left.href;
+        if (keepsPlaying({ ...state, samePage })) place.value = 'mini';
+        else closePlayer();
+    });
+}
+
+/** Keep the name, title and theatre state of the page that shows the player up to date. */
+export function updateSlot(el: HTMLElement, next: PlayerSession, pageTheatre: boolean | undefined) {
+    if (slot !== el || session.value?.key !== next.key) return;
+    session.value = { ...next, startAt: session.value.startAt };
+    theatre.value = pageTheatre;
+}
+
+export function emitToPage<K extends keyof SlotEvents>(event: K, ...args: Parameters<SlotEvents[K]>) {
+    (events?.[event] as ((...a: Parameters<SlotEvents[K]>) => void) | undefined)?.(...args);
+}
+
+export function playerOffline() {
+    wentOffline.value = true;
+    if (place.value === 'mini') endTimer = window.setTimeout(closePlayer, ENDED_MS);
+    else emitToPage('offline');
+}
+
+/** Where `next` would go on, when it is what plays now. */
+export function positionOf(next: PlayerSession): number | null {
+    return player.value && claim(session.value, next) === 'continue' ? player.value.currentTime : null;
+}
+
+/** Something else on the page starts to play. */
+export function pauseMini() {
+    if (place.value === 'mini') player.value?.pause();
+}
+
+export function usePlayerHost() {
+    return {
+        session: readonly(session),
+        sessionId: readonly(sessionId),
+        place: readonly(place),
+        wentOffline: readonly(wentOffline),
+        theatre: readonly(theatre),
+        player,
+    };
+}

@@ -60,3 +60,34 @@ test('valid values and unknown keys give no errors', function () {
 test('only known kinds are accepted', function () {
     Preferences::defaults('nope');
 })->throws(InvalidArgumentException::class);
+
+test('rule lists are capped and validated', function () {
+    $rule = ['pattern' => 'kampf'];
+
+    expect(Preferences::errors('chat', ['phrase_rules' => array_fill(0, 101, $rule)]))->toHaveKey('chat.phrase_rules')
+        ->and(Preferences::errors('chat', ['phrase_rules' => [['pattern' => str_repeat('a', 201)]]]))->toHaveKey('chat.phrase_rules.0.pattern')
+        ->and(Preferences::errors('chat', ['phrase_rules' => [['regex' => true]]]))->toHaveKey('chat.phrase_rules.0.pattern')
+        ->and(Preferences::errors('chat', ['highlight_users' => [['login' => 'Not Valid!', 'color' => '#ff0000']]]))->toHaveKey('chat.highlight_users.0.login')
+        ->and(Preferences::errors('chat', ['highlight_badges' => [['badge' => 'moderator/1', 'color' => 'red']]]))->toHaveKey('chat.highlight_badges.0.color')
+        ->and(Preferences::errors('chat', ['phrase_rules' => 'kampf']))->toHaveKey('chat.phrase_rules')
+        ->and(Preferences::errors('chat', ['phrase_rules' => [$rule], 'highlight_badges' => [['badge' => 'subscriber/3000']]]))->toBe([]);
+});
+
+test('rule lists are normalised with defaults and bad entries dropped', function () {
+    $chat = Preferences::normalise('chat', [
+        'phrase_rules' => [['pattern' => 'kampf'], ['pattern' => ''], 'junk', ['pattern' => 'bid', 'case' => true]],
+        'highlight_users' => [['login' => ' Viewer_One ', 'color' => '#FF0000']],
+    ]);
+
+    expect($chat['phrase_rules'])->toBe([
+        ['pattern' => 'kampf', 'regex' => false, 'case' => false, 'whole_word' => true, 'enabled' => true],
+        ['pattern' => 'bid', 'regex' => false, 'case' => true, 'whole_word' => true, 'enabled' => true],
+    ])
+        ->and($chat['highlight_users'])->toBe([['login' => 'viewer_one', 'color' => '#ff0000']])
+        ->and(count(Preferences::normalise('chat', ['phrase_rules' => array_fill(0, 150, ['pattern' => 'a'])])['phrase_rules']))->toBe(100);
+});
+
+test('deleted messages are removed by default', function () {
+    expect(Preferences::defaults('chat')['deleted_style'])->toBe('delete')
+        ->and(Preferences::normalise('chat', ['deleted_style' => 'dimmed'])['deleted_style'])->toBe('dimmed');
+});

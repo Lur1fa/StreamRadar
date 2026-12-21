@@ -5,16 +5,18 @@ import { ArrowDown, ArrowUp } from 'lucide-vue-next';
 import ChatLine from '@/components/ChatLine.vue';
 import { useChatLook } from '@/composables/useChatLook';
 import { useChatScroll } from '@/composables/useChatScroll';
+import { usePrefs } from '@/composables/usePrefs';
+import { makeHideFilter, makeHighlighter } from '@/utils/chatRules';
+import { reduceChat, type Item } from '@/utils/chatState';
 import { xsrfToken } from '@/csrf';
 import { getEcho } from '@/echo';
-import type { ChatBootstrap, ChatEvent, ChatMessage, ChatNotice } from '@/types';
+import type { ChatBootstrap, ChatEvent } from '@/types';
 
 const MAX_MESSAGES = 300;
 
 /** `fill`: take the height of the parent (the channel page's chat column) instead of a fixed one. */
 const props = defineProps<{ login: string; fill?: boolean }>();
 
-type Item = ChatMessage | ChatNotice;
 
 const page = usePage<{ realtime: { key: string } | null }>();
 
@@ -30,6 +32,9 @@ const room = ref<{ slow: number; subs_only: boolean; emote_only: boolean; follow
 });
 const scroller = ref<HTMLElement | null>(null);
 const { attrs: lookAttrs, reverse, alternating } = useChatLook();
+const { chat } = usePrefs();
+const hideFilter = computed(() => (chat.value ? makeHideFilter(chat.value) : () => false));
+const highlighter = computed(() => (chat.value ? makeHighlighter(chat.value) : () => null));
 const { unread, onScroll, toEdge, onAdded, reset: resetScroll } = useChatScroll(scroller, () => reverse.value);
 /** Newest last, or newest first with "Newest messages on top". */
 const shown = computed(() => (reverse.value ? [...items.value].reverse() : items.value));
@@ -63,34 +68,18 @@ function sendPresence() {
 }
 
 function apply(events: ChatEvent[]) {
-    let added = false;
-    let next = items.value;
     for (const e of events) {
-        switch (e.type) {
-            case 'message':
-            case 'notice':
-                if (e.id && next.some((i) => i.id === e.id)) break;
-                next = [...next, e];
-                added = true;
-                break;
-            case 'delete':
-                next = next.filter((i) => i.id !== e.id);
-                break;
-            case 'clear_user':
-                next = next.filter((i) => (i.type === 'message' ? i.login : i.message?.login) !== e.login);
-                break;
-            case 'clear_all':
-                next = [];
-                break;
-            case 'room_state':
-                if (e.slow !== undefined) room.value.slow = e.slow;
-                if (e.subs_only !== undefined) room.value.subs_only = e.subs_only;
-                if (e.emote_only !== undefined) room.value.emote_only = e.emote_only;
-                if (e.followers_only !== undefined) room.value.followers_only = e.followers_only;
-                break;
-        }
+        if (e.type !== 'room_state') continue;
+        if (e.slow !== undefined) room.value.slow = e.slow;
+        if (e.subs_only !== undefined) room.value.subs_only = e.subs_only;
+        if (e.emote_only !== undefined) room.value.emote_only = e.emote_only;
+        if (e.followers_only !== undefined) room.value.followers_only = e.followers_only;
     }
-    if (next.length > MAX_MESSAGES) next = next.slice(next.length - MAX_MESSAGES);
+    const { items: next, added } = reduceChat(items.value, events, {
+        max: MAX_MESSAGES,
+        hide: hideFilter.value,
+        deletedStyle: chat.value?.deleted_style ?? 'delete',
+    });
     items.value = next;
     if (added) onAdded();
 }
@@ -114,6 +103,12 @@ async function load() {
         const data = (await res.json()) as ChatBootstrap;
         if (disposed) return;
         badges.value = new Map(Object.entries(data.badges ?? {}));
+        // For the badge picker of Settings → Chat → Highlights.
+        try {
+            sessionStorage.setItem('sr.chat.badges', JSON.stringify(data.badges ?? {}));
+        } catch {
+            // Storage full or blocked: the picker then offers manual entry only.
+        }
         emotes.value = new Map(Object.entries(data.emotes ?? {}));
         items.value = [];
         state.value = 'ready';
@@ -198,10 +193,10 @@ onBeforeUnmount(() => {
             </div>
             <div ref="scroller" v-bind="lookAttrs" class="h-full overflow-y-auto py-1" @scroll.passive="onScroll">
                 <template v-for="(item, i) in shown" :key="item.id || undefined">
-                    <ChatLine v-if="item.type === 'message'" :message="item" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" />
+                    <ChatLine v-if="item.type === 'message'" :message="item" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :deleted="item.deleted" :highlight="highlighter(item)" />
                     <template v-else>
                         <div class="px-2 py-1 text-xs text-gray-500 dark:text-zinc-400 bg-gray-50 dark:bg-zinc-800/50">{{ item.text }}</div>
-                        <ChatLine v-if="item.message" :message="item.message" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" />
+                        <ChatLine v-if="item.message" :message="item.message" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :deleted="item.deleted" :highlight="highlighter(item.message)" />
                     </template>
                 </template>
             </div>

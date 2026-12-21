@@ -5,18 +5,21 @@ import { X } from 'lucide-vue-next';
 import SmartImage from '@/components/SmartImage.vue';
 import { useSevenTvAvatar } from '@/composables/useSevenTvAvatar';
 import { usePrefs } from '@/composables/usePrefs';
-import { channelUrl } from '@/utils';
+import type { CardBadges, CardMessage } from '@/composables/useUserCard';
+import { channelUrl, formatDuration } from '@/utils';
 import { formatTimestamp } from '@/utils/chatFormat';
 import { describe, type ModEntry } from '@/utils/userHistory';
-import type { ChatMessage, ChatUser } from '@/types';
+import type { ChatUser } from '@/types';
 
 const props = defineProps<{
     /** The message whose name was clicked. */
-    message: Omit<ChatMessage, 'type' | 'channel'>;
-    badges: { key: string; title: string; url: string; color?: string }[];
+    message: CardMessage;
+    badges: CardBadges;
     /** This session's messages, newest first; null when they are not kept. */
-    messages: ChatMessage[] | null;
+    messages: (CardMessage & { offset?: number })[] | null;
     actions: ModEntry[];
+    /** In a VOD replay: messages have a video position instead of a time. */
+    replay?: boolean;
 }>();
 
 const emit = defineEmits<{ close: [] }>();
@@ -98,10 +101,10 @@ onBeforeUnmount(() => {
                 </ul>
             </section>
             <section v-if="messages">
-                <h3 class="text-xs font-semibold text-gray-500 dark:text-zinc-400">Messages this session</h3>
+                <h3 class="text-xs font-semibold text-gray-500 dark:text-zinc-400">{{ replay ? 'Messages in this replay' : 'Messages this session' }}</h3>
                 <p v-if="!messages.length" class="mt-1 text-gray-500 dark:text-zinc-400">None yet.</p>
                 <ul v-else class="mt-1 space-y-1">
-                    <li v-for="m in messages" :key="m.id" class="break-words"><span class="mr-1.5 text-xs tabular-nums text-gray-500 dark:text-zinc-400">{{ time(m.ts) }}</span>{{ m.text }}</li>
+                    <li v-for="m in messages" :key="m.id" class="break-words"><span class="mr-1.5 text-xs tabular-nums text-gray-500 dark:text-zinc-400">{{ m.offset === undefined ? time(m.ts) : formatDuration(m.offset) }}</span>{{ m.text }}</li>
                 </ul>
             </section>
         </div>

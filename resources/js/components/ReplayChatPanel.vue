@@ -9,15 +9,18 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { ArrowDown, ArrowUp } from 'lucide-vue-next';
 import ChatLine from '@/components/ChatLine.vue';
+import UserCard from '@/components/UserCard.vue';
 import { useChatLook } from '@/composables/useChatLook';
 import { useChatScroll } from '@/composables/useChatScroll';
 import { usePrefs } from '@/composables/usePrefs';
+import { CARD_HIGHLIGHT, useUserCard } from '@/composables/useUserCard';
 import { makeHideFilter, makeHighlighter } from '@/utils/chatRules';
 import type { ChatBootstrap, ChatMessage, EmoteEntry } from '@/types';
 
 type ReplayMessage = Omit<ChatMessage, 'type' | 'channel'> & { offset: number };
 
 const MAX_VISIBLE = 300;
+const MAX_CARD_MESSAGES = 50;
 /** Fetch the next window when the player is this close to the furthest fetched offset. */
 const PREFETCH_SECONDS = 20;
 /** Step forward when a window holds no message beyond the furthest one (quiet chat). */
@@ -51,6 +54,14 @@ const hideFilter = computed(() => (chat.value ? makeHideFilter(chat.value) : () 
 const highlighter = computed(() => (chat.value ? makeHighlighter(chat.value) : () => null));
 const { unread, onScroll, toEdge, onAdded, reset: resetScroll } = useChatScroll(scroller, () => reverse.value);
 
+const { card, openCard, closeCard, onNameKeydown, isCardUser } = useUserCard(scroller);
+/** The card's user up to the player's position, newest first. */
+const cardMessages = computed(() => {
+    const login = card.value?.message.login;
+    if (!login || !chat.value?.store_user_messages) return null;
+    return messages.value.filter((m) => m.login === login && m.offset <= props.time).slice(-MAX_CARD_MESSAGES).reverse();
+});
+
 let known = new Set<string>();
 let generation = 0;
 let requestOffset = 0;
@@ -70,6 +81,8 @@ const visible = computed(() => {
     const out = messages.value.filter((m) => m.offset <= props.time && !hide(m.text));
     return out.length > MAX_VISIBLE ? out.slice(out.length - MAX_VISIBLE) : out;
 });
+
+const newestId = computed(() => visible.value[visible.value.length - 1]?.id);
 
 /** Newest last, or newest first with "Newest messages on top". */
 const shown = computed(() => (reverse.value ? [...visible.value].reverse() : visible.value));
@@ -253,8 +266,8 @@ onBeforeUnmount(() => {
         <div v-if="unavailable" class="px-3 py-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">Chat replay unavailable</div>
 
         <div class="relative flex-1 min-h-0">
-            <div ref="scroller" v-bind="lookAttrs" data-replay-scroller class="h-full overflow-y-auto py-1" @scroll.passive="onScroll">
-                <ChatLine v-for="(m, i) in shown" :key="m.id" :message="m" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :highlight="highlighter(m)" />
+            <div ref="scroller" v-bind="lookAttrs" data-replay-scroller class="h-full overflow-y-auto py-1" @scroll.passive="onScroll" @keydown="onNameKeydown">
+                <ChatLine v-for="(m, i) in shown" :key="m.id" :message="m" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :highlight="isCardUser(m.login) ? CARD_HIGHLIGHT : highlighter(m)" :clickable="chat?.user_card" :tabbable="m.id === newestId" @open-user="openCard(m, $event)" />
             </div>
             <button
                 v-if="unread"
@@ -265,6 +278,7 @@ onBeforeUnmount(() => {
                 <template v-if="reverse"><ArrowUp class="w-3.5 h-3.5" />More messages above</template>
                 <template v-else><ArrowDown class="w-3.5 h-3.5" />More messages below</template>
             </button>
+            <UserCard v-if="card" :key="card.message.login" :message="card.message" :badges="card.badges" :messages="cardMessages" :actions="[]" replay @close="closeCard" />
         </div>
     </div>
 </template>

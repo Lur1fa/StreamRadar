@@ -87,7 +87,9 @@ class FollowingController extends Controller
                 'slug' => Category::routeSlug($c->name),
                 'box_art_url' => $images->url($c->getAttribute('box_art_url')),
                 'is_active' => (bool) $c->is_active,
-                'matches' => $counts[$c->id] ?? 0,
+                'notifications_enabled' => (bool) $c->notifications_enabled,
+                'matches' => $counts[$c->id]['count'] ?? 0,
+                'viewers' => $counts[$c->id]['viewers'] ?? 0,
             ])
             ->values()
             ->all();

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { LayoutGrid, Plus } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -15,15 +15,43 @@ interface FollowedCategory {
     slug: string;
     box_art_url: string | null;
     is_active: boolean;
+    notifications_enabled: boolean;
     matches: number;
+    /** Summed viewers of the matching streams. */
+    viewers: number;
 }
 
-defineProps<{
+const props = defineProps<{
     categories: FollowedCategory[];
     totalMatches: number;
 }>();
 
 const showDialog = ref(false);
+
+// Client-side sort, remembered under the retired Tracking page's key ("streams" was its match sort).
+type SortKey = 'name' | 'matches' | 'viewers';
+const SORT_KEY = 'sr_tracking_sort';
+const sortOptions: { value: SortKey; label: string }[] = [
+    { value: 'name', label: 'Name' },
+    { value: 'matches', label: 'Matches' },
+    { value: 'viewers', label: 'Viewers' },
+];
+
+function storedSort(): SortKey {
+    const stored = localStorage.getItem(SORT_KEY);
+    if (stored === 'streams') return 'matches';
+    return sortOptions.some(o => o.value === stored) ? (stored as SortKey) : 'name';
+}
+
+const sort = ref<SortKey>(storedSort());
+watch(sort, value => localStorage.setItem(SORT_KEY, value));
+
+/** The server sends active categories first, then by name; other sorts keep that order for ties. */
+const sortedCategories = computed(() => {
+    if (sort.value === 'name') return props.categories;
+    const key = sort.value;
+    return [...props.categories].sort((a, b) => b[key] - a[key]);
+});
 </script>
 
 <template>
@@ -38,6 +66,15 @@ const showDialog = ref(false);
         </div>
 
         <FollowingTabs />
+
+        <div v-if="categories.length > 1" class="flex justify-end">
+            <label class="inline-flex items-center gap-2 text-sm text-gray-600 dark:text-zinc-400">
+                Sort by
+                <select v-model="sort" class="px-3 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none">
+                    <option v-for="o in sortOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+            </label>
+        </div>
 
         <div v-if="!categories.length" class="p-6 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400 text-center">
             You don't follow any categories yet.
@@ -56,11 +93,12 @@ const showDialog = ref(false);
                     <p class="text-xs text-gray-600 dark:text-zinc-400">Every live stream you keep</p>
                 </Link>
             </li>
-            <li v-for="category in categories" :key="category.id">
+            <li v-for="category in sortedCategories" :key="category.id">
                 <CategoryTile
                     :category="category"
                     :matches="category.matches"
                     :paused="!category.is_active"
+                    :notifications-off="!category.notifications_enabled"
                     :href="`/category/${encodeURIComponent(category.slug)}?name=${encodeURIComponent(category.name)}&view=matches`"
                 />
             </li>

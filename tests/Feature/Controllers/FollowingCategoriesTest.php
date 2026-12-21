@@ -9,9 +9,9 @@ test('categories tab lists followed categories with badges, paused last', functi
     $zeta = Category::factory()->create(['name' => 'Zeta']);
     $alpha = Category::factory()->create(['name' => 'Alpha']);
     $paused = Category::factory()->inactive()->create(['name' => 'Aardvark']);
-    Stream::factory()->forCategory($zeta)->count(2)->create();
-    Stream::factory()->forCategory($alpha)->create();
-    Stream::factory()->forCategory($alpha)->create(['missing_since' => now()]);
+    Stream::factory()->forCategory($zeta)->withViewers(40)->count(2)->create();
+    Stream::factory()->forCategory($alpha)->withViewers(15)->create();
+    Stream::factory()->forCategory($alpha)->withViewers(500)->create(['missing_since' => now()]);
 
     $this->get('/following/categories')
         ->assertOk()
@@ -21,12 +21,15 @@ test('categories tab lists followed categories with badges, paused last', functi
             ->where('categories.0.name', 'Alpha')
             ->where('categories.0.slug', 'alpha')
             ->where('categories.0.matches', 1)
+            ->where('categories.0.viewers', 15)
             ->where('categories.0.is_active', true)
             ->where('categories.1.name', 'Zeta')
             ->where('categories.1.matches', 2)
+            ->where('categories.1.viewers', 80)
             ->where('categories.2.name', 'Aardvark')
             ->where('categories.2.is_active', false)
             ->where('categories.2.matches', 0)
+            ->where('categories.2.viewers', 0)
             ->where('totalMatches', 3));
 });
 
@@ -63,4 +66,16 @@ test('all categories shows today\'s dashboard list', function () {
 
     $this->get('/following/categories/all?sort=viewers_asc')
         ->assertInertia(fn ($page) => $page->where('streams.0.user_login', 'incat'));
+});
+
+test('categories tab says which categories have notifications off', function () {
+    Category::factory()->create(['name' => 'Loud']);
+    Category::factory()->create(['name' => 'Quiet', 'notifications_enabled' => false]);
+
+    $this->get('/following/categories')
+        ->assertInertia(fn ($page) => $page
+            ->where('categories.0.name', 'Loud')
+            ->where('categories.0.notifications_enabled', true)
+            ->where('categories.1.name', 'Quiet')
+            ->where('categories.1.notifications_enabled', false));
 });

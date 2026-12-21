@@ -5,14 +5,18 @@ use App\Models\Stream;
 use App\Models\TrackedChannel;
 use App\Services\Radar\KeptStreams;
 
-test('counts by category match kept streams', function () {
+test('counts by category match kept streams and sum their viewers', function () {
     $a = Category::factory()->create();
     $b = Category::factory()->create();
-    Stream::factory()->forCategory($a)->count(2)->create();
-    Stream::factory()->forCategory($a)->create(['missing_since' => now()]);
-    Stream::factory()->forCategory($b)->create();
+    Stream::factory()->forCategory($a)->withViewers(100)->create();
+    Stream::factory()->forCategory($a)->withViewers(250)->create();
+    Stream::factory()->forCategory($a)->withViewers(9000)->create(['missing_since' => now()]);
+    Stream::factory()->forCategory($b)->withViewers(7)->create();
 
-    expect(KeptStreams::countsByCategory(testOwner()))->toBe([$a->id => 2, $b->id => 1]);
+    expect(KeptStreams::countsByCategory(testOwner()))->toBe([
+        $a->id => ['count' => 2, 'viewers' => 350],
+        $b->id => ['count' => 1, 'viewers' => 7],
+    ]);
 });
 
 test('counts leave out paused categories and offline thumbnails', function () {
@@ -21,7 +25,7 @@ test('counts leave out paused categories and offline thumbnails', function () {
     Stream::factory()->forCategory($active)->create();
     Stream::factory()->forCategory($paused)->create();
 
-    expect(KeptStreams::countsByCategory(testOwner()))->toBe([$active->id => 1]);
+    expect(KeptStreams::countsByCategory(testOwner()))->toHaveKeys([$active->id])->toHaveCount(1);
 });
 
 test('the query adds followed channels outside any category', function () {

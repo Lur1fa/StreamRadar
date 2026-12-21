@@ -64,9 +64,9 @@ class KeptStreams
     }
 
     /**
-     * Kept streams per active category, for the match badges.
+     * Kept streams and their summed viewers per active category, for the match badges.
      *
-     * @return array<int, int> category id => streams
+     * @return array<int, array{count: int, viewers: int}> category id => totals
      */
     public static function countsByCategory(User $user): array
     {
@@ -74,10 +74,10 @@ class KeptStreams
             ->whereNull('missing_since')
             ->where('thumbnail_url', 'not like', '%'.Twitch::OFFLINE_THUMBNAIL_MARKER.'%')
             ->whereIn('category_id', Category::ownedBy($user)->where('is_active', true)->select('id'))
-            ->selectRaw('category_id, count(*) as total')
+            ->selectRaw('category_id, count(*) as total, coalesce(sum(viewer_count), 0) as viewers')
             ->groupBy('category_id')
-            ->pluck('total', 'category_id')
-            ->map(fn ($n) => (int) $n)
+            ->get()
+            ->mapWithKeys(fn ($row) => [(int) $row->category_id => ['count' => (int) $row->total, 'viewers' => (int) $row->viewers]])
             ->all();
     }
 

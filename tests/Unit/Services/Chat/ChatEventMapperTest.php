@@ -58,10 +58,16 @@ test('maps USERNOTICE with and without a message', function () {
         ->and($e['message'])->not->toHaveKey('channel');
 });
 
-test('maps CLEARMSG and CLEARCHAT', function () {
-    expect(($this->map)('@login=viewer1;target-msg-id=abc :tmi.twitch.tv CLEARMSG #chan :bad'))->toBe(['type' => 'delete', 'channel' => 'chan', 'id' => 'abc']);
-    expect(($this->map)(':tmi.twitch.tv CLEARCHAT #chan :viewer1'))->toBe(['type' => 'clear_user', 'channel' => 'chan', 'login' => 'viewer1']);
-    expect(($this->map)(':tmi.twitch.tv CLEARCHAT #chan'))->toBe(['type' => 'clear_all', 'channel' => 'chan']);
+test('a single deletion carries login and text', function () {
+    expect(($this->map)('@login=viewer1;target-msg-id=abc;tmi-sent-ts=1700000000123 :tmi.twitch.tv CLEARMSG #chan :bad'))
+        ->toBe(['type' => 'delete', 'channel' => 'chan', 'id' => 'abc', 'login' => 'viewer1', 'text' => 'bad', 'ts' => 1700000000123]);
+});
+
+test('a timeout carries its duration and a ban has none', function () {
+    expect(($this->map)('@ban-duration=600;tmi-sent-ts=1700000000123 :tmi.twitch.tv CLEARCHAT #chan :viewer1'))
+        ->toBe(['type' => 'clear_user', 'channel' => 'chan', 'login' => 'viewer1', 'duration' => 600, 'ts' => 1700000000123])
+        ->and(($this->map)(':tmi.twitch.tv CLEARCHAT #chan :viewer1')['duration'])->toBeNull()
+        ->and(($this->map)(':tmi.twitch.tv CLEARCHAT #chan'))->toBe(['type' => 'clear_all', 'channel' => 'chan', 'ts' => 0]);
 });
 
 test('maps ROOMSTATE with only the present keys', function () {

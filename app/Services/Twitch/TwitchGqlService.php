@@ -499,6 +499,14 @@ class TwitchGqlService
         return array_map($this->user(...), $this->users(GqlQueries::USERS_BY_ID, 'ids', $ids));
     }
 
+    /** @return array{id: string, login: string, display_name: string, profile_image_url: ?string, created_at: ?string}|null */
+    public function userCard(string $login): ?array
+    {
+        $u = $this->gql->query(GqlQueries::USER_CARD, ['login' => strtolower($login)])['user'] ?? null;
+
+        return empty($u) ? null : [...$this->user($u), 'created_at' => $u['createdAt'] ?? null];
+    }
+
     /**
      * A live playback token, asked for as the given Twitch player type and
      * platform (e.g. `popout`/`web`); see PlayerTypes.

@@ -80,6 +80,28 @@ class ChatController extends Controller
         return response()->json((object) array_filter($rooms));
     }
 
+    /** A chatter's account, for the user card. */
+    public function user(Request $request, TwitchGqlService $twitch, ImageRelay $images): JsonResponse
+    {
+        $login = strtolower($request->validate(['login' => ['required', 'string', 'regex:/^[A-Za-z0-9_]{1,25}$/']])['login']);
+
+        try {
+            // An unknown user is cached as false: null would read as a miss.
+            $user = Cache::remember("chat:user-card:{$login}", 600, fn () => $twitch->userCard($login) ?? false);
+        } catch (TwitchUnavailable) {
+            return response()->json(['error' => 'unavailable'], 503);
+        }
+        abort_if($user === false, 404);
+
+        return response()->json([
+            'id' => $user['id'],
+            'login' => $user['login'],
+            'display_name' => $user['display_name'],
+            'avatar' => $images->url($user['profile_image_url']),
+            'created_at' => $user['created_at'],
+        ]);
+    }
+
     public function presence(string $login, ChatDemand $demand): Response
     {
         $demand->touch($login);

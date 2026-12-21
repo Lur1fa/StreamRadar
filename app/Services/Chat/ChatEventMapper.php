@@ -24,12 +24,24 @@ final class ChatEventMapper
                 'message' => ($m->trailing !== null && $m->trailing !== '') ? $this->message($m) : null,
             ],
             'CLEARMSG' => $channel === null ? null : [
-                'type' => 'delete', 'channel' => $channel, 'id' => $m->tags['target-msg-id'] ?? '',
+                'type' => 'delete',
+                'channel' => $channel,
+                'id' => $m->tags['target-msg-id'] ?? '',
+                'login' => strtolower($m->tags['login'] ?? ''),
+                'text' => $m->trailing ?? '',
+                'ts' => (int) ($m->tags['tmi-sent-ts'] ?? 0),
             ],
             'CLEARCHAT' => $channel === null ? null : (
                 ($m->trailing !== null && $m->trailing !== '')
-                    ? ['type' => 'clear_user', 'channel' => $channel, 'login' => $m->trailing]
-                    : ['type' => 'clear_all', 'channel' => $channel]
+                    ? [
+                        'type' => 'clear_user',
+                        'channel' => $channel,
+                        'login' => $m->trailing,
+                        // Seconds of a timeout; none for a ban.
+                        'duration' => isset($m->tags['ban-duration']) ? (int) $m->tags['ban-duration'] : null,
+                        'ts' => (int) ($m->tags['tmi-sent-ts'] ?? 0),
+                    ]
+                    : ['type' => 'clear_all', 'channel' => $channel, 'ts' => (int) ($m->tags['tmi-sent-ts'] ?? 0)]
             ),
             'ROOMSTATE' => $channel === null ? null : $this->roomState($m, $channel),
             default => null,

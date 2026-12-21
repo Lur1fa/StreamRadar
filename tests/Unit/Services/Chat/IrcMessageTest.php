@@ -35,3 +35,20 @@ test('tag values are unescaped', function () {
 test('malformed lines return null', function (string $line) {
     expect(IrcMessage::parse($line))->toBeNull();
 })->with(['', '@', '@a=1', ':only-prefix', '   ']);
+
+test('a one-word text may come without its colon', function (string $line, string $channel, string $text) {
+    $m = IrcMessage::parse($line);
+
+    expect($m->params)->toBe([$channel])->and($m->trailing)->toBe($text);
+})->with([
+    [':a!a@a.tmi.twitch.tv PRIVMSG #chan !shop', '#chan', '!shop'],
+    [':tmi.twitch.tv USERNOTICE #chan hello', '#chan', 'hello'],
+    [':tmi.twitch.tv CLEARCHAT #chan viewer1', '#chan', 'viewer1'],
+    [':tmi.twitch.tv CLEARMSG #chan hello', '#chan', 'hello'],
+]);
+
+test('a chat command without a text has no trailing', function () {
+    $m = IrcMessage::parse(':tmi.twitch.tv CLEARCHAT #chan');
+
+    expect($m->params)->toBe(['#chan'])->and($m->trailing)->toBeNull();
+});

@@ -199,6 +199,8 @@ export type PageProps = {
     errors: Record<string, string>;
     /** Signed-in users only (shown in the account menu). */
     app?: { version: string; version_url: string | null; repository: string };
+    /** Signed-in users only: display preferences (Settings → Display). */
+    display?: { language: 'code' | 'flag' } | null;
 };
 
 export interface PaginatedData<T> {
@@ -437,4 +439,14 @@ export interface FollowingChannelRow {
     profile_image_url: string | null;
     is_active: boolean;
     is_live: boolean;
+}
+
+/** What a stream list's filter bar can narrow by (StreamFilterBar). */
+export interface StreamFilterValues {
+    search?: string | null;
+    tag?: string | null;
+    languages?: string[];
+    min_viewers?: string | null;
+    hide_mature?: boolean;
+    sort?: string;
 }

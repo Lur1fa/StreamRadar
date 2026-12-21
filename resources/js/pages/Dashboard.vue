@@ -11,7 +11,8 @@ defineProps<{
     streams: Stream[];
     trackedLogins: string[];
     languages: string[];
-    filters: { sort: string; search: string | null; lang: string | null; min_viewers: string | null; hide_mature: string | null };
+    filters: { sort: string; search: string | null; languages: string[]; min_viewers: string | null; hide_mature: string | null };
+    defaultLanguages: string[];
 }>();
 </script>
 
@@ -23,6 +24,6 @@ defineProps<{
             <FollowingTabs />
         </div>
 
-        <KeptStreamList :streams="streams" :tracked-logins="trackedLogins" :languages="languages" :filters="filters" url="/following/categories/all" />
+        <KeptStreamList :streams="streams" :tracked-logins="trackedLogins" :languages="languages" :filters="filters" :default-languages="defaultLanguages" url="/following/categories/all" />
     </div>
 </template>

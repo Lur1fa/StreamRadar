@@ -55,6 +55,9 @@ class GqlQueries
 
     public const TOP_STREAMS = 'query($first: Int) { streams(first: $first) { edges { node { '.self::STREAM_FIELDS.' } } } }';
 
+    /** Top streams narrowed by broadcaster language and/or tag (Browse › Live with a filter). */
+    public const TOP_STREAMS_FILTERED = 'query($first: Int, $languages: [Language!], $tags: [String!]) { streams(first: $first, options: { broadcasterLanguages: $languages, freeformTags: $tags }) { edges { node { '.self::STREAM_FIELDS.' } } } }';
+
     public const SEARCH_STREAMS = 'query($q: String!, $first: Int) { searchStreams(userQuery: $q, first: $first) { edges { node { '.self::STREAM_FIELDS.' } } } }';
 
     /** One query fetching several categories by id, aliased c0 … c{n-1}. */

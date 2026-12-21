@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Stream;
+use App\Models\UserSetting;
 use App\Services\Radar\KeptStreams;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,7 +14,7 @@ class DashboardController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $filters = $request->only(['lang', 'min_viewers', 'hide_mature', 'search', 'sort']);
+        $filters = KeptStreams::filtersFrom($request);
         $streams = KeptStreams::query($user, $filters)->get();
 
         // Available languages for filter
@@ -28,13 +29,8 @@ class DashboardController extends Controller
             'streams' => $streams,
             'trackedLogins' => KeptStreams::followedLogins($user),
             'languages' => $languages,
-            'filters' => [
-                'sort' => (string) $request->string('sort', 'viewers_desc'),
-                'search' => $request->input('search'),
-                'lang' => $request->input('lang'),
-                'min_viewers' => $request->input('min_viewers'),
-                'hide_mature' => $request->input('hide_mature'),
-            ],
+            'filters' => $filters,
+            'defaultLanguages' => UserSetting::defaultFilters($user)['languages'],
         ]);
     }
 }

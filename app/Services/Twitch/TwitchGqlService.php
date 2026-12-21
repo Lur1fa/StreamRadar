@@ -122,14 +122,28 @@ class TwitchGqlService
     }
 
     /**
-     * Twitch's top live channels: one request for its 30-stream cap, never a cursor, kept for a minute.
+     * Twitch's top live channels: one request for its 30-stream cap, never a cursor, kept for a minute. Languages and a
+     * tag narrow the list on Twitch's side; each combination is cached on its own.
      *
+     * @param  list<string>  $languages
+     * @param  list<string>  $tags
      * @return list<array<string, mixed>> Helix-shaped stream cards
      */
-    public function topStreams(): array
+    public function topStreams(array $languages = [], array $tags = []): array
     {
-        return Cache::remember('twitch:top-streams', self::LIST_CACHE_SECONDS, function () {
-            $data = $this->gql->query(GqlQueries::TOP_STREAMS, ['first' => self::TOP_STREAMS_LIMIT]);
+        $languages = self::scanLanguages($languages);
+        $filtered = $languages !== [] || $tags !== [];
+        $key = 'twitch:top-streams'.($filtered ? ':'.sha1(implode(',', $languages).'|'.implode(',', $tags)) : '');
+
+        return Cache::remember($key, self::LIST_CACHE_SECONDS, function () use ($languages, $tags, $filtered) {
+            $variables = ['first' => self::TOP_STREAMS_LIMIT];
+            if ($filtered) {
+                $variables += $this->languageVariables($languages);
+                if ($tags !== []) {
+                    $variables['tags'] = array_values($tags);
+                }
+            }
+            $data = $this->gql->query($filtered ? GqlQueries::TOP_STREAMS_FILTERED : GqlQueries::TOP_STREAMS, $variables);
             if (! isset($data['streams'])) {
                 throw new TwitchUnavailable('Twitch returned no top streams');
             }

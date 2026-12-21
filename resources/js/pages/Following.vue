@@ -4,8 +4,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Loader2, Plus, UserMinus } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';
-import LiveStreamCard from '@/components/LiveStreamCard.vue';
-import StreamActions from '@/components/StreamActions.vue';
+import StreamCard from '@/components/StreamCard.vue';
 import SmartImage from '@/components/SmartImage.vue';
 import FieldError from '@/components/FieldError.vue';
 import { channelUrl } from '@/utils';
@@ -70,10 +69,7 @@ function unfollow(channel: FollowingChannelRow) {
             <section v-if="live?.length" class="space-y-3" aria-label="Live now">
                 <h2 class="text-sm font-semibold text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Live now ({{ live.length }})</h2>
                 <div class="grid grid-cards gap-4">
-                    <div v-for="stream in live" :key="stream.id" class="group min-w-0">
-                        <LiveStreamCard :stream="stream" />
-                        <StreamActions :login="stream.login" is-tracked-channel labelled />
-                    </div>
+                    <StreamCard v-for="stream in live" :key="stream.id" :stream="stream" is-tracked-channel />
                 </div>
             </section>
 

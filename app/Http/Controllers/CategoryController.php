@@ -62,6 +62,8 @@ class CategoryController extends Controller
         }
 
         $common = [
+            'defaultLanguages' => UserSetting::defaultFilters($user)['languages'],
+            'trackedLogins' => KeptStreams::followedLogins($user),
             'category' => $header,
             'tab' => $tab,
             'followed' => $tracked === null ? null : $this->followed($tracked),
@@ -201,7 +203,7 @@ class CategoryController extends Controller
     private function matches(Request $request, Category $category): array
     {
         $user = $request->user();
-        $filters = $request->only(['lang', 'min_viewers', 'hide_mature', 'search', 'sort']);
+        $filters = KeptStreams::filtersFrom($request);
 
         // A paused category keeps nothing; it says so instead of showing a stale list.
         $streams = $category->is_active
@@ -214,13 +216,7 @@ class CategoryController extends Controller
             'trackedLogins' => KeptStreams::followedLogins($user),
             'languages' => Stream::ownedBy($user)->where('category_id', $category->id)->whereNotNull('language')
                 ->distinct()->pluck('language')->sort()->values(),
-            'filters' => [
-                'sort' => (string) $request->string('sort', 'viewers_desc'),
-                'search' => $request->input('search'),
-                'lang' => $request->input('lang'),
-                'min_viewers' => $request->input('min_viewers'),
-                'hide_mature' => $request->input('hide_mature'),
-            ],
+            'filters' => $filters,
         ];
     }
 

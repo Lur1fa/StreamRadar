@@ -59,7 +59,7 @@ function timeSince(dateStr: string | null): string {
         </div>
 
         <div class="flex items-center gap-3 shrink-0">
-            <div class="flex items-center gap-1 text-sm font-semibold text-red-600 dark:text-red-500">
+            <div class="flex items-center gap-1 text-sm font-semibold text-red-600 dark:text-red-400">
                 <Eye class="w-3.5 h-3.5" />
                 {{ stream.viewer_count.toLocaleString() }}
             </div>

@@ -29,6 +29,12 @@ class AccountDataService
      */
     public const DESTINATION_TABLES = ['notification_destinations'];
 
+    /**
+     * Handled like destinations. Not in TABLES: a migration from before this
+     * table existed looks for data without an owner in those.
+     */
+    public const PRESET_TABLES = ['alert_presets'];
+
     public const TABLES = [...self::CONFIG_TABLES, ...self::DESTINATION_TABLES, ...self::DERIVED_TABLES];
 
     public function hasOrphans(): bool
@@ -100,7 +106,7 @@ class AccountDataService
     public function counts(User $user): array
     {
         $counts = [];
-        foreach (self::TABLES as $table) {
+        foreach ([...self::TABLES, ...self::PRESET_TABLES] as $table) {
             $counts[$table] = DB::table($table)->where('owner_id', $user->id)->count();
         }
         $counts['settings'] = DB::table('user_settings')->where('user_id', $user->id)->count();
@@ -146,7 +152,7 @@ class AccountDataService
             }
 
             $counts = [];
-            foreach (self::TABLES as $table) {
+            foreach ([...self::TABLES, ...self::PRESET_TABLES] as $table) {
                 $counts[$table] = DB::table($table)->where('owner_id', $from->id)->update(['owner_id' => $to->id]);
             }
 
@@ -171,7 +177,9 @@ class AccountDataService
 
             if ($includingSettings) {
                 DB::table('user_settings')->where('user_id', $user->id)->delete();
-                DB::table('notification_destinations')->where('owner_id', $user->id)->delete();
+                foreach ([...self::DESTINATION_TABLES, ...self::PRESET_TABLES] as $table) {
+                    DB::table($table)->where('owner_id', $user->id)->delete();
+                }
                 self::flushSecretCaches();
             }
         });

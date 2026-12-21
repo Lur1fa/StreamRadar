@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { AlertTriangle, BellOff, BellRing, ListFilter, MessageSquare, Pencil, Send, Type } from 'lucide-vue-next';
+import { AlertTriangle, BellOff, BellRing, Bookmark, Check, ListFilter, MessageSquare, Pencil, Plus, Send, Type } from 'lucide-vue-next';
 import { Link } from '@inertiajs/vue3';
 import AlertTemplateBuilder from '@/components/AlertTemplateBuilder.vue';
 import ChipField from '@/components/alerts/ChipField.vue';
@@ -8,17 +8,19 @@ import PhraseField from '@/components/alerts/PhraseField.vue';
 import RuleLine from '@/components/alerts/RuleLine.vue';
 import RuleRow from '@/components/alerts/RuleRow.vue';
 import TitleTester from '@/components/alerts/TitleTester.vue';
-import { checkbox, choice, field, fieldBg, note, primaryButton, select, softButton } from '@/components/alerts/styles';
+import { checkbox, choice, field, fieldBg, note, pillButton, primaryButton, select, softButton } from '@/components/alerts/styles';
 import { destinationChannels, distinctTags } from '@/utils';
-import type { AlertRuleFields, AlertTemplateBlock, AlertTemplateFields, Category, DestinationType, DestinationTypeInfo } from '@/types';
+import { ALL_PARTS, applyPreset, partsFrom, RERUN_WORDS } from '@/utils/alertPresets';
+import type { AlertPreset, AlertPresetPart, AlertRuleFields, AlertTemplateBlock, AlertTemplateFields, Category, DestinationType, DestinationTypeInfo } from '@/types';
 
 /**
  * The form of an alert rule, one row per part, for creating and editing. It fills in the
- * given Inertia form and emits `submit` once the form is ready to send.
+ * given Inertia form and emits `submit` once the form is ready to send. For a preset, each
+ * part has a checkbox (the form's `parts`), and there is no channel to choose.
  */
 const props = defineProps<{
-    form: AlertRuleFields & { processing: boolean; errors: Partial<Record<string, string>> };
-    variant: 'create' | 'edit';
+    form: AlertRuleFields & { parts?: AlertPresetPart[]; processing: boolean; errors: Partial<Record<string, string>> };
+    variant: 'create' | 'edit' | 'preset';
     categories: Category[];
     /** The server's destination types (DestinationType::forBrowser()). */
     types: DestinationTypeInfo[];
@@ -28,18 +30,52 @@ const props = defineProps<{
     templateFields: AlertTemplateFields;
     /** The built-in message as blocks. */
     templateDefaultMessage: AlertTemplateBlock[];
+    /** Offered at the top of a rule. */
+    presets?: AlertPreset[];
 }>();
 
-const emit = defineEmits<{ submit: []; cancel: [] }>();
+const emit = defineEmits<{ submit: []; cancel: []; /** Keep these settings as a preset. */ savePreset: [fields: AlertRuleFields] }>();
 
-const RERUNS = { label: 'Reruns', words: ['rerun', 'reruns', 're-run'] };
+const RERUNS = { label: 'Reruns', words: RERUN_WORDS };
+const isPreset = props.variant === 'preset';
 
 const channels = computed(() => destinationChannels(props.types));
 const availableTags = computed(() => distinctTags(props.categories));
 
 // The modes start from what the rule already has; an empty form means anyone, any category.
 const channelMode = ref<'anyone' | 'specific'>(props.form.streamer_login ? 'specific' : 'anyone');
-const categoryMode = ref<'any' | 'specific' | 'tagged'>(props.form.category_tags.length ? 'tagged' : props.form.category_ids.length ? 'specific' : 'any');
+const categoryMode = ref(categoryModeOf());
+
+function categoryModeOf(): 'any' | 'specific' | 'tagged' {
+    return props.form.category_tags.length ? 'tagged' : props.form.category_ids.length ? 'specific' : 'any';
+}
+
+// ── Presets ─────────────────────────────────────────────────────────
+const settings = () => partsFrom(props.form, ALL_PARTS);
+const applied = ref<{ name: string; before: ReturnType<typeof settings>; mode: typeof categoryMode.value; after: string } | null>(null);
+// Undo is offered until something else changes.
+const canUndo = computed(() => applied.value?.after === JSON.stringify(settings()));
+
+function usePreset(preset: AlertPreset) {
+    const before = settings();
+    const mode = categoryMode.value;
+    applyPreset(props.form, preset, props.categories.map(c => c.id));
+    if (preset.parts.when) categoryMode.value = categoryModeOf();
+    applied.value = { name: preset.name, before, mode, after: JSON.stringify(settings()) };
+}
+
+function undoPreset() {
+    if (!applied.value) return;
+    Object.assign(props.form, ...Object.values(applied.value.before));
+    categoryMode.value = applied.value.mode;
+    applied.value = null;
+}
+
+/** For a part's row: undefined in a rule, which has every part. */
+const included = (part: AlertPresetPart) => (isPreset ? !!props.form.parts?.includes(part) : undefined);
+function include(part: AlertPresetPart, on: boolean) {
+    props.form.parts = ALL_PARTS.filter(p => (p === part ? on : props.form.parts?.includes(p)));
+}
 
 // A name for a new rule that is left unnamed.
 const autoName = computed(() => {
@@ -57,13 +93,21 @@ const missing = computed(() => channels.value.filter(c => props.form[c.flag] && 
 // The notification editor shows its own errors.
 const errors = computed(() => Object.entries(props.form.errors).filter(([key]) => !key.startsWith('notification_template')).map(([, message]) => message));
 
-function submit() {
+/** What the choices that are not showing leave behind goes. */
+function tidied(): Pick<AlertRuleFields, 'streamer_login' | 'exclude' | 'category_ids' | 'category_tags'> {
     const f = props.form;
-    if (!f.name.trim()) f.name = autoName.value;
-    if (channelMode.value === 'anyone') f.streamer_login = '';
-    else f.exclude.channels = [];
-    if (categoryMode.value !== 'specific') f.category_ids = [];
-    if (categoryMode.value !== 'tagged') f.category_tags = [];
+    const anyone = channelMode.value === 'anyone';
+    return {
+        streamer_login: anyone ? '' : f.streamer_login,
+        exclude: anyone ? f.exclude : { ...f.exclude, channels: [] },
+        category_ids: categoryMode.value === 'specific' ? f.category_ids : [],
+        category_tags: categoryMode.value === 'tagged' ? f.category_tags : [],
+    };
+}
+
+function submit() {
+    Object.assign(props.form, tidied());
+    if (!isPreset && !props.form.name.trim()) props.form.name = autoName.value;
     emit('submit');
 }
 </script>
@@ -71,9 +115,26 @@ function submit() {
 <template>
     <form class="px-5" @submit.prevent="submit">
         <div class="divide-y divide-gray-100 dark:divide-zinc-800">
-            <RuleRow label="When" :icon="BellRing">
+            <RuleRow v-if="isPreset" label="Preset name" :icon="Bookmark" for="alert-preset-name">
+                <input id="alert-preset-name" v-model="form.name" type="text" maxlength="100" placeholder="No reruns" autocomplete="off" :class="[field, 'w-full max-w-md']" />
+                <p class="mt-2 text-xs text-gray-500 dark:text-zinc-400">Tick what this preset fills in. The rest of a rule stays as it is.</p>
+            </RuleRow>
+            <RuleRow v-else label="Presets" :icon="Bookmark">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button v-for="p in presets" :key="p.id" type="button" :class="[pillButton, 'max-w-full']" :aria-label="`Add preset ${p.name}`" @click="usePreset(p)"><Plus class="h-3 w-3 shrink-0" /><span class="truncate">{{ p.name }}</span></button>
+                    <span v-if="!presets?.length" :class="[note, 'sm:pt-1.5']">No presets yet. Fill in a rule, then choose Save as preset.</span>
+                    <span role="status" class="text-xs">
+                        <span v-if="canUndo" class="ml-1 inline-flex items-center gap-2">
+                            <span class="inline-flex items-center gap-1 text-green-700 dark:text-green-400"><Check class="h-3.5 w-3.5" />Added {{ applied?.name }}</span>
+                            <button type="button" class="font-medium text-purple-700 dark:text-purple-300 hover:underline" @click="undoPreset">Undo</button>
+                        </span>
+                    </span>
+                </div>
+            </RuleRow>
+
+            <RuleRow label="When" :icon="BellRing" :included="included('when')" @update:included="include('when', $event)">
                 <div class="space-y-3">
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div v-if="!isPreset" class="flex flex-wrap items-center gap-2">
                         <select v-model="channelMode" aria-label="Who" :class="select">
                             <option value="anyone">anyone</option>
                             <option value="specific">a specific channel</option>
@@ -107,7 +168,7 @@ function submit() {
                 </div>
             </RuleRow>
 
-            <RuleRow label="Only if" :icon="ListFilter">
+            <RuleRow label="Only if" :icon="ListFilter" :included="included('only_if')" @update:included="include('only_if', $event)">
                 <div class="space-y-3">
                     <RuleLine label="Viewers">
                         <span :class="note">at least</span>
@@ -125,7 +186,7 @@ function submit() {
                 </div>
             </RuleRow>
 
-            <RuleRow label="Don’t alert if" :icon="BellOff" tone="red">
+            <RuleRow label="Don’t alert if" :icon="BellOff" tone="red" :included="included('dont_alert')" @update:included="include('dont_alert', $event)">
                 <div class="space-y-3">
                     <RuleLine label="Title contains">
                         <PhraseField v-model="form.exclude.titles" whole-word tone="red" label="Don't alert if the title contains" placeholder="rerun, replay" :suggestion="RERUNS" />
@@ -139,11 +200,11 @@ function submit() {
                 </div>
             </RuleRow>
 
-            <RuleRow label="Try a title" :icon="Type" :for="`alert-title-${variant}`">
-                <TitleTester :id="`alert-title-${variant}`" :keywords="form.keywords" :excluded="form.exclude.titles" />
+            <RuleRow v-if="included('only_if') !== false || included('dont_alert')" label="Try a title" :icon="Type" :for="`alert-title-${variant}`">
+                <TitleTester :id="`alert-title-${variant}`" :keywords="included('only_if') === false ? [] : form.keywords" :excluded="included('dont_alert') === false ? [] : form.exclude.titles" />
             </RuleRow>
 
-            <RuleRow label="Send to" :icon="Send">
+            <RuleRow label="Send to" :icon="Send" :included="included('send_to')" @update:included="include('send_to', $event)">
                 <div class="space-y-2">
                     <div class="flex flex-wrap gap-2">
                         <label v-for="c in channels" :key="c.flag" :class="['inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors border has-focus-visible:ring-2 has-focus-visible:ring-purple-500',
@@ -158,14 +219,14 @@ function submit() {
                 </div>
             </RuleRow>
 
-            <RuleRow label="Notification" :icon="MessageSquare">
+            <RuleRow label="Notification" :icon="MessageSquare" :included="included('notification')" @update:included="include('notification', $event)">
                 <div class="sm:pt-2">
                     <AlertTemplateBuilder v-model="form.notification_template" :fields="templateFields" :default-message="templateDefaultMessage"
                         :errors="form.errors as Record<string, string>" :field-bg="fieldBg" />
                 </div>
             </RuleRow>
 
-            <RuleRow label="Name" :icon="Pencil" :for="`alert-name-${variant}`">
+            <RuleRow v-if="!isPreset" label="Name" :icon="Pencil" :for="`alert-name-${variant}`">
                 <input :id="`alert-name-${variant}`" v-model="form.name" type="text" maxlength="255" :placeholder="autoName" :class="[field, 'w-full max-w-md']" />
             </RuleRow>
         </div>
@@ -174,9 +235,9 @@ function submit() {
             <ul v-if="errors.length" role="alert" class="w-full text-xs font-medium text-red-700 dark:text-red-400">
                 <li v-for="e in errors" :key="e">{{ e }}</li>
             </ul>
-            <button type="submit" :disabled="form.processing" :class="primaryButton">{{ variant === 'edit' ? 'Save' : 'Create alert' }}</button>
+            <button type="submit" :disabled="form.processing" :class="primaryButton">{{ { create: 'Create alert', edit: 'Save', preset: 'Save preset' }[variant] }}</button>
             <button type="button" :class="softButton" @click="emit('cancel')">Cancel</button>
-            <slot name="actions" />
+            <button v-if="!isPreset" type="button" :class="[softButton, 'inline-flex items-center gap-1.5 sm:ml-auto']" @click="emit('savePreset', { ...form, ...tidied() })"><Bookmark class="h-4 w-4" />Save as preset</button>
         </div>
     </form>
 </template>

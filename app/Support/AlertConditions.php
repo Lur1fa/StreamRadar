@@ -92,6 +92,24 @@ final class AlertConditions
         return $data;
     }
 
+    /**
+     * Both sets of exclusions in one; the first one's entries win over the same word in the second.
+     *
+     * @param  array<string, array>|null  $first
+     * @param  array<string, array>|null  $second
+     * @return array{titles: array, tags: array, channels: array}|null
+     */
+    public static function mergeExclusions(?array $first, ?array $second): ?array
+    {
+        $merged = [];
+        foreach (self::LISTS as $key) {
+            $merged[$key] = [...($first[$key] ?? []), ...($second[$key] ?? [])];
+        }
+        $merged = self::normalize(['exclude' => $merged])['exclude'];
+
+        return $merged === null ? null : array_map(fn (array $list) => array_slice($list, 0, self::MAX_ENTRIES), $merged);
+    }
+
     /** @param  array<int, string|array{text: string, whole_word?: bool, case?: bool}>  $phrases */
     public static function titleContainsAny(string $title, array $phrases): bool
     {

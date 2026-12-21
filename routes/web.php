@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AlertController;
+use App\Http\Controllers\AlertPresetController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OidcController;
 use App\Http\Controllers\Auth\SetupController;
@@ -87,6 +88,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/alerts/{alert}', [AlertController::class, 'update'])->name('alerts.update');
     Route::post('/alerts/{alert}/duplicate', [AlertController::class, 'duplicate'])->name('alerts.duplicate');
     Route::delete('/alerts/{alert}', [AlertController::class, 'destroy'])->name('alerts.destroy');
+    Route::post('/alerts/presets', [AlertPresetController::class, 'store'])->name('alert-presets.store');
+    Route::put('/alerts/presets/{preset}', [AlertPresetController::class, 'update'])->name('alert-presets.update');
+    Route::delete('/alerts/presets/{preset}', [AlertPresetController::class, 'destroy'])->name('alert-presets.destroy');
+    Route::post('/alerts/presets/{preset}/apply', [AlertPresetController::class, 'apply'])->name('alert-presets.apply');
 
     // Blacklist
     Route::get('/blacklist', [BlacklistController::class, 'index'])->name('blacklist.index');

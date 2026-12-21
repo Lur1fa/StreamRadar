@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateSettingsRequest;
+use App\Models\AlertPreset;
 use App\Models\AlertRule;
 use App\Models\BlacklistRule;
 use App\Models\Category;
@@ -165,6 +166,16 @@ class SettingsController extends Controller
                 'category_twitch_id' => $rule->category_id === null ? null : ($twitchIds[$rule->category_id] ?? null),
                 'category_twitch_ids' => array_values(array_filter(array_map(fn ($id) => $twitchIds[$id] ?? null, $rule->category_ids ?? []))),
             ])->toArray(),
+            'alert_presets' => AlertPreset::ownedBy($user)->orderBy('id')->get()->map(function (AlertPreset $preset) use ($twitchIds) {
+                $parts = $preset->parts;
+                if (isset($parts['when'])) {
+                    $ids = $parts['when']['category_ids'] ?? [];
+                    unset($parts['when']['category_ids']);
+                    $parts['when']['category_twitch_ids'] = array_values(array_filter(array_map(fn ($id) => $twitchIds[$id] ?? null, $ids ?? [])));
+                }
+
+                return ['name' => $preset->name, 'parts' => $parts];
+            })->toArray(),
         ]);
     }
 

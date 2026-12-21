@@ -170,6 +170,16 @@ export type AlertRuleFields = Record<NotifyKey, boolean> & {
     notification_template: AlertNotificationTemplate | null;
 };
 
+export type AlertPresetPart = 'when' | 'only_if' | 'dont_alert' | 'send_to' | 'notification';
+
+/** Alert rule settings kept under a name (App\Models\AlertPreset). */
+export interface AlertPreset {
+    id: number;
+    name: string;
+    /** The rule columns of each part the preset fills in. */
+    parts: Partial<Record<AlertPresetPart, Partial<AlertRule>>>;
+}
+
 export interface HistoryEvent {
     id: number;
     type: string;

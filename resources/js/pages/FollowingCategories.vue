@@ -58,7 +58,8 @@ const sortedCategories = computed(() => {
     <Head title="Following: Categories" />
 
     <div class="space-y-6">
-        <div class="flex items-center justify-between gap-3">
+        <!-- h-7: as tall as the title, so the tabs sit where they do on Live and Channels -->
+        <div class="flex h-7 items-center justify-between gap-3">
             <h1 class="text-lg font-semibold text-gray-900 dark:text-white">Following</h1>
             <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors" @click="showDialog = true">
                 <Plus class="w-4 h-4" /> Follow a category

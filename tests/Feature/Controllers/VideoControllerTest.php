@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\TrackedChannel;
+use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -29,6 +31,20 @@ test('the video page has relayed images and the Twitch link', function () {
         ->and($response->inertiaProps('video.thumbnail_url'))->toStartWith('/relay/img/')
         ->and($response->inertiaProps('video.thumbnail_url'))->not->toContain('//thumb');
     assertNoThirdPartyImageUrls($response->inertiaProps());
+});
+
+test('tracked tells whether the account follows the channel', function () {
+    fakeVideo();
+    $other = User::factory()->create();
+    TrackedChannel::factory()->create(['user_login' => 'shroud', 'owner_id' => $other->id]);
+
+    $this->get('/videos/2958742009')->assertInertia(fn ($page) => $page->where('tracked', false));
+
+    $channel = TrackedChannel::factory()->create(['user_login' => 'shroud', 'is_active' => false]);
+    $this->get('/videos/2958742009')->assertInertia(fn ($page) => $page->where('tracked', false));
+
+    $channel->update(['is_active' => true]);
+    $this->get('/videos/2958742009')->assertInertia(fn ($page) => $page->where('tracked', true));
 });
 
 test('an unknown video is 404', function () {

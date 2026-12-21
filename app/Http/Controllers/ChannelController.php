@@ -69,11 +69,7 @@ class ChannelController extends Controller
             ...$lists,
             // Loaded after the first render, so a slow Twitch never holds up the player.
             'about' => Inertia::defer(fn () => $this->about($login, $twitch, $images), 'about'),
-            // $login is the channel's login: the route only gets here lowercased, as Twitch keeps it.
-            'tracked' => fn () => TrackedChannel::ownedBy($request->user())
-                ->where('user_login', $login)
-                ->where('is_active', true)
-                ->exists(),
+            'tracked' => fn () => TrackedChannel::follows($request->user(), $login),
             'blacklistRuleId' => fn () => Blacklist::for($request->user())->channelRule($login)?->id,
             'twitchUrl' => Twitch::channelUrl($login),
         ]);

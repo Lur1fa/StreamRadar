@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\TrackedChannel;
+use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -45,6 +47,20 @@ test('a clip whose past broadcast is gone has no chat replay', function () {
     fakeClip($body);
 
     $this->get('/clip/'.CLIP_SLUG)->assertOk()->assertInertia(fn ($page) => $page->where('clip.replay', null));
+});
+
+test('tracked tells whether the account follows the channel', function () {
+    fakeClip();
+    $other = User::factory()->create();
+    TrackedChannel::factory()->create(['user_login' => 'shroud', 'owner_id' => $other->id]);
+
+    $this->get('/clip/'.CLIP_SLUG)->assertInertia(fn ($page) => $page->where('tracked', false));
+
+    $channel = TrackedChannel::factory()->create(['user_login' => 'shroud', 'is_active' => false]);
+    $this->get('/clip/'.CLIP_SLUG)->assertInertia(fn ($page) => $page->where('tracked', false));
+
+    $channel->update(['is_active' => true]);
+    $this->get('/clip/'.CLIP_SLUG)->assertInertia(fn ($page) => $page->where('tracked', true));
 });
 
 test('an unknown clip is 404', function () {

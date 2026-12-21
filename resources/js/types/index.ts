@@ -222,6 +222,23 @@ export interface ChatPrefs {
     localized_names: 'display' | 'both' | 'login';
     emote_spacing: number;
     emote_scale: number;
+    phrase_hiding: boolean;
+    preset_drops: boolean;
+    preset_chaos: boolean;
+    phrase_rules: PhraseRulePref[];
+    deleted_style: 'delete' | 'hidden' | 'dimmed' | 'strikethrough' | 'keep';
+    highlights: boolean;
+    highlight_phrases: (Omit<PhraseRulePref, 'enabled'> & { color: string })[];
+    highlight_badges: { badge: string; color: string }[];
+    highlight_users: { login: string; color: string }[];
+}
+
+export interface PhraseRulePref {
+    pattern: string;
+    regex: boolean;
+    case: boolean;
+    whole_word: boolean;
+    enabled: boolean;
 }
 
 /** Player options; filled in by the Player section of Settings. */

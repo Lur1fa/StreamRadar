@@ -24,6 +24,19 @@ final class Preferences
     /** Largest stored value, in bytes of JSON. */
     public const MAX_BYTES = 131072;
 
+    /** Most entries in one list. */
+    public const MAX_ITEMS = 100;
+
+    /** Fields of list entries; a field without a default is required. */
+    private const PHRASE = [
+        'pattern' => ['type' => 'text', 'max' => 200],
+        'regex' => ['type' => 'bool', 'default' => false],
+        'case' => ['type' => 'bool', 'default' => false],
+        'whole_word' => ['type' => 'bool', 'default' => true],
+    ];
+
+    private const HIGHLIGHT_COLOR = ['type' => 'color', 'default' => '#9147ff66'];
+
     /**
      * Per key: type, default, and its range (`min`, `max`, `step`) or `values`.
      *
@@ -46,6 +59,21 @@ final class Preferences
             'localized_names' => ['type' => 'enum', 'default' => 'display', 'values' => ['display', 'both', 'login']],
             'emote_spacing' => ['type' => 'number', 'default' => 0.125, 'min' => -0.5, 'max' => 0.5, 'step' => 0.125],
             'emote_scale' => ['type' => 'number', 'default' => 1.0, 'min' => 0.5, 'max' => 3.0, 'step' => 0.25],
+            'phrase_hiding' => ['type' => 'bool', 'default' => true],
+            'preset_drops' => ['type' => 'bool', 'default' => false],
+            'preset_chaos' => ['type' => 'bool', 'default' => false],
+            'phrase_rules' => ['type' => 'list', 'default' => [], 'item' => [...self::PHRASE, 'enabled' => ['type' => 'bool', 'default' => true]]],
+            'deleted_style' => ['type' => 'enum', 'default' => 'delete', 'values' => ['delete', 'hidden', 'dimmed', 'strikethrough', 'keep']],
+            'highlights' => ['type' => 'bool', 'default' => true],
+            'highlight_phrases' => ['type' => 'list', 'default' => [], 'item' => [...self::PHRASE, 'color' => self::HIGHLIGHT_COLOR]],
+            'highlight_badges' => ['type' => 'list', 'default' => [], 'item' => [
+                'badge' => ['type' => 'text', 'max' => 100, 'pattern' => '/^[a-z0-9_-]+\/[A-Za-z0-9_.-]+$/'],
+                'color' => self::HIGHLIGHT_COLOR,
+            ]],
+            'highlight_users' => ['type' => 'list', 'default' => [], 'item' => [
+                'login' => ['type' => 'text', 'max' => 25, 'pattern' => '/^[a-z0-9_]{1,25}$/', 'lower' => true],
+                'color' => self::HIGHLIGHT_COLOR,
+            ]],
         ],
         'player' => [],
     ];
@@ -85,8 +113,8 @@ final class Preferences
     {
         $errors = [];
         foreach (self::schema($kind) as $key => $rule) {
-            if (array_key_exists($key, $value) && ($message = self::problem($rule, $value[$key])) !== null) {
-                $errors["{$kind}.{$key}"] = $message;
+            if (array_key_exists($key, $value)) {
+                $errors += self::problems("{$kind}.{$key}", $rule, $value[$key]);
             }
         }
 
@@ -147,6 +175,8 @@ final class Preferences
     private static function clean(array $rule, mixed $value): mixed
     {
         return match ($rule['type']) {
+            'list' => self::cleanList($rule['item'], $value),
+            'text' => self::text($rule, $value),
             'bool' => self::bool($value) ?? $rule['default'],
             'int' => ($n = self::number($value)) === null ? $rule['default'] : (int) round(self::clamp($rule, $n)),
             'number' => ($n = self::number($value)) === null ? $rule['default'] : self::step($rule, self::clamp($rule, $n)),
@@ -155,10 +185,51 @@ final class Preferences
         };
     }
 
+    /**
+     * Problems of one value, by field path; a list reports its own entries' fields.
+     *
+     * @param  array<string, mixed>  $rule
+     * @return array<string, string>
+     */
+    private static function problems(string $path, array $rule, mixed $value): array
+    {
+        if ($rule['type'] !== 'list') {
+            $message = self::problem($rule, $value);
+
+            return $message === null ? [] : [$path => $message];
+        }
+        if (! is_array($value) || ! array_is_list($value)) {
+            return [$path => 'Must be a list.'];
+        }
+        if (count($value) > self::MAX_ITEMS) {
+            return [$path => 'Use at most '.self::MAX_ITEMS.' entries.'];
+        }
+
+        $errors = [];
+        foreach ($value as $i => $item) {
+            if (! is_array($item) || array_is_list($item) && $item !== []) {
+                $errors["{$path}.{$i}"] = 'Must be an object.';
+
+                continue;
+            }
+            foreach ($rule['item'] as $field => $fieldRule) {
+                if (array_key_exists($field, $item)) {
+                    $errors += self::problems("{$path}.{$i}.{$field}", $fieldRule, $item[$field]);
+                } elseif (! array_key_exists('default', $fieldRule)) {
+                    $errors["{$path}.{$i}.{$field}"] = 'Required.';
+                }
+            }
+        }
+
+        return $errors;
+    }
+
     /** @param  array<string, mixed>  $rule */
     private static function problem(array $rule, mixed $value): ?string
     {
         switch ($rule['type']) {
+            case 'text':
+                return self::text($rule, $value) === null ? self::textProblem($rule) : null;
             case 'bool':
                 return is_bool($value) ? null : 'Must be true or false.';
             case 'int':
@@ -178,6 +249,63 @@ final class Preferences
         }
 
         return null;
+    }
+
+    /**
+     * Valid entries only, each with its defaults filled in, at most MAX_ITEMS.
+     *
+     * @param  array<string, array<string, mixed>>  $fields
+     * @return list<array<string, mixed>>
+     */
+    private static function cleanList(array $fields, mixed $value): array
+    {
+        if (! is_array($value) || ! array_is_list($value)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($value as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $entry = [];
+            foreach ($fields as $field => $rule) {
+                if (array_key_exists($field, $item)) {
+                    $entry[$field] = self::clean($rule, $item[$field]);
+                } else {
+                    $entry[$field] = $rule['default'] ?? null;
+                }
+                if ($entry[$field] === null) {
+                    continue 2;
+                }
+            }
+            $out[] = $entry;
+            if (count($out) === self::MAX_ITEMS) {
+                break;
+            }
+        }
+
+        return $out;
+    }
+
+    /** @param  array<string, mixed>  $rule */
+    private static function text(array $rule, mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+        $value = ($rule['lower'] ?? false) ? strtolower(trim($value)) : $value;
+        if ($value === '' || mb_strlen($value) > $rule['max'] || (isset($rule['pattern']) && ! preg_match($rule['pattern'], $value))) {
+            return null;
+        }
+
+        return $value;
+    }
+
+    /** @param  array<string, mixed>  $rule */
+    private static function textProblem(array $rule): string
+    {
+        return isset($rule['pattern']) ? 'Not a valid value.' : "Must be 1 to {$rule['max']} characters.";
     }
 
     private static function bool(mixed $value): ?bool

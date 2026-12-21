@@ -11,6 +11,7 @@ import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import ChannelAbout from '@/components/ChannelAbout.vue';
 import ChannelSchedule from '@/components/ChannelSchedule.vue';
+import { useSevenTvAvatar } from '@/composables/useSevenTvAvatar';
 import { useTheatre } from '@/composables/useTheatre';
 import { usePagedList } from '@/composables/usePagedList';
 import { useNow } from '@/composables/useNow';
@@ -44,6 +45,8 @@ const props = defineProps<{
 
 const now = useNow(1000);
 const { chat: chatPrefs, player: playerPrefs } = usePrefs();
+const sevenTvAvatar = useSevenTvAvatar(() => props.channel.id);
+const avatar = computed(() => sevenTvAvatar.value ?? props.channel.profile_image_url);
 // The player found the channel offline although the page was rendered live.
 const wentOffline = ref(false);
 
@@ -217,7 +220,7 @@ function toggleTrack() {
                     @theatre="toggleTheatre()"
                 />
                 <div v-else class="aspect-video flex flex-col items-center justify-center gap-3 px-6 text-center text-zinc-300">
-                    <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" class="w-16 h-16 rounded-full opacity-80" />
+                    <SmartImage :src="avatar" kind="avatar" alt="" :label="channel.display_name" class="w-16 h-16 rounded-full opacity-80" />
                     <p class="text-lg font-semibold text-white">{{ channel.display_name }} is offline</p>
                     <p v-if="channel.last_broadcast" class="max-w-xl text-sm">
                         Last live {{ relativeTime(channel.last_broadcast.started_at, now) }}: {{ channel.last_broadcast.title }}
@@ -259,7 +262,7 @@ function toggleTrack() {
         <div v-show="!theatre" class="min-w-0 px-4 sm:px-6 lg:px-8 py-4 space-y-4 lg:col-start-1 lg:row-start-2">
             <header class="flex flex-wrap items-start gap-x-4 gap-y-3">
                 <SmartImage
-                    :src="channel.profile_image_url"
+                    :src="avatar"
                     kind="avatar"
                     alt=""
                     :label="channel.display_name"

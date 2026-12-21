@@ -21,8 +21,15 @@ export function formatTimestamp(ts: number, format: TimestampFormat, seconds: bo
  * capitals) is affected by the mode.
  */
 export function chatName(name: string, login: string, mode: LocalizedNames): string {
-    if (login === '' || name.toLowerCase() === login) return name;
-    if (mode === 'both') return `${name} (${login})`;
-    if (mode === 'login') return login;
-    return name;
+    return nameParts(name, login, mode, 'localized').map((p) => p.text).join('');
+}
+
+/** The name in parts; with both names shown, `paint` says which of them gets the 7TV paint. */
+export function nameParts(name: string, login: string, mode: LocalizedNames, paint: 'localized' | 'login'): { text: string; painted: boolean }[] {
+    if (login === '' || name.toLowerCase() === login || mode === 'display') return [{ text: name, painted: true }];
+    if (mode === 'login') return [{ text: login, painted: true }];
+    return [
+        { text: name, painted: paint === 'localized' },
+        { text: ` (${login})`, painted: paint === 'login' },
+    ];
 }

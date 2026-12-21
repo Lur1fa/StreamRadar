@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { tokenize } from '@/utils/chat';
-import { chatName, formatTimestamp } from '@/utils/chatFormat';
+import { formatTimestamp, nameParts } from '@/utils/chatFormat';
+import { paintStyle } from '@/utils/paint';
+import { paintById } from '@/composables/usePaints';
 import { usePrefs } from '@/composables/usePrefs';
 import type { ChatMessage, ChatRoom, EmoteEntry } from '@/types';
 
@@ -45,7 +47,7 @@ function srcset(e: { url: string; url2: string | null }): string | undefined {
 }
 const blurClass = (e: { unlisted: boolean }) => (e.unlisted && chat.value?.unlisted_emotes === 'blur' ? 'blur-sm hover:blur-none' : '');
 const extraBadges = computed(() =>
-    (props.message.extra_badges ?? []).filter((b) => (b.key.startsWith('ffz:') ? chat.value?.badges_ffz : chat.value?.badges_chatterino) ?? true),
+    (props.message.extra_badges ?? []).filter((b) => (b.key.startsWith('ffz:') ? chat.value?.badges_ffz : b.key.startsWith('7tv:') ? chat.value?.badges_7tv : chat.value?.badges_chatterino) ?? true),
 );
 const badgeUrls = computed(() =>
     props.message.badges
@@ -53,7 +55,13 @@ const badgeUrls = computed(() =>
         .filter((b): b is { key: string; title: string; url: string } => !!b.url),
 );
 const color = computed(() => (props.message.color && /^#[0-9a-fA-F]{3,8}$/.test(props.message.color) ? props.message.color : undefined));
-const name = computed(() => chatName(props.message.name, props.message.login, chat.value?.localized_names ?? 'display'));
+/** The name's parts, each with its style: the 7TV paint or the Twitch color. */
+const names = computed(() => {
+    const paint = chat.value?.paints ? paintById(props.message.paint) : null;
+    const painted = paint ? paintStyle(paint, chat.value?.paint_shadows ?? 'all', color.value) : { color: color.value };
+    return nameParts(props.message.name, props.message.login, chat.value?.localized_names ?? 'display', chat.value?.paint_name ?? 'localized')
+        .map((p) => ({ text: p.text, style: p.painted ? painted : { color: color.value } }));
+});
 const time = computed(() => {
     const c = chat.value;
     if (!c || c.timestamps !== 'show' || !props.message.ts) return null;
@@ -119,7 +127,7 @@ const meStyle = computed(() => (props.message.action ? (chat.value?.me_style ?? 
             class="inline font-semibold break-words text-left rounded hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
             :style="{ color }"
             @click="emit('open-user', [...badgeUrls, ...extraBadges])"
-        >{{ name }}</button><span v-else class="font-semibold" :style="{ color }">{{ name }}</span><span v-if="!message.action">: </span><span v-else> </span>
+        ><span v-for="(n, i) in names" :key="i" :style="n.style">{{ n.text }}</span></button><span v-else class="font-semibold"><span v-for="(n, i) in names" :key="i" :style="n.style">{{ n.text }}</span></span><span v-if="!message.action">: </span><template v-else>{{ ' ' }}</template>
         <button
             v-if="deletedStyle === 'hidden' && !revealed"
             type="button"

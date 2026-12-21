@@ -230,6 +230,13 @@ export interface ChatPrefs {
     unlisted_emotes: 'show' | 'blur' | 'hide';
     badges_ffz: boolean;
     badges_chatterino: boolean;
+    badges_7tv: boolean;
+    /** 7TV name paints. */
+    paints: boolean;
+    /** Which part of "名前 (login)" is painted. */
+    paint_name: 'localized' | 'login';
+    paint_shadows: 'all' | 'one' | 'none';
+    avatars_7tv: boolean;
     /** Twitch GIFs: as large as an emote, on their own line, or as their text. */
     gif_mode: 'emote' | 'full' | 'hidden';
     /** Hide Shared Chat messages from other channels. */
@@ -411,7 +418,7 @@ export interface ChatEmoteRange {
     url: string | null;
 }
 
-/** A FrankerFaceZ or Chatterino badge; `key` starts with `ffz:` or `chatterino:`. */
+/** A third-party badge; `key` starts with `ffz:`, `chatterino:` or `7tv:`. */
 export interface ExtraBadge {
     key: string;
     title: string;
@@ -430,6 +437,8 @@ export interface ChatMessage {
     color: string | null;
     badges: ChatBadge[];
     extra_badges: ExtraBadge[];
+    /** Id of the 7TV name paint. */
+    paint: string | null;
     text: string;
     action: boolean;
     emotes: ChatEmoteRange[];
@@ -479,6 +488,18 @@ export interface ChatRoom {
     login: string;
     display_name: string;
     avatar: string | null;
+}
+
+/** A 7TV name paint (GET /chat/paints); colors are #rrggbbaa. */
+export interface Paint {
+    function: 'LINEAR_GRADIENT' | 'RADIAL_GRADIENT' | 'URL';
+    angle: number;
+    shape: 'circle' | 'ellipse';
+    repeat: boolean;
+    stops: { at: number; color: string }[];
+    image: string | null;
+    color: string | null;
+    shadows: { x: number; y: number; radius: number; color: string }[];
 }
 
 /** A chatter's account (GET /chat/user). */

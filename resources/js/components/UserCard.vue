@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { X } from 'lucide-vue-next';
 import SmartImage from '@/components/SmartImage.vue';
+import { useSevenTvAvatar } from '@/composables/useSevenTvAvatar';
 import { usePrefs } from '@/composables/usePrefs';
 import { channelUrl } from '@/utils';
 import { formatTimestamp } from '@/utils/chatFormat';
@@ -22,6 +23,7 @@ const emit = defineEmits<{ close: [] }>();
 
 const { chat } = usePrefs();
 const user = ref<ChatUser | null>(null);
+const sevenTvAvatar = useSevenTvAvatar(() => props.message.user_id);
 const state = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading');
 const closeButton = ref<HTMLButtonElement | null>(null);
 let disposed = false;
@@ -69,7 +71,7 @@ onBeforeUnmount(() => {
         class="absolute inset-x-2 top-2 z-20 flex flex-col max-h-[calc(100%-1rem)] rounded-lg bg-white dark:bg-zinc-800 text-sm text-gray-800 dark:text-zinc-200 shadow-lg ring-1 ring-black/10 dark:ring-white/10"
     >
         <div class="flex items-start gap-3 p-3">
-            <SmartImage :src="user?.avatar ?? null" kind="avatar" alt="" :label="message.name" class="w-12 h-12 shrink-0 rounded-full" />
+            <SmartImage :src="sevenTvAvatar ?? user?.avatar ?? null" kind="avatar" alt="" :label="message.name" class="w-12 h-12 shrink-0 rounded-full" />
             <div class="min-w-0 flex-1">
                 <Link :href="channelUrl(message.login)" class="font-semibold text-gray-900 dark:text-white break-words hover:underline">{{ message.name }}</Link>
                 <p v-if="message.name.toLowerCase() !== message.login" class="text-xs text-gray-500 dark:text-zinc-400">{{ message.login }}</p>

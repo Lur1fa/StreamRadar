@@ -27,3 +27,6 @@ Thumbs.db
 /data/
 /audits
 /storage/app/twitch-capture
+
+# Plans and specs live in the project storage, not the repository
+/docs/superpowers/

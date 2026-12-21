@@ -15,6 +15,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FollowingController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\NotificationDestinationController;
+use App\Http\Controllers\PreferencesController;
 use App\Http\Controllers\RelayController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
@@ -103,6 +104,7 @@ Route::middleware('auth')->group(function () {
     // Installation settings in the same request are accepted from administrators only.
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::put('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
 
     // Where the account's alerts go
     Route::post('/settings/destinations', [NotificationDestinationController::class, 'store'])->name('destinations.store');

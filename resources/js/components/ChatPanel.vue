@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { usePage } from '@inertiajs/vue3';
-import { ArrowDown } from 'lucide-vue-next';
+import { ArrowDown, ArrowUp } from 'lucide-vue-next';
 import ChatLine from '@/components/ChatLine.vue';
+import { useChatLook } from '@/composables/useChatLook';
+import { useChatScroll } from '@/composables/useChatScroll';
 import { xsrfToken } from '@/csrf';
 import { getEcho } from '@/echo';
 import type { ChatBootstrap, ChatEvent, ChatMessage, ChatNotice } from '@/types';
@@ -27,8 +29,10 @@ const room = ref<{ slow: number; subs_only: boolean; emote_only: boolean; follow
     followers_only: -1,
 });
 const scroller = ref<HTMLElement | null>(null);
-const pinned = ref(true);
-const unread = ref(false);
+const { attrs: lookAttrs, reverse, alternating } = useChatLook();
+const { unread, onScroll, toEdge, onAdded, reset: resetScroll } = useChatScroll(scroller, () => reverse.value);
+/** Newest last, or newest first with "Newest messages on top". */
+const shown = computed(() => (reverse.value ? [...items.value].reverse() : items.value));
 const connected = ref(false);
 // The bar is for a lost connection or a failed first attempt, not for one still being made.
 const everConnected = ref(false);
@@ -56,24 +60,6 @@ function sendPresence() {
         headers: { 'X-XSRF-TOKEN': xsrfToken(), 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
         credentials: 'same-origin',
     }).catch(() => {});
-}
-
-function atBottom(el: HTMLElement): boolean {
-    return el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-}
-
-function onScroll() {
-    if (!scroller.value) return;
-    pinned.value = atBottom(scroller.value);
-    if (pinned.value) unread.value = false;
-}
-
-function scrollToBottom() {
-    const el = scroller.value;
-    if (!el) return;
-    el.scrollTop = el.scrollHeight;
-    pinned.value = true;
-    unread.value = false;
 }
 
 function apply(events: ChatEvent[]) {
@@ -106,10 +92,7 @@ function apply(events: ChatEvent[]) {
     }
     if (next.length > MAX_MESSAGES) next = next.slice(next.length - MAX_MESSAGES);
     items.value = next;
-    if (added) {
-        if (pinned.value) nextTick(scrollToBottom);
-        else unread.value = true;
-    }
+    if (added) onAdded();
 }
 
 async function load() {
@@ -134,7 +117,7 @@ async function load() {
         emotes.value = new Map(Object.entries(data.emotes ?? {}));
         items.value = [];
         state.value = 'ready';
-        pinned.value = true;
+        resetScroll();
         apply(data.recent ?? []);
         start();
     } catch {
@@ -213,22 +196,23 @@ onBeforeUnmount(() => {
             <div v-if="page.props.realtime && !connected && (everConnected || firstAttemptFailed)" class="absolute top-0 inset-x-0 z-10 px-2 py-1 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">
                 Live chat disconnected — reconnecting…
             </div>
-            <div ref="scroller" class="h-full overflow-y-auto py-1" @scroll.passive="onScroll">
-                <template v-for="item in items" :key="item.id || undefined">
-                    <ChatLine v-if="item.type === 'message'" :message="item" :badges="badges" :emotes="emotes" />
+            <div ref="scroller" v-bind="lookAttrs" class="h-full overflow-y-auto py-1" @scroll.passive="onScroll">
+                <template v-for="(item, i) in shown" :key="item.id || undefined">
+                    <ChatLine v-if="item.type === 'message'" :message="item" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" />
                     <template v-else>
                         <div class="px-2 py-1 text-xs text-gray-500 dark:text-zinc-400 bg-gray-50 dark:bg-zinc-800/50">{{ item.text }}</div>
-                        <ChatLine v-if="item.message" :message="item.message" :badges="badges" :emotes="emotes" />
+                        <ChatLine v-if="item.message" :message="item.message" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" />
                     </template>
                 </template>
             </div>
             <button
                 v-if="unread"
                 type="button"
-                class="absolute bottom-2 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-3 py-1 text-xs font-medium rounded-full text-white bg-purple-600 hover:bg-purple-500 shadow"
-                @click="scrollToBottom"
+                :class="['absolute left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-3 py-1 whitespace-nowrap text-xs font-medium rounded-full text-white bg-purple-600 hover:bg-purple-500 shadow', reverse ? 'top-2' : 'bottom-2']"
+                @click="toEdge"
             >
-                <ArrowDown class="w-3.5 h-3.5" />More messages below
+                <template v-if="reverse"><ArrowUp class="w-3.5 h-3.5" />More messages above</template>
+                <template v-else><ArrowDown class="w-3.5 h-3.5" />More messages below</template>
             </button>
         </div>
     </div>

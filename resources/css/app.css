@@ -89,3 +89,34 @@ input[type="radio"],
 summary {
     cursor: pointer;
 }
+
+/* Chat lines: the account's chat options, set by useChatLook on the scrolling list. */
+[data-chat-lines] [data-chat-line] {
+    font-size: var(--chat-font, 14px);
+    line-height: 1.4286;
+    padding-block: 0.125rem;
+}
+[data-chat-lines][data-spacing="compact"] [data-chat-line] {
+    line-height: 1.25;
+    padding-block: 0;
+}
+[data-chat-lines][data-spacing="comfortable"] [data-chat-line] {
+    line-height: 1.6;
+    padding-block: 0.3125rem;
+}
+[data-chat-lines][data-separators] [data-chat-line] {
+    border-bottom: 1px solid var(--chat-sep);
+}
+[data-chat-lines] [data-chat-line][data-alt] {
+    background-color: var(--chat-alt);
+}
+[data-chat-lines] [data-emote] {
+    height: var(--emote-h, 28px);
+    margin-inline: var(--emote-gap, 0.125rem);
+}
+[data-chat-lines][data-hide-scrollbar] {
+    scrollbar-width: none;
+}
+[data-chat-lines][data-hide-scrollbar]::-webkit-scrollbar {
+    display: none;
+}

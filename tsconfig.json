@@ -18,5 +18,6 @@
         },
         "types": ["vite/client"]
     },
-    "include": ["resources/js/**/*.ts", "resources/js/**/*.vue"]
+    "include": ["resources/js/**/*.ts", "resources/js/**/*.vue"],
+    "exclude": ["resources/js/**/*.test.ts"]
 }

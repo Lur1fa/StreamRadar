@@ -10,7 +10,7 @@ import { makeHideFilter, makeHighlighter } from '@/utils/chatRules';
 import { reduceChat, type Item } from '@/utils/chatState';
 import { xsrfToken } from '@/csrf';
 import { getEcho } from '@/echo';
-import type { ChatBootstrap, ChatEvent, EmoteEntry } from '@/types';
+import type { ChatBootstrap, ChatEvent, ChatRoom, EmoteEntry } from '@/types';
 
 const MAX_MESSAGES = 300;
 
@@ -78,9 +78,37 @@ function apply(events: ChatEvent[]) {
         max: MAX_MESSAGES,
         hide: hideFilter.value,
         deletedStyle: chat.value?.deleted_style ?? 'delete',
+        hideShared: chat.value?.hide_shared ?? false,
     });
     items.value = next;
     if (added) onAdded();
+    loadRooms(events);
+}
+
+/** Channels of a Shared Chat, by id; each id is asked for once. */
+const rooms = ref<Map<string, ChatRoom>>(new Map());
+const askedRooms = new Set<string>();
+const roomOf = (id: string | null) => (id && chat.value?.shared_indicator ? rooms.value.get(id) : undefined);
+
+async function loadRooms(events: ChatEvent[]) {
+    if (!chat.value?.shared_indicator || chat.value.hide_shared) return;
+    const ids = new Set<string>();
+    for (const e of events) {
+        if ((e.type === 'message' || e.type === 'notice') && e.source_room_id && !askedRooms.has(e.source_room_id)) ids.add(e.source_room_id);
+    }
+    if (ids.size === 0) return;
+    const batch = [...ids].slice(0, 20);
+    batch.forEach((id) => askedRooms.add(id));
+    try {
+        const res = await fetch(`/chat/rooms?ids=${batch.join(',')}`, {
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        });
+        if (!res.ok || disposed) return;
+        rooms.value = new Map([...rooms.value, ...Object.entries((await res.json()) as Record<string, ChatRoom>)]);
+    } catch {
+        // The messages show without the channel's avatar.
+    }
 }
 
 async function load() {
@@ -192,10 +220,10 @@ onBeforeUnmount(() => {
             </div>
             <div ref="scroller" v-bind="lookAttrs" class="h-full overflow-y-auto py-1" @scroll.passive="onScroll">
                 <template v-for="(item, i) in shown" :key="item.id || undefined">
-                    <ChatLine v-if="item.type === 'message'" :message="item" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :deleted="item.deleted" :highlight="highlighter(item)" />
+                    <ChatLine v-if="item.type === 'message'" :message="item" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :deleted="item.deleted" :highlight="highlighter(item)" :source="roomOf(item.source_room_id)" />
                     <template v-else>
                         <div class="px-2 py-1 text-xs text-gray-500 dark:text-zinc-400 bg-gray-50 dark:bg-zinc-800/50">{{ item.text }}</div>
-                        <ChatLine v-if="item.message" :message="item.message" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :deleted="item.deleted" :highlight="highlighter(item.message)" />
+                        <ChatLine v-if="item.message" :message="item.message" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :deleted="item.deleted" :highlight="highlighter(item.message)" :source="roomOf(item.source_room_id)" />
                     </template>
                 </template>
             </div>

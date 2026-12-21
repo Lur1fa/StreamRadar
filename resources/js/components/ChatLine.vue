@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { tokenize } from '@/utils/chat';
 import { chatName, formatTimestamp } from '@/utils/chatFormat';
 import { usePrefs } from '@/composables/usePrefs';
-import type { ChatMessage, EmoteEntry } from '@/types';
+import type { ChatMessage, ChatRoom, EmoteEntry } from '@/types';
 
 type Body = Omit<ChatMessage, 'type' | 'channel'>;
 
@@ -17,15 +17,20 @@ const props = defineProps<{
     deleted?: boolean;
     /** Highlight color of the first matching highlight rule. */
     highlight?: string | null;
+    /** The other channel a Shared Chat message comes from. */
+    source?: ChatRoom;
 }>();
 
 const { chat } = usePrefs();
 
 const tokens = computed(() =>
-    tokenize(props.message.text, props.message.emotes, props.emotes, {
-        effects: chat.value?.emote_effects ?? true,
-        unlisted: chat.value?.unlisted_emotes ?? 'show',
-    }),
+    tokenize(
+        props.message.text,
+        props.message.emotes,
+        props.emotes,
+        { effects: chat.value?.emote_effects ?? true, unlisted: chat.value?.unlisted_emotes ?? 'show' },
+        chat.value?.gif_mode === 'hidden' ? [] : props.message.gifs,
+    ),
 );
 /** Both sizes at the density they have at the chosen emote size, so large emotes stay sharp. */
 function srcset(e: { url: string; url2: string | null }): string | undefined {
@@ -69,6 +74,16 @@ const meStyle = computed(() => (props.message.action ? (chat.value?.me_style ?? 
             Replying to @{{ message.reply.login }}: {{ message.reply.text }}
         </div>
         <span v-if="time" class="mr-1.5 text-xs tabular-nums text-gray-500 dark:text-zinc-400">{{ time }}</span>
+        <img
+            v-if="source?.avatar"
+            data-shared-source
+            :src="source.avatar"
+            :alt="`From ${source.display_name}`"
+            :title="`From ${source.display_name}`"
+            width="16"
+            height="16"
+            class="inline-block w-4 h-4 mr-1 rounded-full align-middle"
+        />
         <img
             v-for="b in badgeUrls"
             :key="b.key"
@@ -119,6 +134,14 @@ const meStyle = computed(() => (props.message.action ? (chat.value?.me_style ?? 
                         :srcset="srcset(e)"
                         :alt="e.name"
                         class="max-w-none [grid-area:1/1]"
-                    /></span><template v-else>{{ t.value }}</template></template></span>
+                    /></span><img
+                    v-else-if="t.kind === 'gif'"
+                    data-gif
+                    :data-emote="chat?.gif_mode === 'full' ? undefined : ''"
+                    :src="t.url"
+                    :alt="t.name"
+                    :title="t.name"
+                    :class="chat?.gif_mode === 'full' ? 'block h-40 max-w-full my-1 rounded object-contain object-left' : 'inline-block max-w-full object-contain align-middle'"
+                /><template v-else>{{ t.value }}</template></template></span>
     </div>
 </template>

@@ -10,19 +10,18 @@ import { makeHideFilter, makeHighlighter } from '@/utils/chatRules';
 import { reduceChat, type Item } from '@/utils/chatState';
 import { xsrfToken } from '@/csrf';
 import { getEcho } from '@/echo';
-import type { ChatBootstrap, ChatEvent } from '@/types';
+import type { ChatBootstrap, ChatEvent, EmoteEntry } from '@/types';
 
 const MAX_MESSAGES = 300;
 
 /** `fill`: take the height of the parent (the channel page's chat column) instead of a fixed one. */
 const props = defineProps<{ login: string; fill?: boolean }>();
 
-
 const page = usePage<{ realtime: { key: string } | null }>();
 
 const items = ref<Item[]>([]);
 const badges = ref<Map<string, string>>(new Map());
-const emotes = ref<Map<string, string>>(new Map());
+const emotes = ref<Map<string, EmoteEntry>>(new Map());
 const state = ref<'loading' | 'ready' | 'unavailable' | 'missing'>('loading');
 const room = ref<{ slow: number; subs_only: boolean; emote_only: boolean; followers_only: number }>({
     slow: 0,
@@ -87,7 +86,7 @@ function apply(events: ChatEvent[]) {
 async function load() {
     state.value = 'loading';
     try {
-        const res = await fetch(`/chat/${encodeURIComponent(props.login)}/bootstrap`, {
+        const res = await fetch(`/chat/${encodeURIComponent(props.login)}/bootstrap?format=${chat.value?.emote_format ?? 'webp'}`, {
             headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             credentials: 'same-origin',
         });

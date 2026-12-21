@@ -3,6 +3,7 @@
 use App\Models\NotificationDestination;
 use App\Models\User;
 use App\Models\UserSetting;
+use App\Services\Chat\ThirdPartyBadges;
 use App\Services\Http\OutboundUrlGuard;
 use Database\Factories\Concerns\DefaultOwner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -83,4 +84,18 @@ function assertNoThirdPartyImageUrls(mixed $value): void
     $banned = [...config('relay.image_hosts'), 'flagcdn.com', 'fonts.bunny.net'];
 
     expect(in_array($host, $banned, true))->toBeFalse("Third-party URL leaked to the browser: {$value}");
+}
+
+/** FrankerFaceZ and Chatterino badges by user id, without asking those services. */
+function userBadges(array $byUser = []): ThirdPartyBadges
+{
+    return new class($byUser) extends ThirdPartyBadges
+    {
+        public function __construct(private array $byUser) {}
+
+        public function for(string $userId): array
+        {
+            return $this->byUser[$userId] ?? [];
+        }
+    };
 }

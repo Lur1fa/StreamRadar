@@ -1,0 +1,6 @@
+{
+    "badges": [
+        {"tooltip": "Chatterino Top Donator", "image1": "https://fourtf.com/chatterino/badges/topd.png", "image2": "https://fourtf.com/chatterino/badges/topd2x.png", "image3": "https://fourtf.com/chatterino/badges/topd3x.png", "users": ["1003"]},
+        {"tooltip": "Chatterino Contributor", "image1": "https://fourtf.com/chatterino/badges/helper.png", "image2": "https://fourtf.com/chatterino/badges/helper2x.png", "image3": "https://fourtf.com/chatterino/badges/helper3x.png", "users": ["1002", "1003"]}
+    ]
+}

@@ -222,6 +222,14 @@ export interface ChatPrefs {
     localized_names: 'display' | 'both' | 'login';
     emote_spacing: number;
     emote_scale: number;
+    /** Image format of 7TV emotes. */
+    emote_format: 'webp' | 'avif';
+    /** Stack zero-width emotes. */
+    emote_effects: boolean;
+    /** 7TV emotes that 7TV does not list: `hide` shows the name as text. */
+    unlisted_emotes: 'show' | 'blur' | 'hide';
+    badges_ffz: boolean;
+    badges_chatterino: boolean;
     phrase_hiding: boolean;
     preset_drops: boolean;
     preset_chaos: boolean;
@@ -392,14 +400,25 @@ export interface ChatEmoteRange {
     url: string | null;
 }
 
+/** A FrankerFaceZ or Chatterino badge; `key` starts with `ffz:` or `chatterino:`. */
+export interface ExtraBadge {
+    key: string;
+    title: string;
+    url: string;
+    color?: string;
+}
+
 export interface ChatMessage {
     type: 'message';
     channel: string;
     id: string;
+    /** Twitch user id; empty when unknown. */
+    user_id: string;
     login: string;
     name: string;
     color: string | null;
     badges: ChatBadge[];
+    extra_badges: ExtraBadge[];
     text: string;
     action: boolean;
     emotes: ChatEmoteRange[];
@@ -431,10 +450,18 @@ export type ChatEvent =
           r9k?: boolean;
       };
 
+/** A third-party emote's images: 1x, 2x; `z` zero-width (drawn over the emote before it), `h` not listed on 7TV. */
+export interface EmoteEntry {
+    u: string;
+    u2: string | null;
+    z?: true;
+    h?: true;
+}
+
 export interface ChatBootstrap {
     channel_id: string;
     badges: Record<string, string>;
-    emotes: Record<string, string>;
+    emotes: Record<string, EmoteEntry>;
     recent: ChatEvent[];
 }
 

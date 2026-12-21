@@ -3,6 +3,7 @@
 namespace App\Services\Chat;
 
 use App\Services\Relay\ImageRelay;
+use Closure;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -31,7 +32,16 @@ class SevenTvCosmetics
     /** @var array<string, array{until: int, value: array<string, mixed>}> */
     private array $memory = [];
 
+    /** @var ?Closure(string): void */
+    private ?Closure $onGain = null;
+
     public function __construct(private ImageRelay $images) {}
+
+    /** @param  Closure(string): void  $listener  gets the Twitch id of a user who got a new badge, paint or emotes */
+    public function onGain(Closure $listener): void
+    {
+        $this->onGain = $listener;
+    }
 
     /** @return array{badge: ?array{key: string, title: string, url: string}, paint: ?string, emote_set: ?string} */
     public function forUser(string $twitchUserId): array
@@ -219,12 +229,17 @@ class SevenTvCosmetics
                 continue;
             }
             $user = $this->read("7tv:user:{$twitchId}") + self::NONE;
+            $gained = $has && $user[$field] !== $ref;
             if ($has) {
                 $user[$field] = $ref;
             } elseif ($user[$field] === $ref) {
                 $user[$field] = null;
             }
             $this->write("7tv:user:{$twitchId}", $user, self::USER_TTL);
+            // Not on a loss: 7TV also takes entitlements away when someone leaves the chat.
+            if ($gained && $this->onGain !== null) {
+                ($this->onGain)($twitchId);
+            }
         }
     }
 

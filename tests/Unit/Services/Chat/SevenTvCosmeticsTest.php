@@ -91,3 +91,20 @@ test('sets that are not personal are left out', function () {
 
     expect($this->cosmetics->emoteSets(['01CHANNEL']))->toBe([]);
 });
+
+test('gains are announced once, losses are not', function () {
+    $gains = [];
+    $this->cosmetics->onGain(function (string $id) use (&$gains) {
+        $gains[] = [$id, $this->cosmetics->forUser($id)['paint']];
+    });
+    $event = fn (string $type, string $ref) => $this->cosmetics->handle(['type' => $type, 'body' => ['object' => [
+        'kind' => 'PAINT', 'ref_id' => $ref, 'user' => ['connections' => [['id' => '3003', 'platform' => 'TWITCH']]],
+    ]]]);
+
+    $event('entitlement.create', '01LINEAR');
+    $event('entitlement.create', '01LINEAR');
+    $event('entitlement.delete', '01LINEAR');
+    $event('entitlement.create', '01IMAGE');
+
+    expect($gains)->toBe([['3003', '01LINEAR'], ['3003', '01IMAGE']]);
+});

@@ -470,6 +470,8 @@ export type ChatEvent =
     /** `duration`: seconds of a timeout, null for a ban. */
     | { type: 'clear_user'; channel: string; login: string; duration: number | null; ts: number }
     | { type: 'clear_all'; channel: string; ts: number }
+    /** New 7TV cosmetics of a user whose messages may already be shown. */
+    | { type: 'cosmetics'; channel: string; user_id: string; badge: ExtraBadge | null; paint: string | null; emote_set: string | null }
     | {
           type: 'room_state';
           channel: string;

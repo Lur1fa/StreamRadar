@@ -206,3 +206,19 @@ test('room ids are known from ROOMSTATE until the channel is parted', function (
     $relay->sync([], 10.0);
     expect($relay->roomIds())->toBe([]);
 });
+
+test('new cosmetics go to every joined channel, once per user and after the messages', function () {
+    Event::fake([ChatEvents::class]);
+    $relay = chatRelay();
+    $relay->sync(['one', 'two'], 0.0);
+    $relay->receive(":j!j@j JOIN #one\r\n:j!j@j JOIN #two\r\n".privmsg('one', 'hello'));
+    $relay->cosmetics('2002', ['badge' => null, 'paint' => null, 'emote_set' => 'S']);
+    $relay->cosmetics('2002', ['badge' => null, 'paint' => 'P', 'emote_set' => 'S']);
+    $relay->flush();
+    $relay->flush();
+
+    $event = fn (string $channel) => ['type' => 'cosmetics', 'user_id' => '2002', 'badge' => null, 'paint' => 'P', 'emote_set' => 'S', 'channel' => $channel];
+    Event::assertDispatchedTimes(ChatEvents::class, 2);
+    Event::assertDispatched(ChatEvents::class, fn ($e) => $e->login === 'one' && count($e->events) === 2 && $e->events[1] === $event('one'));
+    Event::assertDispatched(ChatEvents::class, fn ($e) => $e->login === 'two' && $e->events === [$event('two')]);
+});

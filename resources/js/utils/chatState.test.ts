@@ -61,3 +61,19 @@ test('shared chat messages are hidden only when asked', () => {
     assert.deepEqual(ids(reduceChat([], shared, opts('delete')).items), ['1', '2', '3']);
     assert.deepEqual(ids(reduceChat([], shared, opts('delete', { hideShared: true })).items), ['1']);
 });
+
+test("new cosmetics go to all of the user's messages and keep their other badges", () => {
+    const by = (id: string, user_id: string) => ({ ...msg(id), user_id, paint: null, extra_badges: [{ key: 'ffz:1', title: 'F', url: 'f' }, { key: '7tv:old', title: 'O', url: 'o' }] });
+    const sub = { type: 'notice', channel: 'c', id: '3', text: 'sub', source_room_id: null, message: by('3m', '7') } as never;
+    const items = reduceChat([], [by('1', '7'), by('2', '8'), sub] as never, opts('delete')).items;
+    const event = { type: 'cosmetics', channel: 'c', user_id: '7', paint: 'P', emote_set: 'S', badge: { key: '7tv:new', title: 'N', url: 'n' } } as const;
+    const { items: next, added } = reduceChat(items, [event], opts('delete'));
+
+    const [one, two, three] = next.map((i) => (i.type === 'message' ? i : i.message!));
+    assert.equal(added, false);
+    for (const m of [one, three]) {
+        assert.deepEqual([m.paint, m.emote_set, m.extra_badges.map((b) => b.key)], ['P', 'S', ['ffz:1', '7tv:new']]);
+    }
+    assert.equal(two, items[1]);
+    assert.equal(reduceChat(items, [{ ...event, user_id: '9' }], opts('delete')).items, items);
+});

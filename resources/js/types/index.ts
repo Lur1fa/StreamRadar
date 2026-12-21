@@ -31,21 +31,12 @@ export interface TagFilter extends StreamFilterSet {
     tag: string;
 }
 
-/** The account's default filters (Settings → Global Filters). */
+/** The account's default filters (Settings → Filters). */
 export interface GlobalFilters {
     min_viewers: number;
     min_avg_viewers: number;
     languages: string[];
     keywords: string[];
-}
-
-export interface TrackedChannel {
-    id: number;
-    twitch_user_id: string;
-    user_login: string;
-    user_name: string;
-    profile_image_url: string | null;
-    is_active: boolean;
 }
 
 export interface Stream {
@@ -181,19 +172,6 @@ export interface BlacklistRule {
     created_at: string;
 }
 
-export interface Stats {
-    categories_count: number;
-    streams_count: number;
-    alerts_count: number;
-    blacklist_count: number;
-}
-
-export interface AppSettings {
-    theme: string;
-    last_sync_at: string | null;
-    sync_frequency_minutes: number;
-}
-
 export type Role = 'admin' | 'user';
 
 export interface AuthUser {
@@ -217,10 +195,10 @@ export interface Flash {
 // A type alias (not an interface) so it satisfies Inertia's PageProps index-signature constraint.
 export type PageProps = {
     auth: { user: AuthUser | null };
-    stats: Stats;
-    appSettings: AppSettings;
     flash: Flash;
     errors: Record<string, string>;
+    /** Signed-in users only (shown in the account menu). */
+    app?: { version: string; repository: string };
 };
 
 export interface PaginatedData<T> {
@@ -274,6 +252,37 @@ export interface Channel {
     followers: number;
     stream: ChannelStream | null;
     last_broadcast: { started_at: string | null; title: string; category: string | null } | null;
+}
+
+/** A channel panel (image already behind the relay; text is the owner's, shown as plain text). */
+export interface ChannelPanel {
+    title: string | null;
+    description: string | null;
+    image_url: string | null;
+    link_url: string | null;
+}
+
+/** A social link; `name` is lowercased by the server, `title` is the owner's own label. */
+export interface ChannelSocial {
+    name: string;
+    title: string | null;
+    url: string;
+}
+
+/** An upcoming schedule segment, sorted by start. */
+export interface ScheduleSegment {
+    start_at: string;
+    end_at: string | null;
+    title: string | null;
+    category: string | null;
+}
+
+/** The deferred About data of a channel; null when Twitch did not answer. */
+export interface ChannelAboutData {
+    description: string | null;
+    panels: ChannelPanel[];
+    socials: ChannelSocial[];
+    schedule: ScheduleSegment[];
 }
 
 /** A past broadcast in a channel's Videos tab (thumbnail already behind the relay, still a `{width}x{height}` template). */
@@ -418,4 +427,14 @@ export interface FollowingChannel {
     login: string;
     display_name: string;
     profile_image_url: string | null;
+}
+
+/** A followed channel on the Following > Channels tab (avatar already behind the relay). */
+export interface FollowingChannelRow {
+    id: number;
+    login: string;
+    display_name: string;
+    profile_image_url: string | null;
+    is_active: boolean;
+    is_live: boolean;
 }

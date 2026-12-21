@@ -27,6 +27,19 @@
     @apply bg-purple-50 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400;
 }
 
+/*
+ * Card grids fill the width with as many columns as fit, so wide screens show more cards.
+ * grid-cards: stream, video and clip cards. One column on phones, four at 1280 px.
+ * grid-tiles: box-art tiles. Pair with grid-cols-2 (or -3) below sm, then sm:grid-tiles; six at 1280 px.
+ * min(…, 100%) keeps a single column from overflowing a container narrower than the minimum.
+ */
+@utility grid-cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(17.5rem, 100%), 1fr));
+}
+@utility grid-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+}
+
 /* Borderless inputs and selects */
 input[type="text"],
 input[type="number"],

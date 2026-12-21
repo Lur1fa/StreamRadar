@@ -3,6 +3,7 @@
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Auth\SetupTokenService;
+use Illuminate\Support\Facades\Http;
 
 test('setup is required and shown when no accounts exist', function () {
     $this->get('/setup')->assertOk()->assertInertia(fn ($page) => $page->component('Setup'));
@@ -40,7 +41,7 @@ test('a valid setup token creates the first administrator and signs them in', fu
         'email' => 'admin@example.com',
         'password' => 'a-strong-passphrase-123',
         'password_confirmation' => 'a-strong-passphrase-123',
-    ])->assertRedirect('/');
+    ])->assertRedirect('/following');
 
     $user = User::firstOrFail();
     expect($user->role)->toBe(User::ROLE_ADMIN)
@@ -55,7 +56,7 @@ test('the setup token is one-time and cannot be reused', function () {
     $this->post('/setup', [
         'setup_token' => $token, 'name' => 'Admin', 'email' => 'admin@example.com',
         'password' => 'a-strong-passphrase-123', 'password_confirmation' => 'a-strong-passphrase-123',
-    ])->assertRedirect('/');
+    ])->assertRedirect('/following');
 
     expect($setup->verify($token))->toBeFalse();
 });
@@ -77,4 +78,14 @@ test('the setup token verifies with a hash, never stored in the clear', function
 
     $stored = Setting::get('setup_token_hash');
     expect($stored)->not->toBe($token)->toBe(hash('sha256', $token));
+});
+
+test('setup welcome flash shows on the following page', function () {
+    Http::fake();
+    $token = app(SetupTokenService::class)->issue();
+
+    $this->followingRedirects()->post('/setup', [
+        'setup_token' => $token, 'name' => 'Admin', 'email' => 'admin@example.com',
+        'password' => 'a-strong-passphrase-123', 'password_confirmation' => 'a-strong-passphrase-123',
+    ])->assertInertia(fn ($page) => $page->component('Following')->where('flash.success', 'Administrator account created. Welcome to StreamRadar!'));
 });

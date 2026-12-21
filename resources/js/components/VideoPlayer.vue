@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import type Hls from 'hls.js';
 import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, Settings, Volume2, VolumeX } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils';
 import { useLiveState } from '@/composables/useLiveState';
 
-const props = defineProps<{ src: string; live: boolean; startAt?: number }>();
+const props = withDefaults(defineProps<{
+    src: string;
+    live: boolean;
+    startAt?: number;
+    /** Set by a page that owns theatre mode (the channel page): the button then only emits `theatre`. */
+    theatre?: boolean;
+}>(), { startAt: undefined, theatre: undefined });
 
 const emit = defineEmits<{
     offline: [];
@@ -43,12 +49,15 @@ const duration = ref(0);
 const levels = ref<LevelOption[]>([]);
 const selectedLevel = ref(-1);
 const menuOpen = ref(false);
+const menuButton = ref<HTMLButtonElement | null>(null);
 const fullscreen = ref(false);
 
 const saved = readStored<{ volume?: number; muted?: boolean }>('player.volume', {});
 const volume = ref(typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1);
 const muted = ref(saved.muted === true);
-const theatre = ref(readStored<boolean>('player.theatre', false) === true);
+const ownTheatre = ref(readStored<boolean>('player.theatre', false) === true);
+const controlledTheatre = computed(() => props.theatre !== undefined);
+const theatre = computed(() => props.theatre ?? ownTheatre.value);
 
 let rebuilds = 0;
 let endChecks = 0; // rebuilds caused by an ended playlist while the master stayed up
@@ -321,6 +330,22 @@ function setQuality(index: number) {
     menuOpen.value = false;
 }
 
+/**
+ * Escape closes the quality menu and puts focus back on its button. It runs in the capture phase and
+ * calls preventDefault, so theatre mode (which skips handled keys) stays on.
+ */
+function onMenuKeydown(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || !menuOpen.value) return;
+    e.preventDefault();
+    menuOpen.value = false;
+    menuButton.value?.focus();
+}
+
+watch(menuOpen, (open) => {
+    if (open) document.addEventListener('keydown', onMenuKeydown, true);
+    else document.removeEventListener('keydown', onMenuKeydown, true);
+});
+
 function applyVolume() {
     if (video.value) {
         video.value.volume = volume.value;
@@ -341,9 +366,13 @@ function toggleMute() {
 }
 
 function toggleTheatre() {
-    theatre.value = !theatre.value;
-    writeStored('player.theatre', theatre.value);
-    emit('theatre', theatre.value);
+    if (controlledTheatre.value) {
+        emit('theatre', !theatre.value);
+        return;
+    }
+    ownTheatre.value = !ownTheatre.value;
+    writeStored('player.theatre', ownTheatre.value);
+    emit('theatre', ownTheatre.value);
 }
 
 function toggleFullscreen() {
@@ -443,7 +472,7 @@ const adLabel = computed(() => adBreak.value === null
 
 onMounted(() => {
     applyVolume();
-    emit('theatre', theatre.value);
+    if (!controlledTheatre.value) emit('theatre', ownTheatre.value);
     document.addEventListener('fullscreenchange', onFullscreenChange);
     if (props.live) startPolling();
     if (!props.live) {
@@ -468,6 +497,7 @@ onBeforeUnmount(() => {
     clearInterval(timeTimer);
     clearTimeout(stableTimer);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
+    document.removeEventListener('keydown', onMenuKeydown, true);
     destroyHls();
 });
 </script>
@@ -523,7 +553,7 @@ onBeforeUnmount(() => {
             <span class="ml-auto"></span>
 
             <div class="relative">
-                <button type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
+                <button ref="menuButton" type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
                     <Settings class="w-5 h-5" />
                 </button>
                 <ul v-if="menuOpen" class="absolute bottom-full right-0 mb-2 min-w-28 py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10" role="menu">
@@ -538,7 +568,18 @@ onBeforeUnmount(() => {
                     </li>
                 </ul>
             </div>
-            <button type="button" class="p-1 hover:text-purple-300 hidden lg:block" :aria-label="theatre ? 'Exit theatre mode' : 'Theatre mode'" @click="toggleTheatre">
+            <button
+                v-if="controlledTheatre"
+                type="button"
+                data-theatre-toggle
+                class="p-1 rounded hover:text-purple-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+                aria-label="Theatre mode (Alt+T)"
+                :aria-pressed="theatre"
+                @click="toggleTheatre"
+            >
+                <PanelTop class="w-5 h-5" />
+            </button>
+            <button v-else type="button" class="p-1 hover:text-purple-300 hidden lg:block" :aria-label="theatre ? 'Exit theatre mode' : 'Theatre mode'" @click="toggleTheatre">
                 <PanelTop class="w-5 h-5" />
             </button>
             <button type="button" class="p-1 hover:text-purple-300" :aria-label="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" @click="toggleFullscreen">

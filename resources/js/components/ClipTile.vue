@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { Eye } from 'lucide-vue-next';
 import { channelUrl, formatDuration, relativeTime, sizedImage } from '@/utils';
 import type { ClipItem } from '@/types';
+import SmartImage from '@/components/SmartImage.vue';
 
 defineProps<{ clip: ClipItem; now?: number; showBroadcaster?: boolean }>();
 </script>
@@ -11,11 +12,10 @@ defineProps<{ clip: ClipItem; now?: number; showBroadcaster?: boolean }>();
     <div>
     <Link :href="`/clip/${encodeURIComponent(clip.slug)}`" class="group block">
         <div class="relative aspect-video overflow-hidden rounded-lg bg-gray-100 dark:bg-zinc-800">
-            <img
-                v-if="clip.thumbnail_url"
+            <SmartImage
                 :src="sizedImage(clip.thumbnail_url, 480, 272)"
+                kind="thumbnail"
                 alt=""
-                loading="lazy"
                 class="w-full h-full object-cover group-hover:scale-105 transition-transform"
             />
             <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 text-xs font-medium rounded bg-black/75 text-white tabular-nums">{{ formatDuration(clip.duration_seconds) }}</span>

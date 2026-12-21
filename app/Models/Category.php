@@ -58,9 +58,15 @@ class Category extends Model
         return $this->hasMany(AlertRule::class);
     }
 
+    /** global, custom or tag:X; falls back to the legacy use_global_filters flag. */
+    public function effectiveFilterSource(): string
+    {
+        return $this->filter_source ?: ($this->use_global_filters ? 'global' : 'custom');
+    }
+
     public function effectiveFilters(): array
     {
-        $source = $this->filter_source ?? ($this->use_global_filters ? 'global' : 'custom');
+        $source = $this->effectiveFilterSource();
 
         if (str_starts_with($source, 'tag:')) {
             $tag = substr($source, 4);
@@ -92,6 +98,25 @@ class Category extends Model
             'min_viewers' => $defaults['min_viewers'] ?: null,
             'min_avg_viewers' => $defaults['min_avg_viewers'] ?: null,
         ];
+    }
+
+    /** The slug the category page route accepts, as resources/js/utils categoryUrl() builds it from a name. */
+    public static function routeSlug(string $name): string
+    {
+        $slug = preg_replace('/-+/', '-', preg_replace('/\s+/u', '-', preg_replace('/[^a-z0-9\s-]/', '', str_replace('&', 'and', mb_strtolower($name)))));
+
+        return substr($slug, 0, 100) ?: '-';
+    }
+
+    /**
+     * Every tag used by the account's followed categories: the tags a tag filter can be made for.
+     *
+     * @return list<string>
+     */
+    public static function tagsFor(User|int $owner): array
+    {
+        return self::ownedBy($owner)->pluck('tags')->flatten()
+            ->filter(fn ($tag) => is_string($tag) && $tag !== '')->unique()->sort()->values()->all();
     }
 
     public function getBoxArtUrlSized(int $width = 188, int $height = 250): ?string

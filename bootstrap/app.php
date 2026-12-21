@@ -54,15 +54,19 @@ return Application::configure(basePath: dirname(__DIR__))
 
             // A rate-limited page visit goes back with a message instead of Inertia's raw error modal.
             if ($e instanceof HttpExceptionInterface && $e->getStatusCode() === 429 && $request->header('X-Inertia')) {
-                // Going back to the same page, or to another throttled one, would only hit the limiter again.
-                $previous = url()->previous();
-                $route = null;
-                try {
-                    $route = app('router')->getRoutes()->match(Request::create($previous));
-                } catch (Throwable) {
+                // A form submission (say Sync now from a category's Filters) goes back to its page.
+                // A page visit going back to itself, or to another throttled page, would only hit the limiter again.
+                $loops = false;
+                if ($request->isMethod('GET')) {
+                    $previous = url()->previous();
+                    $route = null;
+                    try {
+                        $route = app('router')->getRoutes()->match(Request::create($previous));
+                    } catch (Throwable) {
+                    }
+                    $loops = $previous === $request->fullUrl()
+                        || in_array($route?->getName(), ['browse.index', 'category.show', 'channel.show', 'video.show', 'clip.show'], true);
                 }
-                $loops = $previous === $request->fullUrl()
-                    || in_array($route?->getName(), ['category.show', 'channel.show', 'video.show', 'clip.show'], true);
                 $redirect = $loops ? redirect()->route('dashboard') : back();
 
                 return app(ContentSecurityPolicy::class)->apply($request, $redirect->with('error', 'Too many requests, try again in a minute.'));

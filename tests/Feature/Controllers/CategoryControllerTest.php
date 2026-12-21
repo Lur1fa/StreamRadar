@@ -44,7 +44,9 @@ test('renders the category with relayed images', function () {
             ->component('Category')
             ->where('category.name', 'Just Chatting')
             ->where('category.followers', 53395071)
-            ->where('tracked', false)
+            ->where('followed', null)
+            ->missing('tracked')
+            ->missing('trackedId')
             ->where('filters.languages', [])
             ->where('filters.tag', null)
             ->has('availableLanguages')
@@ -193,17 +195,16 @@ test('more reports Twitch being unavailable', function () {
     $this->getJson('/category/just-chatting/more?cursor=abc')->assertStatus(503);
 });
 
-test('tracked reflects only this account', function () {
+test('followed reflects only this account', function () {
     fakeCategory();
     $other = User::factory()->create();
     Category::factory()->create(['twitch_id' => '509658', 'owner_id' => $other->id]);
 
-    $this->get('/category/just-chatting')->assertInertia(fn ($page) => $page->where('tracked', false));
+    $this->get('/category/just-chatting')->assertInertia(fn ($page) => $page->where('followed', null));
 
     $mine = Category::factory()->create(['twitch_id' => '509658']);
     $this->get('/category/just-chatting')->assertInertia(fn ($page) => $page
-        ->where('tracked', true)
-        ->where('trackedId', $mine->id));
+        ->where('followed.id', $mine->id));
 });
 
 test('guests are redirected', function () {

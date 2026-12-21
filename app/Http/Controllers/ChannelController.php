@@ -13,10 +13,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Inertia\Support\Header;
 
 class ChannelController extends Controller
 {
-    private const TABS = ['live', 'videos', 'clips'];
+    private const TABS = ['home', 'about', 'schedule', 'videos', 'clips'];
+
+    private const HOME_ROW_SIZE = 6;
 
     private const VIDEO_TYPES = ['archive', 'highlight', 'upload'];
 
@@ -34,42 +37,44 @@ class ChannelController extends Controller
             return redirect()->route('channel.show', ['login' => strtolower($login)], 301);
         }
 
-        try {
-            $channel = $twitch->getChannel($login);
-        } catch (TwitchUnavailable) {
-            abort(503);
-        }
-
-        abort_if($channel === null, 404);
-
-        $channel['profile_image_url'] = $images->url($channel['profile_image_url']);
+        // A full visit looks the channel up first (404 or 503 before anything else). A partial reload
+        // (the deferred About or Home rows, the blacklist rule) resolves only the props it asks for,
+        // so it makes no channel request unless it asks for `channel`.
+        $partial = $request->header(Header::PARTIAL_COMPONENT) === 'Channel';
+        $channel = $partial ? null : $this->channel($login, $twitch, $images);
 
         $requested = $request->query('tab');
-        $tab = is_string($requested) && in_array($requested, self::TABS, true)
-            ? $requested
-            : ($channel['stream'] !== null ? 'live' : 'videos');
+        // `live` was the old default tab; its bookmarks open Home.
+        $tab = is_string($requested) && in_array($requested, self::TABS, true) ? $requested : 'home';
 
         $lists = [];
-        if ($tab === 'videos') {
+        if ($tab === 'home') {
+            // Deferred, like About: the player renders without waiting for Twitch.
+            $lists['recentVideos'] = Inertia::defer(fn () => $this->homeRow(fn () => $twitch->channelVideos($login, 'archive', 'time', null, self::HOME_ROW_SIZE), $images), 'home');
+            $lists['popularClips'] = Inertia::defer(fn () => $this->homeRow(fn () => $twitch->channelClips($login, 'week', null, self::HOME_ROW_SIZE), $images), 'home');
+        } elseif ($tab === 'videos') {
             $filters = $this->videoFilters($request);
             $lists['videoFilters'] = $filters;
-            [$lists['videos'], $lists['tabUnavailable']] = $this->listOrEmpty(fn () => $this->videoPage($login, $filters, null, $twitch, $images));
+            $lists += $this->lazyList('videos', fn () => $this->videoPage($login, $filters, null, $twitch, $images));
         } elseif ($tab === 'clips') {
             $filters = $this->clipFilters($request);
             $lists['clipFilters'] = $filters;
-            [$lists['clips'], $lists['tabUnavailable']] = $this->listOrEmpty(fn () => $this->clipPage($login, $filters, null, $twitch, $images));
+            $lists += $this->lazyList('clips', fn () => $this->clipPage($login, $filters, null, $twitch, $images));
         }
 
         return Inertia::render('Channel', [
-            'channel' => $channel,
+            'channel' => fn () => $channel ?? $this->channel($login, $twitch, $images),
             'tab' => $tab,
             ...$lists,
-            'tracked' => TrackedChannel::ownedBy($request->user())
-                ->where('user_login', $channel['login'])
+            // Loaded after the first render, so a slow Twitch never holds up the player.
+            'about' => Inertia::defer(fn () => $this->about($login, $twitch, $images), 'about'),
+            // $login is the channel's login: the route only gets here lowercased, as Twitch keeps it.
+            'tracked' => fn () => TrackedChannel::ownedBy($request->user())
+                ->where('user_login', $login)
                 ->where('is_active', true)
                 ->exists(),
-            'blacklistRuleId' => Blacklist::for($request->user())->channelRule($channel['login'])?->id,
-            'twitchUrl' => Twitch::channelUrl($channel['login']),
+            'blacklistRuleId' => fn () => Blacklist::for($request->user())->channelRule($login)?->id,
+            'twitchUrl' => Twitch::channelUrl($login),
         ]);
     }
 
@@ -106,6 +111,57 @@ class ChannelController extends Controller
         return redirect()->route('channel.show', ['login' => strtolower($login)]);
     }
 
+    /** The channel with its avatar relayed; 404 when Twitch does not know it, 503 when Twitch fails. */
+    private function channel(string $login, TwitchGqlService $twitch, ImageRelay $images): array
+    {
+        try {
+            $channel = $twitch->getChannel($login);
+        } catch (TwitchUnavailable) {
+            abort(503);
+        }
+
+        abort_if($channel === null, 404);
+
+        $channel['profile_image_url'] = $images->url($channel['profile_image_url']);
+
+        return $channel;
+    }
+
+    /**
+     * Description, panels, socials and schedule; null when Twitch fails, so the rest of the page still renders.
+     * The service caches it for all accounts; panel images are relayed here, at response time.
+     */
+    private function about(string $login, TwitchGqlService $twitch, ImageRelay $images): ?array
+    {
+        try {
+            $about = $twitch->channelAbout($login);
+        } catch (TwitchUnavailable) {
+            return null;
+        }
+        if ($about === null) {
+            return null;
+        }
+
+        $about['panels'] = array_map(fn (array $panel) => [...$panel, 'image_url' => $images->url($panel['image_url'])], $about['panels']);
+
+        return $about;
+    }
+
+    /**
+     * A Home row's items, relayed; null when Twitch fails, so the rest of Home still renders.
+     *
+     * @param  \Closure(): array{items: list<array<string, mixed>>, cursor: ?string}  $load
+     * @return ?list<array<string, mixed>>
+     */
+    private function homeRow(\Closure $load, ImageRelay $images): ?array
+    {
+        try {
+            return $this->relayThumbnails($load(), $images)['items'];
+        } catch (TwitchUnavailable) {
+            return null;
+        }
+    }
+
     /** @return array{type: string, sort: string} */
     private function videoFilters(Request $request): array
     {
@@ -131,6 +187,22 @@ class ChannelController extends Controller
         $cursor = $request->query('cursor');
 
         return is_string($cursor) && $cursor !== '' && strlen($cursor) <= 2000 ? $cursor : null;
+    }
+
+    /**
+     * The tab's list and its unavailable flag as props that load the list (once) only when sent.
+     *
+     * @param  \Closure(): array{items: list<array<string, mixed>>, cursor: ?string}  $load
+     * @return array<string, \Closure>
+     */
+    private function lazyList(string $name, \Closure $load): array
+    {
+        $result = null;
+        $once = function () use (&$result, $load) {
+            return $result ??= $this->listOrEmpty($load);
+        };
+
+        return [$name => fn () => $once()[0], 'tabUnavailable' => fn () => $once()[1]];
     }
 
     /**

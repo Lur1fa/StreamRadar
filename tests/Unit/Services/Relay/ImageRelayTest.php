@@ -56,3 +56,12 @@ test('collapses double slashes in the path before signing', function () {
         ->and($url)->toBe($relay->url('https://static-cdn.jtvnw.net/cf_vods/x/thumb/t-320x180.jpg'))
         ->and($relay->unwrap($url))->toBe('https://static-cdn.jtvnw.net/cf_vods/x/thumb/t-320x180.jpg');
 });
+
+test('relays a channel panel image', function () {
+    $relay = app(ImageRelay::class);
+    $original = 'https://panels.twitch.tv/panel-207813352-image-8eb3a80c-a98d-4ef4-8fa8-995811fccb6e';
+    $url = $relay->url($original);
+
+    expect($url)->toMatch('#^/relay/img/[A-Za-z0-9_-]{22}/panels\.twitch\.tv/panel-207813352-image-8eb3a80c-a98d-4ef4-8fa8-995811fccb6e$#')
+        ->and($relay->unwrap($url))->toBe($original);
+});

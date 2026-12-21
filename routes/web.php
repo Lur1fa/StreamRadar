@@ -23,6 +23,7 @@ use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VideoController;
 use App\Http\Controllers\WatchController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -54,10 +55,19 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->
 | so another account's record is a 404 here.
 */
 Route::middleware('auth')->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    // These redirects keep one-shot flash messages alive for the page they land on.
+    Route::get('/', function () {
+        session()->reflash();
+
+        return redirect()->route('following.index');
+    })->name('dashboard');
 
     // Tracking
-    Route::get('/tracking', [TrackingController::class, 'index'])->name('tracking.index');
+    Route::get('/tracking', function (Request $request) {
+        session()->reflash();
+
+        return redirect()->route($request->query('tab') === 'channels' ? 'following.channels' : 'following.categories');
+    })->name('tracking.index');
     Route::get('/tracking/search', [TrackingController::class, 'searchCategories'])->middleware('throttle:twitch-search')->name('tracking.search');
     Route::post('/tracking/categories', [TrackingController::class, 'storeCategory'])->name('tracking.store-category');
     Route::put('/tracking/categories/{category}', [TrackingController::class, 'updateCategory'])->name('tracking.update-category');
@@ -104,11 +114,14 @@ Route::middleware('auth')->group(function () {
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
 
     // Browse top categories
-    Route::get('/browse', [BrowseController::class, 'index'])->name('browse.index');
+    Route::get('/browse', [BrowseController::class, 'index'])->middleware('throttle:browse')->name('browse.index');
     Route::get('/browse/more', [BrowseController::class, 'more'])->middleware('throttle:browse')->name('browse.more');
 
-    // Tracked channels, live and offline
+    // Following: live channels, categories (Task 6) and channels
     Route::get('/following', [FollowingController::class, 'index'])->name('following.index');
+    Route::get('/following/channels', [FollowingController::class, 'channels'])->name('following.channels');
+    Route::get('/following/categories', [FollowingController::class, 'categories'])->name('following.categories');
+    Route::get('/following/categories/all', [DashboardController::class, 'index'])->name('following.all');
 
     // Category page with language and tag filters
     Route::get('/category/{slug}', [CategoryController::class, 'show'])->where('slug', '[a-z0-9-]{1,100}')->middleware('throttle:browse')->name('category.show');

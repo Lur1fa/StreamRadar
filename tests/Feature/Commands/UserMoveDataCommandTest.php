@@ -63,7 +63,7 @@ test('refuses to move onto an account that has its own data', function () {
     giveData($this->daily, '888');
 
     $this->artisan('user:move-data', ['from' => 'admin@example.com', 'to' => 'me@example.com', '--force' => true])
-        ->expectsOutputToContain('already has tracking data')
+        ->expectsOutputToContain('already has followed categories')
         ->assertFailed();
 
     expect(Category::ownedBy($this->admin)->count())->toBe(1)

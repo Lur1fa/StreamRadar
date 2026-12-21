@@ -58,10 +58,11 @@ class SettingsController extends Controller
 
         return Inertia::render('Settings', [
             'settings' => $settings,
+            'tagFilters' => TagFilter::ownedBy($user)->orderBy('tag')->get(),
+            // Tags of the followed categories: the ones a tag filter can be created for.
+            'availableTags' => Category::tagsFor($user),
             'destinations' => NotificationDestination::ownedBy($user)->orderBy('id')->get()
                 ->map(fn (NotificationDestination $d) => $d->toBrowser())->values(),
-            // Twitch is asked once per category, however many accounts track it.
-            'activeCategoriesCount' => $user->isAdmin() ? Category::where('is_active', true)->distinct()->count('twitch_id') : 0,
             // Internal host names: shown in the administrators' Access section only.
             'webhookAllowedHosts' => $user->isAdmin() ? (array) config('security.webhook.allowed_hosts', []) : [],
             'emailAvailable' => SmtpSettings::configured(),

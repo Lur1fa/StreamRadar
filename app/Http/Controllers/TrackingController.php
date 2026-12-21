@@ -6,7 +6,6 @@ use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
-use App\Models\UserSetting;
 use App\Services\Relay\ImageRelay;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
@@ -18,37 +17,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class TrackingController extends Controller
 {
-    public function index(Request $request): Response
-    {
-        $user = $request->user();
-        $sort = $request->input('sort', 'name');
-        $query = Category::ownedBy($user)
-            ->withCount('streams')
-            ->withSum('streams', 'viewer_count');
-
-        $query = match ($sort) {
-            'streams' => $query->orderByDesc('streams_count'),
-            'viewers' => $query->orderByDesc('streams_sum_viewer_count'),
-            default => $query->orderBy('name'),
-        };
-
-        $channels = TrackedChannel::ownedBy($user)->orderBy('user_name')->get();
-
-        return Inertia::render('Tracking', [
-            'categories' => $query->get(),
-            'channels' => $channels,
-            'sort' => $sort,
-            'tab' => $request->input('tab', 'categories'),
-            'tagFilters' => TagFilter::ownedBy($user)->orderBy('tag')->get(),
-            'globalFilters' => UserSetting::defaultFilters($user),
-        ]);
-    }
-
     public function searchCategories(Request $request, TwitchGqlService $twitch, ImageRelay $images): JsonResponse
     {
         $request->validate(['query' => 'required|string|min:1']);
@@ -100,7 +71,7 @@ class TrackingController extends Controller
             'twitch_id' => ['required', 'string', Rule::unique('categories', 'twitch_id')->where('owner_id', $user->id)],
             'name' => 'required|string|max:255',
             'box_art_url' => 'nullable|string',
-        ]);
+        ], ['twitch_id.unique' => 'You already follow this category.']);
 
         // The browser holds relay URLs; the database keeps the Twitch CDN URL.
         $validated['box_art_url'] = $images->unwrap($validated['box_art_url'] ?? null)
@@ -114,9 +85,13 @@ class TrackingController extends Controller
         ]);
 
         // Show its streams right away; the scheduled sync catches up if this fails.
-        rescue(fn () => $sync->syncCategory($category, silentAlerts: true), report: false);
+        $result = rescue(fn () => $sync->syncCategory($category, silentAlerts: true), null, report: false);
 
-        return back()->with('success', "Tracking \"{$validated['name']}\" — {$category->streams()->count()} streams found.");
+        if ($result === null || ($result['failed'] ?? false)) {
+            return back()->with('success', "Following \"{$validated['name']}\". Twitch couldn't be reached, so its streams will appear after the next sync.");
+        }
+
+        return back()->with('success', "Following \"{$validated['name']}\" — {$category->streams()->count()} streams found.");
     }
 
     public function updateCategory(Request $request, Category $category): RedirectResponse
@@ -197,12 +172,17 @@ class TrackingController extends Controller
         $category->streams()->delete();
         $category->delete();
 
-        return back()->with('success', "Category \"{$name}\" removed.");
+        return back()->with('success', "Unfollowed \"{$name}\".");
     }
 
     public function syncCategory(Category $category, SyncService $sync): RedirectResponse
     {
         $result = $sync->syncCategory($category);
+
+        // Twitch did not answer: nothing was fetched, so the kept streams are not stale.
+        if ($result['failed'] ?? false) {
+            return back()->with('error', "Could not reach Twitch to sync \"{$category->name}\". Your matches are unchanged.");
+        }
 
         // Remove streams from this category that didn't pass filters
         $staleQuery = Stream::ownedBy((int) $category->owner_id)->where('category_id', $category->id);
@@ -224,7 +204,7 @@ class TrackingController extends Controller
         $login = strtolower($request->input('user_login'));
 
         if (TrackedChannel::ownedBy($user)->where('user_login', $login)->exists()) {
-            return back()->with('error', "Channel \"{$login}\" is already tracked.");
+            return back()->with('error', "You already follow \"{$login}\".");
         }
 
         $userId = $login;
@@ -247,7 +227,7 @@ class TrackingController extends Controller
 
         // The login may have been normalised by Twitch; check again before inserting.
         if (TrackedChannel::ownedBy($user)->where(fn ($q) => $q->where('user_login', $login)->orWhere('twitch_user_id', $userId))->exists()) {
-            return back()->with('error', "Channel \"{$userName}\" is already tracked.");
+            return back()->with('error', "You already follow \"{$userName}\".");
         }
 
         TrackedChannel::createFor($user, [
@@ -260,12 +240,12 @@ class TrackingController extends Controller
         // Show its stream right away; the scheduled sync catches up if this fails.
         rescue(fn () => $sync->syncTrackedChannels($user, silentAlerts: true), report: false);
 
-        return back()->with('success', "Tracking channel \"{$userName}\".");
+        return back()->with('success', "Following \"{$userName}\".");
     }
 
     public function destroyChannel(TrackedChannel $channel): RedirectResponse
     {
-        return back()->with('success', "Channel \"{$this->untrack($channel)}\" removed.");
+        return back()->with('success', "Unfollowed \"{$this->untrack($channel)}\".");
     }
 
     public function destroyChannelByLogin(Request $request, string $login): RedirectResponse
@@ -275,7 +255,7 @@ class TrackingController extends Controller
             return back()->with('error', 'Channel not found.');
         }
 
-        return back()->with('success', "Channel \"{$this->untrack($channel)}\" untracked.");
+        return back()->with('success', "Unfollowed \"{$this->untrack($channel)}\".");
     }
 
     /**

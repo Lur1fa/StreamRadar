@@ -9,7 +9,8 @@ import type { ChatBootstrap, ChatEvent, ChatMessage, ChatNotice } from '@/types'
 
 const MAX_MESSAGES = 300;
 
-const props = defineProps<{ login: string }>();
+/** `fill`: take the height of the parent (the channel page's chat column) instead of a fixed one. */
+const props = defineProps<{ login: string; fill?: boolean }>();
 
 type Item = ChatMessage | ChatNotice;
 
@@ -192,9 +193,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="flex flex-col h-[420px] lg:h-[600px] bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden">
-        <div class="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400 border-b border-gray-200 dark:border-zinc-800">
-            Chat
+    <div :class="['flex flex-col bg-white dark:bg-zinc-900 overflow-hidden', fill ? 'h-full' : 'h-[420px] lg:h-[600px] rounded-xl shadow-sm dark:shadow-none']">
+        <div class="flex items-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400 border-b border-gray-200 dark:border-zinc-800">
+            <span class="flex-1">Chat</span>
+            <slot name="actions" />
         </div>
 
         <div v-if="chips.length" class="flex flex-wrap gap-1 px-2 py-1.5 border-b border-gray-200 dark:border-zinc-800">

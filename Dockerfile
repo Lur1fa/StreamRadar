@@ -59,6 +59,10 @@ RUN chown -R www-data:www-data storage bootstrap/cache database
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
+# Release version shown in the UI (set by the publish workflow)
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+
 EXPOSE 80
 
 ENTRYPOINT ["/entrypoint.sh"]

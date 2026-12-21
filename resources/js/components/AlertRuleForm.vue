@@ -75,7 +75,7 @@ function submit() {
 const select = 'px-3 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white border border-gray-200 dark:border-zinc-700 outline-none focus:ring-2 focus:ring-purple-500 font-medium';
 const field = `px-3 py-1.5 text-sm rounded-lg ${fieldBg} dark:bg-zinc-800 text-gray-900 dark:text-white border border-gray-200 dark:border-zinc-700 outline-none`;
 const choice = (on: boolean) => ['inline-flex px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer transition-all border',
-    on ? 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-500/30' : 'bg-gray-50 dark:bg-zinc-800 text-gray-400 dark:text-zinc-600 border-transparent'];
+    on ? 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-500/30' : 'bg-gray-50 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 border-transparent'];
 </script>
 
 <template>
@@ -84,7 +84,7 @@ const choice = (on: boolean) => ['inline-flex px-2.5 py-1 rounded-full text-xs f
         <div class="flex flex-wrap items-center gap-2">
             <span class="text-sm font-semibold text-gray-900 dark:text-white">Notify me via</span>
             <label v-for="c in channels" :key="c.flag" :class="['inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-all border',
-                form[c.flag] ? c.on : `${offPill} dark:bg-zinc-800 text-gray-400 dark:text-zinc-600 border-transparent`]">
+                form[c.flag] ? c.on : `${offPill} dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 border-transparent`]">
                 <input type="checkbox" v-model="form[c.flag]" class="sr-only" />
                 {{ c.label }}
             </label>
@@ -117,7 +117,7 @@ const choice = (on: boolean) => ['inline-flex px-2.5 py-1 rounded-full text-xs f
         <div class="flex flex-wrap items-center gap-2">
             <span class="text-sm font-semibold text-gray-900 dark:text-white">in</span>
             <select v-model="categoryMode" :class="select">
-                <option value="any">any tracked category</option>
+                <option value="any">any followed category</option>
                 <option value="specific">specific categories</option>
                 <option v-if="availableTags.length" value="tagged">tagged categories</option>
             </select>
@@ -136,7 +136,7 @@ const choice = (on: boolean) => ['inline-flex px-2.5 py-1 rounded-full text-xs f
         </div>
 
         <!-- Filters -->
-        <button type="button" @click="showFilters = !showFilters" class="flex items-center gap-1.5 text-xs font-medium text-gray-400 dark:text-zinc-500 hover:text-gray-600 dark:hover:text-zinc-300 transition-colors">
+        <button type="button" @click="showFilters = !showFilters" class="flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-zinc-400 hover:text-gray-600 dark:hover:text-zinc-300 transition-colors">
             <ChevronDown class="w-3.5 h-3.5 transition-transform" :class="{ 'rotate-180': showFilters }" />
             {{ showFilters ? 'Hide filters' : 'Add filters' }}
             <span v-if="hasFilters && !showFilters" class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
@@ -152,7 +152,7 @@ const choice = (on: boolean) => ['inline-flex px-2.5 py-1 rounded-full text-xs f
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <span class="text-sm text-gray-600 dark:text-zinc-400">streaming in</span>
-                <input v-model="form.language" type="text" placeholder="any" autocomplete="off" :class="[field, 'w-16 text-center placeholder:text-gray-300 dark:placeholder:text-zinc-600']" />
+                <input v-model="form.language" type="text" placeholder="any" autocomplete="off" :class="[field, 'w-16 text-center placeholder:text-gray-500 dark:placeholder:text-zinc-400']" />
                 <span class="text-sm text-gray-600 dark:text-zinc-400">language</span>
             </div>
             <div>
@@ -177,8 +177,8 @@ const choice = (on: boolean) => ['inline-flex px-2.5 py-1 rounded-full text-xs f
 
         <!-- Name -->
         <div :class="['flex flex-wrap items-center gap-2 border-t dark:border-zinc-800', isEdit ? 'pt-3 border-gray-200' : 'pt-2 border-gray-100']">
-            <span class="text-xs text-gray-400 dark:text-zinc-500">Alert name <span v-if="!isEdit" class="text-gray-300 dark:text-zinc-600">optional</span></span>
-            <input v-model="form.name" type="text" :placeholder="isEdit ? undefined : autoName" :class="[field, 'flex-1 placeholder:text-gray-400 dark:placeholder:text-zinc-500']" />
+            <span class="text-xs text-gray-600 dark:text-zinc-400">Alert name <span v-if="!isEdit" class="text-gray-500 dark:text-zinc-400">optional</span></span>
+            <input v-model="form.name" type="text" :placeholder="isEdit ? undefined : autoName" :class="[field, 'flex-1 placeholder:text-gray-500 dark:placeholder:text-zinc-400']" />
         </div>
 
         <!-- Warnings -->

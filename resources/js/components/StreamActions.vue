@@ -5,8 +5,8 @@ import { ExternalLink, ShieldBan, UserMinus, UserPlus, Pin, PinOff } from 'lucid
 import { channelUrl } from '@/utils';
 
 /**
- * Pin, open, track/untrack and blacklist buttons of a stream. `labelled`
- * shows text buttons (card view); otherwise icons with tooltips (compact rows).
+ * Pin, open, follow/unfollow and blacklist buttons of a stream. `labelled`
+ * shows text buttons (card view); otherwise icons with tooltips and aria-labels (compact rows).
  */
 const props = defineProps<{
     login: string;
@@ -44,8 +44,8 @@ const actions = computed<Action[]>(() => [
         label: props.isPinned ? 'Unpin' : 'Pin',
         tooltip: props.isPinned ? 'Unpin' : 'Pin',
         run: () => emit('togglePin', props.login),
-        iconClass: 'hover:text-amber-500',
-        labelledClass: props.isPinned ? 'text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/10' : neutral,
+        iconClass: 'hover:text-amber-600 dark:hover:text-amber-500',
+        labelledClass: props.isPinned ? 'text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/10' : neutral,
     },
     {
         key: 'open',
@@ -61,8 +61,8 @@ const actions = computed<Action[]>(() => [
         ? [{
             key: 'untrack',
             icon: UserMinus,
-            label: 'Untrack',
-            tooltip: 'Untrack channel',
+            label: 'Unfollow',
+            tooltip: 'Unfollow channel',
             run: () => router.delete(`/tracking/channels/by-login/${encodeURIComponent(props.login)}`, { preserveScroll: true }),
             iconClass: 'hover:text-orange-500',
             labelledClass: `${neutral} hover:text-orange-600 dark:hover:text-orange-400`,
@@ -70,8 +70,8 @@ const actions = computed<Action[]>(() => [
         : [{
             key: 'track',
             icon: UserPlus,
-            label: 'Track',
-            tooltip: 'Track channel',
+            label: 'Follow',
+            tooltip: 'Follow channel',
             run: () => post('/tracking/channels', { user_login: props.login }),
             iconClass: 'hover:text-green-500',
             labelledClass: `${neutral} hover:text-green-600 dark:hover:text-green-400`,
@@ -88,7 +88,7 @@ const actions = computed<Action[]>(() => [
 </script>
 
 <template>
-    <div :class="['flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity', labelled && 'mt-2 pt-2 border-t border-gray-100/60 dark:border-zinc-800/60']">
+    <div :class="['flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity', labelled && 'mt-2 pt-2 border-t border-gray-100/60 dark:border-zinc-800/60']">
         <component
             :is="action.inApp ? Link : action.href ? 'a' : 'button'"
             v-for="action in actions"
@@ -98,12 +98,13 @@ const actions = computed<Action[]>(() => [
             :rel="action.href && !action.inApp ? 'noopener noreferrer' : undefined"
             :type="action.href ? undefined : 'button'"
             v-tooltip="labelled ? null : action.tooltip"
+            :aria-label="labelled ? undefined : `${action.tooltip} (${login})`"
             :class="labelled
                 ? ['flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md transition-colors', action.labelledClass]
-                : ['p-1 text-gray-400', action.iconClass]"
+                : ['p-1 text-gray-500 dark:text-zinc-400', action.iconClass]"
             @click="action.run?.()"
         >
-            <component :is="action.icon" :class="labelled ? 'w-3.5 h-3.5' : 'w-4 h-4'" />
+            <component :is="action.icon" aria-hidden="true" :class="labelled ? 'w-3.5 h-3.5' : 'w-4 h-4'" />
             <template v-if="labelled">{{ action.label }}</template>
         </component>
     </div>

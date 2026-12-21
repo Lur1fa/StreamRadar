@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Blacklist;
+use App\Services\Browse\StreamCardData;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
@@ -15,8 +17,12 @@ class BrowseController extends Controller
 {
     private const PAGE_SIZE = 30;
 
-    public function index(TwitchGqlService $twitch, ImageRelay $images): Response
+    public function index(Request $request, TwitchGqlService $twitch, ImageRelay $images): Response
     {
+        if ($request->query('tab') === 'live') {
+            return $this->live($request, $twitch);
+        }
+
         try {
             $page = Cache::remember('browse:top:first', 60, fn () => $twitch->topCategories(null, self::PAGE_SIZE));
             $unavailable = false;
@@ -27,6 +33,29 @@ class BrowseController extends Controller
 
         return Inertia::render('Browse', [
             'categories' => $this->relayed($page, $images),
+            'unavailable' => $unavailable,
+            'tab' => 'categories',
+        ]);
+    }
+
+    /** Twitch's top live channels: one capped list, blacklist applied per request, no paging. */
+    private function live(Request $request, TwitchGqlService $twitch): Response
+    {
+        try {
+            $blacklist = Blacklist::for($request->user());
+            $items = array_values(array_map(
+                StreamCardData::from(...),
+                array_filter($twitch->topStreams(), fn (array $stream) => ! $blacklist->blocks($stream)),
+            ));
+            $unavailable = false;
+        } catch (TwitchUnavailable) {
+            $items = [];
+            $unavailable = true;
+        }
+
+        return Inertia::render('Browse', [
+            'tab' => 'live',
+            'streams' => ['items' => $items, 'cursor' => null],
             'unavailable' => $unavailable,
         ]);
     }

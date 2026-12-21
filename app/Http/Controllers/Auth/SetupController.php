@@ -72,6 +72,6 @@ class SetupController extends Controller
 
         Log::info('Initial administrator account created.', ['user_id' => $user->id]);
 
-        return redirect('/')->with('success', 'Administrator account created. Welcome to StreamRadar!');
+        return redirect()->route('following.index')->with('success', 'Administrator account created. Welcome to StreamRadar!');
     }
 }

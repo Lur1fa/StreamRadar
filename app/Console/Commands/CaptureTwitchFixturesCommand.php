@@ -15,7 +15,7 @@ use function Ratchet\Client\connect;
 
 class CaptureTwitchFixturesCommand extends Command
 {
-    protected $signature = 'twitch:capture-fixtures {--out=tests/Fixtures/twitch} {--ad-wait=120} {--only= : Capture one group only (browse, vods)}';
+    protected $signature = 'twitch:capture-fixtures {--out=tests/Fixtures/twitch} {--ad-wait=120} {--only= : Capture one group only (browse, vods, about)}';
 
     protected $description = 'Record scrubbed test fixtures from real Twitch (GraphQL, HLS, emote services)';
 
@@ -43,6 +43,9 @@ class CaptureTwitchFixturesCommand extends Command
         }
         if ($this->option('only') === 'vods') {
             return $this->captureVods($gql, $out) ? 0 : 1;
+        }
+        if ($this->option('only') === 'about') {
+            return $this->captureAbout($gql, $out) ? 0 : 1;
         }
 
         // GraphQL
@@ -115,6 +118,8 @@ class CaptureTwitchFixturesCommand extends Command
     {
         $this->saveGql($out, 'top_categories', $gql->query(GqlQueries::TOP_CATEGORIES, ['first' => 30]));
 
+        $this->saveGql($out, 'top_streams', $gql->query(GqlQueries::TOP_STREAMS, ['first' => 30]));
+
         $category = $gql->query(GqlQueries::CATEGORY_BY_SLUG, ['slug' => 'just-chatting']);
         $this->saveGql($out, 'category_by_slug', $category);
 
@@ -129,6 +134,28 @@ class CaptureTwitchFixturesCommand extends Command
         $this->saveGql($out, 'search_users', $gql->query(GqlQueries::SEARCH_USERS, ['q' => 'minecraft', 'first' => 40]));
         $this->saveGql($out, 'search_categories_page', $gql->query(GqlQueries::SEARCH_GAMES, ['q' => 'minecraft', 'first' => 40]));
         $this->saveGql($out, 'search_streams', $gql->query(GqlQueries::SEARCH_STREAMS, ['q' => 'minecraft', 'first' => 40]));
+    }
+
+    /** About data of the first channel with text panels, an extension panel, socials and an upcoming schedule with categories. */
+    private function captureAbout(GqlClient $gql, string $out): bool
+    {
+        foreach (['hasanabi', 'caedrel', 'itmejp', 'cohhcarnage', 'shroud', 'lirik'] as $login) {
+            $data = $gql->query(GqlQueries::CHANNEL_ABOUT, ['login' => $login]);
+            $panels = $data['user']['panels'] ?? [];
+            $segments = $data['user']['channel']['schedule']['segments'] ?? [];
+            $complete = collect($panels)->contains(fn ($p) => ($p['__typename'] ?? null) !== 'DefaultPanel')
+                && collect($panels)->contains(fn ($p) => ! empty($p['title']) && ! empty($p['imageURL']))
+                && ! empty($data['user']['channel']['socialMedias'])
+                && collect($segments)->contains(fn ($s) => ! empty($s['categories']));
+            if ($complete) {
+                $this->saveGql($out, 'channel_about', $data);
+
+                return true;
+            }
+        }
+        $this->error('No channel with panels, socials and a schedule found');
+
+        return false;
     }
 
     /** Past broadcasts, clips and chat replay of a channel with archives, plus the VOD playlists. */

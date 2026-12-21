@@ -6,6 +6,7 @@ import LanguageFlag from '@/components/LanguageFlag.vue';
 import StreamActions from '@/components/StreamActions.vue';
 import { sizedImage, categoryUrl, channelUrl as channelPath } from '@/utils';
 import type { Stream } from '@/types';
+import SmartImage from '@/components/SmartImage.vue';
 
 const props = defineProps<{
     stream: Stream;
@@ -37,9 +38,8 @@ function timeSince(dateStr: string | null): string {
 <template>
     <!-- Compact row -->
     <div v-if="compact" :class="['flex items-center gap-3 px-4 py-2.5 bg-white dark:bg-zinc-900 hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors group', isPinned && 'bg-amber-50/50 dark:bg-amber-500/[0.03]']">
-        <Link :href="channelUrl" class="shrink-0">
-            <img v-if="stream.profile_image_url" :src="stream.profile_image_url" :alt="stream.user_name" class="w-8 h-8 rounded-full hover:ring-2 hover:ring-purple-400 transition-all" />
-            <div v-else class="w-8 h-8 rounded-full bg-purple-100 dark:bg-purple-500/10"></div>
+        <Link :href="channelUrl" class="shrink-0" aria-hidden="true" tabindex="-1">
+            <SmartImage :src="stream.profile_image_url" kind="avatar" alt="" :label="stream.user_name" class="w-8 h-8 rounded-full hover:ring-2 hover:ring-purple-400 transition-all" />
         </Link>
 
         <div class="min-w-0 flex-1">
@@ -54,16 +54,16 @@ function timeSince(dateStr: string | null): string {
                 <Link v-if="categoryName" :href="categoryUrl(categoryName)" class="text-xs text-purple-600 dark:text-purple-400 truncate hover:underline">{{ categoryName }}</Link>
             </div>
             <Link :href="channelUrl" class="block hover:opacity-80 transition-opacity">
-                <p class="text-xs text-gray-500 dark:text-zinc-500 truncate">{{ stream.title }}</p>
+                <p class="text-xs text-gray-500 dark:text-zinc-400 truncate">{{ stream.title }}</p>
             </Link>
         </div>
 
         <div class="flex items-center gap-3 shrink-0">
-            <div class="flex items-center gap-1 text-sm font-semibold text-red-500">
+            <div class="flex items-center gap-1 text-sm font-semibold text-red-600 dark:text-red-400">
                 <Eye class="w-3.5 h-3.5" />
                 {{ stream.viewer_count.toLocaleString() }}
             </div>
-            <div class="flex items-center gap-1 text-xs text-gray-400 dark:text-zinc-500 w-16 justify-end hidden md:flex">
+            <div class="flex items-center gap-1 text-xs text-gray-500 dark:text-zinc-400 w-16 justify-end hidden md:flex">
                 <Clock class="w-3 h-3" />
                 {{ timeSince(stream.started_at) }}
             </div>
@@ -75,7 +75,7 @@ function timeSince(dateStr: string | null): string {
     <!-- Card view -->
     <div v-else :class="['bg-white dark:bg-zinc-900 rounded-xl overflow-hidden hover:shadow-lg shadow-sm dark:shadow-none transition-all group', isPinned && 'ring-2 ring-amber-400/50']">
         <Link :href="channelUrl" class="block relative aspect-video bg-gray-100 dark:bg-zinc-800 overflow-hidden">
-            <img v-if="thumbnail" :src="thumbnail" :alt="stream.title" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" />
+            <SmartImage :src="thumbnail" kind="thumbnail" :alt="stream.title" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
             <div class="absolute top-2 left-2 flex gap-1.5">
                 <span class="px-2 py-0.5 text-xs font-bold bg-red-600 text-white rounded inline-flex items-center gap-1">
                     <span class="relative flex h-1.5 w-1.5">
@@ -100,9 +100,8 @@ function timeSince(dateStr: string | null): string {
 
         <div class="p-3">
             <div class="flex items-start gap-2.5">
-                <Link :href="channelUrl" class="shrink-0 mt-0.5">
-                    <img v-if="stream.profile_image_url" :src="stream.profile_image_url" :alt="stream.user_name" class="w-9 h-9 rounded-full hover:ring-2 hover:ring-purple-400 transition-all" />
-                    <div v-else class="w-9 h-9 rounded-full bg-purple-100 dark:bg-purple-500/10"></div>
+                <Link :href="channelUrl" class="shrink-0 mt-0.5" aria-hidden="true" tabindex="-1">
+                    <SmartImage :src="stream.profile_image_url" kind="avatar" alt="" :label="stream.user_name" class="w-9 h-9 rounded-full hover:ring-2 hover:ring-purple-400 transition-all" />
                 </Link>
 
                 <div class="min-w-0 flex-1">
@@ -123,7 +122,7 @@ function timeSince(dateStr: string | null): string {
                 <span v-for="tag in stream.tags.slice(0, 3)" :key="tag" class="px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 rounded">
                     {{ tag }}
                 </span>
-                <span v-if="stream.tags.length > 3" class="px-1.5 py-0.5 text-[10px] font-medium text-gray-400 dark:text-zinc-500" v-tooltip="stream.tags.slice(3).join(', ')">
+                <span v-if="stream.tags.length > 3" class="px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:text-zinc-400" v-tooltip="stream.tags.slice(3).join(', ')">
                     +{{ stream.tags.length - 3 }} more
                 </span>
             </div>

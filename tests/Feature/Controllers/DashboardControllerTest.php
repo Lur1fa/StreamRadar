@@ -4,14 +4,14 @@ use App\Models\Category;
 use App\Models\Stream;
 
 test('GET / returns 200 and renders Dashboard', function () {
-    $this->get('/')->assertStatus(200);
+    $this->get('/following/categories/all')->assertStatus(200);
 });
 
 test('shows streams from active categories', function () {
     $active = Category::factory()->create(['is_active' => true]);
     $stream = Stream::factory()->forCategory($active)->create(['user_name' => 'ActiveStreamer']);
 
-    $this->get('/')
+    $this->get('/following/categories/all')
         ->assertStatus(200)
         ->assertInertia(fn ($page) => $page
             ->component('Dashboard')
@@ -24,7 +24,7 @@ test('filters by language', function () {
     Stream::factory()->forCategory($cat)->create(['language' => 'en', 'user_login' => 'english']);
     Stream::factory()->forCategory($cat)->create(['language' => 'pl', 'user_login' => 'polish']);
 
-    $this->get('/?lang=en')
+    $this->get('/following/categories/all?lang=en')
         ->assertInertia(fn ($page) => $page
             ->has('streams', 1)
             ->where('streams.0.user_login', 'english')
@@ -36,7 +36,7 @@ test('filters by min_viewers', function () {
     Stream::factory()->forCategory($cat)->withViewers(500)->create(['user_login' => 'big']);
     Stream::factory()->forCategory($cat)->withViewers(10)->create(['user_login' => 'small']);
 
-    $this->get('/?min_viewers=100')
+    $this->get('/following/categories/all?min_viewers=100')
         ->assertInertia(fn ($page) => $page
             ->has('streams', 1)
             ->where('streams.0.viewer_count', 500)
@@ -48,7 +48,7 @@ test('filters by hide_mature', function () {
     Stream::factory()->forCategory($cat)->create(['is_mature' => false, 'user_login' => 'clean']);
     Stream::factory()->forCategory($cat)->mature()->create(['user_login' => 'mature']);
 
-    $this->get('/?hide_mature=1')
+    $this->get('/following/categories/all?hide_mature=1')
         ->assertInertia(fn ($page) => $page
             ->has('streams', 1)
             ->where('streams.0.user_login', 'clean')
@@ -60,7 +60,7 @@ test('filters by search term matching user_name', function () {
     Stream::factory()->forCategory($cat)->create(['user_name' => 'TargetStreamer', 'user_login' => 'target']);
     Stream::factory()->forCategory($cat)->create(['user_name' => 'OtherPerson', 'user_login' => 'other']);
 
-    $this->get('/?search=Target')
+    $this->get('/following/categories/all?search=Target')
         ->assertInertia(fn ($page) => $page
             ->has('streams', 1)
             ->where('streams.0.user_login', 'target')
@@ -72,7 +72,7 @@ test('sorts by viewers descending by default', function () {
     Stream::factory()->forCategory($cat)->withViewers(100)->create();
     Stream::factory()->forCategory($cat)->withViewers(500)->create();
 
-    $this->get('/')
+    $this->get('/following/categories/all')
         ->assertInertia(fn ($page) => $page
             ->where('streams.0.viewer_count', 500)
         );
@@ -83,7 +83,7 @@ test('sorts by viewers ascending', function () {
     Stream::factory()->forCategory($cat)->withViewers(500)->create();
     Stream::factory()->forCategory($cat)->withViewers(100)->create();
 
-    $this->get('/?sort=viewers_asc')
+    $this->get('/following/categories/all?sort=viewers_asc')
         ->assertInertia(fn ($page) => $page
             ->where('streams.0.viewer_count', 100)
         );
@@ -94,7 +94,7 @@ test('sorts by name', function () {
     Stream::factory()->forCategory($cat)->create(['user_name' => 'Zelda']);
     Stream::factory()->forCategory($cat)->create(['user_name' => 'Alpha']);
 
-    $this->get('/?sort=name')
+    $this->get('/following/categories/all?sort=name')
         ->assertInertia(fn ($page) => $page
             ->where('streams.0.user_name', 'Alpha')
         );
@@ -105,7 +105,7 @@ test('returns available languages', function () {
     Stream::factory()->forCategory($cat)->create(['language' => 'en']);
     Stream::factory()->forCategory($cat)->create(['language' => 'pl']);
 
-    $this->get('/')
+    $this->get('/following/categories/all')
         ->assertInertia(fn ($page) => $page
             ->has('languages')
         );

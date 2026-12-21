@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Twitch\TwitchGqlService;
+use App\Services\Twitch\TwitchUnavailable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
@@ -293,4 +294,25 @@ test('searchStreams maps cards and pages in slices of 30', function () {
     Http::assertSentCount(1);
     Http::assertSent(fn ($r) => $r['variables'] === ['q' => 'minecraft', 'first' => 100] && str_contains($r['query'], 'searchStreams'));
     assertNoCursorOrSearchFor();
+});
+
+test('topStreams requests first 30 without a cursor', function () {
+    fakeGql(browseFixture('top_streams'));
+    $items = app(TwitchGqlService::class)->topStreams();
+
+    expect($items)->toHaveCount(6)
+        ->and(sortedKeys($items[0]))->toBe(CARD_KEYS)
+        ->and($items[0]['user_login'])->toBe('xisuma');
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => $r['variables'] === ['first' => 30] && str_contains($r['query'], 'streams(first: $first)') && ! str_contains($r['query'], 'after'));
+
+    app(TwitchGqlService::class)->topStreams();
+    Http::assertSentCount(1);
+});
+
+test('topStreams treats a response without streams as unavailable and does not cache it', function () {
+    fakeGql(['data' => []]);
+
+    expect(fn () => app(TwitchGqlService::class)->topStreams())->toThrow(TwitchUnavailable::class);
+    expect(Cache::has('twitch:top-streams'))->toBeFalse();
 });

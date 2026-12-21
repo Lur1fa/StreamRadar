@@ -71,3 +71,26 @@ test('has many alert rules', function () {
 
     expect($category->alertRules)->toHaveCount(2);
 });
+
+test('an empty or missing filter source falls back to the legacy flag', function (?string $source, bool $useGlobal, string $expected) {
+    $category = Category::factory()->make(['filter_source' => $source, 'use_global_filters' => $useGlobal]);
+
+    expect($category->effectiveFilterSource())->toBe($expected);
+})->with([
+    'empty, global flag' => ['', true, 'global'],
+    'empty, custom flag' => ['', false, 'custom'],
+    'null, global flag' => [null, true, 'global'],
+    'null, custom flag' => [null, false, 'custom'],
+    'set source wins' => ['tag:speedrun', false, 'tag:speedrun'],
+]);
+
+test('effectiveFilters of an empty source uses the legacy flag', function () {
+    setAccountSetting('global_min_viewers', '100');
+
+    $custom = Category::factory()->withLocalFilters(250, ['en'], [])->make(['filter_source' => '', 'use_global_filters' => false]);
+    $global = Category::factory()->withLocalFilters(250, ['en'], [])->make(['filter_source' => '', 'use_global_filters' => true]);
+
+    expect($custom->effectiveFilters()['min_viewers'])->toBe(250)
+        ->and($custom->effectiveFilters()['languages'])->toBe(['en'])
+        ->and($global->effectiveFilters()['min_viewers'])->toBe(100);
+});

@@ -3,31 +3,10 @@
 use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TrackedChannel;
+use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
+use App\Services\Twitch\TwitchUnavailable;
 use App\Services\TwitchTrackerService;
-
-test('GET /tracking returns 200 with categories and channels', function () {
-    Category::factory()->count(2)->create();
-    TrackedChannel::factory()->create();
-
-    $this->get('/tracking')
-        ->assertStatus(200)
-        ->assertInertia(fn ($page) => $page
-            ->component('Tracking')
-            ->has('categories', 2)
-            ->has('channels', 1)
-        );
-});
-
-test('GET /tracking sorts categories by name by default', function () {
-    Category::factory()->create(['name' => 'Zelda']);
-    Category::factory()->create(['name' => 'Alpha']);
-
-    $this->get('/tracking')
-        ->assertInertia(fn ($page) => $page
-            ->where('categories.0.name', 'Alpha')
-        );
-});
 
 test('GET /tracking/search searches Twitch categories', function () {
     $this->mock(TwitchGqlService::class, function ($mock) {
@@ -121,6 +100,24 @@ test('POST /tracking/categories/{id}/sync removes stale streams that no longer p
     $this->assertDatabaseMissing('streams', ['twitch_id' => 'stale_stream']);
 });
 
+test('POST /tracking/categories/{id}/sync keeps the matches when Twitch is unreachable', function () {
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andThrow(new TwitchUnavailable('Twitch is unavailable.'));
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+    $this->mock(TwitchTrackerService::class);
+
+    $category = Category::factory()->create(['name' => 'Hades']);
+    Stream::factory()->forCategory($category)->create(['twitch_id' => 'kept_stream']);
+
+    $this->from('/category/hades')->post("/tracking/categories/{$category->id}/sync")
+        ->assertRedirect('/category/hades')
+        ->assertSessionHas('error', 'Could not reach Twitch to sync "Hades". Your matches are unchanged.')
+        ->assertSessionMissing('success');
+
+    $this->assertDatabaseHas('streams', ['twitch_id' => 'kept_stream']);
+});
+
 test('POST /tracking/channels creates a tracked channel', function () {
     $this->mock(TwitchGqlService::class, function ($mock) {
         $mock->shouldReceive('getUsers')->andReturn([
@@ -149,4 +146,66 @@ test('DELETE /tracking/channels/{id} deletes channel', function () {
     $this->delete("/tracking/channels/{$channel->id}")->assertRedirect();
 
     $this->assertDatabaseMissing('tracked_channels', ['id' => $channel->id]);
+});
+
+test('flash messages use follow wording', function () {
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
+        $mock->shouldReceive('getUsers')->andReturn([
+            ['id' => '123', 'login' => 'shroud', 'display_name' => 'shroud', 'profile_image_url' => null],
+        ]);
+        $mock->shouldReceive('getStreamsByUsers')->andReturn([]);
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+
+    $this->post('/tracking/categories', ['twitch_id' => '12345', 'name' => 'Just Chatting'])
+        ->assertSessionHas('success', fn ($m) => str_contains($m, 'Following') && ! str_contains(strtolower($m), 'track'));
+
+    $this->post('/tracking/channels', ['user_login' => 'shroud'])
+        ->assertSessionHas('success', fn ($m) => str_contains($m, 'Following') && ! str_contains(strtolower($m), 'track'));
+
+    $this->post('/tracking/channels', ['user_login' => 'shroud'])
+        ->assertSessionHas('error', fn ($m) => str_contains($m, 'already follow'));
+
+    $this->delete('/tracking/channels/by-login/shroud')
+        ->assertSessionHas('success', fn ($m) => str_contains($m, 'Unfollowed'));
+
+    $this->from('/tracking')->post('/tracking/categories', ['twitch_id' => '12345', 'name' => 'Again'])
+        ->assertSessionHasErrors(['twitch_id' => 'You already follow this category.']);
+
+    $this->delete('/tracking/categories/'.Category::where('name', 'Just Chatting')->value('id'))
+        ->assertSessionHas('success', 'Unfollowed "Just Chatting".');
+});
+
+test('following a category says how many streams the first sync found', function () {
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+
+    $this->post('/tracking/categories', ['twitch_id' => '12345', 'name' => 'Hades'])
+        ->assertSessionHas('success', 'Following "Hades" — 0 streams found.');
+});
+
+test('following a category while Twitch is unreachable says its streams come with the next sync', function () {
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andThrow(new TwitchUnavailable('Twitch is unavailable.'));
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+
+    $this->post('/tracking/categories', ['twitch_id' => '12345', 'name' => 'Hades'])
+        ->assertSessionHas('success', 'Following "Hades". Twitch couldn\'t be reached, so its streams will appear after the next sync.');
+
+    $this->assertDatabaseHas('categories', ['twitch_id' => '12345', 'name' => 'Hades']);
+});
+
+test('following a category whose first sync throws says its streams come with the next sync', function () {
+    $this->mock(SyncService::class, function ($mock) {
+        $mock->shouldReceive('syncCategory')->andThrow(new RuntimeException('boom'));
+    });
+
+    $this->post('/tracking/categories', ['twitch_id' => '12345', 'name' => 'Hades'])
+        ->assertSessionHas('success', 'Following "Hades". Twitch couldn\'t be reached, so its streams will appear after the next sync.');
+
+    $this->assertDatabaseHas('categories', ['twitch_id' => '12345', 'name' => 'Hades']);
 });

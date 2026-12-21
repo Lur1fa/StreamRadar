@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm, usePage } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { LogIn, KeyRound, ShieldAlert } from 'lucide-vue-next';
 import { computed } from 'vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
@@ -29,17 +29,19 @@ function submit() {
 </script>
 
 <template>
+    <Head title="Sign in" />
+
     <AuthLayout title="StreamRadar" subtitle="Sign in to continue">
             <div class="bg-white dark:bg-zinc-900 rounded-xl p-6 shadow-sm dark:shadow-none space-y-4">
-                <div v-if="flash?.success" class="text-sm text-green-600 dark:text-green-400 text-center">{{ flash.success }}</div>
-                <div v-if="errors.oidc" class="text-sm text-red-500 text-center">{{ errors.oidc }}</div>
+                <div v-if="flash?.success" class="text-sm text-green-700 dark:text-green-400 text-center">{{ flash.success }}</div>
+                <div v-if="errors.oidc" class="text-sm text-red-600 dark:text-red-400 text-center">{{ errors.oidc }}</div>
 
                 <div v-if="noMethods" class="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 rounded-lg p-3">
                     <ShieldAlert class="w-4 h-4 mt-0.5 shrink-0" />
                     <span>No sign-in method is configured. Set <code>AUTH_LOCAL_LOGIN=true</code> or configure OIDC on the server.</span>
                 </div>
 
-                <div v-if="setupRequired && oidc.enabled" class="text-xs text-gray-500 dark:text-zinc-500 text-center">
+                <div v-if="setupRequired && oidc.enabled" class="text-xs text-gray-500 dark:text-zinc-400 text-center">
                     No accounts exist yet. Sign in with SSO, or create the first administrator with a setup token on
                     <a href="/setup" class="text-purple-600 dark:text-purple-400 hover:underline">/setup</a>.
                 </div>
@@ -50,14 +52,14 @@ function submit() {
                     {{ oidc.label }}
                 </a>
 
-                <div v-if="oidc.enabled && localLogin" class="flex items-center gap-3 text-[11px] uppercase tracking-wide text-gray-400 dark:text-zinc-600">
+                <div v-if="oidc.enabled && localLogin" class="flex items-center gap-3 text-[11px] uppercase tracking-wide text-gray-500 dark:text-zinc-400">
                     <span class="flex-1 h-px bg-gray-200 dark:bg-zinc-800"></span>
                     or
                     <span class="flex-1 h-px bg-gray-200 dark:bg-zinc-800"></span>
                 </div>
 
                 <form v-if="localLogin" @submit.prevent="submit" class="space-y-4">
-                    <div v-if="errors.email" class="text-sm text-red-500 text-center">{{ errors.email }}</div>
+                    <div v-if="errors.email" class="text-sm text-red-600 dark:text-red-400 text-center">{{ errors.email }}</div>
                     <div>
                         <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">E-mail</label>
                         <input v-model="form.email" autocomplete="username" type="email" autofocus required

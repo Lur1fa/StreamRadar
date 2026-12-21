@@ -16,6 +16,9 @@ class GqlQueries
 
     public const CHANNEL = 'query($login: String!) { user(login: $login) { id login displayName description profileImageURL(width: 300) followers { totalCount } lastBroadcast { startedAt title game { id name } } stream { '.self::STREAM_FIELDS.' } } }';
 
+    /** Extension panels answer only their __typename; segments take no `first` argument. */
+    public const CHANNEL_ABOUT = 'query($login: String!) { user(login: $login) { description panels { __typename ... on DefaultPanel { title description imageURL linkURL } } channel { socialMedias { name title url } schedule { segments { startAt endAt title categories { name } } } } } }';
+
     public const BADGES = 'query($id: ID!) { badges { setID version title imageURL(size: DOUBLE) } user(id: $id) { broadcastBadges { setID version title imageURL(size: DOUBLE) } } }';
 
     public const PLAYBACK_TOKEN = 'query($login: String!) { streamPlaybackAccessToken(channelName: $login, params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } }';
@@ -49,6 +52,8 @@ class GqlQueries
     public const SEARCH_USERS = 'query($q: String!, $first: Int) { searchUsers(userQuery: $q, first: $first) { edges { node { id login displayName profileImageURL(width: 70) stream { id viewersCount game { name } } } } } }';
 
     public const SEARCH_GAMES = 'query($q: String!, $first: Int) { searchCategories(query: $q, first: $first) { edges { node { id name slug viewersCount boxArtURL(width: 144, height: 192) } } } }';
+
+    public const TOP_STREAMS = 'query($first: Int) { streams(first: $first) { edges { node { '.self::STREAM_FIELDS.' } } } }';
 
     public const SEARCH_STREAMS = 'query($q: String!, $first: Int) { searchStreams(userQuery: $q, first: $first) { edges { node { '.self::STREAM_FIELDS.' } } } }';
 

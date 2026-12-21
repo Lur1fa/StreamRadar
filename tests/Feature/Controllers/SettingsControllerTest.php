@@ -4,7 +4,9 @@ use App\Models\AlertRule;
 use App\Models\BlacklistRule;
 use App\Models\Category;
 use App\Models\Setting;
+use App\Models\TagFilter;
 use App\Models\TrackedChannel;
+use App\Models\User;
 use App\Services\Twitch\TwitchHealthCheck;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -232,4 +234,48 @@ test('POST /settings/import keeps valid default languages without a warning', fu
 
     $this->post('/settings/import', ['file' => $file])
         ->assertSessionHas('success', fn ($message) => ! str_contains($message, 'language'));
+});
+
+test('sync status settings are never exported or imported', function () {
+    $key = 'last_sync_error_'.testOwner()->id;
+    Setting::set($key, json_encode(['status' => 'failed', 'message' => 'x', 'at' => now()->toIso8601String()]));
+
+    $export = $this->get('/settings/export')->json();
+    expect(array_keys($export['settings']))->not->toContain($key, 'last_sync_at');
+
+    $export['settings'][$key] = 'tampered';
+    $file = UploadedFile::fake()->createWithContent('backup.json', json_encode($export));
+    $this->post('/settings/import', ['file' => $file])->assertSessionMissing('success');
+    expect(Setting::get($key))->not->toBe('tampered');
+});
+
+test('settings page lists tag filters', function () {
+    $other = User::factory()->create();
+    TagFilter::createFor(testOwner(), ['tag' => 'cozy', 'min_viewers' => 5]);
+    TagFilter::createFor($other, ['tag' => 'not-mine']);
+    Category::factory()->create(['tags' => ['cozy', 'retro']]);
+
+    $this->get('/settings')->assertInertia(fn ($page) => $page
+        ->has('tagFilters', 1)
+        ->where('tagFilters.0.tag', 'cozy')
+        ->where('tagFilters.0.min_viewers', 5)
+        ->where('availableTags', ['cozy', 'retro']));
+});
+
+test('tag filter endpoints still work', function () {
+    $this->post('/tracking/tag-filters', ['tag' => 'cozy', 'min_viewers' => 10])->assertSessionHasNoErrors();
+    $filter = TagFilter::where('tag', 'cozy')->firstOrFail();
+    expect($filter->min_viewers)->toBe(10);
+
+    $this->put("/tracking/tag-filters/{$filter->id}", ['min_viewers' => 20])->assertSessionHasNoErrors();
+    expect($filter->fresh()->min_viewers)->toBe(20);
+
+    $this->delete("/tracking/tag-filters/{$filter->id}")->assertRedirect();
+    $this->assertDatabaseMissing('tag_filters', ['id' => $filter->id]);
+});
+
+test('an invalid tag filter is rejected with errors on its fields', function () {
+    $this->post('/tracking/tag-filters', ['tag' => '', 'min_viewers' => -1, 'min_avg_viewers' => 'many', 'languages' => 'en'])
+        ->assertSessionHasErrors(['tag', 'min_viewers', 'min_avg_viewers', 'languages']);
+    expect(TagFilter::count())->toBe(0);
 });

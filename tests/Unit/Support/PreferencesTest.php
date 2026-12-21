@@ -104,9 +104,11 @@ test('player defaults and ranges', function () {
         'click_right' => 'none',
         'wheel_volume' => 'off',
         'volume_step' => 5,
+        'miniplayer' => true,
     ])
         ->and(Preferences::normalise('player', ['restart_delay' => 5])['restart_delay'])->toBe(10)
         ->and(Preferences::normalise('player', ['restart_delay' => 43])['restart_delay'])->toBe(45)
         ->and(Preferences::normalise('player', ['click_left' => 'jump'])['click_left'])->toBe('play')
+        ->and(Preferences::normalise('player', ['miniplayer' => 'maybe'])['miniplayer'])->toBeTrue()
         ->and(Preferences::errors('player', ['volume_step' => 50]))->toHaveKey('player.volume_step');
 });

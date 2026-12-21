@@ -5,7 +5,7 @@
 <p align="center">A self-hosted dashboard for monitoring Twitch streams. Follow categories and channels, filter by language and viewers, get alerts via ntfy, email, Discord, Telegram or webhooks.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/license-MIT-blue" alt="License">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a>
 </p>
 
 ## Why
@@ -20,6 +20,7 @@ StreamRadar watches the categories and channels you pick, checks for new streams
 - **Follow channels** — follow specific Twitch channels regardless of what they stream
 - **Watch** — open any live stream in StreamRadar with its chat, read-only. Video, chat and images are relayed by your server, so Twitch only ever sees your server, never your browser
 - **Channel pages like Twitch** — a big player with chat on the right (collapsible), the channel's info and **Follow** button below it, and **Home**, **About**, **Schedule**, **Videos** and **Clips** tabs. **Theatre mode** (the player button or Alt+T, Esc to leave) hides everything but the player and chat
+- **Miniplayer** — leave a playing stream or past broadcast and it plays on in the corner; click it to go back. **Settings → Player** turns it off
 - **Past broadcasts and clips** — play a past broadcast (VOD) with a seek bar and a read-only **chat replay** that follows the player, or open a clip. Category pages get a **Clips** tab next to **Live**
 - **Browse** — top categories, category pages with language and tag filters (and a **Follow** button), and search for live streams, channels and categories. Your blacklist applies to all of it; a blacklisted channel's page still opens, with a note and a **Remove from blacklist** button
 - **Following** — **Live** shows your followed channels that are live, **Categories** your followed categories with their matching streams (and an **All categories** view of every stream the radar keeps, with sorting, grouping and filtering), and **Channels** your followed channels
@@ -272,4 +273,4 @@ Run them inside the container: `docker compose exec streamradar php artisan <com
 
 ## License
 
-MIT — do whatever you want with it.
+[GNU Affero General Public License v3.0](LICENSE). Based on the original StreamRadar by stmn, released under the MIT License; its notice is kept in [NOTICE](NOTICE).

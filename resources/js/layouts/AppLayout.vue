@@ -2,7 +2,9 @@
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AppNav from '@/components/AppNav.vue';
+import AppPlayer from '@/components/AppPlayer.vue';
 import FlashMessage from '@/components/FlashMessage.vue';
+import { miniHeight } from '@/composables/usePlayerHost';
 import { theatreLayout } from '@/composables/useTheatre';
 import type { PageProps } from '@/types';
 
@@ -30,10 +32,17 @@ const flush = computed(() => page.url.startsWith('/channel/'));
 
         <FlashMessage :flash="flash" />
 
-        <main :class="['flex-1 w-full', flush ? '' : 'px-4 sm:px-6 lg:px-8 py-6']">
+        <!-- The extra room lets the end of the page scroll clear of the miniplayer. -->
+        <main
+            tabindex="-1"
+            :class="['flex-1 w-full outline-none', flush ? '' : 'px-4 sm:px-6 lg:px-8 py-6']"
+            :style="miniHeight ? { paddingBottom: `${miniHeight + 32}px` } : undefined"
+        >
             <div :class="narrow ? 'max-w-5xl mx-auto' : ''">
                 <slot />
             </div>
         </main>
+
+        <AppPlayer />
     </div>
 </template>

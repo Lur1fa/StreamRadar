@@ -11,6 +11,8 @@ import TagFilterManager from '@/components/TagFilterManager.vue';
 import ChatSettings from '@/components/settings/ChatSettings.vue';
 import PlayerSettings from '@/components/settings/PlayerSettings.vue';
 import { useAuth } from '@/composables/useAuth';
+import { useElementHeight } from '@/composables/useElementHeight';
+import { bottomBar } from '@/composables/usePlayerHost';
 import { useChipInput } from '@/composables/useChipInput';
 import { parseJson, requestErrorMessage } from '@/utils';
 import type { DestinationTypeInfo, NotificationDestination, TagFilter } from '@/types';
@@ -33,6 +35,10 @@ const props = defineProps<{
     flagChoices: Record<string, string[]>;
 }>();
 const { isAdmin } = useAuth();
+
+// The miniplayer moves up while the save bar shows.
+const saveBar = ref<HTMLElement | null>(null);
+useElementHeight(saveBar, bottomBar);
 
 // Settings of the installation (Twitch connection, scanning, SMTP server) are shared
 // by all accounts and only an administrator sees or sends them. Everything
@@ -656,7 +662,7 @@ onMounted(() => {
         leave-from-class="translate-y-0 opacity-100"
         leave-to-class="translate-y-full opacity-0"
     >
-        <div v-if="isFormDirty || errorList.length" class="fixed bottom-0 left-0 right-0 z-30 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md py-3 px-4" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px))">
+        <div v-if="isFormDirty || errorList.length" ref="saveBar" class="fixed bottom-0 left-0 right-0 z-30 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md py-3 px-4" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px))">
             <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-end gap-3">
                 <div v-if="errorList.length" role="alert" class="flex-1 min-w-0 text-sm text-red-600 dark:text-red-400">
                     <button type="button" @click="scrollToFirstError" class="font-medium hover:underline">Not saved: {{ errorList.length === 1 ? 'one field needs attention' : `${errorList.length} fields need attention` }}</button>

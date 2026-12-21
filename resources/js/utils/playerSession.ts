@@ -1,0 +1,37 @@
+/** What the player plays, and where its page is. */
+export interface PlayerSession {
+    /** `live:{login}` or `video:{id}`. */
+    key: string;
+    src: string;
+    live: boolean;
+    startAt?: number;
+    /** Path of its page, without a query. */
+    href: string;
+    name: string;
+    title: string;
+}
+
+export interface LeaveState {
+    /** The account's miniplayer option. */
+    enabled: boolean;
+    /** The viewer wants it to play: also true while buffering or in an ad break. */
+    playing: boolean;
+    failed: boolean;
+    offline: boolean;
+    /** Only the player's place went away, not its page. */
+    samePage: boolean;
+}
+
+/** Whether the player goes on in the miniplayer when its page lets go of it. */
+export function keepsPlaying(state: LeaveState): boolean {
+    return state.enabled && state.playing && !state.failed && !state.offline && !state.samePage;
+}
+
+export type Claim = 'replace' | 'continue' | 'seek';
+
+/** What a page that shows `next` does with the player that is already there. */
+export function claim(current: PlayerSession | null, next: PlayerSession): Claim {
+    if (current?.key !== next.key) return 'replace';
+    // Back to the address it was opened with keeps the position; only a new start time jumps.
+    return !next.live && next.startAt && next.startAt !== current.startAt ? 'seek' : 'continue';
+}

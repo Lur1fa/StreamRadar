@@ -175,6 +175,11 @@ class TrackingController extends Controller
     {
         $result = $sync->syncCategory($category);
 
+        // Twitch did not answer: nothing was fetched, so the kept streams are not stale.
+        if ($result['failed'] ?? false) {
+            return back()->with('error', "Could not reach Twitch to sync \"{$category->name}\". Your matches are unchanged.");
+        }
+
         // Remove streams from this category that didn't pass filters
         $staleQuery = Stream::ownedBy((int) $category->owner_id)->where('category_id', $category->id);
         if (! empty($result['stream_ids'])) {

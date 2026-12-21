@@ -4,6 +4,7 @@ use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TrackedChannel;
 use App\Services\Twitch\TwitchGqlService;
+use App\Services\Twitch\TwitchUnavailable;
 use App\Services\TwitchTrackerService;
 
 test('GET /tracking/search searches Twitch categories', function () {
@@ -96,6 +97,24 @@ test('POST /tracking/categories/{id}/sync removes stale streams that no longer p
     $this->post("/tracking/categories/{$category->id}/sync")->assertRedirect();
 
     $this->assertDatabaseMissing('streams', ['twitch_id' => 'stale_stream']);
+});
+
+test('POST /tracking/categories/{id}/sync keeps the matches when Twitch is unreachable', function () {
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andThrow(new TwitchUnavailable('Twitch is unavailable.'));
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+    $this->mock(TwitchTrackerService::class);
+
+    $category = Category::factory()->create(['name' => 'Hades']);
+    Stream::factory()->forCategory($category)->create(['twitch_id' => 'kept_stream']);
+
+    $this->from('/category/hades')->post("/tracking/categories/{$category->id}/sync")
+        ->assertRedirect('/category/hades')
+        ->assertSessionHas('error', 'Could not reach Twitch to sync "Hades". Your matches are unchanged.')
+        ->assertSessionMissing('success');
+
+    $this->assertDatabaseHas('streams', ['twitch_id' => 'kept_stream']);
 });
 
 test('POST /tracking/channels creates a tracked channel', function () {

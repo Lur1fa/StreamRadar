@@ -461,7 +461,8 @@ class SyncService
             Log::error("Failed to fetch streams for category {$category->name}: ".Redactor::message($e->getMessage()));
             $this->noteSoftFailure($ownerId, 'categories', $e);
 
-            return self::EMPTY_RESULT;
+            // "failed" tells a caller that nothing was fetched, so no kept stream is stale.
+            return [...self::EMPTY_RESULT, 'failed' => true];
         }
 
         $avgViewers = $this->avgViewersFor($ownerId, $twitchStreams, filterNeedsIt: ! empty($filters['min_avg_viewers']));

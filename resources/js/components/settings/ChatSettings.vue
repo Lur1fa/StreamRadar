@@ -174,6 +174,30 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
             <SettingRow label="Chatterino badges" for="chat-badges-chatterino">
                 <ToggleSwitch id="chat-badges-chatterino" :model-value="chat.badges_chatterino" @update:model-value="set('badges_chatterino', $event)" />
             </SettingRow>
+            <SettingRow label="7TV badges" for="chat-badges-7tv">
+                <ToggleSwitch id="chat-badges-7tv" :model-value="chat.badges_7tv" @update:model-value="set('badges_7tv', $event)" />
+            </SettingRow>
+
+            <h4 :class="subheadClass">7TV cosmetics</h4>
+            <SettingRow label="Name paints" description="Show 7TV name paints." for="chat-paints">
+                <ToggleSwitch id="chat-paints" :model-value="chat.paints" @update:model-value="set('paints', $event)" />
+            </SettingRow>
+            <SettingRow label="Paint on localized names" description="Which name is painted when both are shown." for="chat-paint-name" :disabled="!chat.paints || chat.localized_names !== 'both'">
+                <select id="chat-paint-name" :class="selectClass" :value="chat.paint_name" :disabled="!chat.paints || chat.localized_names !== 'both'" @change="set('paint_name', str($event))">
+                    <option value="localized">Localized name</option>
+                    <option value="login">Login</option>
+                </select>
+            </SettingRow>
+            <SettingRow label="Paint shadows" description="Fewer shadows are easier on slow devices." for="chat-paint-shadows" :disabled="!chat.paints">
+                <select id="chat-paint-shadows" :class="selectClass" :value="chat.paint_shadows" :disabled="!chat.paints" @change="set('paint_shadows', str($event))">
+                    <option value="all">All</option>
+                    <option value="one">First only</option>
+                    <option value="none">None</option>
+                </select>
+            </SettingRow>
+            <SettingRow label="7TV avatars" description="Show animated 7TV avatars on channel pages and user cards." for="chat-avatars-7tv">
+                <ToggleSwitch id="chat-avatars-7tv" :model-value="chat.avatars_7tv" @update:model-value="set('avatars_7tv', $event)" />
+            </SettingRow>
 
             <h4 :class="subheadClass">Filtering</h4>
             <SettingRow label="Hide phrases" description="Hide messages that match your rules or an enabled preset." for="chat-phrase-hiding">

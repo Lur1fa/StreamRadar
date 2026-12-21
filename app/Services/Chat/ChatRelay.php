@@ -27,6 +27,9 @@ class ChatRelay
     /** @var array<string, float> JOINs sent but not confirmed yet, login => time sent. */
     private array $pending = [];
 
+    /** @var array<string, string> login => Twitch id, from ROOMSTATE. */
+    private array $rooms = [];
+
     private ?float $lastJoinAt = null;
 
     public const JOIN_INTERVAL = 5.0;
@@ -101,7 +104,7 @@ class ChatRelay
         $plan = $this->reconcile($wanted, $known, $maxJoins);
 
         foreach ($plan['part'] as $login) {
-            unset($this->joined[$login], $this->pending[$login]);
+            unset($this->joined[$login], $this->pending[$login], $this->rooms[$login]);
         }
 
         if ($this->lastJoinAt !== null && $now - $this->lastJoinAt < self::JOIN_INTERVAL) {
@@ -152,6 +155,7 @@ class ChatRelay
             } elseif (($event = $this->mapper->map($message)) !== null) {
                 if ($message->command === 'ROOMSTATE') {
                     $this->confirm((string) ($event['channel'] ?? ''));
+                    $this->rooms[strtolower((string) $event['channel'])] ??= $message->tags['room-id'] ?? '';
                 }
                 $channel = (string) ($event['channel'] ?? '');
                 if ($this->validLogin($channel)) {
@@ -196,6 +200,12 @@ class ChatRelay
         }
     }
 
+    /** @return list<string> Twitch ids of the joined channels. */
+    public function roomIds(): array
+    {
+        return array_values(array_filter($this->rooms));
+    }
+
     public function reconnectRequested(): bool
     {
         return $this->reconnect;
@@ -208,6 +218,7 @@ class ChatRelay
         $this->buffers = [];
         $this->joined = [];
         $this->pending = [];
+        $this->rooms = [];
         $this->lastJoinAt = null;
     }
 

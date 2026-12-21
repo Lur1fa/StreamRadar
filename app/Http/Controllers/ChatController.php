@@ -6,6 +6,8 @@ use App\Services\Chat\ChatAssets;
 use App\Services\Chat\ChatDemand;
 use App\Services\Chat\RecentMessages;
 use App\Services\Chat\ReplayChat;
+use App\Services\Chat\SevenTvAvatars;
+use App\Services\Chat\SevenTvCosmetics;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
@@ -78,6 +80,22 @@ class ChatController extends Controller
         }
 
         return response()->json((object) array_filter($rooms));
+    }
+
+    /** 7TV paint definitions by id. */
+    public function paints(Request $request, SevenTvCosmetics $sevenTv): JsonResponse
+    {
+        $ids = $request->validate(['ids' => ['required', 'string', 'regex:/^[0-9A-Za-z]{1,40}(,[0-9A-Za-z]{1,40}){0,49}$/']])['ids'];
+
+        return response()->json((object) $sevenTv->paints(array_values(array_unique(explode(',', $ids)))));
+    }
+
+    /** The 7TV profile picture of a Twitch account, for the channel header and the user card. */
+    public function avatar(Request $request, SevenTvAvatars $avatars): JsonResponse
+    {
+        $id = $request->validate(['id' => ['required', 'string', 'regex:/^\d{1,20}$/']])['id'];
+
+        return response()->json(['avatar' => $avatars->for($id)]);
     }
 
     /** A chatter's account, for the user card. */

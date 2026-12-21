@@ -8,7 +8,7 @@ use Throwable;
 
 class RecentMessages
 {
-    public function __construct(private ChatEventMapper $mapper) {}
+    public function __construct(private ChatEventMapper $mapper, private SevenTvCosmetics $sevenTv) {}
 
     /** @return list<array<string, mixed>> */
     public function for(string $login, int $limit = 100): array
@@ -34,10 +34,15 @@ class RecentMessages
             return [];
         }
 
+        $parsed = array_filter(array_map(
+            fn ($line) => is_string($line) ? IrcMessage::parse($line) : null,
+            is_array($lines) ? $lines : [],
+        ));
+        $this->sevenTv->preload(array_map(fn (IrcMessage $m) => $m->tags['user-id'] ?? '', array_values($parsed)));
+
         $events = [];
-        foreach (is_array($lines) ? $lines : [] as $line) {
-            $msg = is_string($line) ? IrcMessage::parse($line) : null;
-            $event = $msg === null ? null : $this->mapper->map($msg);
+        foreach ($parsed as $msg) {
+            $event = $this->mapper->map($msg);
             if ($event !== null && in_array($event['type'], ['message', 'notice'], true)) {
                 $events[] = $event;
             }

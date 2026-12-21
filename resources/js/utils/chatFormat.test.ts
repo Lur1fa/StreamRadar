@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chatName, formatTimestamp } from './chatFormat.ts';
+import { chatName, formatTimestamp, nameParts } from './chatFormat.ts';
 
 process.env.TZ = 'UTC';
 const ts = Date.UTC(2026, 11, 21, 18, 4, 9);
@@ -36,4 +36,10 @@ test('a localized name follows the mode', () => {
 
 test('a missing login keeps the display name', () => {
     assert.equal(chatName('日本語', '', 'login'), '日本語');
+});
+
+test('only one of two names is painted', () => {
+    assert.deepEqual(nameParts('名前', 'namae', 'both', 'localized').map((p) => p.painted), [true, false]);
+    assert.deepEqual(nameParts('名前', 'namae', 'both', 'login'), [{ text: '名前', painted: false }, { text: ' (namae)', painted: true }]);
+    assert.deepEqual(nameParts('Namae', 'namae', 'both', 'login'), [{ text: 'Namae', painted: true }]);
 });

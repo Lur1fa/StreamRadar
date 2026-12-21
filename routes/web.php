@@ -183,6 +183,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/chat/user', [ChatController::class, 'user'])
         ->middleware('throttle:chat')
         ->name('chat.user');
+    Route::get('/chat/paints', [ChatController::class, 'paints'])
+        ->middleware('throttle:chat')
+        ->name('chat.paints');
+    Route::get('/chat/avatar', [ChatController::class, 'avatar'])
+        ->middleware('throttle:chat')
+        ->name('chat.avatar');
     Route::get('/chat/video/{id}', [ChatController::class, 'replay'])
         ->middleware('throttle:replay')
         ->where('id', '[0-9]{1,20}')

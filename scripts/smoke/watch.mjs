@@ -1,9 +1,11 @@
 // End-to-end watch check. Run by hand, not in CI. Playwright is not a project dependency; install it once:
 //   npm i --no-save playwright && npx playwright install chromium
-// Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login> [--browse] [--vod] [--extra-host host:port]
+// Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login> [--browse] [--vod] [--mini] [--extra-host host:port]
 //   --browse      also open /browse, one category page and /search?q=minecraft (same host and CSP checks)
 //   --vod         also open the channel's Videos tab and its first VOD (play 10 s, seek to 50%, chat replay lines),
 //                 then the Clips tab and its first clip (play 5 s). The channel needs VODs and clips
+//   --mini        also leave the channel page and come back: the same video must play on in the miniplayer.
+//                 Turns the account's miniplayer option on for the check and puts it back afterwards
 //   --extra-host  additionally allow this host:port in the host check (repeatable; default none), e.g.
 //                 127.0.0.1:8080 for a Reverb server used by chat in a dev setup
 import { chromium } from 'playwright';
@@ -11,16 +13,17 @@ import { chromium } from 'playwright';
 const args = process.argv.slice(2);
 const browse = args.includes('--browse');
 const vod = args.includes('--vod');
+const mini = args.includes('--mini');
 const extraHosts = [];
 const positional = [];
 for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--browse' || args[i] === '--vod') continue;
+    if (['--browse', '--vod', '--mini'].includes(args[i])) continue;
     if (args[i] === '--extra-host') extraHosts.push(args[++i]);
     else positional.push(args[i]);
 }
 const [baseUrl, email, password, login] = positional;
 if (!baseUrl || !email || !password || !login) {
-    console.error('Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login> [--browse] [--vod] [--extra-host host:port]');
+    console.error('Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login> [--browse] [--vod] [--mini] [--extra-host host:port]');
     process.exit(2);
 }
 
@@ -67,6 +70,55 @@ try {
     console.log(`video.currentTime: ${currentTime.toFixed(1)}`);
     console.log(`chat lines: ${chatLines}`);
 
+    if (mini) {
+        const player = (patch) => page.evaluate(async (body) => {
+            const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
+            const res = await fetch('/preferences', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': token },
+                body: JSON.stringify(body),
+            });
+            return (await res.json()).player;
+        }, patch ? { player: patch } : {});
+        const before = (await player()).miniplayer;
+        try {
+            if (!before) {
+                await player({ miniplayer: true });
+                await page.reload();
+            }
+            await page.waitForFunction(() => (document.querySelector('video')?.currentTime ?? 0) > 1, null, { timeout: 30000 });
+            await page.evaluate(() => {
+                const video = document.querySelector('video');
+                window.smoke = { video, pauses: 0 };
+                video.addEventListener('pause', () => window.smoke.pauses++);
+            });
+            const look = (place) => page.evaluate((selector) => {
+                const video = document.querySelector(`${selector} video`);
+                return { same: video !== null && video === window.smoke?.video, time: video?.currentTime ?? 0, pauses: window.smoke?.pauses };
+            }, place);
+
+            await page.click('nav[aria-label="Main"] a[href="/following"]');
+            await page.waitForURL((u) => u.pathname === '/following', { timeout: 30000 });
+            const from = await look('[data-miniplayer]');
+            await page.waitForTimeout(5000);
+            const to = await look('[data-miniplayer]');
+            if (!to.same) failures.push('mini: the video did not move to the miniplayer');
+            else if (to.time - from.time < 3) failures.push(`mini: played ${(to.time - from.time).toFixed(1)} s of 5 s`);
+
+            await page.click('[data-miniplayer] a', { timeout: 5000 });
+            await page.waitForURL((u) => u.pathname.startsWith('/channel/'), { timeout: 30000 });
+            await page.waitForTimeout(1000);
+            const back = await look('[data-player-slot]');
+            if (!back.same) failures.push('mini: the video did not move back to its page');
+            if (back.pauses !== 0) failures.push(`mini: paused ${back.pauses} times while moving`);
+            console.log(`mini: played ${(to.time - from.time).toFixed(1)} s, back at ${back.time.toFixed(1)}, pauses ${back.pauses}`);
+        } catch (e) {
+            failures.push(`mini: ${e.message.split('\n')[0]}`);
+        } finally {
+            if (!before) await player({ miniplayer: false });
+        }
+    }
+
     if (browse) {
         const visit = async (path, ready, label) => {
             await page.goto(new URL(path, origin).href);
@@ -87,18 +139,19 @@ try {
     if (vod) {
         const channelPath = `/channel/${encodeURIComponent(login)}`;
         const playFor = async (label, seconds) => {
+            // `main`: the miniplayer may hold a video of its own.
             // Clips do not autoplay; start playback the way a click on play would.
-            await page.waitForSelector('video', { timeout: 30000 }).catch(() => {});
-            await page.evaluate(() => document.querySelector('video')?.play().catch(() => {}));
+            await page.waitForSelector('main video', { timeout: 30000 }).catch(() => {});
+            await page.evaluate(() => document.querySelector('main video')?.play().catch(() => {}));
             try {
-                await page.waitForFunction(() => (document.querySelector('video')?.currentTime ?? 0) > 1, null, { timeout: 45000 });
+                await page.waitForFunction(() => (document.querySelector('main video')?.currentTime ?? 0) > 1, null, { timeout: 45000 });
             } catch {
                 failures.push(`${label}: video did not start within 45 s`);
                 return false;
             }
-            const from = await page.evaluate(() => document.querySelector('video').currentTime);
+            const from = await page.evaluate(() => document.querySelector('main video').currentTime);
             await page.waitForTimeout(seconds * 1000);
-            const to = await page.evaluate(() => document.querySelector('video').currentTime);
+            const to = await page.evaluate(() => document.querySelector('main video').currentTime);
             if (to - from < seconds * 0.6) failures.push(`${label}: played ${(to - from).toFixed(1)} s of ${seconds} s`);
             console.log(`${label}: played ${(to - from).toFixed(1)} s (currentTime ${to.toFixed(1)})`);
             return true;
@@ -118,23 +171,23 @@ try {
             const started = await playFor('vod', 10);
             // A failed start already failed the run; the seek and replay checks would only add noise.
             if (started) {
-                const duration = await page.evaluate(() => document.querySelector('video').duration);
+                const duration = await page.evaluate(() => document.querySelector('main video').duration);
                 if (!Number.isFinite(duration) || duration < 60) {
                     failures.push(`vod: unusable duration ${duration}`);
                 } else {
                     const target = duration / 2;
-                    await page.evaluate((t) => { document.querySelector('video').currentTime = t; }, target);
+                    await page.evaluate((t) => { document.querySelector('main video').currentTime = t; }, target);
                     try {
                         await page.waitForFunction((t) => {
-                            const v = document.querySelector('video');
+                            const v = document.querySelector('main video');
                             return Math.abs(v.currentTime - t) < 30 && !v.seeking && v.readyState >= 3;
                         }, target, { timeout: 45000 });
                     } catch {
                         failures.push(`vod: no playback after seeking to ${target.toFixed(0)} s`);
                     }
-                    const afterSeek = await page.evaluate(() => document.querySelector('video').currentTime);
+                    const afterSeek = await page.evaluate(() => document.querySelector('main video').currentTime);
                     await page.waitForTimeout(3000);
-                    const later = await page.evaluate(() => document.querySelector('video').currentTime);
+                    const later = await page.evaluate(() => document.querySelector('main video').currentTime);
                     if (later <= afterSeek) failures.push('vod: time did not advance after the seek');
                     console.log(`vod seek: target ${target.toFixed(0)} s, after ${afterSeek.toFixed(1)} s, later ${later.toFixed(1)} s`);
                 }

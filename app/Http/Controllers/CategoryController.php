@@ -231,8 +231,8 @@ class CategoryController extends Controller
         $cursor = $request->validate(['cursor' => ['required', 'string', 'max:2000']])['cursor'];
 
         try {
-            $category = $this->findCategory($slug, $this->name($request));
-            $page = $this->clips($category['id'], $this->clipFilters($request)['period'], $cursor, Blacklist::for($request->user()));
+            $id = $this->pagedCategoryId($request, $slug);
+            $page = $this->clips($id, $this->clipFilters($request)['period'], $cursor, Blacklist::for($request->user()));
         } catch (TwitchUnavailable) {
             return response()->json(['error' => 'unavailable'], 503);
         }
@@ -245,8 +245,8 @@ class CategoryController extends Controller
         $cursor = $request->validate(['cursor' => ['required', 'string', 'max:2000']])['cursor'];
 
         try {
-            $category = $this->findCategory($slug, $this->name($request));
-            $page = $this->streams($category['id'], $this->languages($request), $this->tag($request), $cursor, Blacklist::for($request->user()));
+            $id = $this->pagedCategoryId($request, $slug);
+            $page = $this->streams($id, $this->languages($request), $this->tag($request), $cursor, Blacklist::for($request->user()));
         } catch (TwitchUnavailable) {
             return response()->json(['error' => 'unavailable'], 503);
         }
@@ -274,10 +274,21 @@ class CategoryController extends Controller
         ]);
     }
 
-    /** @return array{id: string, name: string, slug: string, viewers: int, followers: int, box_art_url: ?string} */
-    private function findCategory(string $slug, ?string $name): array
+    /**
+     * The Twitch id a Load more continues: Twitch's category, else the account's own follow by its stored id (as
+     * the first page lists it), else a 404. A Twitch outage still throws, so the client can retry.
+     */
+    private function pagedCategoryId(Request $request, string $slug): string
     {
-        return $this->lookupCategory($slug, $name) ?? abort(404);
+        $name = $this->name($request);
+        $category = $this->lookupCategory($slug, $name);
+        if ($category !== null) {
+            return $category['id'];
+        }
+
+        $followed = $this->followedBySlug($request->user(), $slug, $name) ?? abort(404);
+
+        return (string) $followed->twitch_id;
     }
 
     /**

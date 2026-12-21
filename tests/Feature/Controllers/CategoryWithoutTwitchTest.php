@@ -28,6 +28,9 @@ function twitchUnknownCategory(): void
         if (str_contains($body, 'game(slug') || str_contains($body, 'game(name')) {
             return Http::response(['data' => ['game' => null]]);
         }
+        if (str_contains($body, 'clips(')) {
+            return Http::response(withoutTwitchFixture('category_clips'));
+        }
 
         return Http::response(withoutTwitchFixture('category_streams_filtered'));
     }]);
@@ -222,3 +225,44 @@ test('a non-Latin slug Twitch does not know never opens another followed categor
 
     $this->get('/category/-?name='.urlencode('ファイナルファンタジー'))->assertNotFound();
 });
+
+// Load more continues an unresolved followed category's lists by its stored id, as the first page does.
+
+test('load more lists streams of an unresolved followed category by its stored id', function (string $query) {
+    twitchUnknownCategory();
+    followedOffline();
+
+    $this->getJson('/category/just-chatting/more?cursor=0'.$query)
+        ->assertOk()
+        ->assertJsonStructure(['items' => [['id', 'login']], 'cursor']);
+
+    Http::assertSent(fn ($r) => str_contains($r->body(), 'broadcasterLanguages') && ($r['variables']['id'] ?? null) === '509658');
+})->with(['by name' => '&name='.urlencode('Just Chatting'), 'by slug' => '']);
+
+test('load more lists clips of an unresolved followed category by its stored id', function (string $query) {
+    twitchUnknownCategory();
+    followedOffline();
+
+    $this->getJson('/category/just-chatting/clips?cursor=0'.$query)
+        ->assertOk()
+        ->assertJsonStructure(['items' => [['id', 'thumbnail_url']], 'cursor']);
+
+    Http::assertSent(fn ($r) => str_contains($r->body(), 'clips(') && ($r['variables']['id'] ?? null) === '509658');
+})->with(['by name' => '&name='.urlencode('Just Chatting'), 'by slug' => '']);
+
+test('load more on an unresolved category is a 404 without the account\'s own follow', function (string $endpoint, bool $otherAccount) {
+    twitchUnknownCategory();
+    if ($otherAccount) {
+        followedOffline(['owner_id' => User::factory()->create()->id]);
+    }
+
+    $this->getJson("/category/just-chatting/{$endpoint}?cursor=0&name=".urlencode('Just Chatting'))->assertNotFound();
+    Http::assertNotSent(fn ($r) => str_contains($r->body(), 'game(id'));
+})->with(['more', 'clips'])->with(['unfollowed' => false, 'followed by another account' => true]);
+
+test('load more of a followed category still reports Twitch being down', function (string $endpoint) {
+    twitchDown();
+    followedOffline();
+
+    $this->getJson("/category/just-chatting/{$endpoint}?cursor=0")->assertStatus(503);
+})->with(['more', 'clips']);

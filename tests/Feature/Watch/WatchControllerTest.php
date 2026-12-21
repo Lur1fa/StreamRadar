@@ -344,7 +344,7 @@ test('state reports an ad break', function () {
         '*.playlist.ttvnw.net/*' => Http::response(watchFixture('hls/media_ad.m3u8')),
     ]);
 
-    $this->getJson('/watch/live/tumblurr/state')->assertOk()->assertExactJson(['ad_break' => null]);
+    $this->getJson('/watch/live/tumblurr/state')->assertOk()->assertExactJson(['ad_break' => null, 'source' => null, 'switched_at' => null]);
 
     $this->get('/watch/live/tumblurr/720p60.m3u8')->assertOk();
 

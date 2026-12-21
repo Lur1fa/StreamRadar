@@ -30,6 +30,7 @@ class LivePlaylistService
         private PlaybackService $playback,
         private VideoRelay $relay,
         private AdDetector $ads,
+        private PlayerTypes $playerTypes,
     ) {}
 
     /** @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable */
@@ -74,12 +75,26 @@ class LivePlaylistService
         return $expires;
     }
 
-    /** @return array{ad_break: ?array{remaining: ?int}} */
+    /**
+     * The channel's status for the player: the ad break, the player type its
+     * master was fetched as (`fallback` on the final type) and the last switch.
+     *
+     * @return array{ad_break: ?array{remaining: ?int}, source: ?array{player_type: string, platform: string, fallback: bool}, switched_at: ?int}
+     */
     public function state(string $login): array
     {
         $ad = Cache::get("watch:live:{$login}:ad");
+        $source = $this->playback->liveSource($login);
+        if ($source !== null) {
+            [$playerType, $platform] = explode('/', $source, 2) + [1 => ''];
+            $source = ['player_type' => $playerType, 'platform' => $platform, 'fallback' => $source === PlayerTypes::FINAL];
+        }
 
-        return ['ad_break' => is_array($ad) ? $ad : null];
+        return [
+            'ad_break' => is_array($ad) ? $ad : null,
+            'source' => $source,
+            'switched_at' => $this->playerTypes->switchedAt($login),
+        ];
     }
 
     private function refreshed(string $login, string $variant): LiveTimeline

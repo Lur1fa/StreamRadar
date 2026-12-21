@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Http;
 /**
  * Playback tokens and the usher master playlist of a live channel. One token
  * per channel is shared by everyone watching it and replaced before it expires.
+ * The token is asked for as the channel's active player type (PlayerTypes), and
+ * the cached master records that type as its source.
  */
 class PlaybackService
 {
@@ -21,7 +23,7 @@ class PlaybackService
 
     private const EXPIRY_MARGIN_SECONDS = 60;
 
-    public function __construct(private TwitchGqlService $twitch) {}
+    public function __construct(private TwitchGqlService $twitch, private PlayerTypes $playerTypes) {}
 
     /**
      * @return list<Variant>
@@ -30,14 +32,17 @@ class PlaybackService
      */
     public function liveVariants(string $login, bool $refresh = false): array
     {
-        $key = "watch:live:{$login}:master";
+        $key = $this->masterKey($login);
+        $source = $this->playerTypes->active($login);
 
+        // A master fetched as another player type is stale: the channel has switched.
         $cached = $refresh ? null : Cache::get($key);
-        if (is_array($cached) && is_array($cached['variants'] ?? null)) {
+        if (is_array($cached) && is_array($cached['variants'] ?? null) && ($cached['source'] ?? null) === $source) {
             return array_map(fn (array $v) => new Variant(...$v), $cached['variants']);
         }
 
-        $token = $this->twitch->streamPlaybackToken($login, bin2hex(random_bytes(16)));
+        [$playerType, $platform] = explode('/', $source, 2) + [1 => ''];
+        $token = $this->twitch->streamPlaybackToken($login, bin2hex(random_bytes(16)), $playerType, $platform);
         $value = json_decode($token['value'], true);
         if (! is_array($value)) {
             throw new TwitchUnavailable('Unreadable playback token');
@@ -73,10 +78,24 @@ class PlaybackService
 
         $ttl = min(self::MAX_CACHE_SECONDS, (int) ($value['expires'] ?? 0) - self::EXPIRY_MARGIN_SECONDS - now()->timestamp);
         if ($ttl > 0) {
-            Cache::put($key, ['variants' => array_map(fn (Variant $v) => (array) $v, $variants)], $ttl);
+            Cache::put($key, ['source' => $source, 'variants' => array_map(fn (Variant $v) => (array) $v, $variants)], $ttl);
         }
 
         return $variants;
+    }
+
+    /** The player type (`type/platform`) of the channel's cached master, if one is cached. */
+    public function liveSource(string $login): ?string
+    {
+        $cached = Cache::get($this->masterKey($login));
+        $source = is_array($cached) ? ($cached['source'] ?? null) : null;
+
+        return is_string($source) ? $source : null;
+    }
+
+    private function masterKey(string $login): string
+    {
+        return "watch:live:{$login}:master";
     }
 
     /**

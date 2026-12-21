@@ -485,13 +485,18 @@ class TwitchGqlService
         return array_map($this->user(...), $this->users(GqlQueries::USERS_BY_ID, 'ids', $ids));
     }
 
-    /** @return array{value: string, signature: string} */
-    public function streamPlaybackToken(string $login, string $deviceId): array
+    /**
+     * A live playback token, asked for as the given Twitch player type and
+     * platform (e.g. `popout`/`web`); see PlayerTypes.
+     *
+     * @return array{value: string, signature: string}
+     */
+    public function streamPlaybackToken(string $login, string $deviceId, string $playerType = 'site', string $platform = 'web'): array
     {
         $data = $this->gql->persisted(
             'PlaybackAccessToken',
             $this->gql->playbackHash(),
-            ['isLive' => true, 'login' => $login, 'isVod' => false, 'vodID' => '', 'playerType' => 'site', 'platform' => 'web'],
+            ['isLive' => true, 'login' => $login, 'isVod' => false, 'vodID' => '', 'playerType' => $playerType, 'platform' => $platform],
             GqlQueries::PLAYBACK_TOKEN,
             ['X-Device-Id' => $deviceId],
         );

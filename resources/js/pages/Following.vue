@@ -69,7 +69,7 @@ function unfollow(channel: FollowingChannelRow) {
 
             <section v-if="live?.length" class="space-y-3" aria-label="Live now">
                 <h2 class="text-sm font-semibold text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Live now ({{ live.length }})</h2>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <div class="grid grid-cards gap-4">
                     <div v-for="stream in live" :key="stream.id" class="group min-w-0">
                         <LiveStreamCard :stream="stream" />
                         <StreamActions :login="stream.login" is-tracked-channel labelled />
@@ -79,7 +79,7 @@ function unfollow(channel: FollowingChannelRow) {
 
             <section v-if="offline?.length" class="space-y-3" aria-label="Offline">
                 <h2 class="text-sm font-semibold text-gray-500 dark:text-zinc-400 uppercase tracking-wide">{{ unavailable ? 'Channels' : 'Offline' }} ({{ offline.length }})</h2>
-                <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+                <ul class="grid grid-cards gap-2">
                     <li v-for="channel in offline" :key="channel.login">
                         <Link :href="channelUrl(channel.login)" class="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
                             <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" class="w-9 h-9 rounded-full grayscale" />

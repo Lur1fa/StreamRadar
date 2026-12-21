@@ -61,7 +61,7 @@ function retry() {
         <template v-else-if="tab === 'live'">
             <p v-if="!streams?.items.length" class="py-12 text-center text-sm text-gray-500 dark:text-zinc-400">No live channels right now.</p>
             <template v-else>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <div class="grid grid-cards gap-4">
                     <LiveStreamCard v-for="stream in streams.items" :key="stream.id" :stream="stream" />
                 </div>
                 <p class="text-center text-sm text-gray-500 dark:text-zinc-400">Top 30 live channels. Twitch shows no more without signing in.</p>
@@ -70,7 +70,7 @@ function retry() {
 
         <p v-else-if="!items.length" class="py-12 text-center text-sm text-gray-500 dark:text-zinc-400">No categories right now.</p>
 
-        <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+        <div v-else class="grid grid-cols-2 sm:grid-tiles gap-4">
             <CategoryTile v-for="category in items" :key="category.id" :category="category" />
         </div>
 

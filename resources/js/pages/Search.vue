@@ -62,7 +62,7 @@ function retry() {
                     <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
                 </div>
                 <p v-else-if="!streamList.items.value.length" class="text-sm text-gray-500 dark:text-zinc-400">No live streams found.</p>
-                <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <div v-else class="grid grid-cards gap-4">
                     <LiveStreamCard v-for="stream in streamList.items.value" :key="stream.id" :stream="stream" />
                 </div>
                 <p v-if="streamList.failed.value" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
@@ -76,7 +76,7 @@ function retry() {
                     <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
                 </div>
                 <p v-else-if="!channelList.items.value.length" class="text-sm text-gray-500 dark:text-zinc-400">No channels found.</p>
-                <ul v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                <ul v-else class="grid grid-cards gap-2">
                     <li v-for="channel in channelList.items.value" :key="channel.id">
                         <Link :href="channelUrl(channel.login)" class="flex items-center gap-3 p-2 rounded-lg bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
                             <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" class="w-10 h-10 rounded-full object-cover shrink-0" />
@@ -103,7 +103,7 @@ function retry() {
                     <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
                 </div>
                 <p v-else-if="!categoryList.items.value.length" class="text-sm text-gray-500 dark:text-zinc-400">No categories found.</p>
-                <div v-else class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-4">
+                <div v-else class="grid grid-cols-3 sm:grid-tiles gap-4">
                     <CategoryTile v-for="category in categoryList.items.value" :key="category.id" :category="category" />
                 </div>
                 <p v-if="categoryList.failed.value" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>

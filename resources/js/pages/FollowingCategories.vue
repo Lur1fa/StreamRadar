@@ -82,7 +82,7 @@ const sortedCategories = computed(() => {
             to see its live streams here.
         </div>
 
-        <ul class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 list-none p-0">
+        <ul class="grid grid-cols-2 sm:grid-tiles gap-4 list-none p-0">
             <li>
                 <Link href="/following/categories/all" class="group block">
                     <div class="relative aspect-[3/4] rounded-lg bg-purple-50 dark:bg-purple-500/10 flex items-center justify-center group-hover:bg-purple-100 dark:group-hover:bg-purple-500/20 transition-colors">

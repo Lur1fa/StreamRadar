@@ -2,12 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\AlertRule;
-use App\Models\BlacklistRule;
-use App\Models\Category;
-use App\Models\Setting;
-use App\Models\Stream;
-use App\Models\UserSetting;
 use App\Support\GitVersion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -16,6 +10,12 @@ use Inertia\Middleware;
 class HandleInertiaRequests extends Middleware
 {
     public const REPOSITORY_URL = 'https://github.com/Lur1fa/StreamRadar';
+
+    /** Cache key of the last successful `git describe`. */
+    private const GIT_VERSION_CACHE_KEY = 'app.version.git';
+
+    /** Cache key that holds off git for a while after it failed. */
+    private const GIT_FAILED_CACHE_KEY = 'app.version.git-failed';
 
     protected $rootView = 'app';
 
@@ -35,22 +35,11 @@ class HandleInertiaRequests extends Middleware
             ],
             // Public key of the Reverb app; the browser connects to this origin.
             'realtime' => $user ? ['key' => config('reverb.apps.apps.0.key')] : null,
-            // Counts of the signed-in account's own data.
-            'stats' => fn () => $user ? [
-                'categories_count' => Category::ownedBy($user)->where('is_active', true)->count(),
-                'streams_count' => Stream::ownedBy($user)->count(),
-                'alerts_count' => AlertRule::ownedBy($user)->where('is_active', true)->count(),
-                'blacklist_count' => BlacklistRule::ownedBy($user)->count(),
-            ] : null,
-            'appSettings' => fn () => [
-                'theme' => $user ? UserSetting::get($user, 'theme', 'system') : 'system',
-                'last_sync_at' => $user ? Setting::get('last_sync_at') : null,
-                'sync_frequency_minutes' => Setting::syncFrequencyMinutes(),
-            ],
-            'app' => fn () => [
+            // Shown in the account menu, so only signed-in users get it.
+            ...($user ? ['app' => fn () => [
                 'version' => self::appVersion(),
                 'repository' => self::REPOSITORY_URL,
-            ],
+            ]] : []),
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
@@ -58,7 +47,12 @@ class HandleInertiaRequests extends Middleware
         ];
     }
 
-    /** Configured version, else `git describe`, else 'dev'. */
+    /**
+     * Configured version (APP_VERSION, set in Docker images), else `git describe`, else 'dev'.
+     *
+     * A git result is kept for an hour, so a git-checkout install shows a new version soon after
+     * an update. A failed lookup shows 'dev' and is retried after five minutes.
+     */
     private static function appVersion(): string
     {
         $configured = config('app.version');
@@ -67,7 +61,26 @@ class HandleInertiaRequests extends Middleware
             return trim($configured);
         }
 
-        // One git lookup per install, not per request.
-        return Cache::rememberForever('app.version.git', fn () => app(GitVersion::class)() ?? 'dev');
+        $cached = Cache::get(self::GIT_VERSION_CACHE_KEY);
+
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
+
+        if (Cache::has(self::GIT_FAILED_CACHE_KEY)) {
+            return 'dev';
+        }
+
+        $version = app(GitVersion::class)();
+
+        if ($version === null) {
+            Cache::put(self::GIT_FAILED_CACHE_KEY, true, now()->addMinutes(5));
+
+            return 'dev';
+        }
+
+        Cache::put(self::GIT_VERSION_CACHE_KEY, $version, now()->addHour());
+
+        return $version;
     }
 }

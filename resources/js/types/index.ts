@@ -39,15 +39,6 @@ export interface GlobalFilters {
     keywords: string[];
 }
 
-export interface TrackedChannel {
-    id: number;
-    twitch_user_id: string;
-    user_login: string;
-    user_name: string;
-    profile_image_url: string | null;
-    is_active: boolean;
-}
-
 export interface Stream {
     id: number;
     twitch_id: string;
@@ -181,19 +172,6 @@ export interface BlacklistRule {
     created_at: string;
 }
 
-export interface Stats {
-    categories_count: number;
-    streams_count: number;
-    alerts_count: number;
-    blacklist_count: number;
-}
-
-export interface AppSettings {
-    theme: string;
-    last_sync_at: string | null;
-    sync_frequency_minutes: number;
-}
-
 export type Role = 'admin' | 'user';
 
 export interface AuthUser {
@@ -217,11 +195,10 @@ export interface Flash {
 // A type alias (not an interface) so it satisfies Inertia's PageProps index-signature constraint.
 export type PageProps = {
     auth: { user: AuthUser | null };
-    stats: Stats;
-    appSettings: AppSettings;
     flash: Flash;
     errors: Record<string, string>;
-    app: { version: string; repository: string };
+    /** Signed-in users only (shown in the account menu). */
+    app?: { version: string; repository: string };
 };
 
 export interface PaginatedData<T> {

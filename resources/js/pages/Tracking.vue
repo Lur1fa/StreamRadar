@@ -9,6 +9,7 @@ import { useDebouncedFn } from '@/composables/useDebouncedFn';
 import { distinctTags, requestErrorMessage, sizedImage, categoryUrl, channelUrl } from '@/utils';
 import type { Category, GlobalFilters, StreamFilterSet, TagFilter, TrackedChannel } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
+import FollowCategoryDialog from '@/components/FollowCategoryDialog.vue';
 
 const props = defineProps<{
     categories: Category[];
@@ -22,53 +23,7 @@ const props = defineProps<{
 const activeTab = ref(props.tab || 'categories');
 
 // ---- Categories ----
-const searchQuery = ref('');
-const searchResults = ref<any[]>([]);
-const searching = ref(false);
-const searchError = ref('');
-const highlightedIndex = ref(-1);
-
-const runSearch = useDebouncedFn(async () => {
-    searching.value = true;
-    try {
-        const { data } = await window.axios.get('/tracking/search', { params: { query: searchQuery.value } });
-        searchResults.value = Array.isArray(data) ? data : [];
-    } catch (e) {
-        searchError.value = requestErrorMessage(e, 'Search failed');
-    } finally {
-        searching.value = false;
-    }
-}, 400);
-
-function onSearch() {
-    runSearch.cancel();
-    searchError.value = '';
-    highlightedIndex.value = -1;
-    if (searchQuery.value.length < 2) { searchResults.value = []; return; }
-    runSearch();
-}
-
-function onKeydown(e: KeyboardEvent) {
-    if (searchResults.value.length === 0) return;
-    if (e.key === 'ArrowDown') { e.preventDefault(); highlightedIndex.value = Math.min(highlightedIndex.value + 1, searchResults.value.length - 1); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); highlightedIndex.value = Math.max(highlightedIndex.value - 1, 0); }
-    else if (e.key === 'Enter') {
-        e.preventDefault();
-        const idx = highlightedIndex.value >= 0 ? highlightedIndex.value : 0;
-        const result = searchResults.value[idx];
-        if (result && !result.is_tracked) trackCategory(result);
-    }
-}
-
-const tracking = ref<string | null>(null);
-function trackCategory(cat: any) {
-    tracking.value = cat.id;
-    router.post('/tracking/categories', { twitch_id: cat.id, name: cat.name, box_art_url: cat.box_art_url || null }, {
-        preserveScroll: true,
-        onSuccess: () => { searchResults.value = searchResults.value.map(r => r.id === cat.id ? { ...r, is_tracked: true } : r); },
-        onFinish: () => { tracking.value = null; },
-    });
-}
+const showFollowDialog = ref(false);
 
 const totalViewers = (cat: Category) => cat.streams_sum_viewer_count ?? 0;
 
@@ -216,31 +171,10 @@ function deleteChannel(ch: TrackedChannel) { router.delete(`/tracking/channels/$
                 <div class="lg:sticky lg:top-20 lg:self-start">
                     <div class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none">
                         <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Follow Category</h2>
-                        <div class="relative">
-                            <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                            <input v-model="searchQuery" @input="onSearch" @keydown="onKeydown" autocomplete="off" type="text" placeholder="Search Twitch categories..."
-                                class="w-full pl-9 pr-10 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:ring-2 focus:ring-purple-500 outline-none" />
-                            <Loader2 v-if="searching" class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-500 animate-spin" />
-                        </div>
-                        <div v-if="searchError" class="mt-4 text-sm text-red-500">{{ searchError }}</div>
-                        <div v-if="searchResults.length > 0" class="mt-3 space-y-1 max-h-96 overflow-y-auto">
-                            <div v-for="(result, idx) in searchResults" :key="result.id"
-                                :class="['flex items-center gap-3 p-2.5 rounded-lg transition-colors', idx === highlightedIndex ? 'bg-purple-50 dark:bg-purple-500/10' : 'hover:bg-gray-50 dark:hover:bg-zinc-800/60']"
-                                @mouseenter="highlightedIndex = idx">
-                                <SmartImage :src="sizedImage(result.box_art_url, 40, 54)" kind="category" :alt="result.name" class="w-8 h-10 rounded object-cover shrink-0" />
-                                <span class="flex-1 text-sm font-medium text-gray-900 dark:text-white truncate">{{ result.name }}</span>
-                                <button v-if="!result.is_tracked" @click="trackCategory(result)" :disabled="tracking === result.id"
-                                    class="shrink-0 px-3 py-1 text-xs font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1 disabled:opacity-50">
-                                    <Loader2 v-if="tracking === result.id" class="w-3 h-3 animate-spin" />
-                                    <Plus v-else class="w-3 h-3" /> Follow
-                                </button>
-                                <span v-else class="shrink-0 px-3 py-1 text-xs font-medium text-green-600 dark:text-green-400 flex items-center gap-1"><Check class="w-3 h-3" /> Following</span>
-                            </div>
-                        </div>
-                        <div v-else-if="searchQuery.length >= 2 && !searching && !searchError" class="mt-4 text-center text-sm text-gray-400 dark:text-zinc-500">No categories found.</div>
-                        <p v-if="searchResults.length > 0" class="mt-2 text-[11px] text-gray-400 dark:text-zinc-600">
-                            <kbd class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-[10px]">↑↓</kbd> navigate, <kbd class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-[10px]">Enter</kbd> follow
-                        </p>
+                        <button type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors" @click="showFollowDialog = true">
+                            <Plus class="w-4 h-4" /> Follow a category
+                        </button>
+                        <FollowCategoryDialog :show="showFollowDialog" @close="showFollowDialog = false" />
                     </div>
 
                     <!-- Tag Filters -->

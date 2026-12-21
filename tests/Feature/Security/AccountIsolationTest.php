@@ -75,7 +75,7 @@ test('every page shows only the signed-in account\'s data', function () {
 
     $this->actingAs($this->alice);
 
-    $this->get('/following/categories')->assertInertia(fn ($page) => $page
+    $this->get('/following/categories/all')->assertInertia(fn ($page) => $page
         ->has('streams', 1)
         ->where('streams.0.user_login', 'alice_stream')
         ->where('trackedLogins', ['alice_channel'])
@@ -108,7 +108,7 @@ test('a new account starts empty', function () {
 
     $this->get('/tracking/manage')->assertInertia(fn ($page) => $page->has('categories', 0)->has('channels', 0));
     $this->get('/alerts')->assertInertia(fn ($page) => $page->has('alertRules', 0));
-    $this->get('/following/categories')->assertInertia(fn ($page) => $page->has('streams', 0)->where('stats.categories_count', 0));
+    $this->get('/following/categories/all')->assertInertia(fn ($page) => $page->has('streams', 0)->where('stats.categories_count', 0));
 });
 
 // ── Writing ──────────────────────────────────────────────────────────

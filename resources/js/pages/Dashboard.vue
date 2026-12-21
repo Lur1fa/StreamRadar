@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, computed, watch } from 'vue';
 import { Search, List, LayoutGrid as GridIcon, Video, ChevronDown, ChevronsDownUp, ChevronsUpDown, SlidersHorizontal, X } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
+import FollowingTabs from '@/components/FollowingTabs.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import LanguageFlag from '@/components/LanguageFlag.vue';
 import { useNow } from '@/composables/useNow';
@@ -77,7 +78,7 @@ function applyFilter(key: string, value: any) {
     const params: Record<string, any> = { ...props.filters, [key]: value };
     Object.keys(params).forEach(k => { if (!params[k]) delete params[k]; });
     visibleCount.value = BATCH;
-    router.get('/following/categories', params, { preserveState: true, preserveScroll: true });
+    router.get('/following/categories/all', params, { preserveState: true, preserveScroll: true });
 }
 
 function toggleDensity() {
@@ -153,6 +154,12 @@ const sortOptions = [
 
 <template>
     <AppLayout>
+        <Head title="All categories" />
+        <div class="space-y-4 mb-4">
+            <h1 class="text-lg font-semibold text-gray-900 dark:text-white">All categories</h1>
+            <FollowingTabs />
+        </div>
+
         <!-- Toolbar -->
         <div class="flex flex-col sm:flex-row gap-3 mb-4">
             <div class="relative flex-1">

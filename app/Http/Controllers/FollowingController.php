@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\TrackedChannel;
 use App\Models\User;
 use App\Services\Browse\StreamCardData;
+use App\Services\Radar\KeptStreams;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
@@ -69,6 +71,39 @@ class FollowingController extends Controller
             'channels' => $channels,
             'unavailable' => $unavailable,
         ]);
+    }
+
+    /** The Categories tab: followed categories with how many kept streams each has now. */
+    public function categories(Request $request, ImageRelay $images): Response
+    {
+        $user = $request->user();
+        $counts = KeptStreams::countsByCategory($user);
+
+        $categories = Category::ownedBy($user)->get()
+            ->sort(fn (Category $a, Category $b) => [! $a->is_active, mb_strtolower($a->name)] <=> [! $b->is_active, mb_strtolower($b->name)])
+            ->map(fn (Category $c) => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'slug' => $this->routeSlug($c->name),
+                'box_art_url' => $images->url($c->getAttribute('box_art_url')),
+                'is_active' => (bool) $c->is_active,
+                'matches' => $counts[$c->id] ?? 0,
+            ])
+            ->values()
+            ->all();
+
+        return Inertia::render('FollowingCategories', [
+            'categories' => $categories,
+            'totalMatches' => KeptStreams::query($user)->count(),
+        ]);
+    }
+
+    /** The slug the category page route accepts, as resources/js/utils categoryUrl() builds it. */
+    private function routeSlug(string $name): string
+    {
+        $slug = preg_replace('/-+/', '-', preg_replace('/\s+/u', '-', preg_replace('/[^a-z0-9\s-]/', '', str_replace('&', 'and', mb_strtolower($name)))));
+
+        return substr($slug, 0, 100) ?: '-';
     }
 
     /**

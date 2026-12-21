@@ -121,8 +121,7 @@ Route::middleware('auth')->group(function () {
     // Following: live channels, categories (Task 6) and channels
     Route::get('/following', [FollowingController::class, 'index'])->name('following.index');
     Route::get('/following/channels', [FollowingController::class, 'channels'])->name('following.channels');
-    // Temporary placeholders rendering the old Dashboard page; Task 6 replaces them.
-    Route::get('/following/categories', [DashboardController::class, 'index'])->name('following.categories');
+    Route::get('/following/categories', [FollowingController::class, 'categories'])->name('following.categories');
     Route::get('/following/categories/all', [DashboardController::class, 'index'])->name('following.all');
 
     // Category page with language and tag filters

@@ -17,7 +17,7 @@ class GqlQueries
     public const CHANNEL = 'query($login: String!) { user(login: $login) { id login displayName description profileImageURL(width: 300) followers { totalCount } lastBroadcast { startedAt title game { id name } } stream { '.self::STREAM_FIELDS.' } } }';
 
     /** Extension panels answer only their __typename; segments take no `first` argument. */
-    public const CHANNEL_ABOUT = 'query($login: String!) { user(login: $login) { description panels { __typename ... on DefaultPanel { title description imageURL linkURL } } channel { socialMedias { name url } schedule { segments { startAt endAt title categories { name } } } } } }';
+    public const CHANNEL_ABOUT = 'query($login: String!) { user(login: $login) { description panels { __typename ... on DefaultPanel { title description imageURL linkURL } } channel { socialMedias { name title url } schedule { segments { startAt endAt title categories { name } } } } } }';
 
     public const BADGES = 'query($id: ID!) { badges { setID version title imageURL(size: DOUBLE) } user(id: $id) { broadcastBadges { setID version title imageURL(size: DOUBLE) } } }';
 

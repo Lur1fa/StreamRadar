@@ -32,18 +32,22 @@
                 "socialMedias": [
                     {
                         "name": "instagram",
+                        "title": "instagram",
                         "url": "https://www.instagram.com/hasandpiker"
                     },
                     {
                         "name": "discord",
+                        "title": "discord",
                         "url": "https://www.discord.gg/hasan"
                     },
                     {
                         "name": "twitter",
+                        "title": "twitter",
                         "url": "https://www.twitter.com/hasanthehun"
                     },
                     {
                         "name": "youtube",
+                        "title": "youtube",
                         "url": "https://www.youtube.com/hasanabi"
                     }
                 ],

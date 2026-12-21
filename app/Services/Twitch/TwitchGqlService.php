@@ -368,8 +368,9 @@ class TwitchGqlService
     /**
      * A channel's description, panels, social links and upcoming schedule, in one request cached per login. Null when the user does not exist.
      * Extension panels and panels with no title, text or image are skipped; links that are not https become null (socials are dropped).
+     * Social names are lowercased (Twitch mixes cases); upcoming segments are sorted by start.
      *
-     * @return ?array{description: ?string, panels: list<array{title: ?string, description: ?string, image_url: ?string, link_url: ?string}>, socials: list<array{name: string, url: string}>, schedule: list<array{start_at: string, end_at: ?string, title: ?string, category: ?string}>}
+     * @return ?array{description: ?string, panels: list<array{title: ?string, description: ?string, image_url: ?string, link_url: ?string}>, socials: list<array{name: string, title: ?string, url: string}>, schedule: list<array{start_at: string, end_at: ?string, title: ?string, category: ?string}>}
      */
     public function channelAbout(string $login): ?array
     {
@@ -387,8 +388,9 @@ class TwitchGqlService
 
         // Filtered on every read, so a cached list never shows a segment that has ended since.
         $now = now();
-        $upcoming = array_filter($about['schedule'], fn (array $s) => Carbon::parse($s['end_at'] ?? $s['start_at'])->greaterThan($now));
-        $about['schedule'] = array_slice(array_values($upcoming), 0, self::SCHEDULE_LIMIT);
+        $upcoming = array_values(array_filter($about['schedule'], fn (array $s) => Carbon::parse($s['end_at'] ?? $s['start_at'])->greaterThan($now)));
+        usort($upcoming, fn (array $a, array $b) => strtotime($a['start_at']) <=> strtotime($b['start_at']));
+        $about['schedule'] = array_slice($upcoming, 0, self::SCHEDULE_LIMIT);
 
         return $about;
     }
@@ -416,7 +418,7 @@ class TwitchGqlService
             $name = $this->text($social['name'] ?? null);
             $url = $this->httpsUrl($social['url'] ?? null);
             if ($name !== null && $url !== null) {
-                $socials[] = ['name' => $name, 'url' => $url];
+                $socials[] = ['name' => strtolower($name), 'title' => $this->text($social['title'] ?? null), 'url' => $url];
             }
         }
 
@@ -450,11 +452,17 @@ class TwitchGqlService
         return $value === '' ? null : $value;
     }
 
+    /** An https URL with a host and no userinfo (as ImageRelay requires), else null. */
     private function httpsUrl(mixed $url): ?string
     {
         $url = $this->text($url);
+        $parts = $url === null ? false : parse_url($url);
+        if ($parts === false || strtolower($parts['scheme'] ?? '') !== 'https' || empty($parts['host'])
+            || isset($parts['user']) || isset($parts['pass'])) {
+            return null;
+        }
 
-        return $url !== null && strtolower((string) parse_url($url, PHP_URL_SCHEME)) === 'https' && parse_url($url, PHP_URL_HOST) ? $url : null;
+        return $url;
     }
 
     /** A timestamp as Twitch sent it, or null when it is missing or unreadable. */

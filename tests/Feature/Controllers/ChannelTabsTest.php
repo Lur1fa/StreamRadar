@@ -32,13 +32,93 @@ function sentVariables(string $needle): array
 
 beforeEach(fn () => Cache::flush());
 
-test('an offline channel defaults to the videos tab with relayed thumbnails', function () {
-    fakeChannelTabs('channel_offline');
+test('a channel opens on home, and its rows are deferred so the player does not wait', function (string $login, string $fixture) {
+    fakeChannelTabs($fixture);
 
-    $response = $this->get('/channel/twitch')
+    $response = $this->get("/channel/{$login}")
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('Channel')
+            ->where('tab', 'home')
+            ->missing('videos')
+            ->missing('clips')
+            ->missing('recentVideos')
+            ->missing('popularClips'));
+
+    expect($response->viewData('page')['deferredProps']['home'] ?? null)->toBe(['recentVideos', 'popularClips'])
+        ->and(sentVariables('videos('))->toBe([])
+        ->and(sentVariables('clips('))->toBe([]);
+})->with([
+    'offline' => ['twitch', 'channel_offline'],
+    'live' => ['tumblurr', 'channel_live'],
+]);
+
+test('the home rows hold six recent broadcasts and six popular clips of the week, relayed', function () {
+    // Twelve edges each, so the six-item cap shows.
+    Http::fake(['gql.twitch.tv/*' => function (Request $request) {
+        $query = $request->data()['query'] ?? '';
+        $double = function (array $fixture, string $key) {
+            $edges = $fixture['data']['user'][$key]['edges'];
+            $fixture['data']['user'][$key]['edges'] = [...$edges, ...$edges, ...array_slice($edges, 0, 2)];
+
+            return $fixture;
+        };
+
+        return Http::response(match (true) {
+            str_contains($query, 'videos(') => $double(tabFixture('channel_videos'), 'videos'),
+            str_contains($query, 'clips(') => $double(tabFixture('channel_clips'), 'clips'),
+            default => tabFixture('channel_offline'),
+        });
+    }]);
+
+    $this->get('/channel/twitch')
+        ->assertInertia(fn ($page) => $page->loadDeferredProps('home', function ($reload) {
+            $reload->has('recentVideos', 6)->has('popularClips', 6);
+            $props = $reload->toArray()['props'];
+            expect($props['recentVideos'][0]['thumbnail_url'])->toStartWith('/relay/img/')
+                ->and($props['popularClips'][0]['thumbnail_url'])->toStartWith('/relay/img/');
+            assertNoThirdPartyImageUrls($props);
+        }));
+
+    expect(sentVariables('videos(')[0])->toMatchArray(['type' => 'ARCHIVE', 'sort' => 'TIME', 'login' => 'twitch'])
+        ->and(sentVariables('clips(')[0]['period'])->toBe('LAST_WEEK');
+});
+
+test('a home row that Twitch fails to answer is null, and the other still loads', function () {
+    Http::fake(['gql.twitch.tv/*' => function (Request $request) {
+        $query = $request->data()['query'] ?? '';
+
+        return match (true) {
+            str_contains($query, 'videos(') => Http::response('nope', 500),
+            str_contains($query, 'clips(') => Http::response(tabFixture('channel_clips')),
+            default => Http::response(tabFixture('channel_offline')),
+        };
+    }]);
+
+    $this->get('/channel/twitch')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->loadDeferredProps('home', fn ($reload) => $reload
+            ->where('recentVideos', null)
+            ->has('popularClips', 5)));
+});
+
+test('about, schedule and the old live tab are accepted and load no list', function () {
+    fakeChannelTabs('channel_live');
+
+    $this->get('/channel/tumblurr?tab=about')->assertInertia(fn ($page) => $page->where('tab', 'about')->missing('recentVideos'));
+    $this->get('/channel/tumblurr?tab=schedule')->assertInertia(fn ($page) => $page->where('tab', 'schedule')->missing('recentVideos'));
+    $this->get('/channel/tumblurr?tab=live')->assertInertia(fn ($page) => $page->where('tab', 'home'));
+
+    expect(sentVariables('videos('))->toBe([])
+        ->and(sentVariables('clips('))->toBe([]);
+});
+
+test('the videos tab lists relayed videos with the default filters', function () {
+    fakeChannelTabs('channel_offline');
+
+    $response = $this->get('/channel/twitch?tab=videos')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
             ->where('tab', 'videos')
             ->where('videoFilters', ['type' => 'archive', 'sort' => 'time'])
             ->has('videos.items.0', fn ($v) => $v->hasAll(['id', 'title', 'length_seconds', 'views', 'published_at', 'thumbnail_url'])->etc())
@@ -47,16 +127,6 @@ test('an offline channel defaults to the videos tab with relayed thumbnails', fu
     expect($response->inertiaProps('videos.items.0.thumbnail_url'))->toStartWith('/relay/img/')
         ->and($response->inertiaProps('videos.items.0.thumbnail_url'))->not->toContain('//thumb');
     assertNoThirdPartyImageUrls($response->inertiaProps());
-});
-
-test('a live channel defaults to the live tab and loads no list', function () {
-    fakeChannelTabs('channel_live');
-
-    $this->get('/channel/tumblurr')
-        ->assertInertia(fn ($page) => $page->where('tab', 'live')->missing('videos')->missing('clips'));
-
-    expect(sentVariables('videos('))->toBe([])
-        ->and(sentVariables('clips('))->toBe([]);
 });
 
 test('the clips tab lists relayed clips with the default period', function () {
@@ -91,6 +161,8 @@ test('invalid tab and filter values fall back to the defaults', function () {
 
     $this->get('/channel/twitch?tab=nope&type=zzz&sort=zzz')
         ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('tab', 'home')->missing('videoFilters'));
+    $this->get('/channel/twitch?tab=videos&type=zzz&sort=zzz')
         ->assertInertia(fn ($page) => $page->where('tab', 'videos')->where('videoFilters', ['type' => 'archive', 'sort' => 'time']));
     $this->get('/channel/twitch?tab=clips&period=zzz')
         ->assertInertia(fn ($page) => $page->where('clipFilters', ['period' => 'week']));

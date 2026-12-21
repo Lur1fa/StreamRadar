@@ -5,7 +5,13 @@ import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, Settings, Volume2, 
 import { readStored, writeStored } from '@/utils';
 import { useLiveState } from '@/composables/useLiveState';
 
-const props = defineProps<{ src: string; live: boolean; startAt?: number }>();
+const props = withDefaults(defineProps<{
+    src: string;
+    live: boolean;
+    startAt?: number;
+    /** Set by a page that owns theatre mode (the channel page): the button then only emits `theatre`. */
+    theatre?: boolean;
+}>(), { startAt: undefined, theatre: undefined });
 
 const emit = defineEmits<{
     offline: [];
@@ -48,7 +54,9 @@ const fullscreen = ref(false);
 const saved = readStored<{ volume?: number; muted?: boolean }>('player.volume', {});
 const volume = ref(typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1);
 const muted = ref(saved.muted === true);
-const theatre = ref(readStored<boolean>('player.theatre', false) === true);
+const ownTheatre = ref(readStored<boolean>('player.theatre', false) === true);
+const controlledTheatre = computed(() => props.theatre !== undefined);
+const theatre = computed(() => props.theatre ?? ownTheatre.value);
 
 let rebuilds = 0;
 let endChecks = 0; // rebuilds caused by an ended playlist while the master stayed up
@@ -341,9 +349,13 @@ function toggleMute() {
 }
 
 function toggleTheatre() {
-    theatre.value = !theatre.value;
-    writeStored('player.theatre', theatre.value);
-    emit('theatre', theatre.value);
+    if (controlledTheatre.value) {
+        emit('theatre', !theatre.value);
+        return;
+    }
+    ownTheatre.value = !ownTheatre.value;
+    writeStored('player.theatre', ownTheatre.value);
+    emit('theatre', ownTheatre.value);
 }
 
 function toggleFullscreen() {
@@ -443,7 +455,7 @@ const adLabel = computed(() => adBreak.value === null
 
 onMounted(() => {
     applyVolume();
-    emit('theatre', theatre.value);
+    if (!controlledTheatre.value) emit('theatre', ownTheatre.value);
     document.addEventListener('fullscreenchange', onFullscreenChange);
     if (props.live) startPolling();
     if (!props.live) {
@@ -538,7 +550,18 @@ onBeforeUnmount(() => {
                     </li>
                 </ul>
             </div>
-            <button type="button" class="p-1 hover:text-purple-300 hidden lg:block" :aria-label="theatre ? 'Exit theatre mode' : 'Theatre mode'" @click="toggleTheatre">
+            <button
+                v-if="controlledTheatre"
+                type="button"
+                data-theatre-toggle
+                class="p-1 rounded hover:text-purple-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+                aria-label="Theatre mode (Alt+T)"
+                :aria-pressed="theatre"
+                @click="toggleTheatre"
+            >
+                <PanelTop class="w-5 h-5" />
+            </button>
+            <button v-else type="button" class="p-1 hover:text-purple-300 hidden lg:block" :aria-label="theatre ? 'Exit theatre mode' : 'Theatre mode'" @click="toggleTheatre">
                 <PanelTop class="w-5 h-5" />
             </button>
             <button type="button" class="p-1 hover:text-purple-300" :aria-label="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" @click="toggleFullscreen">

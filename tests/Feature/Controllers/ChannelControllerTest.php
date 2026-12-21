@@ -40,25 +40,68 @@ function fakeChannelWithAbout(array|int $about): void
         : Http::response(channelFixture('channel_live'))]);
 }
 
-test('panel images are relayed', function () {
-    Carbon::setTestNow('2026-12-21T12:00:00Z');
+/** The GQL requests sent so far that asked for About data. */
+function aboutRequests(): int
+{
+    return Http::recorded(fn (Request $r) => str_contains($r->data()['query'] ?? '', 'panels {'))->count();
+}
+
+test('about is deferred so the page does not wait for it', function () {
     fakeChannelWithAbout(channelFixture('channel_about'));
 
     $response = $this->get('/channel/tumblurr')
         ->assertOk()
-        ->assertInertia(fn ($page) => $page
-            ->where('about.description', "i'm a political commentator irl trying to avoid heated gaming moments")
-            ->has('about.panels', 3)
-            ->where('about.panels.0.title', 'DONO IF YOU WANT IDC NO TTS')
-            ->where('about.panels.0.link_url', 'https://streamlabs.com/hasanabi/tip')
-            ->has('about.socials', 4)
-            ->has('about.schedule', 6)
-            ->where('about.schedule.0.category', 'Just Chatting'));
+        ->assertInertia(fn ($page) => $page->where('channel.login', 'tumblurr')->missing('about'));
 
-    foreach ($response->inertiaProps('about.panels') as $panel) {
-        expect($panel['image_url'])->toStartWith('/relay/img/')->toContain('/panels.twitch.tv/panel-207813352-image-');
-    }
-    assertNoThirdPartyImageUrls($response->inertiaProps());
+    expect($response->viewData('page')['deferredProps']['about'] ?? null)->toBe(['about'])
+        ->and(aboutRequests())->toBe(0);
+});
+
+test('the deferred About reload does not ask Twitch for the channel again', function () {
+    fakeChannelWithAbout(channelFixture('channel_about'));
+
+    $this->get('/channel/tumblurr')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->loadDeferredProps('about', fn ($reload) => $reload->has('about.panels')->missing('channel')));
+
+    $channelRequests = Http::recorded(fn (Request $r) => ! str_contains($r->data()['query'] ?? '', 'panels {'))->count();
+    expect($channelRequests)->toBe(1)->and(aboutRequests())->toBe(1);
+});
+
+test('a partial reload of the blacklist rule needs no channel lookup', function () {
+    fakeChannelWithAbout(channelFixture('channel_about'));
+    $rule = BlacklistRule::factory()->channel('tumblurr')->create();
+
+    $this->get('/channel/tumblurr')
+        ->assertInertia(fn ($page) => $page->reloadOnly('blacklistRuleId', fn ($reload) => $reload->where('blacklistRuleId', $rule->id)->missing('channel')));
+
+    expect(Http::recorded()->count())->toBe(1);
+});
+
+test('panel images are relayed', function () {
+    Carbon::setTestNow('2026-12-21T12:00:00Z');
+    fakeChannelWithAbout(channelFixture('channel_about'));
+
+    $this->get('/channel/tumblurr')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->loadDeferredProps('about', function ($reload) {
+            $reload
+                ->where('about.description', "i'm a political commentator irl trying to avoid heated gaming moments")
+                ->has('about.panels', 3)
+                ->where('about.panels.0.title', 'DONO IF YOU WANT IDC NO TTS')
+                ->where('about.panels.0.link_url', 'https://streamlabs.com/hasanabi/tip')
+                ->has('about.socials', 4)
+                ->has('about.schedule', 6)
+                ->where('about.schedule.0.category', 'Just Chatting');
+
+            $props = $reload->toArray()['props'];
+            foreach ($props['about']['panels'] as $panel) {
+                expect($panel['image_url'])->toStartWith('/relay/img/')->toContain('/panels.twitch.tv/panel-207813352-image-');
+            }
+            assertNoThirdPartyImageUrls($props);
+        }));
+
+    expect(aboutRequests())->toBe(1);
     Carbon::setTestNow();
 });
 
@@ -70,10 +113,10 @@ test('about drops panel images outside the relay and has an empty schedule when 
 
     $this->get('/channel/tumblurr')
         ->assertOk()
-        ->assertInertia(fn ($page) => $page
+        ->assertInertia(fn ($page) => $page->loadDeferredProps('about', fn ($reload) => $reload
             ->where('about.panels.0.image_url', null)
             ->where('about.panels.0.title', 'DONO IF YOU WANT IDC NO TTS')
-            ->where('about.schedule', []));
+            ->where('about.schedule', [])));
 });
 
 test('the page still renders when the About data is unavailable', function () {
@@ -81,7 +124,10 @@ test('the page still renders when the About data is unavailable', function () {
 
     $this->get('/channel/tumblurr')
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->where('channel.login', 'tumblurr')->where('about', null));
+        ->assertInertia(fn ($page) => $page
+            ->where('channel.login', 'tumblurr')
+            ->missing('about')
+            ->loadDeferredProps('about', fn ($reload) => $reload->where('about', null)));
 });
 
 test('shows an offline channel with its last broadcast', function () {

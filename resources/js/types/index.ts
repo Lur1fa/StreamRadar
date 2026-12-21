@@ -277,6 +277,37 @@ export interface Channel {
     last_broadcast: { started_at: string | null; title: string; category: string | null } | null;
 }
 
+/** A channel panel (image already behind the relay; text is the owner's, shown as plain text). */
+export interface ChannelPanel {
+    title: string | null;
+    description: string | null;
+    image_url: string | null;
+    link_url: string | null;
+}
+
+/** A social link; `name` is lowercased by the server, `title` is the owner's own label. */
+export interface ChannelSocial {
+    name: string;
+    title: string | null;
+    url: string;
+}
+
+/** An upcoming schedule segment, sorted by start. */
+export interface ScheduleSegment {
+    start_at: string;
+    end_at: string | null;
+    title: string | null;
+    category: string | null;
+}
+
+/** The deferred About data of a channel; null when Twitch did not answer. */
+export interface ChannelAboutData {
+    description: string | null;
+    panels: ChannelPanel[];
+    socials: ChannelSocial[];
+    schedule: ScheduleSegment[];
+}
+
 /** A past broadcast in a channel's Videos tab (thumbnail already behind the relay, still a `{width}x{height}` template). */
 export interface VideoItem {
     id: string;

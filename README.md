@@ -19,7 +19,8 @@ StreamRadar watches the categories and channels you pick, checks for new streams
 - **Follow categories** — follow Twitch game categories (e.g. "Just Chatting", "Fortnite")
 - **Follow channels** — follow specific Twitch channels regardless of what they stream
 - **Watch** — open any live stream in StreamRadar with its chat, read-only. Video, chat and images are relayed by your server, so Twitch only ever sees your server, never your browser
-- **Past broadcasts and clips** — a channel page has **Live**, **Videos** and **Clips** tabs. Play a past broadcast (VOD) with a seek bar and a read-only **chat replay** that follows the player, or open a clip. Category pages get a **Clips** tab next to **Streams**
+- **Channel pages like Twitch** — a big player with chat on the right (collapsible), the channel's info and **Follow** button below it, and **Home**, **About**, **Schedule**, **Videos** and **Clips** tabs. **Theatre mode** (the player button or Alt+T, Esc to leave) hides everything but the player and chat
+- **Past broadcasts and clips** — play a past broadcast (VOD) with a seek bar and a read-only **chat replay** that follows the player, or open a clip. Category pages get a **Clips** tab next to **Streams**
 - **Browse** — top categories, category pages with language and tag filters (and a **Follow category** button), search for live streams, channels and categories, and a **Following** page for your followed channels. Your blacklist applies to all of it; a blacklisted channel's page still opens, with a note and a **Remove from blacklist** button
 - **Live dashboard** — see all live streams in one place with sorting, grouping, and filtering
 - **Alerts** — get notified when streams go live via ntfy, email, Discord, Telegram, or generic webhook
@@ -135,7 +136,7 @@ StreamRadar needs no Twitch account and no API keys.
 
 ### 3. Set up alerts (optional)
 
-1. Go to the **Alerts** tab
+1. Open **Alerts** from the account menu (top right) or the bell in the top bar
 2. Click **New Alert**
 3. Configure what you want to be notified about
 4. Choose where it goes: Discord, Email, Telegram, ntfy and/or Webhook
@@ -150,6 +151,7 @@ Followed channels and alerts work as before. Alerts can include a `{watch_url}` 
 
 Click a live stream to open `/channel/<login>`: the player and the chat run inside StreamRadar. Your browser talks only to your StreamRadar server; it never contacts Twitch, a CDN or any other third-party host (a Content-Security-Policy enforces this, and the font and flag images are self-hosted).
 
+- **Channel page.** **Home** shows recent broadcasts, popular clips of the week and the About section; **About** shows the channel's description, panels and social links; **Schedule** (only for channels that publish one) lists upcoming streams by day in your local time. About and the Home rows load after the player, so a slow Twitch never holds up the stream. Panel images are relayed like every other image, and links open in a new tab. Theatre mode and the collapsed chat are remembered per browser; leaving the page brings the top bar back.
 - **Unofficial API.** StreamRadar reads Twitch's public website API (anonymously, without developer keys). That API is unofficial, using it is against Twitch's terms, and it can break whenever Twitch changes it.
 - **Ads.** Ads are removed when Twitch marks them in the stream. This is best effort: an unrecognised playlist plays as Twitch sends it, ads included.
 - **Chat.** Chat is read-only. One anonymous connection, held by the server, joins every watched channel, and chat is fanned out to browsers through Laravel Reverb.

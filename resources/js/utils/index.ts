@@ -55,6 +55,12 @@ export function formatDuration(totalSeconds: number): string {
     return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
+/** "3h 51m left", "24m left". */
+export function timeLeft(seconds: number): string {
+    const minutes = Math.max(1, Math.round(seconds / 60));
+    return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m left` : `${minutes}m left`;
+}
+
 // ── Dates ───────────────────────────────────────────────────────────────
 
 /**

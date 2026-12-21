@@ -21,9 +21,9 @@ StreamRadar watches the categories and channels you pick, checks for new streams
 - **Watch** — open any live stream in StreamRadar with its chat, read-only. Video, chat and images are relayed by your server, so Twitch only ever sees your server, never your browser
 - **Channel pages like Twitch** — a big player with chat on the right (collapsible), the channel's info and **Follow** button below it, and **Home**, **About**, **Schedule**, **Videos** and **Clips** tabs. **Theatre mode** (the player button or Alt+T, Esc to leave) hides everything but the player and chat
 - **Miniplayer** — leave a playing stream or past broadcast and it plays on in the corner; click it to go back. **Settings → Player** turns it off
-- **Past broadcasts and clips** — play a past broadcast (VOD) with a seek bar and a read-only **chat replay** that follows the player, or open a clip. Category pages get a **Clips** tab next to **Live**
+- **Past broadcasts and clips** — play a past broadcast (VOD) with a seek bar and a read-only **chat replay** that follows the player, or open a clip. A past broadcast opens where you stopped, on any device. Category pages get a **Clips** tab next to **Live**
 - **Browse** — top categories, category pages with language and tag filters (and a **Follow** button), and search for live streams, channels and categories. Your blacklist applies to all of it; a blacklisted channel's page still opens, with a note and a **Remove from blacklist** button
-- **Following** — **Live** shows your followed channels that are live, **Categories** your followed categories with their matching streams (and an **All categories** view of every stream the radar keeps, with sorting, grouping and filtering), and **Channels** your followed channels
+- **Following** — **Live** shows your followed channels that are live and the past broadcasts you can **continue watching**, **Categories** your followed categories with their matching streams (and an **All categories** view of every stream the radar keeps, with sorting, grouping and filtering), and **Channels** your followed channels
 - **Alerts** — get notified when streams go live via ntfy, email, Discord, Telegram, or generic webhook
 - **Blacklist** — block channels, keywords, or tags from appearing in results
 - **Dark / Light mode** — system-aware theme with manual toggle

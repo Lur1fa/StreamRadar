@@ -186,9 +186,10 @@ test('video maps the video and its owner', function () {
     vodFake(vodFixture('video'));
     $v = app(TwitchGqlService::class)->video('2958742009');
 
-    expect(vodKeys($v))->toBe(['category', 'id', 'length_seconds', 'owner', 'published_at', 'thumbnail_url', 'title', 'type', 'views'])
+    expect(vodKeys($v))->toBe(['category', 'id', 'length_seconds', 'owner', 'published_at', 'recording', 'thumbnail_url', 'title', 'type', 'views'])
         ->and(vodKeys($v['owner']))->toBe(['display_name', 'id', 'login', 'profile_image_url'])
         ->and($v['id'])->toBe('2958742009')
+        ->and($v['recording'])->toBeFalse()
         ->and($v['owner']['login'])->toBe('shroud')
         ->and($v['thumbnail_url'])->toEndWith('{width}x{height}.jpg');
     Http::assertSent(fn ($r) => $r['variables'] === ['id' => '2958742009']);

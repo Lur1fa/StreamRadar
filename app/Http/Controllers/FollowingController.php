@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\TrackedChannel;
 use App\Models\User;
+use App\Models\WatchPosition;
 use App\Services\Browse\StreamCardData;
 use App\Services\Radar\KeptStreams;
 use App\Services\Relay\ImageRelay;
@@ -41,6 +42,7 @@ class FollowingController extends Controller
             'tab' => 'live',
             'live' => array_map(StreamCardData::from(...), $cards),
             'offline' => $offline,
+            'continueWatching' => WatchPosition::row($request->user()),
             'unavailable' => $unavailable,
         ]);
     }

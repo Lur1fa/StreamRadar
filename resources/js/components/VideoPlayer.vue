@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import type Hls from 'hls.js';
-import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, Settings, Volume2, VolumeX } from 'lucide-vue-next';
+import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils';
 import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
@@ -18,11 +18,13 @@ const props = withDefaults(defineProps<{
     src: string;
     live: boolean;
     startAt?: number;
+    /** `startAt` is where the account stopped last time: say so and offer to start over. */
+    resumed?: boolean;
     /** Set by a page that owns theatre mode (the channel page): the button then only emits `theatre`. */
     theatre?: boolean;
     /** In the miniplayer: only the picture; the miniplayer has its own controls. */
     mini?: boolean;
-}>(), { startAt: undefined, theatre: undefined, mini: false });
+}>(), { startAt: undefined, resumed: false, theatre: undefined, mini: false });
 
 const emit = defineEmits<{
     offline: [];
@@ -34,6 +36,7 @@ const emit = defineEmits<{
 
 const TIME_EMIT_MS = 250;
 const HINT_MS = 1000;
+const RESUMED_MS = 8000;
 /** A trackpad sends many wheel events for one gesture: take one volume step per gap. */
 const WHEEL_GAP_MS = 40;
 
@@ -194,6 +197,8 @@ async function start() {
             if (mine !== generation) return;
             if (data.fatal) {
                 scheduleRebuild();
+            } else if (data.details === HlsLib.ErrorDetails.INTERNAL_ABORTED) {
+                if (abortsLoop()) restartLoading(instance);
             } else if (data.details === HlsLib.ErrorDetails.LEVEL_EMPTY_ERROR
                 || (data.type === HlsLib.ErrorTypes.NETWORK_ERROR && adBreak.value)) {
                 // An ad break leaves the playlist empty or briefly unreachable: ask again soon.
@@ -210,6 +215,29 @@ async function start() {
     } else {
         giveUp('This browser cannot play the stream', false);
     }
+}
+
+/**
+ * hls.js 1.7.5: a seek while a quality's init segment still loads makes every further load abort
+ * the one before, forever (video-dev/hls.js#8151). Stopping and starting the loader ends it.
+ */
+const ABORT_LOOP = { count: 4, withinMs: 1000 };
+let aborts: number[] = [];
+
+function abortsLoop(): boolean {
+    const now = Date.now();
+    aborts = [...aborts.filter((at) => now - at < ABORT_LOOP.withinMs), now];
+    if (aborts.length < ABORT_LOOP.count) return false;
+    aborts = [];
+    return true;
+}
+
+function restartLoading(instance: Hls) {
+    instance.stopLoad();
+    // The aborted loads must settle while the loader is stopped.
+    later(() => {
+        if (hls.value === instance) instance.startLoad(Math.max(video.value?.currentTime ?? 0, startPending?.position ?? 0));
+    }, 0);
 }
 
 function forbiddenLive(reason: string): string {
@@ -302,9 +330,28 @@ function play() {
     });
 }
 
+let resumedTimer: number | undefined;
+const showResumed = ref(false);
+let announceResumed = props.resumed;
+
+/** Once, when the first picture at the saved position is there. */
+function announceResume() {
+    if (!announceResumed) return;
+    announceResumed = false;
+    showResumed.value = true;
+    resumedTimer = window.setTimeout(() => { showResumed.value = false; }, RESUMED_MS);
+}
+
+function startOver() {
+    showResumed.value = false;
+    seekTo(0);
+    container.value?.focus({ preventScroll: true });
+}
+
 function onPlaying() {
     loading.value = false;
     playing.value = true;
+    announceResume();
     armStableTimer();
 }
 
@@ -681,6 +728,7 @@ onBeforeUnmount(() => {
     clearInterval(timeTimer);
     clearTimeout(stableTimer);
     clearTimeout(hintTimer);
+    clearTimeout(resumedTimer);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     document.removeEventListener('keydown', onMenuKeydown, true);
     document.removeEventListener('keydown', onTheatreKeydown);
@@ -712,6 +760,12 @@ onBeforeUnmount(() => {
 
         <div v-if="loading && !failed" class="absolute inset-0 flex items-center justify-center pointer-events-none">
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
+        </div>
+
+        <div v-if="showResumed && !mini && !failed" data-resumed role="status" class="absolute top-3 left-3 z-20 flex items-center gap-1 rounded-lg bg-zinc-900/95 py-1 pl-3 pr-1 text-sm text-white shadow-lg ring-1 ring-white/10">
+            <span>Resumed at <span class="tabular-nums">{{ formatTime(startAt ?? 0) }}</span></span>
+            <button type="button" class="ml-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-purple-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" @click="startOver"><RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />Start over</button>
+            <button type="button" class="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" aria-label="Dismiss" @click="showResumed = false"><X class="w-3.5 h-3.5" aria-hidden="true" /></button>
         </div>
 
         <!-- In the lower half, clear of the picture's centre and above the control bar. -->

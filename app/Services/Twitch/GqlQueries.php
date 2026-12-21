@@ -43,7 +43,7 @@ class GqlQueries
 
     public const CATEGORY_CLIPS = 'query($id: ID!, $first: Int, $period: ClipsPeriod) { game(id: $id) { clips(first: $first, criteria: { period: $period }) { pageInfo { hasNextPage } edges { cursor node { '.self::CLIP_FIELDS.' } } } } }';
 
-    public const VIDEO = 'query($id: ID!) { video(id: $id) { '.self::VIDEO_FIELDS.' owner { id login displayName profileImageURL(width: 300) } } }';
+    public const VIDEO = 'query($id: ID!) { video(id: $id) { '.self::VIDEO_FIELDS.' status owner { id login displayName profileImageURL(width: 300) } } }';
 
     public const VIDEO_TOKEN = 'query($id: ID!) { videoPlaybackAccessToken(id: $id, params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } }';
 

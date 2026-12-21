@@ -4,6 +4,7 @@ import { Eye } from 'lucide-vue-next';
 import { formatDuration, relativeTime, sizedImage } from '@/utils';
 import type { VideoItem } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
+import WatchProgress from '@/components/WatchProgress.vue';
 
 defineProps<{ video: VideoItem; now?: number }>();
 </script>
@@ -17,7 +18,8 @@ defineProps<{ video: VideoItem; now?: number }>();
                 alt=""
                 class="w-full h-full object-cover group-hover:scale-105 transition-transform"
             />
-            <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 text-xs font-medium rounded bg-black/75 text-white tabular-nums">{{ formatDuration(video.length_seconds) }}</span>
+            <span :class="['absolute right-1.5 px-1.5 py-0.5 text-xs font-medium rounded bg-black/75 text-white tabular-nums', video.progress ? 'bottom-2.5' : 'bottom-1.5']">{{ formatDuration(video.length_seconds) }}</span>
+            <WatchProgress v-if="video.progress" :value="video.progress" />
         </div>
         <p class="mt-1.5 text-sm font-medium text-gray-900 dark:text-white truncate" :title="video.title">{{ video.title }}</p>
         <p class="flex flex-wrap items-center gap-x-2 text-xs text-gray-500 dark:text-zinc-400">

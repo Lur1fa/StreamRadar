@@ -169,6 +169,7 @@ Route::middleware('auth')->group(function () {
         ->where(['id' => '[0-9]{1,20}', 'variant' => '[a-z0-9_]{1,32}'])
         ->group(function () {
             Route::get('/watch/video/{id}/master.m3u8', [WatchController::class, 'vodMaster'])->name('watch.vod.master');
+            Route::get('/watch/video/{id}/extras', [WatchController::class, 'vodExtras'])->name('watch.vod.extras');
             Route::get('/watch/video/{id}/{variant}.m3u8', [WatchController::class, 'vodVariant'])->name('watch.vod.variant');
         });
 

@@ -1,0 +1,128 @@
+{
+    "data": {
+        "video": {
+            "status": "RECORDED",
+            "seekPreviewsURL": "https://d2vi6trrdongqn.cloudfront.net/f7560139f4dd05b7826f_xqc_321615823580_1796947504/storyboards/2955176565-info.json",
+            "moments": {
+                "edges": [
+                    {
+                        "node": {
+                            "description": "Just Chatting",
+                            "positionMilliseconds": 0,
+                            "details": {
+                                "game": {
+                                    "displayName": "Just Chatting"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "description": "Special Events",
+                            "positionMilliseconds": 1347000,
+                            "details": {
+                                "game": {
+                                    "displayName": "Special Events"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "description": "The Game Awards",
+                            "positionMilliseconds": 1547000,
+                            "details": {
+                                "game": {
+                                    "displayName": "The Game Awards"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "description": "Just Chatting",
+                            "positionMilliseconds": 15247000,
+                            "details": {
+                                "game": {
+                                    "displayName": "Just Chatting"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "description": "ROBLOX",
+                            "positionMilliseconds": 16913000,
+                            "details": {
+                                "game": {
+                                    "displayName": "ROBLOX"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "node": {
+                            "description": "Just Chatting",
+                            "positionMilliseconds": 18206000,
+                            "details": {
+                                "game": {
+                                    "displayName": "Just Chatting"
+                                }
+                            }
+                        }
+                    }
+                ]
+            },
+            "muteInfo": {
+                "mutedSegmentConnection": {
+                    "nodes": [
+                        {
+                            "offset": 0,
+                            "duration": 180
+                        },
+                        {
+                            "offset": 6506,
+                            "duration": 181
+                        },
+                        {
+                            "offset": 13193,
+                            "duration": 182
+                        },
+                        {
+                            "offset": 15902,
+                            "duration": 180
+                        },
+                        {
+                            "offset": 16802,
+                            "duration": 180
+                        },
+                        {
+                            "offset": 17706,
+                            "duration": 180
+                        },
+                        {
+                            "offset": 18247,
+                            "duration": 180
+                        },
+                        {
+                            "offset": 18967,
+                            "duration": 180
+                        },
+                        {
+                            "offset": 19867,
+                            "duration": 180
+                        },
+                        {
+                            "offset": 20047,
+                            "duration": 180
+                        },
+                        {
+                            "offset": 21847,
+                            "duration": 180
+                        }
+                    ]
+                }
+            }
+        }
+    }
+}

@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, Clock, ExternalLink } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
+import CollapseChatButton from '@/components/CollapseChatButton.vue';
+import ReplayChatPanel from '@/components/ReplayChatPanel.vue';
 import SmartImage from '@/components/SmartImage.vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
@@ -19,6 +22,14 @@ defineProps<{
 }>();
 
 const now = useNow(60_000);
+// The player's position in the clip, and where the viewer jumped to last, for the chat.
+const time = ref(0);
+const seekTarget = ref<number | null>(null);
+
+function onSeeked(seconds: number) {
+    time.value = seconds;
+    seekTarget.value = seconds;
+}
 
 function retry() {
     router.reload();
@@ -50,7 +61,23 @@ function retry() {
                 :theatre="theatre"
                 @theatre="toggleTheatre()"
                 @play="pauseMini"
+                @time="time = $event"
+                @seeked="onSeeked"
             />
+        </template>
+
+        <template v-if="clip.replay" #chat="{ collapse }">
+            <ReplayChatPanel
+                :key="clip.slug"
+                :video-id="clip.replay.video_id"
+                :login="clip.broadcaster.login"
+                :time="clip.replay.start + time"
+                :seek-target="seekTarget === null ? null : clip.replay.start + seekTarget"
+                :length="clip.replay.start + clip.duration_seconds"
+                before
+            >
+                <template #actions><CollapseChatButton @click="collapse" /></template>
+            </ReplayChatPanel>
         </template>
 
         <header class="flex flex-wrap items-start gap-x-4 gap-y-3">

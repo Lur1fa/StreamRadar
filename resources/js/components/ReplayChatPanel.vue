@@ -48,6 +48,8 @@ const props = defineProps<{
     length?: number | null;
     /** The recording is still being made. */
     running?: boolean;
+    /** Also show the messages from before the position, so a short clip does not start with an empty chat. */
+    before?: boolean;
 }>();
 
 const messages = shallowRef<ReplayMessage[]>([]);
@@ -135,7 +137,7 @@ function restart(at: number) {
     fetching = false;
     requestOffset = Math.max(0, Math.floor(at));
     // A rewound live stream goes on in a chat that was there already.
-    minOffset = props.running ? 0 : requestOffset;
+    minOffset = props.running || props.before ? 0 : requestOffset;
     furthest = -Infinity;
     resetScroll();
     pump();

@@ -25,6 +25,8 @@ test('the clip page has relayed images, no tokens and the Twitch link', function
             ->where('clip.broadcaster.login', 'shroud')
             ->where('clip.curator.login', 'sirstyx98')
             ->where('clip.category', 'Path of Exile 2')
+            // Twitch's offset (6898) is the end of the 24 s clip.
+            ->where('clip.replay', ['video_id' => '2324539283', 'start' => 6874])
             ->where('twitchUrl', 'https://clips.twitch.tv/'.CLIP_SLUG)
             ->where('unavailable', false)
             ->missing('clip.token')
@@ -34,6 +36,15 @@ test('the clip page has relayed images, no tokens and the Twitch link', function
     expect($response->inertiaProps('clip.broadcaster.profile_image_url'))->toStartWith('/relay/img/');
     assertNoThirdPartyImageUrls($response->inertiaProps());
     expect(json_encode($response->inertiaProps()))->not->toContain('cloudfront')->not->toContain('sourceURL');
+});
+
+test('a clip whose past broadcast is gone has no chat replay', function () {
+    $body = json_decode(file_get_contents(base_path('tests/Fixtures/twitch/gql/clip.json')), true);
+    $body['data']['clip']['video'] = null;
+    $body['data']['clip']['videoOffsetSeconds'] = null;
+    fakeClip($body);
+
+    $this->get('/clip/'.CLIP_SLUG)->assertOk()->assertInertia(fn ($page) => $page->where('clip.replay', null));
 });
 
 test('an unknown clip is 404', function () {

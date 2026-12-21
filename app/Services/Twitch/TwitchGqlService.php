@@ -733,6 +733,7 @@ class TwitchGqlService
 
         $clip = $this->clipItem($c);
         $clip['broadcaster']['profile_image_url'] = $c['broadcaster']['profileImageURL'] ?? null;
+        $clip['replay'] = $this->clipReplay($c);
 
         return $clip + [
             'token' => ['value' => (string) ($token['value'] ?? ''), 'signature' => (string) ($token['signature'] ?? '')],
@@ -800,6 +801,22 @@ class TwitchGqlService
             'thumbnail_url' => Twitch::templateFromSized($v['previewThumbnailURL'] ?? null),
             'category' => $this->gameRef($v['game'] ?? null),
         ];
+    }
+
+    /**
+     * Where the clip is in its past broadcast. Twitch's offset is where the clip ends, not where it starts.
+     *
+     * @return ?array{video_id: string, start: int} null when the past broadcast is gone
+     */
+    private function clipReplay(array $c): ?array
+    {
+        $id = $c['video']['id'] ?? null;
+        $end = $c['videoOffsetSeconds'] ?? null;
+        if (! is_string($id) || $id === '' || ! is_numeric($end)) {
+            return null;
+        }
+
+        return ['video_id' => $id, 'start' => max(0, (int) floor($end - (float) ($c['durationSeconds'] ?? 0)))];
     }
 
     private function clipItem(array $c): array

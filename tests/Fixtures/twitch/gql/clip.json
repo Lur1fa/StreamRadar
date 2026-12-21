@@ -20,6 +20,10 @@
             "game": {
                 "name": "Path of Exile 2"
             },
+            "video": {
+                "id": "2324539283"
+            },
+            "videoOffsetSeconds": 6898,
             "playbackAccessToken": {
                 "value": "{\"authorization\":{\"forbidden\":false,\"reason\":\"\"},\"clip_slug\":\"AgreeableOnerousButterCurseLit-y2omuy9MyuHi7q6e\",\"device_id\":null,\"expires\":1797488902,\"user_id\":\"\",\"version\":3}",
                 "signature": "0000000000000000000000000000000000000000"

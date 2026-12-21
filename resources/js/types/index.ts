@@ -442,6 +442,8 @@ export interface VideoDetail extends VideoItem {
 /** A clip on its own page. */
 export interface ClipDetail extends ClipItem {
     broadcaster: ClipItem['broadcaster'] & { profile_image_url: string | null };
+    /** Where it is in its past broadcast (seconds), for the chat; null when that is gone. */
+    replay: { video_id: string; start: number } | null;
 }
 
 /** A clip (thumbnail already behind the relay, still a `{width}x{height}` template). */

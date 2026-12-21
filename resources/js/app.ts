@@ -10,6 +10,9 @@ import { createApp, h, type DefineComponent } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import FloatingVue from 'floating-vue';
+import { installLeaveGuard } from '@/composables/useLeaveGuard';
+
+installLeaveGuard();
 
 createInertiaApp({
     title: (title) => title ? `${title} — StreamRadar` : 'StreamRadar',

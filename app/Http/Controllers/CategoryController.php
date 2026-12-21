@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Stream;
+use App\Models\TagFilter;
 use App\Models\UserSetting;
 use App\Services\Blacklist;
 use App\Services\Browse\FilteredPager;
 use App\Services\Browse\StreamCardData;
+use App\Services\Radar\KeptStreams;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
@@ -43,12 +46,13 @@ class CategoryController extends Controller
             return $this->unavailablePage($slug, $name, $request, $tab);
         }
 
-        $tracked = Category::ownedBy($user)->where('twitch_id', $category['id'])->first(['id']);
+        $tracked = Category::ownedBy($user)->where('twitch_id', $category['id'])->first();
         $common = [
             'category' => [...$category, 'box_art_url' => $this->images->url($category['box_art_url'])],
             'tab' => $tab,
             'tracked' => $tracked !== null,
             'trackedId' => $tracked?->id,
+            'followed' => $tracked === null ? null : $this->followed($tracked),
         ];
 
         if ($tab === 'clips') {
@@ -69,6 +73,19 @@ class CategoryController extends Controller
             ]);
         }
 
+        // "Your matches" is the radar's list for this category; "All live" is Twitch's own list.
+        $view = $this->view($request, $tracked !== null);
+        if ($view === 'matches') {
+            return Inertia::render('Category', [
+                ...$common,
+                'view' => 'matches',
+                'matches' => $this->matches($request, $tracked),
+                'tagFilters' => TagFilter::ownedBy($user)->orderBy('tag')->get(),
+                'globalFilters' => UserSetting::defaultFilters($user),
+                'unavailable' => false,
+            ]);
+        }
+
         $languages = $request->has('languages')
             ? $this->languages($request)
             : $this->defaultLanguages($user);
@@ -84,11 +101,69 @@ class CategoryController extends Controller
 
         return Inertia::render('Category', [
             ...$common,
+            'view' => 'live',
+            'matches' => null,
+            'tagFilters' => $tracked === null ? [] : TagFilter::ownedBy($user)->orderBy('tag')->get(),
+            'globalFilters' => $tracked === null ? null : UserSetting::defaultFilters($user),
             'streams' => $streams,
             'filters' => ['languages' => $languages, 'tag' => $tag],
             'availableLanguages' => Twitch::LANGUAGES,
             'unavailable' => $unavailable,
         ]);
+    }
+
+    /** @return array<string, mixed> what the Filters panel edits */
+    private function followed(Category $category): array
+    {
+        return [
+            'id' => $category->id,
+            'is_active' => (bool) $category->is_active,
+            'notifications_enabled' => (bool) $category->notifications_enabled,
+            'filter_source' => $category->filter_source ?: ($category->use_global_filters ? 'global' : 'custom'),
+            'min_viewers' => $category->min_viewers,
+            'min_avg_viewers' => $category->min_avg_viewers,
+            'languages' => $category->languages ?? [],
+            'keywords' => $category->keywords ?? [],
+            'tags' => $category->tags ?? [],
+        ];
+    }
+
+    /** matches (the default) or live; matches needs a followed category. */
+    private function view(Request $request, bool $followed): string
+    {
+        $view = $request->query('view');
+        if (! $followed) {
+            return 'live';
+        }
+
+        return $view === 'live' ? 'live' : 'matches';
+    }
+
+    /** @return array<string, mixed> */
+    private function matches(Request $request, Category $category): array
+    {
+        $user = $request->user();
+        $filters = $request->only(['lang', 'min_viewers', 'hide_mature', 'search', 'sort']);
+
+        // A paused category keeps nothing; it says so instead of showing a stale list.
+        $streams = $category->is_active
+            ? KeptStreams::query($user, $filters + ['category_id' => $category->id])->get()
+            : collect();
+
+        return [
+            'items' => $streams,
+            'paused' => ! $category->is_active,
+            'trackedLogins' => KeptStreams::followedLogins($user),
+            'languages' => Stream::ownedBy($user)->where('category_id', $category->id)->whereNotNull('language')
+                ->distinct()->pluck('language')->sort()->values(),
+            'filters' => [
+                'sort' => (string) $request->string('sort', 'viewers_desc'),
+                'search' => $request->input('search'),
+                'lang' => $request->input('lang'),
+                'min_viewers' => $request->input('min_viewers'),
+                'hide_mature' => $request->input('hide_mature'),
+            ],
+        ];
     }
 
     public function moreClips(Request $request, string $slug): JsonResponse
@@ -123,7 +198,7 @@ class CategoryController extends Controller
     private function unavailablePage(string $slug, ?string $name, Request $request, string $tab): Response
     {
         $empty = ['items' => [], 'cursor' => null];
-        $props = ['category' => null, 'slug' => $slug, 'name' => $name, 'tab' => $tab, 'tracked' => false, 'trackedId' => null, 'unavailable' => true];
+        $props = ['category' => null, 'slug' => $slug, 'name' => $name, 'tab' => $tab, 'tracked' => false, 'trackedId' => null, 'followed' => null, 'view' => 'live', 'matches' => null, 'tagFilters' => [], 'globalFilters' => null, 'unavailable' => true];
 
         if ($tab === 'clips') {
             return Inertia::render('Category', [...$props, 'clips' => $empty, 'clipFilters' => $this->clipFilters($request)]);

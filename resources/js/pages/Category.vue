@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import type { RequestPayload } from '@inertiajs/core';
-import { Eye, Users, ExternalLink, Plus, Check, X, ChevronDown } from 'lucide-vue-next';
+import { Eye, Users, ExternalLink, Plus, Check, X, ChevronDown, SlidersHorizontal, Pause, Video } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import LanguageFlag from '@/components/LanguageFlag.vue';
 import LiveStreamCard from '@/components/LiveStreamCard.vue';
@@ -11,7 +11,9 @@ import LoadMore from '@/components/LoadMore.vue';
 import { usePagedList } from '@/composables/usePagedList';
 import { sizedImage, withItem, withoutItem } from '@/utils';
 import { getJson } from '@/utils/getJson';
-import type { CategoryDetail, ClipItem, LiveStream, Paged } from '@/types';
+import type { CategoryDetail, ClipItem, GlobalFilters, LiveStream, Paged, Stream, TagFilter } from '@/types';
+import CategoryFilters, { type CategorySettings } from '@/components/CategoryFilters.vue';
+import KeptStreamList from '@/components/KeptStreamList.vue';
 import SmartImage from '@/components/SmartImage.vue';
 
 defineOptions({ layout: AppLayout });
@@ -28,6 +30,17 @@ const props = defineProps<{
     clipFilters?: { period: string };
     tracked: boolean;
     trackedId: number | null;
+    followed?: CategorySettings | null;
+    view?: 'matches' | 'live';
+    matches?: {
+        items: Stream[];
+        paused: boolean;
+        trackedLogins: string[];
+        languages: string[];
+        filters: { sort: string; search: string | null; lang: string | null; min_viewers: string | null; hide_mature: string | null };
+    } | null;
+    tagFilters?: TagFilter[];
+    globalFilters?: GlobalFilters | null;
     unavailable: boolean;
 }>();
 
@@ -116,7 +129,8 @@ function clearTag() {
 function toggleTracking() {
     if (toggling.value || !props.category) return;
     toggling.value = true;
-    const options = { preserveScroll: true, only: ['tracked', 'trackedId'], onFinish: () => { toggling.value = false; } };
+    // A full reload: following changes which view the page opens on.
+    const options = { preserveScroll: true, onFinish: () => { toggling.value = false; } };
     if (props.tracked && props.trackedId) {
         router.delete(`/tracking/categories/${props.trackedId}`, options);
     } else {
@@ -126,6 +140,38 @@ function toggleTracking() {
             box_art_url: props.category.box_art_url,
         }, options);
     }
+}
+
+// ---- Your matches / Filters ----
+const inMatches = computed(() => props.view === 'matches' && !!props.matches);
+
+function viewHref(view: 'matches' | 'live') {
+    const params = new URLSearchParams({ view });
+    if (categoryName.value) params.set('name', categoryName.value);
+    return `${base.value}?${params}`;
+}
+
+const matchParams = computed(() => {
+    const params: Record<string, string> = { view: 'matches' };
+    if (categoryName.value) params.name = categoryName.value;
+    return params;
+});
+
+const filtersOpen = ref(false);
+const filtersPanel = ref<HTMLElement | null>(null);
+// Tags of the followed categories, for the "Filters:" choices in the panel.
+const availableTags = computed(() => props.followed?.tags ?? []);
+
+async function openFilters() {
+    filtersOpen.value = true;
+    await nextTick();
+    filtersPanel.value?.querySelector<HTMLElement>('input, select')?.focus();
+}
+
+const filtersButton = ref<HTMLButtonElement | null>(null);
+function closeFilters() {
+    filtersOpen.value = false;
+    filtersButton.value?.focus();
 }
 
 function retry() {
@@ -158,8 +204,31 @@ function retry() {
                 <Check v-if="tracked" class="w-4 h-4" /><Plus v-else class="w-4 h-4" />
                 {{ tracked ? 'Unfollow' : 'Follow' }}
             </button>
+            <button
+                v-if="followed && tab === 'streams'"
+                ref="filtersButton"
+                type="button"
+                aria-controls="category-filters"
+                :aria-expanded="filtersOpen"
+                :class="['inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors', filtersOpen ? 'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700']"
+                @click="filtersOpen ? closeFilters() : openFilters()"
+            >
+                <SlidersHorizontal class="w-4 h-4" /> Filters
+            </button>
         </header>
+
         <h1 v-else class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{ categoryName || 'Category' }}</h1>
+
+        <section v-if="followed && filtersOpen && tab === 'streams'" id="category-filters" ref="filtersPanel" tabindex="-1" aria-label="Category filters" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none" @keydown.esc.stop="closeFilters">
+            <CategoryFilters
+                :category="followed"
+                :tag-filters="tagFilters ?? []"
+                :global-filters="globalFilters ?? null"
+                :available-tags="availableTags"
+                @saved="closeFilters"
+                @cancel="closeFilters"
+            />
+        </section>
 
         <nav class="flex gap-1 border-b border-gray-200 dark:border-zinc-800" aria-label="Category sections">
             <Link
@@ -178,13 +247,24 @@ function retry() {
             </Link>
         </nav>
 
+        <div v-if="followed && tab === 'streams'" role="group" aria-label="Streams to show" class="inline-flex p-0.5 rounded-lg bg-gray-100 dark:bg-zinc-800">
+            <Link
+                v-for="v in ([['matches', 'Your matches'], ['live', 'All live']] as const)"
+                :key="v[0]"
+                :href="viewHref(v[0])"
+                preserve-scroll
+                :aria-current="(view ?? 'live') === v[0] ? 'true' : undefined"
+                :class="['px-3 py-1.5 text-sm font-medium rounded-md transition-colors', (view ?? 'live') === v[0] ? 'bg-white text-gray-900 shadow-sm dark:bg-zinc-700 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white']"
+            >{{ v[1] }}</Link>
+        </div>
+
         <div v-if="tab === 'clips'" class="flex flex-wrap items-center gap-2">
             <select :value="clipFilters?.period ?? 'week'" aria-label="Clip period" class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none" @change="setPeriod(($event.target as HTMLSelectElement).value)">
                 <option v-for="o in clipPeriods" :key="o.value" :value="o.value">{{ o.label }}</option>
             </select>
         </div>
 
-        <div v-else class="flex flex-wrap items-start gap-3">
+        <div v-else-if="!inMatches" class="flex flex-wrap items-start gap-3">
             <div class="relative">
                 <button
                     type="button"
@@ -233,6 +313,35 @@ function retry() {
             <p v-if="clipList.failed.value" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
             <LoadMore :loading="clipList.loading.value" :done="clipList.done.value" @more="clipList.loadMore" />
         </template>
+
+        <KeptStreamList
+            v-else-if="inMatches && matches"
+            :streams="matches.items"
+            :tracked-logins="matches.trackedLogins"
+            :languages="matches.languages"
+            :filters="matches.filters"
+            :url="base"
+            :params="matchParams"
+            :allow-group="false"
+        >
+            <template #empty>
+                <div v-if="matches.paused" class="text-center py-16">
+                    <Pause class="w-12 h-12 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
+                    <p class="mt-4 text-sm text-gray-600 dark:text-zinc-400">This category is paused. Resume it in Filters to see matches.</p>
+                    <div class="mt-3 flex items-center justify-center gap-3">
+                        <button type="button" class="px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="openFilters">Open Filters</button>
+                        <Link :href="viewHref('live')" class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline">All live</Link>
+                    </div>
+                </div>
+                <div v-else class="text-center py-16">
+                    <Video class="w-12 h-12 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
+                    <p class="mt-4 text-sm text-gray-600 dark:text-zinc-400">No live streams pass your filters right now.</p>
+                    <div class="mt-3 flex items-center justify-center gap-3">
+                        <Link :href="viewHref('live')" class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline">All live</Link>
+                    </div>
+                </div>
+            </template>
+        </KeptStreamList>
 
         <template v-else>
             <p v-if="!items.length" class="py-8 text-center text-sm text-gray-500 dark:text-zinc-400">No streams match your filters.</p>

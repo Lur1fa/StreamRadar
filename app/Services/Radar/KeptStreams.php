@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 class KeptStreams
 {
     /**
-     * @param  array{lang?: mixed, min_viewers?: mixed, hide_mature?: mixed, search?: mixed, sort?: mixed}  $filters
+     * @param  array{lang?: mixed, min_viewers?: mixed, hide_mature?: mixed, search?: mixed, sort?: mixed, category_id?: mixed}  $filters
      * @return Builder<Stream>
      */
     public static function query(User $user, array $filters = []): Builder
@@ -31,6 +31,10 @@ class KeptStreams
                 }
             });
 
+        // One category's streams: a followed channel's stream elsewhere is not a match for it.
+        if (filled($filters['category_id'] ?? null)) {
+            $query->where('category_id', (int) $filters['category_id']);
+        }
         if (filled($filters['lang'] ?? null)) {
             $query->where('language', $filters['lang']);
         }

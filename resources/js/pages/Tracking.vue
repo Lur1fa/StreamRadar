@@ -5,10 +5,11 @@ import { Search, Pencil, Trash2, X, Package, Loader2, Plus, ArrowUpDown, Refresh
 import AppLayout from '@/layouts/AppLayout.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import { useChipInput } from '@/composables/useChipInput';
-import { distinctTags, sizedImage, categoryUrl, channelUrl } from '@/utils';
+import { describeFilters, distinctTags, sizedImage, categoryUrl, channelUrl } from '@/utils';
 import type { Category, GlobalFilters, StreamFilterSet, TagFilter, TrackedChannel } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
 import FollowCategoryDialog from '@/components/FollowCategoryDialog.vue';
+import CategoryFilters from '@/components/CategoryFilters.vue';
 
 const props = defineProps<{
     categories: Category[];
@@ -39,50 +40,17 @@ const sortedCategories = computed(() => {
 });
 
 const editingId = ref<number | null>(null);
-const editForm = useForm({ is_active: true, notifications_enabled: true, filter_source: 'global', min_viewers: null as number | null, min_avg_viewers: null as number | null, languages: [] as string[], keywords: [] as string[], tags: [] as string[] });
-const { input: tagInput, add: addTag, remove: removeTag } = useChipInput(() => editForm.tags, v => (editForm.tags = v), { lowercase: true });
-const { input: langInput, add: addLang, remove: removeLang } = useChipInput(() => editForm.languages, v => (editForm.languages = v), { lowercase: true });
-const { input: kwInput, add: addKw, remove: removeKw } = useChipInput(() => editForm.keywords, v => (editForm.keywords = v));
-
-function startEdit(cat: Category) {
-    editingId.value = cat.id;
-    editForm.is_active = cat.is_active;
-    editForm.notifications_enabled = cat.notifications_enabled;
-    editForm.filter_source = cat.filter_source || (cat.use_global_filters ? 'global' : 'custom');
-    editForm.min_viewers = cat.min_viewers;
-    editForm.min_avg_viewers = cat.min_avg_viewers;
-    // Copies, so unsaved chips never show up on the category behind the editor.
-    editForm.languages = [...(cat.languages ?? [])];
-    editForm.keywords = [...(cat.keywords ?? [])];
-    editForm.tags = [...(cat.tags ?? [])];
-    tagInput.value = langInput.value = kwInput.value = '';
-}
-function saveEdit(cat: Category) { editForm.put(`/tracking/categories/${cat.id}`, { preserveScroll: true, onSuccess: () => { editingId.value = null; } }); }
+function startEdit(cat: Category) { editingId.value = cat.id; }
 const deletingCategory = ref<Category | null>(null);
 function deleteCategory() { if (!deletingCategory.value) return; router.delete(`/tracking/categories/${deletingCategory.value.id}`, { preserveScroll: true, onSuccess: () => { deletingCategory.value = null; } }); }
 
 const syncingCat = ref<number | null>(null);
 function syncCat(cat: Category) { syncingCat.value = cat.id; router.post(`/tracking/categories/${cat.id}/sync`, {}, { preserveScroll: true, onFinish: () => { syncingCat.value = null; } }); }
 
-/** "≥100 viewers · ≥50 avg · en, de · speedrun", or `empty` when nothing is set. */
-function describeFilters(f: StreamFilterSet | null | undefined, empty: string): string {
-    const parts: string[] = [];
-    if (f?.min_viewers) parts.push(`≥${f.min_viewers} viewers`);
-    if (f?.min_avg_viewers) parts.push(`≥${f.min_avg_viewers} avg`);
-    if (f?.languages?.length) parts.push(f.languages.join(', '));
-    if (f?.keywords?.length) parts.push(f.keywords.join(', '));
-    return parts.length ? parts.join(' · ') : empty;
-}
-
 function tagFilterTooltip(tag: string): string {
     const tf = props.tagFilters.find(t => t.tag === tag);
     return tf ? describeFilters(tf, 'No filters (uses global)') : 'No filter configured (uses global)';
 }
-
-/** The tag filter chosen as the source in the category editor, if it exists. */
-const selectedTagFilter = computed(() => editForm.filter_source.startsWith('tag:')
-    ? props.tagFilters.find(tf => tf.tag === editForm.filter_source.slice(4)) ?? null
-    : null);
 
 const globalFiltersLabel = computed(() => describeFilters(props.globalFilters, 'No filters set'));
 
@@ -120,16 +88,6 @@ function saveEditTag(tf: TagFilter) { editTagForm.put(`/tracking/tag-filters/${t
 
 // Every tag used by a category, for creating tag filters
 const availableTags = computed(() => distinctTags(props.categories));
-
-// Filter sources in the edit dropdown: global, a tag filter per category tag, custom
-const filterSourceOptions = computed(() => [
-    { value: 'global', label: 'Global' },
-    ...availableTags.value.map(tag => ({
-        value: `tag:${tag}`,
-        label: `Tag: ${tag}${props.tagFilters.some(tf => tf.tag === tag) ? '' : ' (no filter)'}`,
-    })),
-    { value: 'custom', label: 'Custom' },
-]);
 
 // ---- Channels ----
 const channelInput = ref('');
@@ -306,76 +264,19 @@ function deleteChannel(ch: TrackedChannel) { router.delete(`/tracking/channels/$
                                 </div>
                             </div>
                             <!-- Edit panel -->
-                            <div v-if="editingId === cat.id" class="px-4 py-3 bg-gray-50 dark:bg-zinc-950/50 border-t border-gray-100 dark:border-zinc-800 space-y-3">
-                                <!-- Row 1: toggles + filter source -->
-                                <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-                                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" v-model="editForm.is_active" class="rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" /><span class="text-xs text-gray-600 dark:text-zinc-400">Active</span></label>
-                                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" v-model="editForm.notifications_enabled" class="rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" /><span class="text-xs text-gray-600 dark:text-zinc-400">Notifications</span></label>
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="text-xs text-gray-600 dark:text-zinc-400">Filters:</span>
-                                        <select v-model="editForm.filter_source" class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500">
-                                            <option v-for="opt in filterSourceOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <!-- Row 2: tag filter info (when tag selected) -->
-                                <div v-if="editForm.filter_source.startsWith('tag:')" class="text-xs text-gray-500 dark:text-zinc-500">
-                                    <template v-if="selectedTagFilter">
-                                        <span>{{ describeFilters(selectedTagFilter, 'No filters (inherits global)') }}</span>
-                                        <span class="ml-1">·</span>
-                                        <button @click="scrollToTagFilters" class="text-purple-500 dark:text-purple-400 hover:underline ml-0.5">edit tag filter</button>
-                                    </template>
-                                    <template v-else>
-                                        Uses global filters. <button @click="createAndScrollTagFilter(editForm.filter_source.substring(4))" class="text-purple-500 dark:text-purple-400 hover:underline">Create filter for "{{ editForm.filter_source.substring(4) }}"</button>
-                                    </template>
-                                </div>
-
-                                <!-- Row 2b: custom filters (only if custom) -->
-                                <div v-if="editForm.filter_source === 'custom'" class="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="text-[10px] font-medium text-gray-500 dark:text-zinc-500 uppercase tracking-wide">Min Viewers</label>
-                                        <input autocomplete="off" type="number" v-model.number="editForm.min_viewers" min="0" placeholder="0" class="mt-0.5 w-full px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                                    </div>
-                                    <div>
-                                        <label class="text-[10px] font-medium text-gray-500 dark:text-zinc-500 uppercase tracking-wide">Min Avg <span class="normal-case tracking-normal font-normal text-gray-400 dark:text-zinc-600">TwitchTracker</span></label>
-                                        <input autocomplete="off" type="number" v-model.number="editForm.min_avg_viewers" min="0" placeholder="0" class="mt-0.5 w-full px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                                    </div>
-                                    <div>
-                                        <label class="text-[10px] font-medium text-gray-500 dark:text-zinc-500 uppercase tracking-wide">Languages <span class="normal-case tracking-normal font-normal text-gray-400 dark:text-zinc-600">any if empty</span></label>
-                                        <div v-if="editForm.languages.length" class="flex flex-wrap gap-1 mt-0.5">
-                                            <span v-for="lang in editForm.languages" :key="lang" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">{{ lang }} <button @click="removeLang(lang)" class="hover:text-red-500"><X class="w-2.5 h-2.5" /></button></span>
-                                        </div>
-                                        <div class="flex gap-1 mt-0.5">
-                                            <input v-model="langInput" @keydown.enter.prevent="addLang" autocomplete="off" placeholder="en" class="flex-1 px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                                            <button @click="addLang" class="px-2 py-1.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 rounded-lg">Add</button>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label class="text-[10px] font-medium text-gray-500 dark:text-zinc-500 uppercase tracking-wide">Keywords <span class="normal-case tracking-normal font-normal text-gray-400 dark:text-zinc-600">any if empty</span></label>
-                                        <div v-if="editForm.keywords.length" class="flex flex-wrap gap-1 mt-0.5">
-                                            <span v-for="kw in editForm.keywords" :key="kw" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">{{ kw }} <button @click="removeKw(kw)" class="hover:text-red-500"><X class="w-2.5 h-2.5" /></button></span>
-                                        </div>
-                                        <div class="flex gap-1 mt-0.5">
-                                            <input v-model="kwInput" @keydown.enter.prevent="addKw" autocomplete="off" placeholder="keyword" class="flex-1 px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                                            <button @click="addKw" class="px-2 py-1.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 rounded-lg">Add</button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Row 3: tags -->
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="text-xs text-gray-500 dark:text-zinc-500">Tags:</span>
-                                    <span v-for="tag in editForm.tags" :key="tag" class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[10px] bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 rounded-full">{{ tag }} <button @click="removeTag(tag)" class="hover:text-red-500"><X class="w-2.5 h-2.5" /></button></span>
-                                    <input v-model="tagInput" @keydown.enter.prevent="addTag" autocomplete="off" placeholder="add tag" class="w-20 px-2 py-0.5 text-xs rounded bg-transparent text-gray-600 dark:text-zinc-400 outline-none placeholder:text-gray-300 dark:placeholder:text-zinc-700 border-b border-gray-200 dark:border-zinc-700 focus:border-purple-500" />
-                                </div>
-
-                                <!-- Row 4: actions -->
-                                <div class="flex gap-2 pt-1">
-                                    <button @click="saveEdit(cat)" :disabled="editForm.processing" class="px-3 py-1.5 text-xs font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">Save</button>
-                                    <button @click="editingId = null" class="px-3 py-1.5 text-xs font-medium text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">Cancel</button>
-                                </div>
-                            </div>
+                            <CategoryFilters
+                                v-if="editingId === cat.id"
+                                :category="{ ...cat, filter_source: cat.filter_source || (cat.use_global_filters ? 'global' : 'custom') }"
+                                :tag-filters="tagFilters"
+                                :global-filters="globalFilters"
+                                :available-tags="availableTags"
+                                tag-filter-actions
+                                class="border-t border-gray-100 dark:border-zinc-800"
+                                @saved="editingId = null"
+                                @cancel="editingId = null"
+                                @edit-tag-filter="scrollToTagFilters"
+                                @create-tag-filter="createAndScrollTagFilter"
+                            />
                         </div>
                     </TransitionGroup>
                 </div>

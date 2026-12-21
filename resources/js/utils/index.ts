@@ -3,7 +3,7 @@
  * refs or lifecycle hooks) live in composables/.
  */
 
-import type { DestinationType, DestinationTypeInfo } from '@/types';
+import type { DestinationType, DestinationTypeInfo, StreamFilterSet } from '@/types';
 
 // ── Twitch ──────────────────────────────────────────────────────────────
 
@@ -161,4 +161,14 @@ export function destinationChannels(types: readonly DestinationTypeInfo[]) {
     return [...types]
         .sort((a, b) => order.indexOf(a.value) - order.indexOf(b.value))
         .map(type => ({ ...type, ...DESTINATION_COLORS[type.value] }));
+}
+
+/** "≥100 viewers · ≥50 avg · en, de · speedrun", or `empty` when nothing is set. */
+export function describeFilters(f: StreamFilterSet | null | undefined, empty: string): string {
+    const parts: string[] = [];
+    if (f?.min_viewers) parts.push(`≥${f.min_viewers} viewers`);
+    if (f?.min_avg_viewers) parts.push(`≥${f.min_avg_viewers} avg`);
+    if (f?.languages?.length) parts.push(f.languages.join(', '));
+    if (f?.keywords?.length) parts.push(f.keywords.join(', '));
+    return parts.length ? parts.join(' · ') : empty;
 }

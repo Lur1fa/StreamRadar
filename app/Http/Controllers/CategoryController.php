@@ -136,15 +136,27 @@ class CategoryController extends Controller
         return [['items' => [], 'cursor' => null], true];
     }
 
-    /** The account's follow this page is about, by the exact name the tile link carries, else by the route slug. */
+    /**
+     * The account's follow this page is about, by the exact name the tile link carries (any case), else by the
+     * route slug. A slug with no letters or digits (every name without Latin letters routes as "-") tells no
+     * category apart, so only the name counts then.
+     */
     private function followedBySlug(User $user, string $slug, ?string $name): ?Category
     {
-        if ($name !== null && $byName = Category::ownedBy($user)->where('name', $name)->first()) {
-            return $byName;
+        $follows = Category::ownedBy($user)->orderBy('id')->get();
+
+        if ($name !== null) {
+            $lower = mb_strtolower($name);
+            if ($byName = $follows->first(fn (Category $c) => mb_strtolower($c->name) === $lower)) {
+                return $byName;
+            }
         }
 
-        return Category::ownedBy($user)->orderBy('id')->get()
-            ->first(fn (Category $c) => Category::routeSlug($c->name) === $slug);
+        if (trim($slug, '-') === '') {
+            return null;
+        }
+
+        return $follows->first(fn (Category $c) => Category::routeSlug($c->name) === $slug);
     }
 
     /** @return array{id: string, name: string, slug: string, viewers: null, followers: null, box_art_url: ?string} */

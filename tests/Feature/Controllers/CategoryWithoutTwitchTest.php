@@ -15,6 +15,11 @@ function twitchDown(): void
     Http::fake(['gql.twitch.tv/*' => Http::response('', 500)]);
 }
 
+function withoutTwitchFixture(string $name): array
+{
+    return json_decode(file_get_contents(base_path("tests/Fixtures/twitch/gql/{$name}.json")), true);
+}
+
 /** Twitch answers, but knows no category by that slug or name; streams by id still work. */
 function twitchUnknownCategory(): void
 {
@@ -24,7 +29,7 @@ function twitchUnknownCategory(): void
             return Http::response(['data' => ['game' => null]]);
         }
 
-        return Http::response(categoryFixture('category_streams_filtered'));
+        return Http::response(withoutTwitchFixture('category_streams_filtered'));
     }]);
 }
 
@@ -165,4 +170,55 @@ test('another account\'s follow is not used when Twitch is down', function () {
     $this->get('/category/just-chatting')
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('category', null)->where('followed', null));
+});
+
+// Names without Latin letters all route as "/category/-": only the exact name tells them apart.
+
+function followedNonLatin(): array
+{
+    return [
+        Category::factory()->create(['twitch_id' => '513181', 'name' => '原神']),
+        Category::factory()->create(['twitch_id' => '1678052513', 'name' => '崩壊：スターレイル']),
+    ];
+}
+
+test('each followed non-Latin category opens by its own name while Twitch is down', function () {
+    twitchDown();
+    [$genshin, $starRail] = followedNonLatin();
+
+    $this->get('/category/-?name='.urlencode('原神'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('followed.id', $genshin->id)->where('category.name', '原神'));
+
+    $this->get('/category/-?name='.urlencode('崩壊：スターレイル'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('followed.id', $starRail->id)->where('category.name', '崩壊：スターレイル'));
+});
+
+test('a non-Latin name matches its follow regardless of case', function () {
+    twitchDown();
+    $athena = Category::factory()->create(['twitch_id' => '777', 'name' => 'ΑΘΗΝΑ']);
+
+    $this->get('/category/-?name='.urlencode('αθηνα'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('followed.id', $athena->id));
+});
+
+test('a non-Latin slug never opens another followed category while Twitch is down', function (string $query) {
+    twitchDown();
+    followedNonLatin();
+
+    $this->get('/category/-'.$query)
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('category', null)->where('followed', null)->where('unavailable', true));
+})->with([
+    'an unknown name' => '?name='.urlencode('ファイナルファンタジー'),
+    'no name' => '',
+]);
+
+test('a non-Latin slug Twitch does not know never opens another followed category', function () {
+    twitchUnknownCategory();
+    followedNonLatin();
+
+    $this->get('/category/-?name='.urlencode('ファイナルファンタジー'))->assertNotFound();
 });

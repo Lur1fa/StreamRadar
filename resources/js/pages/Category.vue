@@ -9,7 +9,7 @@ import LiveStreamCard from '@/components/LiveStreamCard.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import { usePagedList } from '@/composables/usePagedList';
-import { describeFilters, sizedImage, withItem, withoutItem } from '@/utils';
+import { countLabel, describeFilters, sizedImage, withItem, withoutItem } from '@/utils';
 import { getJson } from '@/utils/getJson';
 import type { CategoryDetail, ClipItem, GlobalFilters, LiveStream, Paged, Stream, TagFilter } from '@/types';
 import CategoryFilters, { type CategorySettings } from '@/components/CategoryFilters.vue';
@@ -224,8 +224,8 @@ function retry() {
             <div class="min-w-0 flex-1">
                 <h1 class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{ category.name }}</h1>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-zinc-400">
-                    <span v-if="category.viewers !== null" class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ category.viewers.toLocaleString() }} viewers</span>
-                    <span v-if="category.followers !== null" class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ category.followers.toLocaleString() }} followers</span>
+                    <span v-if="category.viewers !== null" class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ countLabel(category.viewers, 'viewer') }}</span>
+                    <span v-if="category.followers !== null" class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ countLabel(category.followers, 'follower') }}</span>
                     <a :href="`https://www.twitch.tv/directory/category/${category.slug}`" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 hover:underline">
                         <ExternalLink class="w-3.5 h-3.5" />Open on Twitch
                     </a>

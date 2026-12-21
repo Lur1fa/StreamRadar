@@ -6,7 +6,7 @@ import StreamCard from '@/components/StreamCard.vue';
 import LanguageFlag from '@/components/LanguageFlag.vue';
 import { useNow } from '@/composables/useNow';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
-import { readStored, sizedImage, categoryUrl, writeStored } from '@/utils';
+import { readStored, sizedImage, categoryUrl, writeStored, countLabel } from '@/utils';
 import type { Stream } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
 
@@ -267,7 +267,7 @@ const sortOptions = [
                     <span v-if="!group.tracked" class="px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 rounded shrink-0">Not followed</span>
                     <span class="flex-1"></span>
                     <span class="text-sm text-gray-500 dark:text-zinc-400 shrink-0">
-                        {{ group.streams.length }} streams &middot; {{ group.streams.reduce((s, x) => s + x.viewer_count, 0).toLocaleString() }} viewers
+                        {{ countLabel(group.streams.length, 'stream') }} &middot; {{ countLabel(group.streams.reduce((s, x) => s + x.viewer_count, 0), 'viewer') }}
                     </span>
                     <ChevronDown class="w-4 h-4 text-gray-400 transition-transform duration-200 shrink-0" :class="{ 'rotate-180': collapsed[group.name] }" />
                 </div>

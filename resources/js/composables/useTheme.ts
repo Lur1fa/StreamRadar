@@ -4,11 +4,14 @@ type Theme = 'light' | 'dark' | 'system';
 
 const theme = ref<Theme>((localStorage.getItem('theme') as Theme) || 'system');
 
+/** Whether the page is dark right now, with "system" resolved. */
+export const isDark = ref(document.documentElement.classList.contains('dark'));
+
 function applyTheme(value: Theme) {
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const isDark = value === 'dark' || (value === 'system' && prefersDark);
+    isDark.value = value === 'dark' || (value === 'system' && prefersDark);
 
-    document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.classList.toggle('dark', isDark.value);
 }
 
 export function useTheme() {

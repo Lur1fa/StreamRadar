@@ -34,6 +34,13 @@ class TwitchGqlService
     /** Logins or ids per users query. */
     private const BATCH_SIZE = 100;
 
+    /** Followed videos: how many each channel adds, how many the merged list keeps, and how long it is reused. */
+    private const VIDEOS_PER_CHANNEL = 20;
+
+    private const FOLLOWED_VIDEOS_LIMIT = 300;
+
+    private const FOLLOWED_VIDEOS_CACHE_SECONDS = 300;
+
     /** Category aliases per query. */
     private const CATEGORY_BATCH_SIZE = 50;
 
@@ -170,20 +177,37 @@ class TwitchGqlService
         }
 
         $variables += ['first' => self::LIST_LIMIT];
-        $key = 'twitch:list:'.sha1($query.json_encode($variables));
 
-        // Later slices read the copy kept for PAGING_CACHE_SECONDS, so a list that re-sorts after
-        // the first minute cannot shift the offsets under a viewer who is paging through it.
+        return $this->cachedPage($query, $variables, self::LIST_CACHE_SECONDS, fn () => $this->fetchList($query, $variables, $connection, $map), $cursor, $first);
+    }
+
+    /**
+     * One slice of a list that $fetch loads whole; $query and $variables name it in the cache.
+     *
+     * @param  array<string, mixed>  $variables
+     * @param  \Closure(): list<array>  $fetch
+     * @return array{items: list<array>, cursor: ?string}
+     */
+    private function cachedPage(string $query, array $variables, int $seconds, \Closure $fetch, ?string $cursor, int $first): array
+    {
+        $key = 'twitch:list:'.sha1($query.json_encode($variables));
+        $load = function () use ($key, $fetch) {
+            $items = $fetch();
+            Cache::put($key.':paging', $items, self::PAGING_CACHE_SECONDS);
+
+            return $items;
+        };
+
+        // Later slices read the copy kept for PAGING_CACHE_SECONDS, so a list that re-sorts when
+        // the first page refreshes cannot shift the offsets under a viewer who is paging through it.
         $items = $cursor !== null ? Cache::get($key.':paging') : null;
-        $items ??= $cursor !== null
-            ? $this->fetchList($key, $query, $variables, $connection, $map)
-            : Cache::remember($key, self::LIST_CACHE_SECONDS, fn () => $this->fetchList($key, $query, $variables, $connection, $map));
+        $items ??= $cursor !== null ? $load() : Cache::remember($key, $seconds, $load);
 
         return SlicedPage::slice($items, $cursor, $first);
     }
 
     /** @return list<array> */
-    private function fetchList(string $key, string $query, array $variables, callable $connection, callable $map): array
+    private function fetchList(string $query, array $variables, callable $connection, callable $map): array
     {
         $edges = $connection($this->gql->query($query, $variables))['edges'] ?? [];
         $items = [];
@@ -192,7 +216,6 @@ class TwitchGqlService
                 $items[] = $map($edge['node']);
             }
         }
-        Cache::put($key.':paging', $items, self::PAGING_CACHE_SECONDS);
 
         return $items;
     }
@@ -548,6 +571,41 @@ class TwitchGqlService
     }
 
     /**
+     * The newest videos of several channels as one list, newest first. A recording that is still running is left out:
+     * it has no thumbnail yet, and its channel is live.
+     *
+     * @param  list<string>  $logins
+     * @param  ?string  $type  archive|highlight|upload, null for all
+     * @return array{items: list<array<string, mixed>>, cursor: ?string} items as from channelVideos(), each with its `owner`
+     */
+    public function videosByUsers(array $logins, ?string $type, ?string $cursor, int $first = 30): array
+    {
+        $twitchType = $type === null ? null : (self::VIDEO_TYPES[$type] ?? throw new \InvalidArgumentException("Unknown video type {$type}"));
+        $logins = array_values(array_unique(array_map('strtolower', $logins)));
+        sort($logins);
+        if ($logins === [] || ! SlicedPage::isValid($cursor)) {
+            return ['items' => [], 'cursor' => null];
+        }
+
+        $variables = ['first' => self::VIDEOS_PER_CHANNEL, 'type' => $twitchType];
+        $fetch = function () use ($logins, $variables) {
+            $items = [];
+            foreach ($this->users(GqlQueries::USERS_VIDEOS, 'logins', $logins, $variables) as $user) {
+                foreach ($user['videos']['edges'] ?? [] as $edge) {
+                    if (! empty($edge['node']) && ($edge['node']['status'] ?? null) !== 'RECORDING') {
+                        $items[] = $this->videoItem($edge['node']) + ['owner' => $this->user($user)];
+                    }
+                }
+            }
+            usort($items, fn (array $a, array $b) => strtotime((string) $b['published_at']) <=> strtotime((string) $a['published_at']));
+
+            return array_slice($items, 0, self::FOLLOWED_VIDEOS_LIMIT);
+        };
+
+        return $this->cachedPage(GqlQueries::USERS_VIDEOS, ['logins' => $logins] + $variables, self::FOLLOWED_VIDEOS_CACHE_SECONDS, $fetch, $cursor, $first);
+    }
+
+    /**
      * @param  string  $period  day|week|month|all
      * @return array{items: list<array<string, mixed>>, cursor: ?string}
      */
@@ -708,11 +766,11 @@ class TwitchGqlService
     }
 
     /** @return array<int, array<string, mixed>> raw user nodes, BATCH_SIZE per request */
-    private function users(string $query, string $variable, array $values): array
+    private function users(string $query, string $variable, array $values, array $variables = []): array
     {
         $all = [];
         foreach (array_chunk(array_values($values), self::BATCH_SIZE) as $chunk) {
-            foreach ($this->gql->query($query, [$variable => $chunk])['users'] ?? [] as $user) {
+            foreach ($this->gql->query($query, [$variable => $chunk] + $variables)['users'] ?? [] as $user) {
                 if (! empty($user)) {
                     $all[] = $user;
                 }

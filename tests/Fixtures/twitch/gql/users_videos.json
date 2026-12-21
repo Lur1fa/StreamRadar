@@ -1,0 +1,119 @@
+{
+    "data": {
+        "users": [
+            {
+                "id": "37402112",
+                "login": "shroud",
+                "displayName": "shroud",
+                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c754eebf-745b-4e0a-814a-10bcaecaabbc-profile_image-300x300.png",
+                "videos": {
+                    "edges": [
+                        {
+                            "node": {
+                                "id": "2962393040",
+                                "title": "trying to master the art of forknife first person mode...",
+                                "lengthSeconds": 50077,
+                                "viewCount": 296612,
+                                "publishedAt": "2026-12-18T20:16:36Z",
+                                "broadcastType": "ARCHIVE",
+                                "previewThumbnailURL": "https://static-cdn.jtvnw.net/cf_vods/d2vi6trrdongqn/40751c9125c91ffd7710_shroud_321660012254_1797624992//thumb/thumb0-320x180.jpg",
+                                "game": {
+                                    "id": "33214",
+                                    "name": "Fortnite"
+                                },
+                                "status": "RECORDED"
+                            }
+                        },
+                        {
+                            "node": {
+                                "id": "2961366086",
+                                "title": "dont ask.. haven't played a FPS in 2+months.. this now has an  FPS mode  what am i doing here",
+                                "lengthSeconds": 17039,
+                                "viewCount": 135085,
+                                "publishedAt": "2026-12-17T17:27:59Z",
+                                "broadcastType": "ARCHIVE",
+                                "previewThumbnailURL": "https://static-cdn.jtvnw.net/cf_vods/d2nvs31859zcd8/a5cea22c71e428d60306_shroud_318112637687_1797528474//thumb/thumb0-320x180.jpg",
+                                "game": {
+                                    "id": "33214",
+                                    "name": "Fortnite"
+                                },
+                                "status": "RECORDED"
+                            }
+                        },
+                        {
+                            "node": {
+                                "id": "2960517530",
+                                "title": "[DROPS+2GIFTS=PETTHING] CYCLONE BUFFED BUT IM STILL  POOR>... GG....G",
+                                "lengthSeconds": 18323,
+                                "viewCount": 103844,
+                                "publishedAt": "2026-12-16T18:06:06Z",
+                                "broadcastType": "ARCHIVE",
+                                "previewThumbnailURL": "https://static-cdn.jtvnw.net/cf_vods/d2nvs31859zcd8/c6cd1461da503175d5fa_shroud_318884274136_1797444361//thumb/thumb0-320x180.jpg",
+                                "game": {
+                                    "id": "1702520304",
+                                    "name": "Path of Exile 2"
+                                },
+                                "status": "RECORDED"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "108268890",
+                "login": "gorgc",
+                "displayName": "Gorgc",
+                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/gorgc-profile_image-469e05d25a1e8594-300x300.jpeg",
+                "videos": {
+                    "edges": [
+                        {
+                            "node": {
+                                "id": "2964180682",
+                                "title": "STREAMER TOUR WARMUP - PLAYING AGAINST GPK OR COOMAN STACK",
+                                "lengthSeconds": 21020,
+                                "viewCount": 95532,
+                                "publishedAt": "2026-12-20T17:46:44Z",
+                                "broadcastType": "ARCHIVE",
+                                "previewThumbnailURL": "https://static-cdn.jtvnw.net/cf_vods/d3fi1amfgojobc/0a9a7d184c67a05e6c43_gorgc_319828184549_1797788799//thumb/thumb0-320x180.jpg",
+                                "game": {
+                                    "id": "29595",
+                                    "name": "Dota 2"
+                                },
+                                "status": "RECORDED"
+                            }
+                        },
+                        {
+                            "node": {
+                                "id": "2963087103",
+                                "title": "Collapse team vs Gorgc - Streamer tournament - Seeding match",
+                                "lengthSeconds": 22440,
+                                "viewCount": 111453,
+                                "publishedAt": "2026-12-19T14:53:43Z",
+                                "broadcastType": "ARCHIVE",
+                                "previewThumbnailURL": "https://static-cdn.jtvnw.net/cf_vods/d3fi1amfgojobc/0bf11ca575c287c68999_gorgc_319811215845_1797692016//thumb/thumb0-320x180.jpg",
+                                "game": null,
+                                "status": "RECORDED"
+                            }
+                        },
+                        {
+                            "node": {
+                                "id": "2962016112",
+                                "title": "Gorgc Team vs Nightfall team - LB COMEBACK? Streamer tour delay 90s !team",
+                                "lengthSeconds": 24630,
+                                "viewCount": 110241,
+                                "publishedAt": "2026-12-18T11:07:04Z",
+                                "broadcastType": "ARCHIVE",
+                                "previewThumbnailURL": "https://static-cdn.jtvnw.net/cf_vods/d3fi1amfgojobc/093002d740e5ee931ff2_gorgc_319794121829_1797592019//thumb/thumb0-320x180.jpg",
+                                "game": {
+                                    "id": "29595",
+                                    "name": "Dota 2"
+                                },
+                                "status": "RECORDED"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+}

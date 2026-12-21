@@ -63,16 +63,21 @@ class WatchPosition extends Model
     }
 
     /**
-     * How far the account is in each of these videos, 0 to 1; videos without a position are left out.
+     * Adds how far the account is in each video of a list (0 to 1, null when not started).
      *
-     * @param  array<int, string>  $videoIds
-     * @return array<string, float>
+     * @param  array{items: list<array<string, mixed>>, cursor: ?string}  $page
+     * @return array{items: list<array<string, mixed>>, cursor: ?string}
      */
-    public static function progress(User $user, array $videoIds): array
+    public static function withProgress(array $page, User $user): array
     {
-        return static::ownedBy($user)->whereIn('video_id', $videoIds)->get()
-            ->mapWithKeys(fn (WatchPosition $p) => [$p->video_id => round($p->position / max(1, $p->length), 4)])
-            ->all();
+        $positions = static::ownedBy($user)->whereIn('video_id', array_column($page['items'], 'id'))->get()->keyBy('video_id');
+        $page['items'] = array_map(function (array $video) use ($positions) {
+            $p = $positions->get($video['id']);
+
+            return [...$video, 'progress' => $p ? round($p->position / max(1, $p->length), 4) : null];
+        }, $page['items']);
+
+        return $page;
     }
 
     /** @return list<array<string, mixed>> the "Continue watching" row, newest first */

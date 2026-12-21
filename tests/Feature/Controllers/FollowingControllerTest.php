@@ -164,7 +164,7 @@ test('following pages redirect guests', function (string $url) {
     auth()->logout();
 
     $this->get($url)->assertRedirect('/login');
-})->with(['/following', '/following/channels', '/following/categories', '/following/categories/all', '/', '/tracking']);
+})->with(['/following', '/following/videos', '/following/channels', '/following/categories', '/following/categories/all', '/', '/tracking']);
 
 test('flash messages survive the redirects from old urls', function () {
     Http::fake();
@@ -180,4 +180,76 @@ test('flash messages survive the redirects from old urls', function () {
 test('following a channel with an over-long login returns a validation error', function () {
     $this->from('/following/channels')->post('/tracking/channels', ['user_login' => str_repeat('a', 300)])
         ->assertRedirect('/following/channels')->assertSessionHasErrors('user_login');
+});
+
+function usersVideosFixture(): array
+{
+    return json_decode(file_get_contents(base_path('tests/Fixtures/twitch/gql/users_videos.json')), true);
+}
+
+test('videos tab defers the videos of this accounts active channels', function () {
+    TrackedChannel::factory()->create(['user_login' => 'shroud']);
+    TrackedChannel::factory()->create(['user_login' => 'gorgc']);
+    TrackedChannel::factory()->inactive()->create(['user_login' => 'inactive1']);
+    TrackedChannel::factory()->create(['user_login' => 'someoneelse', 'owner_id' => User::factory()->create()->id]);
+    BlacklistRule::factory()->channel('gorgc')->create();
+    Http::fake(['gql.twitch.tv/*' => Http::response(usersVideosFixture())]);
+
+    $this->get('/following/videos')->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('FollowingVideos')
+            ->where('type', 'all')
+            ->where('hasChannels', true)
+            ->missing('videos')
+            ->loadDeferredProps(function ($reload) {
+                $reload->has('videos.items', 6)->where('videos.cursor', null);
+                expect($reload->toArray()['props']['videos']['items'][0]['owner']['profile_image_url'])->toStartWith('/relay/img/');
+                assertNoThirdPartyImageUrls($reload->toArray()['props']);
+            }));
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => $r['variables']['logins'] === ['gorgc', 'shroud'] && $r['variables']['type'] === null);
+});
+
+test('videos tab filters by type and ignores unknown types', function (string $query, string $type, ?string $sent) {
+    TrackedChannel::factory()->create(['user_login' => 'shroud']);
+    Http::fake(['gql.twitch.tv/*' => Http::response(usersVideosFixture())]);
+
+    $this->get('/following/videos'.$query)->assertOk()
+        ->assertInertia(fn ($page) => $page->where('type', $type)->loadDeferredProps(fn ($reload) => $reload->has('videos.items')));
+    Http::assertSent(fn ($r) => $r['variables']['type'] === $sent);
+})->with([
+    ['?type=highlight', 'highlight', 'HIGHLIGHT'],
+    ['?type=bogus', 'all', null],
+    ['?type[]=archive', 'all', null],
+]);
+
+test('videos tab without channels sends no request', function () {
+    Http::fake();
+
+    $this->get('/following/videos')->assertOk()
+        ->assertInertia(fn ($page) => $page->where('hasChannels', false)
+            ->loadDeferredProps(fn ($reload) => $reload->where('videos.items', [])));
+    Http::assertNothingSent();
+});
+
+test('more videos returns the next slice', function () {
+    TrackedChannel::factory()->create(['user_login' => 'shroud']);
+    $body = usersVideosFixture();
+    $node = $body['data']['users'][0]['videos']['edges'][0]['node'];
+    $body['data']['users'][0]['videos']['edges'] = array_map(fn (int $i) => ['node' => ['id' => (string) $i] + $node], range(1, 40));
+    $body['data']['users'] = [$body['data']['users'][0]];
+    Http::fake(['gql.twitch.tv/*' => Http::response($body)]);
+
+    $response = $this->getJson('/following/videos/more?cursor=30')->assertOk()->assertJsonCount(10, 'items')->assertJsonPath('cursor', null);
+    assertNoThirdPartyImageUrls($response->json());
+});
+
+test('videos tab degrades when twitch is unavailable', function () {
+    TrackedChannel::factory()->create(['user_login' => 'shroud']);
+    Http::fake(['gql.twitch.tv/*' => Http::response('boom', 500)]);
+
+    $this->get('/following/videos')->assertOk()
+        ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload->where('videos', null)));
+    $this->getJson('/following/videos/more?cursor=30')->assertStatus(503);
 });

@@ -258,6 +258,7 @@ export interface PlayerPrefs {
     wheel_volume: 'off' | 'on' | 'alt' | 'ctrl' | 'shift';
     /** Percent per wheel step. */
     volume_step: number;
+    miniplayer: boolean;
 }
 
 export interface Prefs {

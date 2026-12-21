@@ -21,6 +21,12 @@ test('saving merges over what is stored', function () {
     expect($chat['font_size'])->toBe(16)->and($chat['reverse'])->toBeTrue();
 });
 
+test('a user turns the miniplayer off', function () {
+    $this->putJson('/preferences', ['player' => ['miniplayer' => false]])
+        ->assertOk()
+        ->assertJsonPath('player.miniplayer', false);
+});
+
 test('invalid values give 422 with the field path', function () {
     $this->putJson('/preferences', ['chat' => ['separator_color' => 'red', 'font_size' => 99]])
         ->assertStatus(422)

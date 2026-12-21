@@ -45,6 +45,10 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
         <p v-if="errors._" role="alert" class="mt-2 text-xs text-red-600 dark:text-red-400">{{ errors._ }}</p>
 
         <div v-if="player" class="divide-y divide-gray-100 dark:divide-zinc-800">
+            <SettingRow label="Miniplayer" description="Keep playing in a small player when you leave a stream or video." for="player-miniplayer">
+                <ToggleSwitch id="player-miniplayer" :model-value="player.miniplayer" @update:model-value="set('miniplayer', $event)" />
+            </SettingRow>
+
             <h4 :class="subheadClass">Live streams</h4>
             <SettingRow label="Always open in theatre mode" description="Channel pages open in theatre mode. When off, the last choice is remembered." for="player-always-theatre">
                 <ToggleSwitch id="player-always-theatre" :model-value="player.always_theatre" @update:model-value="set('always_theatre', $event)" />

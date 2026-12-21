@@ -82,7 +82,7 @@ class GqlClient
     private function send(array $body, array $headers, bool $allowNotFound = false): ?array
     {
         if (Cache::has(self::CIRCUIT_BREAKER_KEY)) {
-            throw new TwitchUnavailable('Twitch GraphQL circuit breaker open, skipping request');
+            throw new GqlCircuitOpen('Twitch GraphQL circuit breaker open, skipping request');
         }
 
         try {

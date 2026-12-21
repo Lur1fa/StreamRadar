@@ -2,8 +2,11 @@
 
 namespace App\Services\Watch;
 
+use App\Services\Twitch\GqlCircuitOpen;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
+use App\Support\Redactor;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -12,6 +15,8 @@ use Illuminate\Support\Facades\Http;
 /**
  * Playback tokens and the usher master playlist of a live channel. One token
  * per channel is shared by everyone watching it and replaced before it expires.
+ * The token is asked for as the channel's active player type (PlayerTypes), and
+ * the cached master records that type as its source.
  */
 class PlaybackService
 {
@@ -21,7 +26,15 @@ class PlaybackService
 
     private const EXPIRY_MARGIN_SECONDS = 60;
 
-    public function __construct(private TwitchGqlService $twitch) {}
+    /** Long enough for one pass through the player-type list. */
+    private const MASTER_LOCK_SECONDS = 30;
+
+    private const MASTER_LOCK_WAIT_SECONDS = 5;
+
+    /** After every type failed, how long the cached master is served before trying again. */
+    private const HOLD_SECONDS = 30;
+
+    public function __construct(private TwitchGqlService $twitch, private PlayerTypes $playerTypes) {}
 
     /**
      * @return list<Variant>
@@ -30,14 +43,157 @@ class PlaybackService
      */
     public function liveVariants(string $login, bool $refresh = false): array
     {
-        $key = "watch:live:{$login}:master";
+        return $this->liveMaster($login, $refresh)['variants'];
+    }
 
-        $cached = $refresh ? null : Cache::get($key);
-        if (is_array($cached) && is_array($cached['variants'] ?? null)) {
-            return array_map(fn (array $v) => new Variant(...$v), $cached['variants']);
+    /**
+     * The channel's master and the player type it was fetched as.
+     *
+     * A master is fetched as the channel's active type. When that type's token
+     * or usher request fails, the type is skipped and the next one is tried.
+     * A refusal (PlaybackForbidden) moves on too, but the refused type is
+     * skipped only once a later type answers: when every type is refused, the
+     * channel itself is, and the first refusal is thrown with nothing skipped.
+     * When every type fails, or the GraphQL breaker is open (never a type
+     * failure), the cached master keeps being served with its own source, as
+     * before ad avoidance; with none, the failure is thrown. One request per
+     * channel refetches at a time (the master lock).
+     *
+     * @return array{source: string, variants: list<Variant>}
+     *
+     * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable
+     */
+    public function liveMaster(string $login, bool $refresh = false): array
+    {
+        $seen = $this->cachedMaster($login);
+        if (! $refresh && $seen !== null
+            && ($seen['source'] === $this->playerTypes->active($login) || Cache::has($this->holdKey($login)))) {
+            return $seen;
         }
 
-        $token = $this->twitch->streamPlaybackToken($login, bin2hex(random_bytes(16)));
+        try {
+            return Cache::lock($this->masterKey($login).':lock', self::MASTER_LOCK_SECONDS)
+                ->block(self::MASTER_LOCK_WAIT_SECONDS, fn () => $this->refetchMaster($login, $refresh, $seen));
+        } catch (LockTimeoutException) {
+            throw new TwitchUnavailable('Live master is being fetched by another request');
+        }
+    }
+
+    /**
+     * Under the master lock: the master as the first type that answers.
+     *
+     * @param  array{source: string, variants: list<Variant>}|null  $seen  the cached master before the lock
+     * @return array{source: string, variants: list<Variant>}
+     *
+     * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable
+     */
+    private function refetchMaster(string $login, bool $refresh, ?array $seen): array
+    {
+        $previous = $this->cachedMaster($login);
+        if ($previous !== null) {
+            // Another request refetched while this one waited for the lock (for a
+            // refresh, only a master other than the spent one counts), or it found
+            // every type failing and holds the cached master for a while.
+            $current = $previous['source'] === $this->playerTypes->active($login);
+            if ($refresh ? $current && $previous != $seen : $current || Cache::has($this->holdKey($login))) {
+                return $previous;
+            }
+        }
+        // A refresh means the cached master's token is spent: it cannot stand in.
+        $standIn = $refresh ? null : $previous;
+        $tried = [];
+        /** @var array<string, string> $refused refused types (=> redacted reason), skipped once a later type answers */
+        $refused = [];
+        $firstRefusal = null;
+
+        while (true) {
+            $source = $this->playerTypes->active($login, array_keys($refused));
+            if ($standIn !== null && $standIn['source'] === $source) {
+                // The cached master is the next type's: it answers for the refused ones.
+                $this->skipRefused($login, $refused);
+
+                return $standIn;
+            }
+
+            try {
+                $variants = $this->fetchMaster($login, $source);
+                Cache::forget($this->holdKey($login));
+                $this->skipRefused($login, $refused);
+
+                return ['source' => $source, 'variants' => $variants];
+            } catch (GqlCircuitOpen $e) {
+                return $this->standIn($login, $standIn, $e);
+            } catch (PlaybackForbidden $e) {
+                $firstRefusal ??= $e;
+                if ($source === PlayerTypes::FINAL) {
+                    return $this->standIn($login, $standIn, $firstRefusal);
+                }
+                $refused[$source] = Redactor::message($e->getMessage());
+            } catch (TwitchUnavailable $e) {
+                if ($source === PlayerTypes::FINAL || isset($tried[$source])) {
+                    return $this->standIn($login, $standIn, $e);
+                }
+                $tried[$source] = true;
+                $this->playerTypes->switchFrom($login, $source, 'could not be fetched ('.Redactor::message($e->getMessage()).')', ad: false);
+            }
+        }
+    }
+
+    /**
+     * A later type answered: the refusals were the types' own, so skip them.
+     *
+     * @param  array<string, string>  $refused
+     */
+    private function skipRefused(string $login, array $refused): void
+    {
+        foreach ($refused as $entry => $reason) {
+            $this->playerTypes->switchFrom($login, $entry, "was refused ({$reason})", ad: false);
+        }
+    }
+
+    /**
+     * Every type failed: keep serving the cached master, and leave the list
+     * alone for a while, so polls do not ask Twitch for tokens every second.
+     *
+     * @param  array{source: string, variants: list<Variant>}|null  $standIn
+     * @return array{source: string, variants: list<Variant>}
+     */
+    private function standIn(string $login, ?array $standIn, TwitchUnavailable|PlaybackForbidden $e): array
+    {
+        if ($standIn === null) {
+            throw $e;
+        }
+        Cache::put($this->holdKey($login), true, self::HOLD_SECONDS);
+
+        return $standIn;
+    }
+
+    /** @return array{source: string, variants: list<Variant>}|null */
+    private function cachedMaster(string $login): ?array
+    {
+        $cached = Cache::get($this->masterKey($login));
+        if (! is_array($cached) || ! is_array($cached['variants'] ?? null) || ! is_string($cached['source'] ?? null)) {
+            return null;
+        }
+
+        return ['source' => $cached['source'], 'variants' => array_map(fn (array $v) => new Variant(...$v), $cached['variants'])];
+    }
+
+    private function holdKey(string $login): string
+    {
+        return $this->masterKey($login).':hold';
+    }
+
+    /**
+     * @return list<Variant>
+     *
+     * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable
+     */
+    private function fetchMaster(string $login, string $source): array
+    {
+        $key = $this->masterKey($login);
+        [$playerType, $platform] = PlayerTypes::split($source);
+        $token = $this->twitch->streamPlaybackToken($login, bin2hex(random_bytes(16)), $playerType, $platform);
         $value = json_decode($token['value'], true);
         if (! is_array($value)) {
             throw new TwitchUnavailable('Unreadable playback token');
@@ -73,10 +229,24 @@ class PlaybackService
 
         $ttl = min(self::MAX_CACHE_SECONDS, (int) ($value['expires'] ?? 0) - self::EXPIRY_MARGIN_SECONDS - now()->timestamp);
         if ($ttl > 0) {
-            Cache::put($key, ['variants' => array_map(fn (Variant $v) => (array) $v, $variants)], $ttl);
+            Cache::put($key, ['source' => $source, 'variants' => array_map(fn (Variant $v) => (array) $v, $variants)], $ttl);
         }
 
         return $variants;
+    }
+
+    /** The player type (`type/platform`) of the channel's cached master, if one is cached. */
+    public function liveSource(string $login): ?string
+    {
+        $cached = Cache::get($this->masterKey($login));
+        $source = is_array($cached) ? ($cached['source'] ?? null) : null;
+
+        return is_string($source) ? $source : null;
+    }
+
+    private function masterKey(string $login): string
+    {
+        return "watch:live:{$login}:master";
     }
 
     /**

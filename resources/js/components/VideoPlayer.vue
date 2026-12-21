@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import type Hls from 'hls.js';
 import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, Settings, Volume2, VolumeX } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils';
 import { useLiveState } from '@/composables/useLiveState';
+import PlayerTooltip from '@/components/PlayerTooltip.vue';
+import VideoStats from '@/components/VideoStats.vue';
+import { SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
+import { isTyping, modalOpen } from '@/utils/keyboard';
 
 const props = withDefaults(defineProps<{
     src: string;
@@ -21,12 +25,12 @@ const emit = defineEmits<{
     duration: [seconds: number];
 }>();
 
-const SEEK_STEP = 10;
 const TIME_EMIT_MS = 250;
+const HINT_MS = 1000;
 
 /** The live ad-break state sits next to the master playlist: .../master.m3u8 -> .../state. */
 const stateUrl = () => props.src.replace(/master\.m3u8$/, 'state');
-const { adBreak, startPolling, stopPolling } = useLiveState(stateUrl);
+const { adBreak, source, switching, startPolling, stopPolling } = useLiveState(stateUrl);
 
 const MAX_REBUILDS = 5;
 const REBUILD_DELAY_MS = 3000;
@@ -48,9 +52,13 @@ const currentTime = ref(0);
 const duration = ref(0);
 const levels = ref<LevelOption[]>([]);
 const selectedLevel = ref(-1);
+const activeLevel = ref(-1); // the level hls is playing (differs from selectedLevel on Auto)
 const menuOpen = ref(false);
 const menuButton = ref<HTMLButtonElement | null>(null);
+const theatreButton = ref<HTMLButtonElement | null>(null);
 const fullscreen = ref(false);
+const hint = ref('');
+const showStats = ref(readStored<boolean>('sr.videoStats', false) === true);
 
 const saved = readStored<{ volume?: number; muted?: boolean }>('player.volume', {});
 const volume = ref(typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1);
@@ -164,6 +172,8 @@ async function start() {
                 .map(({ index, label }) => ({ index, label }));
             if (wantsPlay) play();
         });
+
+        instance.on(HlsLib.Events.LEVEL_SWITCHED, (_event, data) => { activeLevel.value = data.level; });
 
         instance.on(HlsLib.Events.LEVEL_UPDATED, (_event, data) => {
             if (props.live && mine === generation && data.details.live === false && wantsPlay) checkEnded();
@@ -324,6 +334,19 @@ function onLoadedData() {
     }
 }
 
+function toggleStats() {
+    showStats.value = !showStats.value;
+    writeStored('sr.videoStats', showStats.value);
+    menuOpen.value = false;
+}
+
+/** The panel's close button goes away with it: give focus back to the menu that opened the panel. */
+async function closeStats() {
+    toggleStats();
+    await nextTick();
+    (menuButton.value ?? container.value)?.focus();
+}
+
 function setQuality(index: number) {
     selectedLevel.value = index;
     if (hls.value) hls.value.currentLevel = index;
@@ -354,6 +377,31 @@ function applyVolume() {
     writeStored('player.volume', { volume: volume.value, muted: muted.value });
 }
 
+let hintTimer: number | undefined;
+
+/** A centred pill that confirms a keyboard action for a second. */
+function showHint(text: string) {
+    hint.value = text;
+    clearTimeout(hintTimer);
+    hintTimer = window.setTimeout(() => { hint.value = ''; }, HINT_MS);
+}
+
+const percent = () => `${Math.round(volume.value * 100)}%`;
+
+function changeVolume(delta: number) {
+    volume.value = Math.min(1, Math.max(0, Math.round((volume.value + delta) * 100) / 100));
+    if (delta > 0) muted.value = false;
+    else if (volume.value === 0) muted.value = true;
+    applyVolume();
+    showHint(muted.value ? 'Muted' : `Volume ${percent()}`);
+}
+
+function seekBy(seconds: number) {
+    if (!duration.value) return;
+    seekTo((video.value?.currentTime ?? 0) + seconds);
+    showHint(`${seconds > 0 ? '+' : '\u2212'}${Math.abs(seconds)} s`);
+}
+
 function onVolumeInput(e: Event) {
     volume.value = Number((e.target as HTMLInputElement).value);
     muted.value = volume.value === 0;
@@ -363,6 +411,12 @@ function onVolumeInput(e: Event) {
 function toggleMute() {
     muted.value = !muted.value;
     applyVolume();
+    showHint(muted.value ? 'Muted' : `Volume ${percent()}`);
+}
+
+/** An element that was removed or hidden (v-show, display:none) no longer shows its focus. */
+function hiddenOrRemoved(el: HTMLElement): boolean {
+    return !el.isConnected || el.getClientRects().length === 0;
 }
 
 function toggleTheatre() {
@@ -373,6 +427,31 @@ function toggleTheatre() {
     ownTheatre.value = !ownTheatre.value;
     writeStored('player.theatre', ownTheatre.value);
     emit('theatre', ownTheatre.value);
+    // The page hides its chat in theatre: if that held focus, move it to the player.
+    const focused = document.activeElement;
+    if (!(focused instanceof HTMLElement) || focused === document.body) return;
+    nextTick(() => {
+        if (!hiddenOrRemoved(focused)) return;
+        const button = theatreButton.value;
+        (button && !hiddenOrRemoved(button) ? button : container.value)?.focus();
+    });
+}
+
+/**
+ * The player's own theatre (a page that does not own theatre, i.e. a VOD): Alt+T toggles it and
+ * Escape leaves it, with useTheatre's rules: not for a key already handled (the quality menu's
+ * Escape), not while typing or with a modal dialog open, not in full screen (the browser's Escape).
+ */
+function onTheatreKeydown(e: KeyboardEvent) {
+    if (controlledTheatre.value || e.defaultPrevented || isTyping(e.target) || modalOpen() || document.fullscreenElement) return;
+
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyT') {
+        e.preventDefault();
+        if (!e.repeat) toggleTheatre();
+    } else if (e.key === 'Escape' && ownTheatre.value) {
+        e.preventDefault();
+        toggleTheatre();
+    }
 }
 
 function toggleFullscreen() {
@@ -450,14 +529,6 @@ function onSeekEnd() {
     }, 100);
 }
 
-function onKeydown(e: KeyboardEvent) {
-    if (props.live || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-    // Sliders handle their own arrow keys.
-    if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
-    e.preventDefault();
-    seekTo((video.value?.currentTime ?? 0) + (e.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP));
-}
-
 function formatTime(seconds: number): string {
     const total = Math.max(0, Math.floor(seconds));
     const h = Math.floor(total / 3600);
@@ -466,14 +537,25 @@ function formatTime(seconds: number): string {
     return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
+/** "Auto (720p60)" or the chosen level's label, for the stats panel. */
+const levelMode = computed(() => {
+    const current = levels.value.find((l) => l.index === (selectedLevel.value === -1 ? activeLevel.value : selectedLevel.value));
+    return selectedLevel.value === -1 ? (current ? `Auto (${current.label})` : 'Auto') : (current?.label ?? 'Auto');
+});
+
 const adLabel = computed(() => adBreak.value === null
     ? ''
+    : switching.value ? 'Ad break, switching to backup stream'
     : adBreak.value.remaining === null ? 'Ad break' : `Ad break, back in about ${adBreak.value.remaining} s`);
+
+usePlayerShortcuts({ togglePlay, toggleMute, toggleFullscreen, changeVolume, seekBy, live: () => props.live });
 
 onMounted(() => {
     applyVolume();
     if (!controlledTheatre.value) emit('theatre', ownTheatre.value);
     document.addEventListener('fullscreenchange', onFullscreenChange);
+    // Bubble phase, after the quality menu's capture-phase Escape.
+    document.addEventListener('keydown', onTheatreKeydown);
     if (props.live) startPolling();
     if (!props.live) {
         timeTimer = window.setInterval(() => {
@@ -496,14 +578,16 @@ onBeforeUnmount(() => {
     stopPolling();
     clearInterval(timeTimer);
     clearTimeout(stableTimer);
+    clearTimeout(hintTimer);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     document.removeEventListener('keydown', onMenuKeydown, true);
+    document.removeEventListener('keydown', onTheatreKeydown);
     destroyHls();
 });
 </script>
 
 <template>
-    <div ref="container" tabindex="-1" class="relative bg-black rounded-xl overflow-hidden aspect-video group/player select-none outline-none" @keydown="onKeydown">
+    <div ref="container" data-player-container tabindex="-1" class="relative bg-black rounded-xl overflow-hidden aspect-video group/player select-none outline-none">
         <video
             ref="video"
             class="w-full h-full"
@@ -524,9 +608,15 @@ onBeforeUnmount(() => {
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
         </div>
 
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none" role="status" aria-live="polite">
+            <span v-if="hint" class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium tabular-nums">{{ hint }}</span>
+        </div>
+
         <div v-if="adLabel && !failed" class="absolute inset-0 flex items-center justify-center bg-black/50 pointer-events-none" role="status">
             <span class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium">{{ adLabel }}</span>
         </div>
+
+        <VideoStats v-if="showStats" :video="video" :hls="hls" :live="live" :source="source" :level-mode="levelMode" @close="closeStats" />
 
         <div v-if="failed" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
             <p class="text-sm font-medium">{{ failureMessage }}</p>
@@ -540,22 +630,30 @@ onBeforeUnmount(() => {
                 <span>{{ formatTime(duration) }}</span>
             </div>
             <div class="flex items-center gap-2">
-            <button type="button" class="p-1 hover:text-purple-300" :aria-label="playing ? 'Pause' : 'Play'" @click="togglePlay">
-                <Pause v-if="playing" class="w-5 h-5" />
-                <Play v-else class="w-5 h-5" />
-            </button>
-            <button type="button" class="p-1 hover:text-purple-300" :aria-label="muted ? 'Unmute' : 'Mute'" @click="toggleMute">
-                <VolumeX v-if="muted || volume === 0" class="w-5 h-5" />
-                <Volume2 v-else class="w-5 h-5" />
-            </button>
-            <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" class="w-24 accent-purple-500" @input="onVolumeInput" />
+            <PlayerTooltip v-slot="{ describedby }" :text="playing ? 'Pause' : 'Play'" :shortcut="SHORTCUTS.play">
+                <button type="button" class="p-1 hover:text-purple-300" :aria-label="playing ? 'Pause' : 'Play'" :aria-describedby="describedby" @click="togglePlay">
+                    <Pause v-if="playing" class="w-5 h-5" />
+                    <Play v-else class="w-5 h-5" />
+                </button>
+            </PlayerTooltip>
+            <PlayerTooltip v-slot="{ describedby }" :text="muted ? 'Unmute' : 'Mute'" :shortcut="SHORTCUTS.mute">
+                <button type="button" class="p-1 hover:text-purple-300" :aria-label="muted ? 'Unmute' : 'Mute'" :aria-describedby="describedby" @click="toggleMute">
+                    <VolumeX v-if="muted || volume === 0" class="w-5 h-5" />
+                    <Volume2 v-else class="w-5 h-5" />
+                </button>
+            </PlayerTooltip>
+            <PlayerTooltip v-slot="{ describedby }" text="Volume">
+                <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" class="w-24 accent-purple-500" @input="onVolumeInput" />
+            </PlayerTooltip>
 
             <span class="ml-auto"></span>
 
             <div class="relative">
-                <button ref="menuButton" type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
-                    <Settings class="w-5 h-5" />
-                </button>
+                <PlayerTooltip v-slot="{ describedby }" text="Quality" :disabled="menuOpen">
+                    <button ref="menuButton" type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-describedby="describedby" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
+                        <Settings class="w-5 h-5" />
+                    </button>
+                </PlayerTooltip>
                 <ul v-if="menuOpen" class="absolute bottom-full right-0 mb-2 min-w-28 py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10" role="menu">
                     <li v-for="option in [{ index: -1, label: 'Auto' }, ...levels]" :key="option.index">
                         <button
@@ -566,26 +664,41 @@ onBeforeUnmount(() => {
                             @click="setQuality(option.index)"
                         >{{ option.label }}</button>
                     </li>
+                    <li class="border-t border-white/10 mt-1 pt-1">
+                        <button
+                            type="button"
+                            role="menuitemcheckbox"
+                            :aria-checked="showStats"
+                            :class="['block w-full px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800', showStats && 'text-purple-400 font-semibold']"
+                            @click="toggleStats"
+                        >Video stats</button>
+                    </li>
                 </ul>
             </div>
-            <button
-                v-if="controlledTheatre"
-                type="button"
-                data-theatre-toggle
-                class="p-1 rounded hover:text-purple-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
-                aria-label="Theatre mode (Alt+T)"
-                :aria-pressed="theatre"
-                @click="toggleTheatre"
-            >
-                <PanelTop class="w-5 h-5" />
-            </button>
-            <button v-else type="button" class="p-1 hover:text-purple-300 hidden lg:block" :aria-label="theatre ? 'Exit theatre mode' : 'Theatre mode'" @click="toggleTheatre">
-                <PanelTop class="w-5 h-5" />
-            </button>
-            <button type="button" class="p-1 hover:text-purple-300" :aria-label="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" @click="toggleFullscreen">
-                <Minimize v-if="fullscreen" class="w-5 h-5" />
-                <Maximize v-else class="w-5 h-5" />
-            </button>
+            <PlayerTooltip v-if="controlledTheatre" v-slot="{ describedby }" :text="theatre ? 'Exit theatre mode' : 'Theatre mode'" :shortcut="SHORTCUTS.theatre">
+                <button
+                    type="button"
+                    data-theatre-toggle
+                    class="p-1 rounded hover:text-purple-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+                    aria-label="Theatre mode (Alt+T)"
+                    :aria-describedby="describedby"
+                    :aria-pressed="theatre"
+                    @click="toggleTheatre"
+                >
+                    <PanelTop class="w-5 h-5" />
+                </button>
+            </PlayerTooltip>
+            <PlayerTooltip v-else v-slot="{ describedby }" class="max-lg:hidden" :text="theatre ? 'Exit theatre mode' : 'Theatre mode'" :shortcut="SHORTCUTS.theatre">
+                <button ref="theatreButton" type="button" class="p-1 hover:text-purple-300" :aria-label="theatre ? 'Exit theatre mode' : 'Theatre mode'" :aria-describedby="describedby" @click="toggleTheatre">
+                    <PanelTop class="w-5 h-5" />
+                </button>
+            </PlayerTooltip>
+            <PlayerTooltip v-slot="{ describedby }" :text="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" :shortcut="SHORTCUTS.fullscreen">
+                <button type="button" class="p-1 hover:text-purple-300" :aria-label="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" :aria-describedby="describedby" @click="toggleFullscreen">
+                    <Minimize v-if="fullscreen" class="w-5 h-5" />
+                    <Maximize v-else class="w-5 h-5" />
+                </button>
+            </PlayerTooltip>
             </div>
         </div>
     </div>

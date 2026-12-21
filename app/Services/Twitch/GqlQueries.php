@@ -21,7 +21,7 @@ class GqlQueries
 
     public const BADGES = 'query($id: ID!) { badges { setID version title imageURL(size: DOUBLE) } user(id: $id) { broadcastBadges { setID version title imageURL(size: DOUBLE) } } }';
 
-    public const PLAYBACK_TOKEN = 'query($login: String!) { streamPlaybackAccessToken(channelName: $login, params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } }';
+    public const PLAYBACK_TOKEN = 'query($login: String!, $playerType: String!, $platform: String!) { streamPlaybackAccessToken(channelName: $login, params: { platform: $platform, playerBackend: "mediaplayer", playerType: $playerType }) { value signature } }';
 
     public const TOP_CATEGORIES = 'query($first: Int) { games(first: $first, options: { sort: VIEWER_COUNT }) { pageInfo { hasNextPage } edges { cursor node { id name slug displayName viewersCount boxArtURL(width: 144, height: 192) } } } }';
 

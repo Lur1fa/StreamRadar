@@ -55,6 +55,7 @@ class Setting extends Model
     public const SERVER_KEYS = [
         'twitch_gql_client_id',
         'twitch_playback_hash',
+        'twitch_player_types',
         'auto_sync_enabled',
         'sync_frequency_minutes',
         'smtp_host',

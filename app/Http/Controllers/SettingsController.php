@@ -17,6 +17,7 @@ use App\Services\Mail\SmtpSettings;
 use App\Services\Notifications\DestinationType;
 use App\Services\Twitch\GqlClient;
 use App\Services\Twitch\TwitchHealthCheck;
+use App\Services\Watch\PlayerTypes;
 use App\Support\Redactor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -70,6 +71,7 @@ class SettingsController extends Controller
             'twitchDefaults' => $user->isAdmin() ? [
                 'client_id' => GqlClient::DEFAULT_CLIENT_ID,
                 'playback_hash' => GqlClient::DEFAULT_PLAYBACK_HASH,
+                'player_types' => PlayerTypes::DEFAULT,
             ] : null,
             // Lists the page would otherwise keep its own copy of.
             'serverKeys' => Setting::SERVER_KEYS,
@@ -103,7 +105,14 @@ class SettingsController extends Controller
             }
         }
 
+        $playerTypesBefore = Setting::get('twitch_player_types');
+
         Setting::storeFor($user, $data);
+
+        // A different list starts every channel from the top of it again.
+        if ($user->isAdmin() && array_key_exists('twitch_player_types', $data) && $data['twitch_player_types'] !== $playerTypesBefore) {
+            (new PlayerTypes)->clearAll();
+        }
 
         if (array_intersect_key($data, array_flip(SmtpSettings::KEYS))) {
             SmtpSettings::apply();

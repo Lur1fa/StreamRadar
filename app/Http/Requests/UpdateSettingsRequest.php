@@ -5,7 +5,9 @@ namespace App\Http\Requests;
 use App\Models\Setting;
 use App\Models\User;
 use App\Rules\TwitchLanguageList;
+use App\Services\Watch\PlayerTypes;
 use App\Support\SettingValue;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -49,6 +51,22 @@ class UpdateSettingsRequest extends FormRequest
         return [
             'twitch_gql_client_id' => ['nullable', 'regex:/^[a-z0-9]{30}$/'],
             'twitch_playback_hash' => ['nullable', 'regex:/^[a-f0-9]{64}$/'],
+            'twitch_player_types' => ['nullable', 'string', 'max:500', function (string $attribute, mixed $value, Closure $fail) {
+                $entries = PlayerTypes::parse((string) $value);
+                if (count($entries) > 10) {
+                    $fail('Use at most 10 player types.');
+                } elseif (count($entries) !== count(array_unique($entries))) {
+                    $fail('Each player type can be listed once.');
+                } else {
+                    foreach ($entries as $entry) {
+                        if (! PlayerTypes::validEntry($entry)) {
+                            $fail("\"{$entry}\" is not a player type like popout/web.");
+
+                            return;
+                        }
+                    }
+                }
+            }],
             'auto_sync_enabled' => ['nullable', 'boolean'],
             'sync_frequency_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
             'global_min_viewers' => ['nullable', 'integer', 'min:0', 'max:100000000'],
@@ -87,6 +105,10 @@ class UpdateSettingsRequest extends FormRequest
             $value = $this->input($key);
             if (Setting::isSecret($key) && self::looksMasked($value)) {
                 continue;
+            }
+            if ($key === 'twitch_player_types' && is_string($value)) {
+                // Trimmed and lower-cased; a blank list means the default (stored as empty).
+                $value = implode(',', PlayerTypes::parse($value)) ?: null;
             }
             $clean[$key] = $value;
         }

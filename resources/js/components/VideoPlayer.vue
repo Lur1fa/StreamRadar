@@ -20,7 +20,9 @@ const props = withDefaults(defineProps<{
     startAt?: number;
     /** Set by a page that owns theatre mode (the channel page): the button then only emits `theatre`. */
     theatre?: boolean;
-}>(), { startAt: undefined, theatre: undefined });
+    /** In the miniplayer: only the picture; the miniplayer has its own controls. */
+    mini?: boolean;
+}>(), { startAt: undefined, theatre: undefined, mini: false });
 
 const emit = defineEmits<{
     offline: [];
@@ -452,7 +454,7 @@ function toggleTheatre() {
  * Escape), not while typing or with a modal dialog open, not in full screen (the browser's Escape).
  */
 function onTheatreKeydown(e: KeyboardEvent) {
-    if (controlledTheatre.value || e.defaultPrevented || isTyping(e.target) || modalOpen() || document.fullscreenElement) return;
+    if (props.mini || controlledTheatre.value || e.defaultPrevented || isTyping(e.target) || modalOpen() || document.fullscreenElement) return;
 
     if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyT') {
         e.preventDefault();
@@ -617,7 +619,38 @@ const adLabel = computed(() => adBreak.value === null
     : switching.value ? 'Ad break, switching to backup stream'
     : adBreak.value.remaining === null ? 'Ad break' : `Ad break, back in about ${adBreak.value.remaining} s`);
 
-usePlayerShortcuts({ togglePlay, toggleMute, toggleFullscreen, changeVolume, seekBy, live: () => props.live });
+usePlayerShortcuts({
+    togglePlay,
+    toggleMute,
+    toggleFullscreen: () => { if (!props.mini) toggleFullscreen(); },
+    changeVolume,
+    seekBy,
+    live: () => props.live,
+    // Beside another page the keys belong to that page, unless focus is in the miniplayer.
+    enabled: () => !props.mini || document.activeElement?.closest('[data-miniplayer]') != null,
+});
+
+watch(() => props.mini, (mini) => { if (mini) menuOpen.value = false; });
+
+const silent = computed(() => muted.value || volume.value === 0);
+
+defineExpose({
+    playing,
+    silent,
+    failed,
+    currentTime,
+    duration,
+    wantsToPlay: () => wantsPlay && video.value?.ended !== true,
+    togglePlay,
+    toggleMute,
+    pause: () => { if (video.value && !video.value.paused) togglePlay(); },
+    seekTo,
+    focus: () => container.value?.focus({ preventScroll: true }),
+    announce: () => {
+        if (!controlledTheatre.value) emit('theatre', ownTheatre.value);
+        if (!props.live && duration.value > 0) emit('duration', duration.value);
+    },
+});
 
 onMounted(() => {
     applyVolume();
@@ -656,7 +689,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="container" data-player-container tabindex="-1" class="relative bg-black rounded-xl overflow-hidden aspect-video group/player select-none outline-none">
+    <div ref="container" data-player-container tabindex="-1" :class="['relative bg-black overflow-hidden aspect-video group/player select-none outline-none', !mini && 'rounded-xl']">
         <video
             ref="video"
             class="w-full h-full"
@@ -683,21 +716,21 @@ onBeforeUnmount(() => {
 
         <!-- In the lower half, clear of the picture's centre and above the control bar. -->
         <div class="absolute inset-x-0 bottom-[22%] flex justify-center pointer-events-none" role="status" aria-live="polite">
-            <span v-if="hint" class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium tabular-nums">{{ hint }}</span>
+            <span v-if="hint && !mini" class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium tabular-nums">{{ hint }}</span>
         </div>
 
         <div v-if="adLabel && !failed" class="absolute inset-0 flex items-center justify-center bg-black/50 pointer-events-none" role="status">
-            <span class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium">{{ adLabel }}</span>
+            <span class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium text-center">{{ adLabel }}</span>
         </div>
 
-        <VideoStats v-if="showStats" :video="video" :hls="hls" :live="live" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
+        <VideoStats v-if="showStats && !mini" :video="video" :hls="hls" :live="live" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
 
         <div v-if="failed" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
             <p class="text-sm font-medium">{{ failureMessage }}</p>
-            <button v-if="failureRetry" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-purple-600 hover:bg-purple-500 transition-colors" @click="retry">Retry</button>
+            <button v-if="failureRetry && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-purple-600 hover:bg-purple-500 transition-colors" @click="retry">Retry</button>
         </div>
 
-        <div class="absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white opacity-0 group-hover/player:opacity-100 focus-within:opacity-100 transition-opacity">
+        <div v-if="!mini" class="absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white opacity-0 group-hover/player:opacity-100 focus-within:opacity-100 transition-opacity">
             <div v-if="!live" class="flex items-center gap-2 text-xs tabular-nums">
                 <span>{{ formatTime(currentTime) }}</span>
                 <input type="range" min="0" :max="duration || 0" step="1" :value="currentTime" :disabled="!duration" aria-label="Seek" class="flex-1 accent-purple-500" @input="onSeekInput" @change="onSeekCommit" @pointerup="onSeekEnd" @blur="onSeekEnd" />
@@ -712,7 +745,7 @@ onBeforeUnmount(() => {
             </PlayerTooltip>
             <PlayerTooltip v-slot="{ describedby }" :text="muted ? 'Unmute' : 'Mute'" :shortcut="SHORTCUTS.mute">
                 <button type="button" class="p-1 hover:text-purple-300" :aria-label="muted ? 'Unmute' : 'Mute'" :aria-describedby="describedby" @click="toggleMute">
-                    <VolumeX v-if="muted || volume === 0" class="w-5 h-5" />
+                    <VolumeX v-if="silent" class="w-5 h-5" />
                     <Volume2 v-else class="w-5 h-5" />
                 </button>
             </PlayerTooltip>

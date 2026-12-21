@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { CheckCircle, AlertCircle, X } from 'lucide-vue-next';
+import { bottomBar, miniHeight } from '@/composables/usePlayerHost';
 import type { Flash } from '@/types';
 
 const props = defineProps<{ flash: Flash }>();
@@ -37,7 +38,7 @@ function show() {
         leave-from-class="translate-y-0 opacity-100"
         leave-to-class="translate-y-2 opacity-0"
     >
-        <div v-if="visible" class="fixed bottom-6 right-6 z-50 max-w-sm">
+        <div v-if="visible" class="fixed bottom-6 right-6 z-50 max-w-sm" :style="miniHeight ? { bottom: `${miniHeight + bottomBar + 32}px` } : undefined">
             <div
                 :class="[
                     'rounded-xl px-4 py-3 shadow-lg text-sm font-medium flex items-center gap-2',

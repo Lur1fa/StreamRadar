@@ -100,6 +100,7 @@ final class Preferences
             'click_right' => ['type' => 'enum', 'default' => 'none', 'values' => self::CLICK_ACTIONS],
             'wheel_volume' => ['type' => 'enum', 'default' => 'off', 'values' => ['off', 'on', 'alt', 'ctrl', 'shift']],
             'volume_step' => ['type' => 'int', 'default' => 5, 'min' => 1, 'max' => 20],
+            'miniplayer' => ['type' => 'bool', 'default' => true],
         ],
     ];
 

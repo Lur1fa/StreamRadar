@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, Clock, ExternalLink } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
-import VideoPlayer from '@/components/VideoPlayer.vue';
+import PlayerSlot from '@/components/PlayerSlot.vue';
 import ReplayChatPanel from '@/components/ReplayChatPanel.vue';
 import { useNow } from '@/composables/useNow';
+import { positionOf } from '@/composables/usePlayerHost';
 import { categoryUrl, channelUrl, formatDuration, relativeTime } from '@/utils';
 import type { VideoDetail } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
@@ -21,11 +22,22 @@ const props = defineProps<{
 
 const now = useNow(60_000);
 const theatre = ref(false);
+const session = computed(() => props.video && {
+    key: `video:${props.video.id}`,
+    src: `/watch/video/${encodeURIComponent(props.video.id)}/master.m3u8`,
+    live: false,
+    startAt: props.startAt,
+    href: `/videos/${props.video.id}`,
+    name: props.video.owner.display_name,
+    title: props.video.title,
+});
+// Coming back from the miniplayer, the video goes on where it is.
+const openAt = (session.value && positionOf(session.value)) ?? props.startAt;
 // Player position in seconds, for the chat replay.
-const time = ref(props.startAt > 0 ? props.startAt : 0);
+const time = ref(openAt > 0 ? openAt : 0);
 // Last position the viewer jumped to; the replay restarts there.
 // It starts at the opening position, so the panel's first request is made there, not at 0.
-const seekTarget = ref<number | null>(props.startAt > 0 ? props.startAt : null);
+const seekTarget = ref<number | null>(openAt > 0 ? openAt : null);
 // The player's live duration: an unfinished VOD grows past the length known at page load.
 const duration = ref(0);
 
@@ -44,7 +56,7 @@ function retry() {
     <Head :title="video?.title ?? 'Video'" />
 
     <div class="space-y-4">
-        <div v-if="unavailable || !video" class="space-y-3">
+        <div v-if="unavailable || !video || !session" class="space-y-3">
             <div class="p-4 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400">
                 Twitch is not answering right now.
                 <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
@@ -58,11 +70,9 @@ function retry() {
         <template v-else>
             <div class="flex flex-col lg:flex-row gap-4">
                 <div class="min-w-0 flex-1">
-                    <VideoPlayer
+                    <PlayerSlot
                         :key="video.id"
-                        :src="`/watch/video/${encodeURIComponent(video.id)}/master.m3u8`"
-                        :live="false"
-                        :start-at="startAt"
+                        :session="session"
                         @theatre="theatre = $event"
                         @time="time = $event"
                         @seeked="onSeeked"

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { Head, useForm, router, Link } from '@inertiajs/vue3';
-import { Key, RefreshCw, Check, ChevronDown, Filter, Mail, X, Plus, Bell, Lock, Download, Upload } from 'lucide-vue-next';
+import { Key, RefreshCw, Check, ChevronDown, Filter, Mail, X, Plus, Bell, Lock, Download, Upload, Eye } from 'lucide-vue-next';
+import LanguageBadge from '@/components/LanguageBadge.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import NotificationDestinations from '@/components/NotificationDestinations.vue';
 import FieldError from '@/components/FieldError.vue';
@@ -47,6 +48,7 @@ const form = useForm({
     global_min_avg_viewers: value('global_min_avg_viewers'),
     global_languages: value('global_languages'),
     global_keywords: value('global_keywords'),
+    language_display: value('language_display') === 'flag' ? 'flag' : 'code',
     smtp_host: value('smtp_host'),
     smtp_port: value('smtp_port'),
     smtp_username: value('smtp_username'),
@@ -214,6 +216,7 @@ const sections = [
     { id: 'twitch', label: 'Twitch connection', icon: Key, adminOnly: true },
     { id: 'sync', label: 'Background sync', icon: RefreshCw, adminOnly: true },
     { id: 'filters', label: 'Filters', icon: Filter },
+    { id: 'display', label: 'Display', icon: Eye },
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'mail', label: 'Mail Server', icon: Mail, adminOnly: true },
     { id: 'auth', label: 'Access', icon: Lock, adminOnly: true },
@@ -472,6 +475,27 @@ onMounted(() => {
             </div>
 
             <!-- Notifications: the account's alert destinations -->
+            <!-- Display -->
+            <div id="section-display" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+                <div class="flex items-center gap-2 mb-1">
+                    <Eye class="w-5 h-5 text-purple-500" />
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white">Display</h3>
+                </div>
+                <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">How stream cards and filter menus look for you.</p>
+                <fieldset>
+                    <legend class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-2">Show a stream's language as</legend>
+                    <div class="flex flex-wrap gap-2">
+                        <label v-for="option in ([['code', 'Language code'], ['flag', 'Country flag']] as const)" :key="option[0]"
+                            :class="['flex items-center gap-2 px-3 py-2 text-sm rounded-lg cursor-pointer ring-1 transition-colors', form.language_display === option[0] ? 'ring-purple-500 bg-purple-50 text-purple-800 dark:bg-purple-500/10 dark:text-purple-200' : 'ring-gray-200 text-gray-700 hover:bg-gray-50 dark:ring-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800']">
+                            <input v-model="form.language_display" type="radio" name="language_display" :value="option[0]" class="text-purple-600 focus:ring-purple-500" />
+                            {{ option[1] }}
+                            <span class="inline-flex items-center gap-1" aria-hidden="true"><LanguageBadge code="en" :display="option[0]" /><LanguageBadge code="de" :display="option[0]" /></span>
+                        </label>
+                    </div>
+                    <p class="mt-2 text-xs text-gray-500 dark:text-zinc-400">A flag stands for a country, not a language, so codes are the default. Hover either to see the language's name.</p>
+                </fieldset>
+            </div>
+
             <div id="section-notifications" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
                 <NotificationDestinations :destinations="destinations" :types="destinationTypes" :email-available="emailAvailable" />
             </div>

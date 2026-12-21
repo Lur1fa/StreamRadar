@@ -3,7 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, ArrowRight } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import CategoryTile from '@/components/CategoryTile.vue';
-import LiveStreamCard from '@/components/LiveStreamCard.vue';
+import StreamCard from '@/components/StreamCard.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import { usePagedList } from '@/composables/usePagedList';
 import { channelUrl } from '@/utils';
@@ -19,6 +19,7 @@ const props = defineProps<{
     channels: SearchSection<ChannelResult>;
     categories: SearchSection<CategoryItem>;
     streams: SearchSection<LiveStream>;
+    trackedLogins?: string[];
 }>();
 
 function fetcher<T>(section: 'channels' | 'categories' | 'streams') {
@@ -63,7 +64,7 @@ function retry() {
                 </div>
                 <p v-else-if="!streamList.items.value.length" class="text-sm text-gray-500 dark:text-zinc-400">No live streams found.</p>
                 <div v-else class="grid grid-cards gap-4">
-                    <LiveStreamCard v-for="stream in streamList.items.value" :key="stream.id" :stream="stream" />
+                    <StreamCard v-for="stream in streamList.items.value" :key="stream.id" :stream="stream" :is-tracked-channel="trackedLogins?.includes(stream.login)" />
                 </div>
                 <p v-if="streamList.failed.value" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
                 <LoadMore v-if="!streams.unavailable" :loading="streamList.loading.value" :done="streamList.done.value" @more="streamList.loadMore" />

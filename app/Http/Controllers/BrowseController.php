@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\UserSetting;
 use App\Services\Blacklist;
 use App\Services\Browse\StreamCardData;
+use App\Services\Radar\KeptStreams;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
+use App\Support\Twitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -41,11 +44,23 @@ class BrowseController extends Controller
     /** Twitch's top live channels: one capped list, blacklist applied per request, no paging. */
     private function live(Request $request, TwitchGqlService $twitch): Response
     {
+        $user = $request->user();
+        $languages = [];
+        foreach ((array) $request->query('languages', []) as $code) {
+            if (is_string($code) && in_array(strtolower($code), Twitch::LANGUAGES, true)) {
+                $languages[strtolower($code)] = true;
+            }
+        }
+        $languages = array_keys($languages);
+        $tag = is_string($request->query('tag')) && trim($request->query('tag')) !== '' && mb_strlen(trim($request->query('tag'))) <= 50
+            ? trim($request->query('tag'))
+            : null;
+
         try {
-            $blacklist = Blacklist::for($request->user());
+            $blacklist = Blacklist::for($user);
             $items = array_values(array_map(
                 StreamCardData::from(...),
-                array_filter($twitch->topStreams(), fn (array $stream) => ! $blacklist->blocks($stream)),
+                array_filter($twitch->topStreams($languages, $tag === null ? [] : [$tag]), fn (array $stream) => ! $blacklist->blocks($stream)),
             ));
             $unavailable = false;
         } catch (TwitchUnavailable) {
@@ -56,6 +71,10 @@ class BrowseController extends Controller
         return Inertia::render('Browse', [
             'tab' => 'live',
             'streams' => ['items' => $items, 'cursor' => null],
+            'filters' => ['languages' => $languages, 'tag' => $tag],
+            'availableLanguages' => Twitch::LANGUAGES,
+            'defaultLanguages' => UserSetting::defaultFilters($user)['languages'],
+            'trackedLogins' => KeptStreams::followedLogins($user),
             'unavailable' => $unavailable,
         ]);
     }

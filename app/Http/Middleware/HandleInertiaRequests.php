@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
+use App\Models\UserSetting;
 use App\Support\GitVersion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -45,6 +47,10 @@ class HandleInertiaRequests extends Middleware
                     'repository' => self::REPOSITORY_URL,
                 ];
             }] : []),
+            // Display preferences every page reads (Settings → Display).
+            'display' => $user ? fn () => [
+                'language' => UserSetting::get($user, 'language_display', Setting::DEFAULTS['language_display']) === 'flag' ? 'flag' : 'code',
+            ] : null,
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),

@@ -9,12 +9,13 @@ use App\Models\User;
 use App\Services\Blacklist;
 use App\Support\Twitch;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 
 /** The streams the radar keeps for one account: its active categories plus its followed channels. */
 class KeptStreams
 {
     /**
-     * @param  array{lang?: mixed, min_viewers?: mixed, hide_mature?: mixed, search?: mixed, sort?: mixed, category_id?: mixed}  $filters
+     * @param  array{languages?: mixed, lang?: mixed, min_viewers?: mixed, hide_mature?: mixed, search?: mixed, sort?: mixed, category_id?: mixed}  $filters
      * @return Builder<Stream>
      */
     public static function query(User $user, array $filters = []): Builder
@@ -36,8 +37,9 @@ class KeptStreams
         if (filled($filters['category_id'] ?? null)) {
             $query->where('category_id', (int) $filters['category_id']);
         }
-        if (filled($filters['lang'] ?? null)) {
-            $query->where('language', $filters['lang']);
+        $languages = array_values(array_filter((array) ($filters['languages'] ?? $filters['lang'] ?? []), 'filled'));
+        if ($languages !== []) {
+            $query->whereIn('language', $languages);
         }
         if (filled($filters['min_viewers'] ?? null)) {
             $query->where('viewer_count', '>=', (int) $filters['min_viewers']);
@@ -62,6 +64,32 @@ class KeptStreams
             'started', 'started_at' => $query->orderBy('started_at', 'desc'),
             default => $query->orderBy('viewer_count', 'desc'),
         };
+    }
+
+    /**
+     * A radar list's filter bar from the query string: what query() takes and the page shows back. `lang` is the
+     * single-language parameter older links carry.
+     *
+     * @return array{sort: string, search: ?string, languages: list<string>, min_viewers: ?string, hide_mature: ?string}
+     */
+    public static function filtersFrom(Request $request): array
+    {
+        $languages = [];
+        foreach ((array) $request->query('languages', $request->query('lang', [])) as $code) {
+            if (is_string($code) && preg_match('/^[a-z]{2,3}$/i', trim($code))) {
+                $languages[strtolower(trim($code))] = true;
+            }
+        }
+        $search = $request->query('search');
+        $min = $request->query('min_viewers');
+
+        return [
+            'sort' => is_string($request->query('sort')) ? $request->query('sort') : 'viewers_desc',
+            'search' => is_string($search) && trim($search) !== '' ? mb_substr(trim($search), 0, 100) : null,
+            'languages' => array_keys($languages),
+            'min_viewers' => is_numeric($min) && (int) $min > 0 ? (string) (int) $min : null,
+            'hide_mature' => $request->query('hide_mature') === '1' ? '1' : null,
+        ];
     }
 
     /**

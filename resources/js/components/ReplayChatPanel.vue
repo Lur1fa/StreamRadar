@@ -11,6 +11,8 @@ import { ArrowDown, ArrowUp } from 'lucide-vue-next';
 import ChatLine from '@/components/ChatLine.vue';
 import { useChatLook } from '@/composables/useChatLook';
 import { useChatScroll } from '@/composables/useChatScroll';
+import { usePrefs } from '@/composables/usePrefs';
+import { makeHideFilter, makeHighlighter } from '@/utils/chatRules';
 import type { ChatBootstrap, ChatMessage } from '@/types';
 
 type ReplayMessage = Omit<ChatMessage, 'type' | 'channel'> & { offset: number };
@@ -44,6 +46,9 @@ const emotes = ref<Map<string, string>>(new Map());
 const unavailable = ref(false);
 const scroller = ref<HTMLElement | null>(null);
 const { attrs: lookAttrs, reverse, alternating } = useChatLook();
+const { chat } = usePrefs();
+const hideFilter = computed(() => (chat.value ? makeHideFilter(chat.value) : () => false));
+const highlighter = computed(() => (chat.value ? makeHighlighter(chat.value) : () => null));
 const { unread, onScroll, toEdge, onAdded, reset: resetScroll } = useChatScroll(scroller, () => reverse.value);
 
 let known = new Set<string>();
@@ -61,7 +66,8 @@ let wakeTimer: ReturnType<typeof setTimeout> | null = null;
 let disposed = false;
 
 const visible = computed(() => {
-    const out = messages.value.filter((m) => m.offset <= props.time);
+    const hide = hideFilter.value;
+    const out = messages.value.filter((m) => m.offset <= props.time && !hide(m.text));
     return out.length > MAX_VISIBLE ? out.slice(out.length - MAX_VISIBLE) : out;
 });
 
@@ -248,7 +254,7 @@ onBeforeUnmount(() => {
 
         <div class="relative flex-1 min-h-0">
             <div ref="scroller" v-bind="lookAttrs" data-replay-scroller class="h-full overflow-y-auto py-1" @scroll.passive="onScroll">
-                <ChatLine v-for="(m, i) in shown" :key="m.id" :message="m" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" />
+                <ChatLine v-for="(m, i) in shown" :key="m.id" :message="m" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :highlight="highlighter(m)" />
             </div>
             <button
                 v-if="unread"

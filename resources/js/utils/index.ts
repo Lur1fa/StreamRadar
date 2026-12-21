@@ -30,6 +30,13 @@ export function categoryUrl(name: string, slug?: string): string {
     return `/category/${encodeURIComponent(slug || routeSlug(name))}?name=${encodeURIComponent(name)}`;
 }
 
+/** The video types Twitch lists, as filter options. */
+export const videoTypes = [
+    { value: 'archive', label: 'Past broadcasts' },
+    { value: 'highlight', label: 'Highlights' },
+    { value: 'upload', label: 'Uploads' },
+];
+
 /**
  * Fill a Twitch `{width}` / `{height}` image template; '' when there is none. An already sized URL
  * (`…-52x72.jpg`) is resized too, since the relay and Twitch's CDN serve any size of the same image.
@@ -53,6 +60,12 @@ export function formatDuration(totalSeconds: number): string {
     const m = Math.floor((total % 3600) / 60);
     const s = String(total % 60).padStart(2, '0');
     return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+/** "3h 51m left", "24m left". */
+export function timeLeft(seconds: number): string {
+    const minutes = Math.max(1, Math.round(seconds / 60));
+    return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m left` : `${minutes}m left`;
 }
 
 // ── Dates ───────────────────────────────────────────────────────────────

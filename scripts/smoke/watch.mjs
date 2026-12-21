@@ -71,21 +71,21 @@ try {
     console.log(`chat lines: ${chatLines}`);
 
     if (mini) {
-        const player = (patch) => page.evaluate(async (body) => {
-            const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
-            const res = await fetch('/preferences', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': token },
-                body: JSON.stringify(body),
-            });
-            return (await res.json()).player;
-        }, patch ? { player: patch } : {});
-        const before = (await player()).miniplayer;
-        try {
-            if (!before) {
-                await player({ miniplayer: true });
-                await page.reload();
+        // Sets the option in Settings and gives what it was.
+        const setMini = async (on) => {
+            await page.goto(new URL('/settings', origin).href);
+            const toggle = page.locator('#player-miniplayer');
+            const was = (await toggle.getAttribute('aria-checked')) === 'true';
+            if (was !== on) {
+                await toggle.click();
+                await page.click('text="Save Settings"');
+                await page.waitForSelector('text="Settings saved."', { timeout: 10000 });
             }
+            return was;
+        };
+        const before = await setMini(true);
+        try {
+            await page.goto(new URL(`/channel/${encodeURIComponent(login)}`, origin).href);
             await page.waitForFunction(() => (document.querySelector('video')?.currentTime ?? 0) > 1, null, { timeout: 30000 });
             await page.evaluate(() => {
                 const video = document.querySelector('video');
@@ -115,7 +115,7 @@ try {
         } catch (e) {
             failures.push(`mini: ${e.message.split('\n')[0]}`);
         } finally {
-            if (!before) await player({ miniplayer: false });
+            if (!before) await setMini(false);
         }
     }
 

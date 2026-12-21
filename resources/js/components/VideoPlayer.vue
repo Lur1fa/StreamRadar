@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import type Hls from 'hls.js';
-import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, Settings, Volume2, VolumeX } from 'lucide-vue-next';
+import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils';
 import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
@@ -12,17 +12,21 @@ import { usePrefs } from '@/composables/usePrefs';
 import { isTyping, modalOpen } from '@/utils/keyboard';
 import { initialWatch, nextStep } from '@/utils/latencyWatch';
 import { clickAction, wheelStep } from '@/utils/playerInput';
+import { AUTO, isQuality, matchLevel } from '@/utils/quality';
+import type { LevelOption, Quality } from '@/utils/quality';
 import type { ClickAction } from '@/types';
 
 const props = withDefaults(defineProps<{
     src: string;
     live: boolean;
     startAt?: number;
+    /** `startAt` is where the account stopped last time: say so and offer to start over. */
+    resumed?: boolean;
     /** Set by a page that owns theatre mode (the channel page): the button then only emits `theatre`. */
     theatre?: boolean;
     /** In the miniplayer: only the picture; the miniplayer has its own controls. */
     mini?: boolean;
-}>(), { startAt: undefined, theatre: undefined, mini: false });
+}>(), { startAt: undefined, resumed: false, theatre: undefined, mini: false });
 
 const emit = defineEmits<{
     offline: [];
@@ -34,6 +38,7 @@ const emit = defineEmits<{
 
 const TIME_EMIT_MS = 250;
 const HINT_MS = 1000;
+const RESUMED_MS = 8000;
 /** A trackpad sends many wheel events for one gesture: take one volume step per gap. */
 const WHEEL_GAP_MS = 40;
 
@@ -46,8 +51,7 @@ const { adBreak, source, switching, startPolling, stopPolling } = useLiveState(s
 const MAX_REBUILDS = 5;
 const REBUILD_DELAY_MS = 3000;
 const RESUME_DELAY_MS = 2000;
-
-interface LevelOption { index: number; label: string }
+const QUALITY_RETURN_MS = 30_000;
 
 const container = ref<HTMLElement | null>(null);
 const video = ref<HTMLVideoElement | null>(null);
@@ -62,7 +66,7 @@ const playing = ref(false);
 const currentTime = ref(0);
 const duration = ref(0);
 const levels = ref<LevelOption[]>([]);
-const selectedLevel = ref(-1);
+const selectedLevel = ref(AUTO);
 const activeLevel = ref(-1); // the level hls is playing (differs from selectedLevel on Auto)
 const menuOpen = ref(false);
 const menuButton = ref<HTMLButtonElement | null>(null);
@@ -74,6 +78,8 @@ const showStats = ref(readStored<boolean>('sr.videoStats', false) === true);
 const saved = readStored<{ volume?: number; muted?: boolean }>('player.volume', {});
 const volume = ref(typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1);
 const muted = ref(saved.muted === true);
+const savedQuality = readStored<unknown>('player.quality', null);
+let wantedQuality: Quality | null = isQuality(savedQuality) ? savedQuality : null; // null is Auto
 const ownTheatre = ref(readStored<boolean>('player.theatre', false) === true);
 const controlledTheatre = computed(() => props.theatre !== undefined);
 const theatre = computed(() => props.theatre ?? ownTheatre.value);
@@ -110,7 +116,7 @@ function destroyHls() {
     hls.value?.destroy();
     hls.value = null;
     levels.value = [];
-    selectedLevel.value = -1;
+    selectedLevel.value = AUTO;
 }
 
 async function start() {
@@ -175,12 +181,16 @@ async function start() {
     if (HlsLib.isSupported()) {
         const instance = new HlsLib({ enableWorker: true, lowLatencyMode: false, liveSyncDurationCount: 3, startPosition });
         hls.value = instance;
+        let returning = false;
 
         instance.on(HlsLib.Events.MANIFEST_PARSED, () => {
             levels.value = instance.levels
-                .map((level, index) => ({ index, label: levelLabel(level.name, level.height, index), bitrate: level.bitrate }))
+                .map((level, index) => ({ index, label: levelLabel(level.name, level.height, index), height: level.height || 0, fps: level.frameRate || 0, bitrate: level.bitrate }))
                 .sort((a, b) => b.bitrate - a.bitrate)
-                .map(({ index, label }) => ({ index, label }));
+                .map(({ bitrate: _, ...option }) => option);
+            // Set before hls.js loads its first segment, so playback starts in this quality.
+            selectedLevel.value = matchLevel(levels.value, wantedQuality);
+            if (selectedLevel.value !== AUTO) instance.loadLevel = selectedLevel.value;
             if (wantsPlay) play();
         });
 
@@ -192,8 +202,18 @@ async function start() {
 
         instance.on(HlsLib.Events.ERROR, (_event, data) => {
             if (mine !== generation) return;
+            // On a load error hls.js leaves a chosen quality for Auto: go back to it later, keeping the buffer.
+            if (!data.fatal && !returning && selectedLevel.value !== AUTO && instance.autoLevelEnabled) {
+                returning = true;
+                later(() => {
+                    returning = false;
+                    if (selectedLevel.value !== AUTO && instance.autoLevelEnabled) instance.loadLevel = selectedLevel.value;
+                }, QUALITY_RETURN_MS);
+            }
             if (data.fatal) {
                 scheduleRebuild();
+            } else if (data.details === HlsLib.ErrorDetails.INTERNAL_ABORTED) {
+                if (abortsLoop()) restartLoading(instance);
             } else if (data.details === HlsLib.ErrorDetails.LEVEL_EMPTY_ERROR
                 || (data.type === HlsLib.ErrorTypes.NETWORK_ERROR && adBreak.value)) {
                 // An ad break leaves the playlist empty or briefly unreachable: ask again soon.
@@ -210,6 +230,29 @@ async function start() {
     } else {
         giveUp('This browser cannot play the stream', false);
     }
+}
+
+/**
+ * hls.js 1.7.5: a seek while a quality's init segment still loads makes every further load abort
+ * the one before, forever (video-dev/hls.js#8151). Stopping and starting the loader ends it.
+ */
+const ABORT_LOOP = { count: 4, withinMs: 1000 };
+let aborts: number[] = [];
+
+function abortsLoop(): boolean {
+    const now = Date.now();
+    aborts = [...aborts.filter((at) => now - at < ABORT_LOOP.withinMs), now];
+    if (aborts.length < ABORT_LOOP.count) return false;
+    aborts = [];
+    return true;
+}
+
+function restartLoading(instance: Hls) {
+    instance.stopLoad();
+    // The aborted loads must settle while the loader is stopped.
+    later(() => {
+        if (hls.value === instance) instance.startLoad(Math.max(video.value?.currentTime ?? 0, startPending?.position ?? 0));
+    }, 0);
 }
 
 function forbiddenLive(reason: string): string {
@@ -302,9 +345,28 @@ function play() {
     });
 }
 
+let resumedTimer: number | undefined;
+const showResumed = ref(false);
+let announceResumed = props.resumed;
+
+/** Once, when the first picture at the saved position is there. */
+function announceResume() {
+    if (!announceResumed) return;
+    announceResumed = false;
+    showResumed.value = true;
+    resumedTimer = window.setTimeout(() => { showResumed.value = false; }, RESUMED_MS);
+}
+
+function startOver() {
+    showResumed.value = false;
+    seekTo(0);
+    container.value?.focus({ preventScroll: true });
+}
+
 function onPlaying() {
     loading.value = false;
     playing.value = true;
+    announceResume();
     armStableTimer();
 }
 
@@ -361,6 +423,9 @@ async function closeStats() {
 function setQuality(index: number) {
     selectedLevel.value = index;
     if (hls.value) hls.value.currentLevel = index;
+    const level = levels.value.find((l) => l.index === index);
+    wantedQuality = level ? { label: level.label, height: level.height, fps: level.fps } : null;
+    writeStored('player.quality', wantedQuality);
     menuOpen.value = false;
 }
 
@@ -610,8 +675,8 @@ function formatTime(seconds: number): string {
 
 /** "Auto (720p60)" or the chosen level's label, for the stats panel. */
 const levelMode = computed(() => {
-    const current = levels.value.find((l) => l.index === (selectedLevel.value === -1 ? activeLevel.value : selectedLevel.value));
-    return selectedLevel.value === -1 ? (current ? `Auto (${current.label})` : 'Auto') : (current?.label ?? 'Auto');
+    const current = levels.value.find((l) => l.index === (selectedLevel.value === AUTO ? activeLevel.value : selectedLevel.value));
+    return selectedLevel.value === AUTO ? (current ? `Auto (${current.label})` : 'Auto') : (current?.label ?? 'Auto');
 });
 
 const adLabel = computed(() => adBreak.value === null
@@ -681,6 +746,7 @@ onBeforeUnmount(() => {
     clearInterval(timeTimer);
     clearTimeout(stableTimer);
     clearTimeout(hintTimer);
+    clearTimeout(resumedTimer);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     document.removeEventListener('keydown', onMenuKeydown, true);
     document.removeEventListener('keydown', onTheatreKeydown);
@@ -712,6 +778,12 @@ onBeforeUnmount(() => {
 
         <div v-if="loading && !failed" class="absolute inset-0 flex items-center justify-center pointer-events-none">
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
+        </div>
+
+        <div v-if="showResumed && !mini && !failed" data-resumed role="status" class="absolute top-3 left-3 z-20 flex items-center gap-1 rounded-lg bg-zinc-900/95 py-1 pl-3 pr-1 text-sm text-white shadow-lg ring-1 ring-white/10">
+            <span>Resumed at <span class="tabular-nums">{{ formatTime(startAt ?? 0) }}</span></span>
+            <button type="button" class="ml-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-purple-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" @click="startOver"><RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />Start over</button>
+            <button type="button" class="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" aria-label="Dismiss" @click="showResumed = false"><X class="w-3.5 h-3.5" aria-hidden="true" /></button>
         </div>
 
         <!-- In the lower half, clear of the picture's centre and above the control bar. -->
@@ -774,7 +846,7 @@ onBeforeUnmount(() => {
                     </button>
                 </PlayerTooltip>
                 <ul v-if="menuOpen" class="absolute bottom-full right-0 mb-2 min-w-28 py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10" role="menu">
-                    <li v-for="option in [{ index: -1, label: 'Auto' }, ...levels]" :key="option.index">
+                    <li v-for="option in [{ index: AUTO, label: 'Auto' }, ...levels]" :key="option.index">
                         <button
                             type="button"
                             role="menuitemradio"

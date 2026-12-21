@@ -13,7 +13,13 @@ export interface ReduceOptions {
     hideShared?: boolean;
 }
 
+const userIdOf = (i: Item) => (i.type === 'message' ? i.user_id : i.message?.user_id);
 const loginOf = (i: Item) => (i.type === 'message' ? i.login : i.message?.login);
+
+function withCosmetics<T extends Omit<ChatMessage, 'type' | 'channel'>>(m: T, e: Extract<ChatEvent, { type: 'cosmetics' }>): T {
+    const badges = m.extra_badges.filter((b) => !b.key.startsWith('7tv:'));
+    return { ...m, paint: e.paint, emote_set: e.emote_set, extra_badges: e.badge ? [...badges, e.badge] : badges };
+}
 
 /** Apply chat events to the list. `added` is true when a message or notice was added. */
 export function reduceChat(items: Item[], events: ChatEvent[], opts: ReduceOptions): { items: Item[]; added: boolean } {
@@ -39,6 +45,13 @@ export function reduceChat(items: Item[], events: ChatEvent[], opts: ReduceOptio
                 break;
             case 'clear_user':
                 next = mark((i) => loginOf(i) === e.login);
+                break;
+            case 'cosmetics':
+                if (!next.some((i) => userIdOf(i) === e.user_id)) break;
+                next = next.map((i) => {
+                    if (i.type === 'message') return i.user_id === e.user_id ? withCosmetics(i, e) : i;
+                    return i.message?.user_id === e.user_id ? { ...i, message: withCosmetics(i.message, e) } : i;
+                });
                 break;
             case 'clear_all':
                 next = mark(() => true);

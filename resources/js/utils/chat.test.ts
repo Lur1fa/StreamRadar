@@ -6,6 +6,8 @@ import { tokenize, type ChatToken, type TokenOptions } from './chat.ts';
 const emotes = new Map<string, EmoteEntry>([
     ['Pog', { u: 'pog1', u2: 'pog2' }],
     ['Rain', { u: 'rain1', u2: null, z: true }],
+    ['ffzSpin', { u: 'spin1', u2: null, fx: 128 }],
+    ['ffzX', { u: 'x1', u2: null, fx: 2 }],
     ['Odd', { u: 'odd1', u2: null, h: true }],
 ]);
 const options: TokenOptions = { effects: true, unlisted: 'show' };
@@ -29,7 +31,7 @@ test('Twitch positions count code points', () => {
 test('third-party emotes match whole words and keep both sizes', () => {
     const tokens = run('a Pog Pogs');
     assert.deepEqual(short(tokens), ['a ', '<Pog>', ' Pogs']);
-    assert.deepEqual(tokens[1], { kind: 'emote', name: 'Pog', url: 'pog1', url2: 'pog2', overlays: [], unlisted: false });
+    assert.deepEqual(tokens[1], { kind: 'emote', name: 'Pog', url: 'pog1', url2: 'pog2', overlays: [], unlisted: false, fx: 0 });
 });
 
 test('a zero-width emote stacks on the previous emote', () => {
@@ -57,4 +59,20 @@ test('gif ranges become gif tokens', () => {
     const tokens = tokenize('hi [Wow GIF] Pog', [], emotes, options, gif);
     assert.deepEqual(tokens.slice(0, 2), [{ kind: 'text', value: 'hi ' }, { kind: 'gif', name: '[Wow GIF]', url: 'g' }]);
     assert.deepEqual(short(tokenize('hi [Wow GIF]', [], emotes, options)), ['hi [Wow GIF]']);
+});
+
+test('a Twitch emote keeps its 2x image', () => {
+    const [token] = tokenize('Kappa', [{ start: 0, end: 4, url: 'k1', url2: 'k2' }], new Map(), { effects: true, unlisted: 'show' });
+    assert.deepEqual(token, { kind: 'emote', name: 'Kappa', url: 'k1', url2: 'k2', overlays: [], unlisted: false, fx: 0 });
+});
+
+test('effects apply to the previous emote and combine', () => {
+    const tokens = run('a Pog ffzSpin Rain ffzX b');
+    assert.deepEqual(short(tokens), ['a ', '<Pog+Rain>', ' b']);
+    assert.equal(tokens[1].kind === 'emote' && tokens[1].fx, 130);
+});
+
+test('an effect with no emote before it, or with effects off, shows its icon', () => {
+    assert.deepEqual(short(run('hi ffzSpin')), ['hi ', '<ffzSpin>']);
+    assert.deepEqual(short(run('Pog ffzSpin', { effects: false })), ['<Pog>', ' ', '<ffzSpin>']);
 });

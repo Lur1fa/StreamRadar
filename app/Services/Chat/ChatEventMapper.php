@@ -81,6 +81,7 @@ final class ChatEventMapper
             'badges' => $this->badges($m->tags['badges'] ?? ''),
             'extra_badges' => [...$this->userBadges->for($userId), ...array_filter([$cosmetics['badge']])],
             'paint' => $cosmetics['paint'],
+            'emote_set' => $cosmetics['emote_set'],
             'text' => $text,
             'action' => $action,
             'emotes' => $this->emotes($m->tags['emotes'] ?? ''),
@@ -132,7 +133,7 @@ final class ChatEventMapper
         return $out;
     }
 
-    /** @return list<array{id: string, start: int, end: int, url: ?string}> */
+    /** @return list<array{id: string, start: int, end: int, url: ?string, url2: ?string}> */
     private function emotes(string $raw): array
     {
         $out = [];
@@ -149,7 +150,7 @@ final class ChatEventMapper
                     'id' => $id,
                     'start' => (int) $r[1],
                     'end' => (int) $r[2],
-                    'url' => $this->images->url("https://static-cdn.jtvnw.net/emoticons/v2/{$id}/default/dark/1.0"),
+                    ...ChatAssets::twitchEmote($this->images, $id),
                 ];
             }
         }

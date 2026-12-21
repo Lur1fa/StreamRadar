@@ -62,7 +62,7 @@ class WatchController extends Controller
         return $this->guard(function () use ($request, $id, $variant, $vod, $renderer, $relay) {
             $media = $vod->media($id, $variant);
             $token = $this->relaySession->token($request);
-            $expires = now()->timestamp + (int) config('relay.vod_ttl');
+            $expires = $this->vodExpiry($media['playlist']->ended);
 
             try {
                 $body = $renderer->render($media['playlist'], $media['baseUrl'], fn (string $uri) => $relay->chunkUrl($uri, $token, $expires));
@@ -92,6 +92,18 @@ class WatchController extends Controller
     public function state(string $login, LivePlaylistService $live): JsonResponse
     {
         return response()->json($live->state(strtolower($login)))->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * A playlist that still grows is reloaded, and hls.js stops when a known chunk
+     * comes back under another URL: its expiry moves in steps of the lifetime.
+     */
+    private function vodExpiry(bool $ended): int
+    {
+        $now = (int) now()->timestamp;
+        $ttl = (int) config('relay.vod_ttl');
+
+        return $ended ? $now + $ttl : (intdiv($now, $ttl) + 2) * $ttl;
     }
 
     /** The relay cookie goes with every playlist, so it outlives a long watch. */

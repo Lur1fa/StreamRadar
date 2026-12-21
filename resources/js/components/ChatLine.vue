@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { tokenize } from '@/utils/chat';
+import { effectStyle, FX } from '@/utils/emoteEffects';
 import { formatTimestamp, nameParts } from '@/utils/chatFormat';
 import { paintStyle } from '@/utils/paint';
+import { DARK_BACKGROUND, LIGHT_BACKGROUND, PAINT_CONTRAST, readableColor } from '@/utils/readableColor';
 import { paintById } from '@/composables/usePaints';
+import { personalEmotes } from '@/composables/usePersonalEmotes';
 import { usePrefs } from '@/composables/usePrefs';
+import { isDark } from '@/composables/useTheme';
 import type { ChatMessage, ChatRoom, EmoteEntry } from '@/types';
 
 type Body = Omit<ChatMessage, 'type' | 'channel'>;
@@ -31,11 +35,16 @@ const emit = defineEmits<{ 'open-user': [badges: { key: string; title: string; u
 
 const { chat } = usePrefs();
 
+/** The person's own 7TV emotes come before the channel's. */
+const emoteLookup = computed(() => {
+    const own = personalEmotes[chat.value?.emote_format ?? 'webp'](props.message.emote_set);
+    return own ? { get: (name: string) => own.get(name) ?? props.emotes.get(name) } : props.emotes;
+});
 const tokens = computed(() =>
     tokenize(
         props.message.text,
         props.message.emotes,
-        props.emotes,
+        emoteLookup.value,
         { effects: chat.value?.emote_effects ?? true, unlisted: chat.value?.unlisted_emotes ?? 'show' },
         chat.value?.gif_mode === 'hidden' ? [] : props.message.gifs,
     ),
@@ -44,6 +53,11 @@ const tokens = computed(() =>
 function srcset(e: { url: string; url2: string | null }): string | undefined {
     const scale = chat.value?.emote_scale ?? 1;
     return e.url2 ? `${e.url} ${1 / scale}x, ${e.url2} ${2 / scale}x` : undefined;
+}
+/** ffzW: twice as wide, which needs the image's own proportions. */
+function widen(e: Event, fx: number) {
+    const img = e.target as HTMLImageElement;
+    if ((fx & FX.wide) !== 0 && img.naturalHeight > 0) img.style.aspectRatio = String((2 * img.naturalWidth) / img.naturalHeight);
 }
 const blurClass = (e: { unlisted: boolean }) => (e.unlisted && chat.value?.unlisted_emotes === 'blur' ? 'blur-sm hover:blur-none' : '');
 const extraBadges = computed(() =>
@@ -54,11 +68,13 @@ const badgeUrls = computed(() =>
         .map((b) => ({ key: `${b.set}/${b.version}`, title: b.set, url: props.badges.get(`${b.set}/${b.version}`) }))
         .filter((b): b is { key: string; title: string; url: string } => !!b.url),
 );
-const color = computed(() => (props.message.color && /^#[0-9a-fA-F]{3,8}$/.test(props.message.color) ? props.message.color : undefined));
+const background = computed(() => (isDark.value ? DARK_BACKGROUND : LIGHT_BACKGROUND));
+/** The person's Twitch color, darker or lighter when it could not be read on the background. */
+const color = computed(() => (props.message.color && /^#[0-9a-fA-F]{3,8}$/.test(props.message.color) ? readableColor(props.message.color, background.value) : undefined));
 /** The name's parts, each with its style: the 7TV paint or the Twitch color. */
 const names = computed(() => {
     const paint = chat.value?.paints ? paintById(props.message.paint) : null;
-    const painted = paint ? paintStyle(paint, chat.value?.paint_shadows ?? 'all', color.value) : { color: color.value };
+    const painted = paint ? paintStyle(paint, chat.value?.paint_shadows ?? 'all', color.value, (c) => readableColor(c, background.value, PAINT_CONTRAST)) : { color: color.value };
     return nameParts(props.message.name, props.message.login, chat.value?.localized_names ?? 'display', chat.value?.paint_name ?? 'localized')
         .map((p) => ({ text: p.text, style: p.painted ? painted : { color: color.value } }));
 });
@@ -143,11 +159,14 @@ const meStyle = computed(() => (props.message.action ? (chat.value?.me_style ?? 
                     :alt="t.name"
                     :title="t.name"
                     :class="['inline-block max-w-none align-middle', blurClass(t)]"
+                    :style="effectStyle(t.fx)"
+                    @load="widen($event, t.fx)"
                 /><span
                     v-else-if="t.kind === 'emote'"
                     data-emote-stack
                     :title="[t, ...t.overlays].map((e) => e.name).join(' ')"
                     :class="['inline-grid place-items-center align-middle', blurClass(t)]"
+                    :style="effectStyle(t.fx)"
                 ><img
                         v-for="(e, j) in [t, ...t.overlays]"
                         :key="j"
@@ -156,6 +175,7 @@ const meStyle = computed(() => (props.message.action ? (chat.value?.me_style ?? 
                         :srcset="srcset(e)"
                         :alt="e.name"
                         class="max-w-none [grid-area:1/1]"
+                        @load="widen($event, j === 0 ? t.fx : 0)"
                     /></span><img
                     v-else-if="t.kind === 'gif'"
                     data-gif

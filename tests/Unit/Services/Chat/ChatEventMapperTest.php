@@ -26,7 +26,8 @@ test('maps a PRIVMSG', function () {
         'badges' => [['set' => 'subscriber', 'version' => '3'], ['set' => 'moderator', 'version' => '1']],
     ]);
     expect(array_map(fn ($x) => [$x['id'], $x['start'], $x['end']], $e['emotes']))->toBe([['25', 0, 4], ['1902', 6, 10], ['25', 12, 16]])
-        ->and($e['emotes'][0]['url'])->toContain('https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0');
+        ->and($e['emotes'][0]['url'])->toContain('https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0')
+        ->and($e['emotes'][0]['url2'])->toContain('https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/2.0');
 });
 
 test('falls back to login, null color and zero ts', function () {

@@ -160,6 +160,10 @@ test('paints are given by id', function () {
 
     $this->getJson('/chat/paints?ids=01LINEAR,unknown')->assertOk()->assertJsonCount(1)->assertJsonPath('01LINEAR.angle', 90);
     $this->getJson('/chat/paints?ids=../x')->assertUnprocessable();
+
+    $avif = $this->getJson('/chat/personal-emotes?ids=01SET,unknown&format=avif')->assertOk()->assertJsonCount(1)->json('01SET');
+    expect($avif['MyCat']['u'])->toEndWith('cdn.7tv.app/emote/01E1/1x.avif')->and($avif['MyRain'])->toHaveKey('z', true);
+    $this->getJson('/chat/personal-emotes?ids=../x')->assertUnprocessable();
 });
 
 test('the 7TV avatar prefers the largest animated WEBP and is cached', function () {

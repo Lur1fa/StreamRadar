@@ -4,20 +4,20 @@ import SettingRow from '@/components/settings/SettingRow.vue';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import ColorField from '@/components/settings/ColorField.vue';
 import RuleList from '@/components/settings/RuleList.vue';
-import { usePrefs } from '@/composables/usePrefs';
 import { ref } from 'vue';
 import type { ChatPrefs } from '@/types';
 
-/** The Chat card of Settings. Every change is saved on its own; there is no Save button. */
-const { chat, errors, save } = usePrefs();
+/** The Chat card of Settings. Changes go into the page's form and are stored with Save Settings. */
+const props = defineProps<{ chat: ChatPrefs; /** Server errors, keyed like `chat.font_size`. */ errors: Record<string, string> }>();
+const emit = defineEmits<{ change: [patch: Partial<ChatPrefs>] }>();
 
 function set<K extends keyof ChatPrefs>(key: K, value: ChatPrefs[K]) {
-    save('chat', { [key]: value } as Partial<ChatPrefs>);
+    emit('change', { [key]: value } as Partial<ChatPrefs>);
 }
 
 const num = (e: Event) => Number((e.target as HTMLInputElement).value);
 const str = <T extends string>(e: Event) => (e.target as HTMLSelectElement).value as T;
-const err = (key: keyof ChatPrefs) => errors.value[`chat.${key}`];
+const err = (key: keyof ChatPrefs) => props.errors[`chat.${key}`];
 
 /** Badges of the last chat opened in this tab (ChatPanel stores them), for the badge picker. */
 const BADGES_KEY = 'sr.chat.badges';
@@ -45,10 +45,9 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
             <MessageSquare class="w-5 h-5 text-purple-500" />
             <h3 class="text-lg font-bold text-gray-900 dark:text-white">Chat</h3>
         </div>
-        <p class="text-xs text-gray-500 dark:text-zinc-400">How chat looks on channel and video pages. Changes are saved right away and follow your account to every device.</p>
-        <p v-if="errors._" role="alert" class="mt-2 text-xs text-red-600 dark:text-red-400">{{ errors._ }}</p>
+        <p class="text-xs text-gray-500 dark:text-zinc-400">How chat looks on channel and video pages. These options follow your account to every device.</p>
 
-        <div v-if="chat" class="divide-y divide-gray-100 dark:divide-zinc-800">
+        <div class="divide-y divide-gray-100 dark:divide-zinc-800">
             <h4 :class="subheadClass">Text and lines</h4>
             <SettingRow label="Font size" description="How large chat text is." for="chat-font-size" :error="err('font_size')">
                 <input id="chat-font-size" type="range" min="10" max="24" step="1" :value="chat.font_size" :class="rangeClass" @input="set('font_size', num($event))" />
@@ -121,7 +120,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <input id="chat-emote-scale" type="range" min="0.5" max="3" step="0.25" :value="chat.emote_scale" :class="rangeClass" @input="set('emote_scale', num($event))" />
                 <span :class="valueClass">{{ chat.emote_scale }}×</span>
             </SettingRow>
-            <SettingRow label="Emote effects" description="Stack zero-width emotes on the emote before them." for="chat-emote-effects">
+            <SettingRow label="Emote effects" description="Stack zero-width emotes on the emote before them, and apply FrankerFaceZ effects such as ffzSpin." for="chat-emote-effects">
                 <ToggleSwitch id="chat-emote-effects" :model-value="chat.emote_effects" @update:model-value="set('emote_effects', $event)" />
             </SettingRow>
             <SettingRow label="Emote image format" description="Used for 7TV emotes in chats you open from now on." for="chat-emote-format">

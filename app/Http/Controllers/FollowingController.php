@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\TrackedChannel;
 use App\Models\User;
+use App\Models\WatchPosition;
 use App\Services\Browse\StreamCardData;
 use App\Services\Radar\KeptStreams;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -18,6 +20,8 @@ use Inertia\Response;
 
 class FollowingController extends Controller
 {
+    private const VIDEO_TYPES = ['archive', 'highlight', 'upload'];
+
     /** The Live tab: followed channels that are streaming now, plus the ones that are not. */
     public function index(Request $request, TwitchGqlService $twitch, ImageRelay $images): Response
     {
@@ -41,6 +45,7 @@ class FollowingController extends Controller
             'tab' => 'live',
             'live' => array_map(StreamCardData::from(...), $cards),
             'offline' => $offline,
+            'continueWatching' => WatchPosition::row($request->user()),
             'unavailable' => $unavailable,
         ]);
     }
@@ -73,6 +78,35 @@ class FollowingController extends Controller
         ]);
     }
 
+    /** The Videos tab: the newest videos of the active followed channels, loaded after the first render. */
+    public function videos(Request $request, TwitchGqlService $twitch, ImageRelay $images): Response
+    {
+        $logins = $this->activeLogins($request->user());
+
+        return Inertia::render('FollowingVideos', [
+            'type' => $this->videoType($request) ?? 'all',
+            'hasChannels' => $logins !== [],
+            'videos' => Inertia::defer(function () use ($request, $logins, $twitch, $images) {
+                try {
+                    return $this->videoPage($request, $logins, null, $twitch, $images);
+                } catch (TwitchUnavailable) {
+                    return null;
+                }
+            }),
+        ]);
+    }
+
+    public function moreVideos(Request $request, TwitchGqlService $twitch, ImageRelay $images): JsonResponse
+    {
+        $cursor = $request->query('cursor');
+
+        try {
+            return response()->json($this->videoPage($request, $this->activeLogins($request->user()), is_string($cursor) ? $cursor : null, $twitch, $images));
+        } catch (TwitchUnavailable) {
+            return response()->json(['error' => 'unavailable'], 503);
+        }
+    }
+
     /** The Categories tab: followed categories with how many kept streams each has now. */
     public function categories(Request $request, ImageRelay $images): Response
     {
@@ -97,6 +131,37 @@ class FollowingController extends Controller
             'categories' => $categories,
             'totalMatches' => KeptStreams::query($user)->count(),
         ]);
+    }
+
+    /** @return list<string> */
+    private function activeLogins(User $user): array
+    {
+        return TrackedChannel::ownedBy($user)->where('is_active', true)->pluck('user_login')->all();
+    }
+
+    /** The requested video type; null (all types) when it is missing or unknown. */
+    private function videoType(Request $request): ?string
+    {
+        $type = $request->query('type');
+
+        return is_string($type) && in_array($type, self::VIDEO_TYPES, true) ? $type : null;
+    }
+
+    /**
+     * @param  list<string>  $logins
+     * @return array{items: list<array<string, mixed>>, cursor: ?string}
+     */
+    private function videoPage(Request $request, array $logins, ?string $cursor, TwitchGqlService $twitch, ImageRelay $images): array
+    {
+        // The service caches the list raw; images are relayed after.
+        $page = $twitch->videosByUsers($logins, $this->videoType($request), $cursor);
+        $page['items'] = array_map(fn (array $v) => [
+            ...$v,
+            'thumbnail_url' => $images->url($v['thumbnail_url']),
+            'owner' => [...$v['owner'], 'profile_image_url' => $images->url($v['owner']['profile_image_url'])],
+        ], $page['items']);
+
+        return WatchPosition::withProgress($page, $request->user());
     }
 
     /**

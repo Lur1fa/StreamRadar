@@ -21,13 +21,14 @@ test('channels are subscribed once and unsubscribed when no longer wanted', func
     $frames = array_map(fn ($f) => json_decode($f, true), $feed->plan());
 
     expect(array_map(fn ($f) => [$f['op'], $f['d']['type'], $f['d']['condition']['id']], $frames))->toBe([
-        [35, 'entitlement.*', '1000'], [35, 'cosmetic.*', '1000'], [35, 'entitlement.*', '2000'], [35, 'cosmetic.*', '2000'],
+        [35, 'entitlement.*', '1000'], [35, 'cosmetic.*', '1000'], [35, 'emote_set.*', '1000'],
+        [35, 'entitlement.*', '2000'], [35, 'cosmetic.*', '2000'], [35, 'emote_set.*', '2000'],
     ])
         ->and($frames[0]['d']['condition'])->toBe(['ctx' => 'channel', 'platform' => 'TWITCH', 'id' => '1000'])
         ->and($feed->plan())->toBe([]);
 
     $feed->want(['2000']);
-    expect(array_map(fn ($f) => json_decode($f, true)['op'], $feed->plan()))->toBe([36, 36]);
+    expect(array_map(fn ($f) => json_decode($f, true)['op'], $feed->plan()))->toBe([36, 36, 36]);
 });
 
 test('events reach the cosmetics', function () {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\TrackedChannel;
+use App\Models\WatchPosition;
 use App\Services\Blacklist;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
@@ -50,12 +51,12 @@ class ChannelController extends Controller
         $lists = [];
         if ($tab === 'home') {
             // Deferred, like About: the player renders without waiting for Twitch.
-            $lists['recentVideos'] = Inertia::defer(fn () => $this->homeRow(fn () => $twitch->channelVideos($login, 'archive', 'time', null, self::HOME_ROW_SIZE), $images), 'home');
+            $lists['recentVideos'] = Inertia::defer(fn () => $this->homeRow(fn () => WatchPosition::withProgress($twitch->channelVideos($login, 'archive', 'time', null, self::HOME_ROW_SIZE), $request->user()), $images), 'home');
             $lists['popularClips'] = Inertia::defer(fn () => $this->homeRow(fn () => $twitch->channelClips($login, 'week', null, self::HOME_ROW_SIZE), $images), 'home');
         } elseif ($tab === 'videos') {
             $filters = $this->videoFilters($request);
             $lists['videoFilters'] = $filters;
-            $lists += $this->lazyList('videos', fn () => $this->videoPage($login, $filters, null, $twitch, $images));
+            $lists += $this->lazyList('videos', fn () => WatchPosition::withProgress($this->videoPage($login, $filters, null, $twitch, $images), $request->user()));
         } elseif ($tab === 'clips') {
             $filters = $this->clipFilters($request);
             $lists['clipFilters'] = $filters;
@@ -83,7 +84,7 @@ class ChannelController extends Controller
         abort_unless(preg_match(Twitch::LOGIN_PATTERN, $login) === 1, 404);
 
         try {
-            return response()->json($this->videoPage(strtolower($login), $this->videoFilters($request), $this->cursor($request), $twitch, $images));
+            return response()->json(WatchPosition::withProgress($this->videoPage(strtolower($login), $this->videoFilters($request), $this->cursor($request), $twitch, $images), $request->user()));
         } catch (TwitchUnavailable) {
             return response()->json(['error' => 'unavailable'], 503);
         }

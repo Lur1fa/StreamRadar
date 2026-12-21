@@ -4,6 +4,7 @@ import { Link } from '@inertiajs/vue3';
 import { Maximize2, Pause, Play, Volume2, VolumeX, X } from 'lucide-vue-next';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import { useElementHeight } from '@/composables/useElementHeight';
+import { useSavedPosition } from '@/composables/useSavedPosition';
 import { usePrefs } from '@/composables/usePrefs';
 import {
     bottomBar, closePlayer, emitToPage, hostElement, miniHeight, playerOffline, setDock, setPlayer, usePlayerHost, type PlayerHandle,
@@ -19,6 +20,13 @@ useElementHeight(box, miniHeight);
 
 const { player: prefs } = usePrefs();
 watch(() => prefs.value?.miniplayer, (on) => { if (on === false && mini.value) closePlayer(); });
+
+const saved = useSavedPosition();
+function track(seconds: number) {
+    const s = session.value;
+    if (s && !s.live && player.value) saved.track(s.key.replace('video:', ''), seconds, player.value.duration);
+}
+watch(() => player.value?.playing, (playing) => { if (!playing) saved.flush(); });
 
 const backLabel = computed(() => (session.value?.live ? 'Back to the stream' : 'Back to the video'));
 const progress = computed(() => {
@@ -93,13 +101,14 @@ const buttonClass = 'grid h-10 w-10 shrink-0 place-items-center rounded-lg text-
             :ref="setHandle"
             :src="session.src"
             :live="session.live"
-            :start-at="session.startAt"
+            :start-at="session.startAt || session.resumeAt"
+            :resumed="!session.startAt && !!session.resumeAt"
             :theatre="session.live ? theatre === true : undefined"
             :mini="mini"
             @offline="playerOffline"
             @theatre="emitToPage('theatre', $event)"
-            @time="emitToPage('time', $event)"
-            @seeked="emitToPage('seeked', $event)"
+            @time="track($event); emitToPage('time', $event)"
+            @seeked="track($event); saved.flush(); emitToPage('seeked', $event)"
             @duration="emitToPage('duration', $event)"
         />
     </Teleport>

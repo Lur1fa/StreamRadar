@@ -16,7 +16,6 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FollowingController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\NotificationDestinationController;
-use App\Http\Controllers\PreferencesController;
 use App\Http\Controllers\RelayController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
@@ -110,7 +109,6 @@ Route::middleware('auth')->group(function () {
     // Installation settings in the same request are accepted from administrators only.
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
-    Route::put('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
 
     // Where the account's alerts go
     Route::post('/settings/destinations', [NotificationDestinationController::class, 'store'])->name('destinations.store');
@@ -125,8 +123,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/browse', [BrowseController::class, 'index'])->middleware('throttle:browse')->name('browse.index');
     Route::get('/browse/more', [BrowseController::class, 'more'])->middleware('throttle:browse')->name('browse.more');
 
-    // Following: live channels, categories (Task 6) and channels
+    // Following: live channels, their videos, categories (Task 6) and channels
     Route::get('/following', [FollowingController::class, 'index'])->name('following.index');
+    Route::get('/following/videos', [FollowingController::class, 'videos'])->middleware('throttle:browse')->name('following.videos');
+    Route::get('/following/videos/more', [FollowingController::class, 'moreVideos'])->middleware('throttle:browse')->name('following.more-videos');
     Route::get('/following/channels', [FollowingController::class, 'channels'])->name('following.channels');
     Route::get('/following/categories', [FollowingController::class, 'categories'])->name('following.categories');
     Route::get('/following/categories/all', [DashboardController::class, 'index'])->name('following.all');
@@ -148,6 +148,8 @@ Route::middleware('auth')->group(function () {
 
     // Past broadcast page
     Route::get('/videos/{id}', [VideoController::class, 'show'])->where('id', '[0-9]{1,20}')->middleware('throttle:browse')->name('video.show');
+    Route::put('/videos/{id}/position', [VideoController::class, 'savePosition'])->where('id', '[0-9]{1,20}')->middleware('throttle:watch')->name('video.save-position');
+    Route::delete('/videos/{id}/position', [VideoController::class, 'forgetPosition'])->where('id', '[0-9]{1,20}')->name('video.forget-position');
 
     // Clip page
     Route::get('/clip/{slug}', [ClipController::class, 'show'])->where('slug', '[A-Za-z0-9_-]{1,100}')->middleware('throttle:browse')->name('clip.show');
@@ -192,6 +194,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/chat/paints', [ChatController::class, 'paints'])
         ->middleware('throttle:chat')
         ->name('chat.paints');
+    Route::get('/chat/personal-emotes', [ChatController::class, 'personalEmotes'])
+        ->middleware('throttle:chat')
+        ->name('chat.personal-emotes');
     Route::get('/chat/avatar', [ChatController::class, 'avatar'])
         ->middleware('throttle:chat')
         ->name('chat.avatar');

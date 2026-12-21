@@ -38,3 +38,10 @@ test('shadows all, one and none', () => {
     assert.equal(paintStyle(paint({ shadows }), 'one').filter, 'drop-shadow(0px 1px 4px #000000ff)');
     assert.equal(paintStyle(paint({ shadows }), 'none').filter, undefined);
 });
+
+test('colors go through `readable`, except the fallback', () => {
+    const style = paintStyle(paint({ color: '#ffffffff' }), 'all', '#123456', () => '#111111');
+    assert.equal(style.backgroundImage, 'linear-gradient(90deg, #111111 0%, #111111 33.33%)');
+    assert.equal(style.backgroundColor, '#111111');
+    assert.equal(paintStyle(paint({}), 'all', '#123456', () => '#111111').backgroundColor, '#123456');
+});

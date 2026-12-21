@@ -186,9 +186,10 @@ test('video maps the video and its owner', function () {
     vodFake(vodFixture('video'));
     $v = app(TwitchGqlService::class)->video('2958742009');
 
-    expect(vodKeys($v))->toBe(['category', 'id', 'length_seconds', 'owner', 'published_at', 'thumbnail_url', 'title', 'type', 'views'])
+    expect(vodKeys($v))->toBe(['category', 'id', 'length_seconds', 'owner', 'published_at', 'recording', 'thumbnail_url', 'title', 'type', 'views'])
         ->and(vodKeys($v['owner']))->toBe(['display_name', 'id', 'login', 'profile_image_url'])
         ->and($v['id'])->toBe('2958742009')
+        ->and($v['recording'])->toBeFalse()
         ->and($v['owner']['login'])->toBe('shroud')
         ->and($v['thumbnail_url'])->toEndWith('{width}x{height}.jpg');
     Http::assertSent(fn ($r) => $r['variables'] === ['id' => '2958742009']);
@@ -269,4 +270,63 @@ test('videoComments tolerates a deleted commenter and no color, and unknown vide
 
     vodFake(['data' => ['video' => null]]);
     expect(app(TwitchGqlService::class)->videoComments('1', 0))->toBe([]);
+});
+
+test('videosByUsers merges the videos of all channels, newest first, with their owner', function () {
+    vodFake(vodFixture('users_videos'));
+
+    $page = app(TwitchGqlService::class)->videosByUsers(['Shroud', 'gorgc', 'shroud'], null, null);
+
+    $published = array_column($page['items'], 'published_at');
+    $sorted = $published;
+    rsort($sorted);
+    expect($page['items'])->toHaveCount(6)
+        ->and($published)->toBe($sorted)
+        ->and(array_unique(array_column(array_column($page['items'], 'owner'), 'login')))->toHaveCount(2)
+        ->and(vodKeys($page['items'][0]))->toBe(vodKeys([...array_flip(VIDEO_ITEM_KEYS), 'owner' => 1]))
+        ->and(vodKeys($page['items'][0]['owner']))->toBe(['display_name', 'id', 'login', 'profile_image_url'])
+        ->and($page['cursor'])->toBeNull();
+    Http::assertSent(fn ($r) => $r['variables'] === ['logins' => ['gorgc', 'shroud'], 'first' => 20, 'type' => null]);
+});
+
+test('videosByUsers leaves out a running recording and channels without videos', function () {
+    $body = vodFixture('users_videos');
+    $running = $body['data']['users'][0]['videos']['edges'][0]['node']['id'];
+    $body['data']['users'][0]['videos']['edges'][0]['node']['status'] = 'RECORDING';
+    $body['data']['users'][1]['videos'] = null;
+    $body['data']['users'][] = null;
+    vodFake($body);
+
+    $items = app(TwitchGqlService::class)->videosByUsers(['shroud', 'gorgc', 'gone'], null, null)['items'];
+
+    expect(array_column($items, 'id'))->toHaveCount(2)->not->toContain($running);
+});
+
+test('videosByUsers sends one request per 100 channels, reuses it for 5 minutes and serves slices', function () {
+    $body = vodFixture('users_videos');
+    $node = $body['data']['users'][0]['videos']['edges'][0]['node'];
+    $body['data']['users'][0]['videos']['edges'] = array_map(fn (int $i) => ['node' => ['id' => (string) $i] + $node], range(1, 200));
+    $body['data']['users'] = [$body['data']['users'][0]];
+    vodFake($body);
+    $service = app(TwitchGqlService::class);
+    $logins = array_map(fn (int $i) => "channel{$i}", range(1, 150));
+
+    // 2 requests x 200 videos, cut to the newest 300.
+    expect(vodSliceCounts(fn ($cursor) => $service->videosByUsers($logins, 'archive', $cursor)))->toBe(array_fill(0, 10, 30));
+    $this->travel(299)->seconds();
+    $service->videosByUsers(array_reverse($logins), 'archive', null);
+    Http::assertSentCount(2);
+    Http::assertSent(fn ($r) => count($r['variables']['logins']) === 50 && $r['variables']['type'] === 'ARCHIVE');
+
+    $service->videosByUsers($logins, 'highlight', null);
+    Http::assertSentCount(4);
+});
+
+test('videosByUsers sends nothing without channels or with a bad cursor', function () {
+    vodFake(vodFixture('users_videos'));
+    $service = app(TwitchGqlService::class);
+
+    expect($service->videosByUsers([], null, null))->toBe(['items' => [], 'cursor' => null])
+        ->and($service->videosByUsers(['shroud'], null, 'abc'))->toBe(['items' => [], 'cursor' => null]);
+    Http::assertNothingSent();
 });

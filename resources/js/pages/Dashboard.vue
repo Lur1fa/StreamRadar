@@ -19,7 +19,7 @@ defineProps<{
 <template>
     <div>
         <Head title="All categories" />
-        <div class="space-y-4 mb-4">
+        <div class="space-y-6 mb-6">
             <h1 class="text-lg font-semibold text-gray-900 dark:text-white">All categories</h1>
             <FollowingTabs />
         </div>

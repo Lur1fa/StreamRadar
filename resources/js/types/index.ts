@@ -417,9 +417,22 @@ export interface VideoItem {
     type: string;
     thumbnail_url: string | null;
     category: { id: string; name: string } | null;
+    /** How much of it the account watched, 0 to 1; null when not started. */
+    progress?: number | null;
 }
 
-/** A past broadcast with its channel (images already behind the relay). */
+/** A past broadcast the account stopped in the middle of; `position` and `length` in seconds. */
+export interface ContinueItem {
+    video_id: string;
+    position: number;
+    length: number;
+    title: string;
+    channel_login: string;
+    channel_name: string;
+    thumbnail_url: string | null;
+}
+
+/** A video with its channel (images already behind the relay). */
 export interface VideoDetail extends VideoItem {
     owner: { id: string; login: string; display_name: string; profile_image_url: string | null };
 }
@@ -448,6 +461,8 @@ export interface ChatEmoteRange {
     start: number;
     end: number;
     url: string | null;
+    /** The 2x image of a Twitch emote. */
+    url2?: string | null;
 }
 
 /** A third-party badge; `key` starts with `ffz:`, `chatterino:` or `7tv:`. */
@@ -471,6 +486,8 @@ export interface ChatMessage {
     extra_badges: ExtraBadge[];
     /** Id of the 7TV name paint. */
     paint: string | null;
+    /** Id of their personal 7TV emote set, when it has emotes. */
+    emote_set?: string | null;
     text: string;
     action: boolean;
     emotes: ChatEmoteRange[];
@@ -497,6 +514,8 @@ export type ChatEvent =
     /** `duration`: seconds of a timeout, null for a ban. */
     | { type: 'clear_user'; channel: string; login: string; duration: number | null; ts: number }
     | { type: 'clear_all'; channel: string; ts: number }
+    /** New 7TV cosmetics of a user whose messages may already be shown. */
+    | { type: 'cosmetics'; channel: string; user_id: string; badge: ExtraBadge | null; paint: string | null; emote_set: string | null }
     | {
           type: 'room_state';
           channel: string;
@@ -507,12 +526,13 @@ export type ChatEvent =
           r9k?: boolean;
       };
 
-/** A third-party emote's images: 1x, 2x; `z` zero-width (drawn over the emote before it), `h` not listed on 7TV. */
+/** A third-party emote's images: 1x, 2x; `z` zero-width (drawn over the emote before it), `h` not listed on 7TV, `fx` effect flags for the emote before it. */
 export interface EmoteEntry {
     u: string;
     u2: string | null;
     z?: true;
     h?: true;
+    fx?: number;
 }
 
 /** A channel in a Shared Chat (GET /chat/rooms). */

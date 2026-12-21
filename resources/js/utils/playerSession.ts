@@ -5,6 +5,8 @@ export interface PlayerSession {
     src: string;
     live: boolean;
     startAt?: number;
+    /** Where the account stopped last time; only used when nothing plays it yet. */
+    resumeAt?: number;
     /** Path of its page, without a query. */
     href: string;
     name: string;

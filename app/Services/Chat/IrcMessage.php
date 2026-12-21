@@ -4,6 +4,8 @@ namespace App\Services\Chat;
 
 final class IrcMessage
 {
+    private const WITH_TEXT = ['PRIVMSG', 'USERNOTICE', 'CLEARCHAT', 'CLEARMSG'];
+
     /**
      * @param  array<string, string>  $tags
      * @param  list<string>  $params
@@ -60,6 +62,11 @@ final class IrcMessage
         }
 
         $command = array_shift($parts);
+
+        // The colon is optional for a one-word text; the message history leaves it out.
+        if ($trailing === null && count($parts) > 1 && in_array($command, self::WITH_TEXT, true)) {
+            $trailing = array_pop($parts);
+        }
 
         return new self($tags, $prefix, $command, array_values($parts), $trailing);
     }

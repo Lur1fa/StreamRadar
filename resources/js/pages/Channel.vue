@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
 import PlayerSlot from '@/components/PlayerSlot.vue';
 import ChatPanel from '@/components/ChatPanel.vue';
+import ReplayChatPanel from '@/components/ReplayChatPanel.vue';
 import VideoTile from '@/components/VideoTile.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
@@ -15,9 +16,11 @@ import { useSevenTvAvatar } from '@/composables/useSevenTvAvatar';
 import { useTheatre } from '@/composables/useTheatre';
 import { usePagedList } from '@/composables/usePagedList';
 import { useNow } from '@/composables/useNow';
+import type { RewindState } from '@/composables/usePlayerHost';
 import { usePrefs } from '@/composables/usePrefs';
 import { relativeTime, categoryUrl, channelUrl, readStored, videoTypes, writeStored } from '@/utils';
 import { formatTimestamp } from '@/utils/chatFormat';
+import { clock } from '@/utils/seekBar';
 import { getJson } from '@/utils/getJson';
 import type { RequestPayload } from '@inertiajs/core';
 import type { Channel, ChannelAboutData, ClipItem, Paged, VideoItem } from '@/types';
@@ -71,6 +74,9 @@ const { theatre, toggle: toggleTheatre } = useTheatre({
     forceOn: () => playerPrefs.value?.always_theatre === true,
 });
 
+const CHAT_BUTTON = '-my-1 p-1 rounded text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500';
+const SWAP_BUTTON = '-my-1 px-2 py-1 rounded font-medium normal-case tracking-normal text-purple-700 hover:bg-purple-50 dark:text-purple-300 dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500';
+
 const chatCollapsed = ref(readStored<boolean>('sr.chat.collapsed', false) === true);
 const showChat = computed(() => stream.value !== null && !chatCollapsed.value);
 
@@ -80,6 +86,33 @@ async function setChatCollapsed(collapsed: boolean) {
     // The button pressed is gone now: hand focus to its counterpart.
     await nextTick();
     document.querySelector<HTMLElement>(collapsed ? '[data-chat-expand]' : '[data-chat-collapse]')?.focus();
+}
+
+// While the stream is rewound, the chat replays the moment on screen, unless the viewer wants the live chat.
+const rewound = ref<RewindState | null>(null);
+const rewoundTime = ref(0);
+const rewoundTarget = ref<number | null>(null);
+const wantsLiveChat = ref(false);
+const replaysChat = computed(() => rewound.value !== null && !wantsLiveChat.value);
+
+function onRewind(state: RewindState | null) {
+    rewound.value = state;
+    if (state) return;
+    rewoundTarget.value = null;
+    wantsLiveChat.value = false;
+}
+watch(() => props.channel.login, () => onRewind(null));
+
+function onSeeked(seconds: number) {
+    rewoundTime.value = seconds;
+    rewoundTarget.value = seconds;
+}
+
+async function showLiveChat(live: boolean) {
+    wantsLiveChat.value = live;
+    // Its counterpart is in the other panel.
+    await nextTick();
+    document.querySelector<HTMLElement>('[data-chat-swap]')?.focus();
 }
 
 /**
@@ -224,6 +257,9 @@ function toggleTrack() {
                     :theatre="theatre"
                     @offline="wentOffline = true"
                     @theatre="toggleTheatre()"
+                    @time="rewoundTime = $event"
+                    @seeked="onSeeked"
+                    @rewind="onRewind"
                 />
                 <div v-else class="aspect-video flex flex-col items-center justify-center gap-3 px-6 text-center text-zinc-300">
                     <SmartImage :src="avatar" kind="avatar" alt="" :label="channel.display_name" class="w-16 h-16 rounded-full opacity-80" />
@@ -248,20 +284,47 @@ function toggleTrack() {
         </section>
 
         <aside v-if="showChat" data-chat-slot :class="['lg:col-start-2 lg:row-start-1', theatre ? 'min-h-0' : 'lg:row-span-2']">
-            <div :class="['border-gray-200 dark:border-zinc-800 lg:border-l', theatre ? 'h-full' : 'h-[420px] lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)]']">
-                <ChatPanel :key="channel.login" :login="channel.login" fill>
-                    <template #actions>
+            <div :class="['relative border-gray-200 dark:border-zinc-800 lg:border-l', theatre ? 'h-full' : 'h-[420px] lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)]']">
+                <!-- Goes on unseen while the stream is rewound, so nothing is missing after it. -->
+                <ChatPanel :key="channel.login" :login="channel.login" fill :class="replaysChat && 'invisible absolute inset-0'">
+                    <template v-if="!replaysChat" #actions>
+                        <button v-if="rewound" type="button" data-chat-swap :class="SWAP_BUTTON" @click="showLiveChat(false)">Follow the picture</button>
                         <button
                             type="button"
                             data-chat-collapse
                             aria-label="Collapse chat"
-                            class="-my-1 p-1 rounded text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                            :class="CHAT_BUTTON"
                             @click="setChatCollapsed(true)"
                         >
                             <ChevronsRight class="w-4 h-4" />
                         </button>
                     </template>
                 </ChatPanel>
+                <ReplayChatPanel
+                    v-if="rewound && replaysChat"
+                    :key="rewound.videoId"
+                    :video-id="rewound.videoId"
+                    :login="channel.login"
+                    :time="rewoundTime"
+                    :seek-target="rewoundTarget"
+                    :length="rewound.length"
+                    running
+                    fill
+                >
+                    <template #title>Chat {{ clock(rewound.behind) }} ago</template>
+                    <template #actions>
+                        <button type="button" data-chat-swap :class="SWAP_BUTTON" @click="showLiveChat(true)">Show live chat</button>
+                        <button
+                            type="button"
+                            data-chat-collapse
+                            aria-label="Collapse chat"
+                            :class="CHAT_BUTTON"
+                            @click="setChatCollapsed(true)"
+                        >
+                            <ChevronsRight class="w-4 h-4" />
+                        </button>
+                    </template>
+                </ReplayChatPanel>
             </div>
         </aside>
 

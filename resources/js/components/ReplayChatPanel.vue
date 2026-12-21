@@ -25,6 +25,9 @@ const MAX_CARD_MESSAGES = 50;
 const PREFETCH_SECONDS = 20;
 /** Step forward when a window holds no message beyond the furthest one (quiet chat). */
 const STEP_SECONDS = 30;
+/** Chat of a running recording this close to its end may still come in: ask again, do not step over it. */
+const UNSETTLED_SECONDS = 20;
+const UNSETTLED_POLL_MS = 5000;
 const MAX_RETRIES = 3;
 /** After a 429 without Retry-After wait at least this long, doubling per consecutive 429. */
 const BACKOFF_BASE_MS = 5000;
@@ -41,6 +44,10 @@ const props = defineProps<{
     seekTarget: number | null;
     /** Video length in seconds, when known: no fetching past the end. */
     length?: number | null;
+    /** The recording is still being made. */
+    running?: boolean;
+    /** Take the height of the parent instead of a fixed one. */
+    fill?: boolean;
 }>();
 
 const messages = shallowRef<ReplayMessage[]>([]);
@@ -121,7 +128,8 @@ function restart(at: number) {
     unavailable.value = false;
     fetching = false;
     requestOffset = Math.max(0, Math.floor(at));
-    minOffset = requestOffset;
+    // A rewound live stream goes on in a chat that was there already.
+    minOffset = props.running ? 0 : requestOffset;
     furthest = -Infinity;
     resetScroll();
     pump();
@@ -202,6 +210,8 @@ async function pump() {
     if (advanced) {
         furthest = Math.max(furthest, ...fresh.map((m) => m.offset));
         requestOffset = furthest;
+    } else if (props.running && props.length != null && requestOffset + STEP_SECONDS > props.length - UNSETTLED_SECONDS) {
+        nextAllowedAt = Date.now() + UNSETTLED_POLL_MS;
     } else {
         // Nothing beyond what we have (quiet chat): step forward instead of refetching the same window.
         requestOffset += STEP_SECONDS;
@@ -258,9 +268,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="flex flex-col h-[420px] lg:h-[600px] bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden">
-        <div class="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400 border-b border-gray-200 dark:border-zinc-800">
-            Chat replay
+    <div :class="['flex flex-col bg-white dark:bg-zinc-900 overflow-hidden', fill ? 'h-full' : 'h-[420px] lg:h-[600px] rounded-xl shadow-sm dark:shadow-none']">
+        <div class="flex items-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400 border-b border-gray-200 dark:border-zinc-800">
+            <span class="flex-1 tabular-nums"><slot name="title">Chat replay</slot></span>
+            <slot name="actions" />
         </div>
 
         <div v-if="unavailable" class="px-3 py-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">Chat replay unavailable</div>

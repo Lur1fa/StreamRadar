@@ -15,6 +15,9 @@ class ReplayChat
 {
     private const TTL = 300;
 
+    /** For a window without a later message: in a running recording that one may still come. */
+    private const LAST_TTL = 4;
+
     public function __construct(private TwitchGqlService $twitch, private ImageRelay $images, private ThirdPartyBadges $userBadges, private SevenTvCosmetics $sevenTv) {}
 
     /**
@@ -29,14 +32,19 @@ class ReplayChat
     {
         $offset = max(0, $offset);
 
-        return Cache::remember("chat:replay:{$videoId}:{$offset}", self::TTL, function () use ($videoId, $offset) {
-            $comments = $this->twitch->videoComments($videoId, $offset);
-            $this->sevenTv->preload(array_column($comments, 'user_id'));
-            $out = array_map($this->map(...), $comments);
-            usort($out, fn ($a, $b) => [$a['offset'], $a['id']] <=> [$b['offset'], $b['id']]);
+        $key = "chat:replay:{$videoId}:{$offset}";
+        $cached = Cache::get($key);
+        if (is_array($cached)) {
+            return $cached;
+        }
 
-            return $out;
-        });
+        $comments = $this->twitch->videoComments($videoId, $offset);
+        $this->sevenTv->preload(array_column($comments, 'user_id'));
+        $out = array_map($this->map(...), $comments);
+        usort($out, fn ($a, $b) => [$a['offset'], $a['id']] <=> [$b['offset'], $b['id']]);
+        Cache::put($key, $out, $out !== [] && end($out)['offset'] > $offset ? self::TTL : self::LAST_TTL);
+
+        return $out;
     }
 
     /**

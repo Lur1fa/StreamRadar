@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { enterSlot, leaveSlot, updateSlot, type SlotEvents } from '@/composables/usePlayerHost';
+import { enterSlot, leaveSlot, updateSlot, type RewindState, type SlotEvents } from '@/composables/usePlayerHost';
 import type { PlayerSession } from '@/utils/playerSession';
 
 /** The player's place on a page. The player itself lives in AppPlayer and moves in here. */
@@ -16,6 +16,7 @@ const emit = defineEmits<{
     time: [seconds: number];
     seeked: [seconds: number];
     duration: [seconds: number];
+    rewind: [state: RewindState | null];
 }>();
 
 const events: SlotEvents = {
@@ -24,6 +25,7 @@ const events: SlotEvents = {
     time: (seconds) => emit('time', seconds),
     seeked: (seconds) => emit('seeked', seconds),
     duration: (seconds) => emit('duration', seconds),
+    rewind: (state) => emit('rewind', state),
 };
 
 const el = ref<HTMLElement | null>(null);

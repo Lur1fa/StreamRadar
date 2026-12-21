@@ -13,7 +13,9 @@ const props = withDefaults(defineProps<{
     previews?: Previews | null;
     /** Show the chapters as separate pieces of the bar. */
     split?: boolean;
-}>(), { chapters: () => [], muted: () => [], previews: null, split: false });
+    /** Names a moment, for the label and for screen readers. */
+    format?: (seconds: number) => string;
+}>(), { chapters: () => [], muted: () => [], previews: null, split: false, format: clock });
 
 const emit = defineEmits<{
     /** Go there: on release after a drag, or by key. */
@@ -38,7 +40,7 @@ const shown = computed(() => drag.value ?? props.position);
 const pointed = computed(() => drag.value ?? hover.value);
 const percent = (seconds: number) => (props.duration > 0 ? Math.min(100, Math.max(0, (seconds / props.duration) * 100)) : 0);
 const parts = computed(() => pieces(props.split ? props.chapters : [], props.duration));
-const spoken = computed(() => [clock(shown.value), chapterAt(props.chapters, shown.value)?.title].filter(Boolean).join(', '));
+const spoken = computed(() => [props.format(shown.value), chapterAt(props.chapters, shown.value)?.title].filter(Boolean).join(', '));
 
 const picture = computed(() => (pointed.value !== null && props.previews ? previewAt(props.previews, pointed.value) : null));
 watch(() => picture.value?.image, (image) => { if (image) loadSheet(image); });
@@ -172,7 +174,7 @@ function onInput(e: Event) {
         <div v-if="label" data-seek-preview aria-hidden="true" class="pointer-events-none absolute bottom-full z-10 mb-1.5 flex -translate-x-1/2 flex-col items-center gap-1 text-center text-white" :style="{ left: `${label.x}px` }">
             <div v-if="pictureStyle" class="rounded-md bg-zinc-800 bg-no-repeat shadow-lg ring-2 ring-white/90" :style="pictureStyle"></div>
             <div class="max-w-44 rounded-md bg-zinc-900/95 px-2 py-1 text-xs font-medium shadow-lg ring-1 ring-white/10">
-                <span class="tabular-nums">{{ clock(label.at) }}</span><span v-if="label.muted" class="text-amber-300"> · Muted</span>
+                <span class="whitespace-nowrap tabular-nums">{{ format(label.at) }}</span><span v-if="label.muted" class="text-amber-300"> · Muted</span>
                 <span v-if="label.chapter" class="block truncate text-zinc-300">{{ label.chapter }}</span>
             </div>
         </div>

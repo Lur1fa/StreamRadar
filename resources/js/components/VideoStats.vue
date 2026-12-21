@@ -7,6 +7,8 @@ const props = defineProps<{
     video: HTMLVideoElement | null;
     hls: Hls | null;
     live: boolean;
+    /** A live stream that is rewound. */
+    recording: boolean;
     source: { playerType: string; platform: string; fallback: boolean } | null;
     levelMode: string;
     /** Seconds behind the broadcaster (useLatency). */
@@ -56,6 +58,7 @@ function refresh() {
         const type = props.source ? `${props.source.playerType}/${props.source.platform}` : null;
         out.push({ label: 'Source', value: type ? (props.source?.fallback ? `${type} (ads removed)` : type) : NONE });
     }
+    if (props.recording) out.push({ label: 'Source', value: 'Recording' });
     rows.value = out;
 }
 

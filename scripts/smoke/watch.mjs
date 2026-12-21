@@ -1,11 +1,13 @@
 // End-to-end watch check. Run by hand, not in CI. Playwright is not a project dependency; install it once:
 //   npm i --no-save playwright && npx playwright install chromium
-// Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login> [--browse] [--vod] [--mini] [--extra-host host:port]
+// Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login> [--browse] [--vod] [--mini] [--rewind] [--extra-host host:port]
 //   --browse      also open /browse, one category page and /search?q=minecraft (same host and CSP checks)
 //   --vod         also open the channel's Videos tab and its first VOD (play 10 s, seek to 50%, chat replay lines),
 //                 then the Clips tab and its first clip (play 5 s). The channel needs VODs and clips
 //   --mini        also leave the channel page and come back: the same video must play on in the miniplayer.
 //                 Turns the account's miniplayer option on for the check and puts it back afterwards
+//   --rewind      also rewind the live stream to halfway, step back 10 s and go live again.
+//                 The channel needs a recording that is open to everyone
 //   --extra-host  additionally allow this host:port in the host check (repeatable; default none), e.g.
 //                 127.0.0.1:8080 for a Reverb server used by chat in a dev setup
 import { chromium } from 'playwright';
@@ -14,16 +16,17 @@ const args = process.argv.slice(2);
 const browse = args.includes('--browse');
 const vod = args.includes('--vod');
 const mini = args.includes('--mini');
+const rewind = args.includes('--rewind');
 const extraHosts = [];
 const positional = [];
 for (let i = 0; i < args.length; i++) {
-    if (['--browse', '--vod', '--mini'].includes(args[i])) continue;
+    if (['--browse', '--vod', '--mini', '--rewind'].includes(args[i])) continue;
     if (args[i] === '--extra-host') extraHosts.push(args[++i]);
     else positional.push(args[i]);
 }
 const [baseUrl, email, password, login] = positional;
 if (!baseUrl || !email || !password || !login) {
-    console.error('Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login> [--browse] [--vod] [--mini] [--extra-host host:port]');
+    console.error('Usage: node scripts/smoke/watch.mjs <baseUrl> <email> <password> <login> [--browse] [--vod] [--mini] [--rewind] [--extra-host host:port]');
     process.exit(2);
 }
 
@@ -69,6 +72,39 @@ try {
 
     console.log(`video.currentTime: ${currentTime.toFixed(1)}`);
     console.log(`chat lines: ${chatLines}`);
+
+    if (rewind) {
+        const now = () => page.evaluate(() => document.querySelector('video').currentTime);
+        // The recording's times are hours long, the live stream's start near 0.
+        const plays = async (label, from, to) => {
+            await page.waitForFunction(([a, b]) => {
+                const v = document.querySelector('video');
+                return v.currentTime > a && v.currentTime < b && !v.seeking && v.readyState >= 3;
+            }, [from, to], { timeout: 30000 });
+            const start = await now();
+            await page.waitForTimeout(3000);
+            const played = (await now()) - start;
+            if (played < 1.5) failures.push(`rewind: ${label} played ${played.toFixed(1)} s of 3 s`);
+            console.log(`rewind: ${label} played ${played.toFixed(1)} s from ${start.toFixed(1)}`);
+        };
+        try {
+            const bar = page.locator('[data-seek-bar]');
+            await bar.waitFor({ timeout: 15000 });
+            const box = await bar.boundingBox();
+            const half = (await bar.locator('input').evaluate((el) => Number(el.max))) / 2;
+            await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+            await plays('halfway', half - 30, half + 30);
+            const before = await now();
+            await page.keyboard.press('ArrowLeft');
+            await plays('10 s back', before - 11, before);
+            const after = await bar.boundingBox();
+            if (after.x !== box.x || after.width !== box.width) failures.push('rewind: the bar moved');
+            await page.click('[data-go-live]');
+            await plays('live again', 1, 120);
+        } catch (e) {
+            failures.push(`rewind: ${e.message.split('\n')[0]}`);
+        }
+    }
 
     if (mini) {
         // Sets the option in Settings and gives what it was.

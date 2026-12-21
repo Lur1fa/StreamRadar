@@ -17,6 +17,7 @@ use App\Services\Watch\VodPlaylistRenderer;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -71,7 +72,20 @@ class WatchController extends Controller
                 throw new TwitchUnavailable('Upstream chunk URL cannot be relayed');
             }
 
-            return $this->playlist($request, $body);
+            return $this->compressed($request, $this->playlist($request, $body));
+        });
+    }
+
+    /** The running recording a live stream can be rewound in (null: none), and for how many seconds the stream runs. */
+    public function rewind(string $login, VodPlaybackService $vod): Response
+    {
+        return $this->guard(function () use ($login, $vod) {
+            $recording = $vod->liveRecording(strtolower($login));
+
+            return response()->json([
+                'video_id' => $recording['video_id'] ?? null,
+                'uptime' => $recording === null ? null : max(0, now()->timestamp - Carbon::parse($recording['started_at'])->timestamp),
+            ])->header('Cache-Control', 'no-store');
         });
     }
 
@@ -124,6 +138,18 @@ class WatchController extends Controller
     {
         return response($body, 200, self::PLAYLIST_HEADERS)
             ->withCookie($this->relaySession->cookie($this->relaySession->token($request)));
+    }
+
+    /** A long broadcast's playlist is hundreds of KB, reloaded every few seconds while it runs. */
+    private function compressed(Request $request, Response $response): Response
+    {
+        $response->setVary('Accept-Encoding', false);
+        if (in_array('gzip', $request->getEncodings(), true)) {
+            $response->setContent(gzencode((string) $response->getContent(), 4));
+            $response->headers->set('Content-Encoding', 'gzip');
+        }
+
+        return $response;
     }
 
     private function guard(Closure $respond): Response

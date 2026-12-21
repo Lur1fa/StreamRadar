@@ -1,7 +1,7 @@
 import { onBeforeUnmount, ref } from 'vue';
 import type { Chapter, Previews, Span } from '@/utils/seekBar';
 
-/** Chapters, muted parts and seek previews of a past broadcast. Without them the player works as usual. */
+/** Chapters, muted parts and seek previews of a recording. Without them the player works as usual. */
 export function useVodExtras(getUrl: () => string) {
     const chapters = ref<Chapter[]>([]);
     const mutedParts = ref<Span[]>([]);
@@ -9,8 +9,9 @@ export function useVodExtras(getUrl: () => string) {
     const abort = new AbortController();
     let asked = false;
 
-    async function loadExtras() {
-        if (asked) return;
+    /** `again`: a running recording gets new chapters. */
+    async function loadExtras(again = false) {
+        if (asked && !again) return;
         asked = true;
         try {
             const res = await fetch(getUrl(), { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: abort.signal });

@@ -51,6 +51,9 @@ class GqlQueries
     /** What the player shows on a video's seek bar. */
     public const VIDEO_EXTRAS = 'query($id: ID!) { video(id: $id) { status seekPreviewsURL moments(first: 50, momentRequestType: VIDEO_CHAPTER_MARKERS) { edges { node { description positionMilliseconds details { ... on GameChangeMomentDetails { game { displayName } } } } } } muteInfo { mutedSegmentConnection { nodes { offset duration } } } } }';
 
+    /** The recording Twitch makes of the running stream; null when the channel keeps none. */
+    public const LIVE_RECORDING = 'query($login: String!) { user(login: $login) { stream { createdAt archiveVideo { id } } } }';
+
     public const VIDEO_TOKEN = 'query($id: ID!) { videoPlaybackAccessToken(id: $id, params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } }';
 
     public const CLIP = 'query($slug: ID!) { clip(slug: $slug) { '.self::CLIP_FIELDS.' playbackAccessToken(params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } videoQualities { quality frameRate sourceURL } } }';

@@ -161,6 +161,7 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/watch/live/{login}/master.m3u8', [WatchController::class, 'master'])->name('watch.master');
             Route::get('/watch/live/{login}/state', [WatchController::class, 'state'])->name('watch.state');
+            Route::get('/watch/live/{login}/rewind', [WatchController::class, 'rewind'])->name('watch.rewind');
             Route::get('/watch/live/{login}/{variant}.m3u8', [WatchController::class, 'variant'])->name('watch.variant');
         });
 

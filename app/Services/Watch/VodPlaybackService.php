@@ -24,6 +24,8 @@ class VodPlaybackService
 
     private const UNFINISHED_TTL = 10;
 
+    private const RECORDING_TTL = 60;
+
     public function __construct(private TwitchGqlService $twitch, private PlaybackService $playback) {}
 
     /**
@@ -88,6 +90,29 @@ class VodPlaybackService
         }
 
         return $variants;
+    }
+
+    /**
+     * The recording a live stream can be rewound in; null when the channel keeps
+     * none or only for subscribers (Twitch then lists restricted qualities).
+     *
+     * @return ?array{video_id: string, started_at: string}
+     *
+     * @throws TwitchUnavailable
+     */
+    public function liveRecording(string $login): ?array
+    {
+        return Cache::remember("watch:live:{$login}:recording", self::RECORDING_TTL, function () use ($login) {
+            $recording = $this->twitch->liveRecording($login);
+            $token = $recording === null ? null : $this->twitch->videoPlaybackToken($recording['video_id']);
+            $value = json_decode($token['value'] ?? '', true);
+            $playable = is_array($value)
+                && ($value['authorization']['forbidden'] ?? false) !== true
+                && ($value['chansub']['restricted_bitrates'] ?? []) === [];
+
+            // Wrapped: a null result would not be cached.
+            return ['recording' => $playable ? $recording : null];
+        })['recording'];
     }
 
     /**

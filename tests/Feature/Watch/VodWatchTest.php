@@ -285,3 +285,16 @@ test('playlists cached under the old key format are not served', function () {
 
     expect(Cache::has('watch:vod:v2:2958742009:master'))->toBeTrue();
 });
+
+test('a VOD playlist is compressed for a player that accepts gzip', function () {
+    vodWatchSignIn();
+    vodWatchFake();
+
+    $plain = $this->get('/watch/video/2958742009/720p60.m3u8')->assertOk()->assertHeaderMissing('Content-Encoding');
+    $this->withUnencryptedCookie('sr_relay', $plain->getCookie('sr_relay', false)->getValue());
+    $gzip = $this->get('/watch/video/2958742009/720p60.m3u8', ['Accept-Encoding' => 'gzip, br'])
+        ->assertOk()
+        ->assertHeader('Content-Encoding', 'gzip');
+
+    expect(gzdecode($gzip->getContent()))->toBe($plain->getContent());
+});

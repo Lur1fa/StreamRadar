@@ -14,7 +14,6 @@ use App\Services\Radar\KeptStreams;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
-use App\Support\SettingValue;
 use App\Support\Twitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -82,7 +81,7 @@ class CategoryController extends Controller
             ]);
         }
 
-        // "Your matches" is the radar's list for this category; "All live" is Twitch's own list.
+        // "Your matches" is the radar's list for this category, through the account's filters; "All live" is Twitch's own list.
         $view = $this->view($request, $tracked !== null);
         if ($view === 'matches') {
             return Inertia::render('Category', [
@@ -96,9 +95,8 @@ class CategoryController extends Controller
             ]);
         }
 
-        $languages = $request->has('languages')
-            ? $this->languages($request)
-            : $this->defaultLanguages($user);
+        // Everyone live in the category: a language filter is only what the picker asks for, never the account's defaults.
+        $languages = $this->languages($request);
         $tag = $this->tag($request);
 
         [$streams, $unavailable] = $this->fromTwitch($twitchDown, fn () => $this->streams($header['id'], $languages, $tag, null, Blacklist::for($user)));
@@ -264,7 +262,7 @@ class CategoryController extends Controller
             return Inertia::render('Category', [...$props, 'clips' => $empty, 'clipFilters' => $this->clipFilters($request)]);
         }
 
-        $languages = $request->has('languages') ? $this->languages($request) : $this->defaultLanguages($request->user());
+        $languages = $this->languages($request);
 
         return Inertia::render('Category', [
             ...$props,
@@ -373,17 +371,6 @@ class CategoryController extends Controller
         }
 
         return array_values(array_intersect(array_keys($codes), Twitch::LANGUAGES));
-    }
-
-    /** @return list<string> */
-    private function defaultLanguages(User $user): array
-    {
-        $stored = SettingValue::decodeList(UserSetting::get($user, 'global_languages', '[]'));
-
-        return array_values(array_filter(
-            array_map(fn ($c) => strtolower((string) $c), $stored),
-            fn (string $c) => in_array($c, Twitch::LANGUAGES, true),
-        ));
     }
 
     private function tag(Request $request): ?string

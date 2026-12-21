@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
+use App\Services\Radar\KeptStreams;
 use App\Services\Relay\ImageRelay;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
@@ -94,7 +95,7 @@ class TrackingController extends Controller
         return back()->with('success', "Following \"{$validated['name']}\" — {$category->streams()->count()} streams found.");
     }
 
-    public function updateCategory(Request $request, Category $category): RedirectResponse
+    public function updateCategory(Request $request, Category $category, SyncService $sync): RedirectResponse
     {
         $validated = $request->validate([
             'is_active' => 'sometimes|boolean',
@@ -115,6 +116,12 @@ class TrackingController extends Controller
 
         $category->update($validated);
 
+        // Your matches follows the new filters now, not at the next sync: drop what no longer passes, fetch what newly does.
+        KeptStreams::prune($request->user());
+        if ($category->is_active) {
+            rescue(fn () => $sync->syncCategory($category, silentAlerts: true), null, report: false);
+        }
+
         return back()->with('success', "Category \"{$category->name}\" updated.");
     }
 
@@ -133,6 +140,7 @@ class TrackingController extends Controller
         ]);
 
         TagFilter::createFor($user, $validated);
+        KeptStreams::prune($user);
 
         return back()->with('success', "Tag filter \"{$validated['tag']}\" created.");
     }
@@ -147,11 +155,12 @@ class TrackingController extends Controller
         ]);
 
         $tagFilter->update($validated);
+        KeptStreams::prune($request->user());
 
         return back()->with('success', "Tag filter \"{$tagFilter->tag}\" updated.");
     }
 
-    public function destroyTagFilter(TagFilter $tagFilter): RedirectResponse
+    public function destroyTagFilter(Request $request, TagFilter $tagFilter): RedirectResponse
     {
         $tag = $tagFilter->tag;
 
@@ -162,6 +171,7 @@ class TrackingController extends Controller
         ]);
 
         $tagFilter->delete();
+        KeptStreams::prune($request->user());
 
         return back()->with('success', "Tag filter \"{$tag}\" removed.");
     }

@@ -99,6 +99,10 @@ function unfollow(channel: FollowingChannelRow) {
                         id="follow-channel-login"
                         v-model="loginInput"
                         autocomplete="off"
+                        data-1p-ignore
+                        data-lpignore="true"
+                        data-bwignore
+                        data-form-type="other"
                         type="text"
                         :aria-invalid="loginError ? 'true' : undefined"
                         aria-describedby="follow-channel-error"

@@ -98,6 +98,7 @@ const choice = (on: boolean) => ['inline-flex px-2.5 py-1 rounded-full text-xs f
                 <option value="specific">specific channel</option>
             </select>
             <input v-if="channelMode === 'specific'" v-model="form.streamer_login" type="text" placeholder="channel login"
+                autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"
                 class="px-3 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white border border-gray-200 dark:border-zinc-700 outline-none focus:ring-2 focus:ring-purple-500 w-40" />
         </div>
 

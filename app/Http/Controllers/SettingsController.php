@@ -15,6 +15,7 @@ use App\Rules\TwitchLanguageList;
 use App\Services\ConfigImportService;
 use App\Services\Mail\SmtpSettings;
 use App\Services\Notifications\DestinationType;
+use App\Services\Radar\KeptStreams;
 use App\Services\Twitch\GqlClient;
 use App\Services\Twitch\TwitchHealthCheck;
 use App\Services\Watch\PlayerTypes;
@@ -118,6 +119,11 @@ class SettingsController extends Controller
             SmtpSettings::apply();
         }
 
+        // Categories on Global filters follow the new defaults at once, not at the next sync.
+        if (array_intersect_key($data, array_flip(['global_min_viewers', 'global_min_avg_viewers', 'global_languages', 'global_keywords']))) {
+            KeptStreams::prune($user);
+        }
+
         return back()->with('success', 'Settings saved.');
     }
 
@@ -185,6 +191,8 @@ class SettingsController extends Controller
         if ($notes !== '') {
             Log::warning('Configuration import left something out', ['warnings' => $importer->warnings()]);
         }
+
+        KeptStreams::prune($request->user());
 
         return back()->with('success', 'Configuration imported successfully'.($summary ? " ({$summary})." : '.').$notes);
     }

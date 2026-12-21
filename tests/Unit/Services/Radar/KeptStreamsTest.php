@@ -39,3 +39,31 @@ test('the query adds followed channels outside any category', function () {
 
     expect($logins)->toContain('incat', 'viachannel')->not->toContain('nobody');
 });
+
+test('prune drops kept streams the current filters no longer let through', function () {
+    setAccountSetting('global_languages', json_encode(['en', 'de']));
+    setAccountSetting('global_min_viewers', '1');
+    $global = Category::factory()->create(['filter_source' => 'global', 'use_global_filters' => true]);
+
+    Stream::factory()->forCategory($global)->create(['user_login' => 'english', 'language' => 'en', 'viewer_count' => 5]);
+    Stream::factory()->forCategory($global)->create(['user_login' => 'russian', 'language' => 'ru', 'viewer_count' => 50]);
+    Stream::factory()->forCategory($global)->create(['user_login' => 'empty', 'language' => 'de', 'viewer_count' => 0]);
+    Stream::factory()->forCategory($global)->create(['user_login' => 'followed', 'language' => 'ja', 'viewer_count' => 0]);
+    TrackedChannel::factory()->create(['user_login' => 'followed']);
+
+    expect(KeptStreams::prune(testOwner()))->toBe(2)
+        ->and(Stream::pluck('user_login')->sort()->values()->all())->toBe(['english', 'followed']);
+});
+
+test('prune follows a category\'s custom filters and pauses', function () {
+    $custom = Category::factory()->create(['filter_source' => 'custom', 'use_global_filters' => false, 'keywords' => ['speedrun']]);
+    $paused = Category::factory()->inactive()->create();
+
+    Stream::factory()->forCategory($custom)->create(['user_login' => 'runner', 'title' => 'Any% Speedrun']);
+    Stream::factory()->forCategory($custom)->create(['user_login' => 'casual', 'title' => 'Chill stream']);
+    Stream::factory()->forCategory($paused)->create(['user_login' => 'pausedcat']);
+
+    KeptStreams::prune(testOwner());
+
+    expect(Stream::pluck('user_login')->all())->toBe(['runner']);
+});

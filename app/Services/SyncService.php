@@ -10,10 +10,11 @@ use App\Models\Setting;
 use App\Models\Stream;
 use App\Models\TrackedChannel;
 use App\Models\User;
+use App\Services\Radar\KeptStreams;
+use App\Services\Radar\StreamFilters;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
 use App\Support\Redactor;
-use App\Support\Text;
 use App\Support\Twitch;
 use Closure;
 use Illuminate\Support\Collection;
@@ -229,6 +230,9 @@ class SyncService
         $this->deferAvatars = true;
         unset($this->softFailures[$account->id]);
 
+        // Rows kept under older filters go first, whether or not Twitch answers below.
+        $pruned = KeptStreams::prune($account);
+
         try {
             $results = Category::ownedBy($account)->where('is_active', true)->get()
                 ->map(fn (Category $category) => $this->syncCategory($category))
@@ -256,7 +260,7 @@ class SyncService
             'account' => $account,
             'new' => $result['new'],
             'updated' => $result['updated'],
-            'ended' => $this->endMissingStreams($account, $result['stream_ids'], $result['all_api_ids']),
+            'ended' => $pruned + $this->endMissingStreams($account, $result['stream_ids'], $result['all_api_ids']),
             'alerts' => $result['alerts'],
             'triggered' => $result['triggered_alerts'],
         ];
@@ -350,7 +354,7 @@ class SyncService
 
         $avg = $stream->avg_viewers !== null ? [strtolower($stream->user_login) => $stream->avg_viewers] : [];
 
-        return $this->passesFilters($now, $category->effectiveFilters(), $avg);
+        return StreamFilters::passes($now, $category->effectiveFilters(), $avg);
     }
 
     /**
@@ -468,7 +472,7 @@ class SyncService
         $avgViewers = $this->avgViewersFor($ownerId, $twitchStreams, filterNeedsIt: ! empty($filters['min_avg_viewers']));
 
         return $this->storeStreams($ownerId, $twitchStreams, $silentAlerts,
-            skip: fn (array $s) => ! $this->passesFilters($s, $filters, $avgViewers),
+            skip: fn (array $s) => ! StreamFilters::passes($s, $filters, $avgViewers),
             columns: fn (array $s) => [
                 'category_id' => $category->id,
                 'game_name' => $s['game_name'] ?? $category->name,
@@ -664,32 +668,6 @@ class SyncService
             $this->sharedChannelStreams,
             fn ($stream) => isset($wanted[strtolower($stream['user_login'] ?? '')]),
         ));
-    }
-
-    private function passesFilters(array $stream, array $filters, array $avgViewersMap = []): bool
-    {
-        if (! empty($filters['min_viewers']) && ($stream['viewer_count'] ?? 0) < $filters['min_viewers']) {
-            return false;
-        }
-
-        if (! empty($filters['min_avg_viewers'])) {
-            $login = strtolower($stream['user_login'] ?? '');
-            $avg = $avgViewersMap[$login] ?? ($stream['viewer_count'] ?? 0);
-            if ($avg < $filters['min_avg_viewers']) {
-                return false;
-            }
-        }
-
-        if (! empty($filters['languages'])
-            && ! in_array(strtolower($stream['language'] ?? ''), array_map('strtolower', $filters['languages']), true)) {
-            return false;
-        }
-
-        if (! empty($filters['keywords']) && ! Text::containsAny($stream['title'] ?? '', $filters['keywords'])) {
-            return false;
-        }
-
-        return true;
     }
 
     private function fetchMissingAvatars(): void

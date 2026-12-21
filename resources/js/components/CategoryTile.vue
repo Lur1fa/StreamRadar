@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { BellOff, Eye } from 'lucide-vue-next';
-import { categoryUrl, sizedImage } from '@/utils';
+import { categoryUrl, countLabel, sizedImage } from '@/utils';
 import type { CategoryItem } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
 
@@ -25,8 +25,8 @@ const props = defineProps<{
 /** "3 matches · 1,234 viewers" for a followed category. */
 const matchLine = computed(() => {
     if (props.matches === undefined) return '';
-    const count = props.matches === 1 ? '1 match' : `${props.matches} matches`;
-    return props.category.viewers === undefined ? count : `${count} · ${props.category.viewers.toLocaleString()} viewers`;
+    const count = countLabel(props.matches, 'match', 'matches');
+    return props.category.viewers === undefined ? count : `${count} · ${countLabel(props.category.viewers, 'viewer')}`;
 });
 </script>
 
@@ -53,7 +53,7 @@ const matchLine = computed(() => {
             <p v-if="!paused" class="text-xs text-gray-600 dark:text-zinc-400">{{ matchLine }}</p>
         </template>
         <p v-else-if="category.viewers !== undefined" class="inline-flex items-center gap-1 text-xs text-gray-600 dark:text-zinc-400">
-            <Eye class="w-3.5 h-3.5" />{{ category.viewers.toLocaleString() }} viewers
+            <Eye class="w-3.5 h-3.5" />{{ countLabel(category.viewers, 'viewer') }}
         </p>
     </Link>
 </template>

@@ -18,8 +18,9 @@ export interface PlayerShortcutActions {
 
 /**
  * Twitch's player shortcuts on the document: Space/K play, M mute, F fullscreen, up/down volume,
- * left/right seek (VODs only). Alt+T and Escape belong to useTheatre. Nothing acts while typing, with
- * a modal dialog open, with Ctrl/Meta/Alt held, or for an event another handler already took.
+ * left/right seek (VODs only). Alt+T and Escape belong to useTheatre (or the player's own theatre on
+ * a VOD). Nothing acts while typing, with a modal dialog open, with Ctrl/Meta/Alt held, or for an
+ * event another handler already took. A held toggle key acts once; held arrows repeat.
  */
 export function usePlayerShortcuts(actions: PlayerShortcutActions): void {
     function onKeydown(e: KeyboardEvent) {
@@ -30,25 +31,25 @@ export function usePlayerShortcuts(actions: PlayerShortcutActions): void {
             case ' ':
                 // A focused button or link (or menu item) activates itself once on Space.
                 if (target?.closest('button, a, [role="menuitemradio"], [role="menuitemcheckbox"]')) return;
-                actions.togglePlay();
+                if (!e.repeat) actions.togglePlay();
                 break;
             case 'k':
             case 'K':
-                actions.togglePlay();
+                if (!e.repeat) actions.togglePlay();
                 break;
             case 'm':
             case 'M':
-                actions.toggleMute();
+                if (!e.repeat) actions.toggleMute();
                 break;
             case 'f':
             case 'F':
-                actions.toggleFullscreen();
+                if (!e.repeat) actions.toggleFullscreen();
                 break;
             case 'ArrowUp':
-                actions.changeVolume(VOLUME_STEP);
-                break;
             case 'ArrowDown':
-                actions.changeVolume(-VOLUME_STEP);
+                // Sliders handle their own arrow keys (the seek slider must not change the volume).
+                if (target?.matches('input[type="range"]')) return;
+                actions.changeVolume(e.key === 'ArrowUp' ? VOLUME_STEP : -VOLUME_STEP);
                 break;
             case 'ArrowLeft':
             case 'ArrowRight':

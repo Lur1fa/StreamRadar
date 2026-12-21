@@ -2,11 +2,14 @@ import { onBeforeUnmount, ref } from 'vue';
 
 const STATE_POLL_MS = 2000;
 
-/** Polls a live stream's state URL for an ad break (`adBreak`), the player type it plays (`source`) and when the last switch happened (`switchedAt`, unix seconds). */
+/**
+ * Polls a live stream's state URL for an ad break (`adBreak`), the player type it plays (`source`)
+ * and whether it switched type in the last few seconds (`switching`, judged by the server's clock).
+ */
 export function useLiveState(getUrl: () => string) {
     const adBreak = ref<{ remaining: number | null } | null>(null);
     const source = ref<{ playerType: string; platform: string; fallback: boolean } | null>(null);
-    const switchedAt = ref<number | null>(null);
+    const switching = ref(false);
     let timer: number | undefined;
     let run = 0;
 
@@ -20,7 +23,7 @@ export function useLiveState(getUrl: () => string) {
             source.value = src && typeof src.player_type === 'string'
                 ? { playerType: src.player_type, platform: String(src.platform ?? ''), fallback: src.fallback === true }
                 : null;
-            switchedAt.value = typeof body?.switched_at === 'number' ? body.switched_at : null;
+            switching.value = body?.switching === true;
         } catch {
             // Keep the last known state; the next poll tries again.
         }
@@ -40,5 +43,5 @@ export function useLiveState(getUrl: () => string) {
 
     onBeforeUnmount(stopPolling);
 
-    return { adBreak, source, switchedAt, startPolling, stopPolling };
+    return { adBreak, source, switching, startPolling, stopPolling };
 }

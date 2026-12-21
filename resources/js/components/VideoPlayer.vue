@@ -9,6 +9,7 @@ import SeekBar from '@/components/SeekBar.vue';
 import VideoStats from '@/components/VideoStats.vue';
 import { SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
 import { useLatency } from '@/composables/useLatency';
+import type { RewindState } from '@/composables/usePlayerHost';
 import { usePrefs } from '@/composables/usePrefs';
 import { useRewind } from '@/composables/useRewind';
 import { useVodExtras } from '@/composables/useVodExtras';
@@ -40,6 +41,7 @@ const emit = defineEmits<{
     time: [seconds: number];
     seeked: [seconds: number];
     duration: [seconds: number];
+    rewind: [state: RewindState | null];
 }>();
 
 const TIME_EMIT_MS = 250;
@@ -530,6 +532,11 @@ watch(() => streamLength.value - position.value, (seconds) => { behind.value = s
 /** Not at live, or on the way: "Go live" has something to do. */
 const canGoLive = computed(() => rewound.value || behind.value >= LIVE_WITHIN);
 
+const rewindState = (): RewindState | null => (rewound.value && recordingId.value !== null
+    ? { videoId: recordingId.value, length: Math.floor(streamLength.value), behind: behind.value }
+    : null);
+watch(() => JSON.stringify(rewindState()), () => emit('rewind', rewindState()));
+
 const mutedNoticeNew = ref(false);
 let mutedNoticeTimer: number | undefined;
 
@@ -785,6 +792,7 @@ function rewindTo(seconds: number) {
     rewindTarget = lastTime + rewind.gap.value;
     currentTime.value = lastTime;
     duration.value = 0; // not the live stream's: the next jump may come before the recording has loaded
+    emit('time', lastTime);
     start();
 }
 
@@ -868,6 +876,8 @@ defineExpose({
     announce: () => {
         if (!controlledTheatre.value) emit('theatre', ownTheatre.value);
         if (!atLive.value && duration.value > 0) emit('duration', duration.value);
+        if (rewound.value) emit('time', currentTime.value);
+        emit('rewind', rewindState());
     },
 });
 

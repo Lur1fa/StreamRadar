@@ -63,7 +63,7 @@ const collapseChat = () => setCollapsed(true);
         </section>
 
         <aside v-if="showChat" data-chat-slot :class="['lg:col-start-2 lg:row-start-1', theatre ? 'min-h-0' : 'lg:row-span-2']">
-            <div :class="['border-gray-200 dark:border-zinc-800 lg:border-l', theatre ? 'h-full' : 'h-[420px] lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)]']">
+            <div :class="['relative border-gray-200 dark:border-zinc-800 lg:border-l', theatre ? 'h-full' : 'h-[420px] lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)]']">
                 <slot name="chat" :collapse="collapseChat" />
             </div>
         </aside>

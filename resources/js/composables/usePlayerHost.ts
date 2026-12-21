@@ -11,12 +11,24 @@ import { claim, keepsPlaying, type PlayerSession } from '@/utils/playerSession';
 
 const ENDED_MS = 5000;
 
+/** A live stream that is rewound. */
+export interface RewindState {
+    /** The recording that plays. */
+    videoId: string;
+    /** How long the stream is, in seconds. */
+    length: number;
+    /** Seconds behind live. */
+    behind: number;
+}
+
 export interface SlotEvents {
     offline: () => void;
     theatre: (on: boolean) => void;
     time: (seconds: number) => void;
     seeked: (seconds: number) => void;
     duration: (seconds: number) => void;
+    /** Null when it is live again. */
+    rewind: (state: RewindState | null) => void;
 }
 
 /** What VideoPlayer exposes; its refs arrive unwrapped. */

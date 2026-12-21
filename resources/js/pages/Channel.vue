@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, type Ref } from 'vue';
+import { computed, nextTick, ref, watch, type Ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, Clock, ExternalLink, UserMinus, UserPlus, Users } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -8,6 +8,7 @@ import PlayerSlot from '@/components/PlayerSlot.vue';
 import ChatPanel from '@/components/ChatPanel.vue';
 import CollapseChatButton from '@/components/CollapseChatButton.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
+import ReplayChatPanel from '@/components/ReplayChatPanel.vue';
 import VideoTile from '@/components/VideoTile.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
@@ -16,9 +17,11 @@ import ChannelSchedule from '@/components/ChannelSchedule.vue';
 import { useSevenTvAvatar } from '@/composables/useSevenTvAvatar';
 import { usePagedList } from '@/composables/usePagedList';
 import { useNow } from '@/composables/useNow';
+import type { RewindState } from '@/composables/usePlayerHost';
 import { usePrefs } from '@/composables/usePrefs';
 import { relativeTime, categoryUrl, channelUrl, videoTypes } from '@/utils';
 import { formatTimestamp } from '@/utils/chatFormat';
+import { clock } from '@/utils/seekBar';
 import { getJson } from '@/utils/getJson';
 import type { RequestPayload } from '@inertiajs/core';
 import type { Channel, ChannelAboutData, ClipItem, Paged, VideoItem } from '@/types';
@@ -64,6 +67,35 @@ const session = computed(() => {
         title: stream.value?.title ?? '',
     };
 });
+
+const SWAP_BUTTON = '-my-1 px-2 py-1 rounded font-medium normal-case tracking-normal text-purple-700 hover:bg-purple-50 dark:text-purple-300 dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500';
+
+// While the stream is rewound, the chat replays the moment on screen, unless the viewer wants the live chat.
+const rewound = ref<RewindState | null>(null);
+const rewoundTime = ref(0);
+const rewoundTarget = ref<number | null>(null);
+const wantsLiveChat = ref(false);
+const replaysChat = computed(() => rewound.value !== null && !wantsLiveChat.value);
+
+function onRewind(state: RewindState | null) {
+    rewound.value = state;
+    if (state) return;
+    rewoundTarget.value = null;
+    wantsLiveChat.value = false;
+}
+watch(() => props.channel.login, () => onRewind(null));
+
+function onSeeked(seconds: number) {
+    rewoundTime.value = seconds;
+    rewoundTarget.value = seconds;
+}
+
+async function showLiveChat(live: boolean) {
+    wantsLiveChat.value = live;
+    // Its counterpart is in the other panel.
+    await nextTick();
+    document.querySelector<HTMLElement>('[data-chat-swap]')?.focus();
+}
 
 /**
  * A deferred prop is left out of every tab switch and loaded again after it; keep showing the
@@ -195,6 +227,9 @@ function toggleTrack() {
                 :theatre="theatre"
                 @offline="wentOffline = true"
                 @theatre="toggleTheatre()"
+                @time="rewoundTime = $event"
+                @seeked="onSeeked"
+                @rewind="onRewind"
             />
             <div v-else class="aspect-video flex flex-col items-center justify-center gap-3 px-6 text-center text-zinc-300">
                 <SmartImage :src="avatar" kind="avatar" alt="" :label="channel.display_name" class="w-16 h-16 rounded-full opacity-80" />
@@ -207,9 +242,29 @@ function toggleTrack() {
         </template>
 
         <template #chat="{ collapse }">
-            <ChatPanel :key="channel.login" :login="channel.login" fill>
-                <template #actions><CollapseChatButton @click="collapse" /></template>
+            <!-- Goes on unseen while the stream is rewound, so nothing is missing after it. -->
+            <ChatPanel :key="channel.login" :login="channel.login" fill :class="replaysChat && 'invisible absolute inset-0'">
+                <template v-if="!replaysChat" #actions>
+                    <button v-if="rewound" type="button" data-chat-swap :class="SWAP_BUTTON" @click="showLiveChat(false)">Follow the picture</button>
+                    <CollapseChatButton @click="collapse" />
+                </template>
             </ChatPanel>
+            <ReplayChatPanel
+                v-if="rewound && replaysChat"
+                :key="rewound.videoId"
+                :video-id="rewound.videoId"
+                :login="channel.login"
+                :time="rewoundTime"
+                :seek-target="rewoundTarget"
+                :length="rewound.length"
+                running
+            >
+                <template #title>Chat {{ clock(rewound.behind) }} ago</template>
+                <template #actions>
+                    <button type="button" data-chat-swap :class="SWAP_BUTTON" @click="showLiveChat(true)">Show live chat</button>
+                    <CollapseChatButton @click="collapse" />
+                </template>
+            </ReplayChatPanel>
         </template>
 
         <header class="flex flex-wrap items-start gap-x-4 gap-y-3">

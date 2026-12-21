@@ -86,6 +86,24 @@ test('uses the exact offset for the upstream call and the cache key', function (
     expect($replay->at('99', 100))->toBe([]);
 });
 
+test('asks again soon for a window without a later message', function () {
+    $gql = Mockery::mock(TwitchGqlService::class);
+    $gql->shouldReceive('videoComments')->with('99', 95)->times(3)->andReturn(
+        [replayComment('a', 95, [['text' => 'x', 'emote_id' => null]])],
+        [replayComment('a', 95, [['text' => 'x', 'emote_id' => null]]), replayComment('b', 96, [['text' => 'x', 'emote_id' => null]])],
+        [],
+    );
+    $replay = new ReplayChat($gql, $this->images, userBadges(), app(SevenTvCosmetics::class));
+
+    expect($replay->at('99', 95))->toHaveCount(1);
+    $this->travel(5)->seconds();
+    expect($replay->at('99', 95))->toHaveCount(2);
+    $this->travel(200)->seconds();
+    expect($replay->at('99', 95))->toHaveCount(2);
+    $this->travel(200)->seconds();
+    expect($replay->at('99', 95))->toBe([]);
+});
+
 test('does not cache failures', function () {
     $gql = Mockery::mock(TwitchGqlService::class);
     $gql->shouldReceive('videoComments')->twice()->andThrow(new TwitchUnavailable('x'), new TwitchUnavailable('x'));

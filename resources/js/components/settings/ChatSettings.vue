@@ -3,7 +3,9 @@ import { MessageSquare } from 'lucide-vue-next';
 import SettingRow from '@/components/settings/SettingRow.vue';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import ColorField from '@/components/settings/ColorField.vue';
+import RuleList from '@/components/settings/RuleList.vue';
 import { usePrefs } from '@/composables/usePrefs';
+import { ref } from 'vue';
 import type { ChatPrefs } from '@/types';
 
 /** The Chat card of Settings. Every change is saved on its own; there is no Save button. */
@@ -16,6 +18,20 @@ function set<K extends keyof ChatPrefs>(key: K, value: ChatPrefs[K]) {
 const num = (e: Event) => Number((e.target as HTMLInputElement).value);
 const str = <T extends string>(e: Event) => (e.target as HTMLSelectElement).value as T;
 const err = (key: keyof ChatPrefs) => errors.value[`chat.${key}`];
+
+/** Badges of the last chat opened in this tab (ChatPanel stores them), for the badge picker. */
+const BADGES_KEY = 'sr.chat.badges';
+const knownBadges = ref<[string, string][]>(readBadges());
+const pickedBadge = ref('');
+const manualBadge = ref('');
+function readBadges(): [string, string][] {
+    try {
+        const raw = JSON.parse(sessionStorage.getItem(BADGES_KEY) ?? '{}');
+        return Object.entries(raw as Record<string, string>).filter(([k, v]) => typeof v === 'string' && /^[a-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(k)).sort();
+    } catch {
+        return [];
+    }
+}
 
 const selectClass = 'px-2 py-1 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500';
 const rangeClass = 'w-36 accent-purple-500';
@@ -105,6 +121,83 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <input id="chat-emote-scale" type="range" min="0.5" max="3" step="0.25" :value="chat.emote_scale" :class="rangeClass" @input="set('emote_scale', num($event))" />
                 <span :class="valueClass">{{ chat.emote_scale }}×</span>
             </SettingRow>
+
+            <h4 :class="subheadClass">Filtering</h4>
+            <SettingRow label="Hide phrases" description="Hide messages that match your rules or an enabled preset." for="chat-phrase-hiding">
+                <ToggleSwitch id="chat-phrase-hiding" :model-value="chat.phrase_hiding" @update:model-value="set('phrase_hiding', $event)" />
+            </SettingRow>
+            <SettingRow label="Preset: Drops spam" description="Hides messages that are only !drop, !drops or !claim." for="chat-preset-drops" :disabled="!chat.phrase_hiding">
+                <ToggleSwitch id="chat-preset-drops" :model-value="chat.preset_drops" :disabled="!chat.phrase_hiding" @update:model-value="set('preset_drops', $event)" />
+            </SettingRow>
+            <SettingRow label="Preset: Chaos Mod" description="Hides messages that are only a number from 1 to 8." for="chat-preset-chaos" :disabled="!chat.phrase_hiding">
+                <ToggleSwitch id="chat-preset-chaos" :model-value="chat.preset_chaos" :disabled="!chat.phrase_hiding" @update:model-value="set('preset_chaos', $event)" />
+            </SettingRow>
+            <RuleList
+                :model-value="chat.phrase_rules"
+                field="pattern"
+                toggle
+                label="Hide rules"
+                placeholder="Word or phrase"
+                :errors="errors"
+                path="chat.phrase_rules"
+                @update:model-value="set('phrase_rules', $event as ChatPrefs['phrase_rules'])"
+            />
+
+            <h4 :class="subheadClass">Deleted messages</h4>
+            <SettingRow label="Deleted messages" description="How messages removed by moderators, timeouts and bans are shown." for="chat-deleted-style">
+                <select id="chat-deleted-style" :class="selectClass" :value="chat.deleted_style" @change="set('deleted_style', str($event))">
+                    <option value="delete">Remove</option>
+                    <option value="hidden">Replace with "message deleted"</option>
+                    <option value="dimmed">Dim</option>
+                    <option value="strikethrough">Strike through</option>
+                    <option value="keep">Keep as is</option>
+                </select>
+            </SettingRow>
+
+            <h4 :class="subheadClass">Highlights</h4>
+            <SettingRow label="Highlights" description="Color messages by phrase, badge or user." for="chat-highlights">
+                <ToggleSwitch id="chat-highlights" :model-value="chat.highlights" @update:model-value="set('highlights', $event)" />
+            </SettingRow>
+            <RuleList
+                :model-value="chat.highlight_phrases"
+                field="pattern"
+                color
+                label="Phrases"
+                placeholder="Word or phrase"
+                :errors="errors"
+                path="chat.highlight_phrases"
+                @update:model-value="set('highlight_phrases', $event as ChatPrefs['highlight_phrases'])"
+            />
+            <RuleList
+                :model-value="chat.highlight_badges"
+                field="badge"
+                color
+                label="Badges"
+                placeholder="set/version"
+                :errors="errors"
+                path="chat.highlight_badges"
+                @update:model-value="set('highlight_badges', $event as ChatPrefs['highlight_badges'])"
+            >
+                <template #add="{ add }">
+                    <select v-model="pickedBadge" :class="selectClass" :disabled="!knownBadges.length" aria-label="Badge to highlight">
+                        <option value="" disabled>{{ knownBadges.length ? 'Pick a badge' : 'Open a chat to pick its badges' }}</option>
+                        <option v-for="[key] in knownBadges" :key="key" :value="key">{{ key }}</option>
+                    </select>
+                    <button type="button" class="px-2.5 py-1 text-sm rounded-lg bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 disabled:opacity-50" :disabled="!pickedBadge" @click="add(pickedBadge); pickedBadge = ''">Add badge</button>
+                    <input v-model="manualBadge" type="text" placeholder="set/version" aria-label="Badge, typed as set/version" :class="[selectClass, 'w-32']" @keydown.enter.prevent="add(manualBadge); manualBadge = ''" />
+                    <button type="button" class="px-2.5 py-1 text-sm rounded-lg bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700" @click="add(manualBadge); manualBadge = ''">Add manually</button>
+                </template>
+            </RuleList>
+            <RuleList
+                :model-value="chat.highlight_users"
+                field="login"
+                color
+                label="Users"
+                placeholder="login"
+                :errors="errors"
+                path="chat.highlight_users"
+                @update:model-value="set('highlight_users', $event as ChatPrefs['highlight_users'])"
+            />
         </div>
     </div>
 </template>

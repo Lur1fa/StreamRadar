@@ -114,6 +114,12 @@ async function load() {
         const data = (await res.json()) as ChatBootstrap;
         if (disposed) return;
         badges.value = new Map(Object.entries(data.badges ?? {}));
+        // For the badge picker of Settings → Chat → Highlights.
+        try {
+            sessionStorage.setItem('sr.chat.badges', JSON.stringify(data.badges ?? {}));
+        } catch {
+            // Storage full or blocked: the picker then offers manual entry only.
+        }
         emotes.value = new Map(Object.entries(data.emotes ?? {}));
         items.value = [];
         state.value = 'ready';

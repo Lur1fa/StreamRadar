@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Twitch\TwitchGqlService;
+use App\Services\Twitch\TwitchUnavailable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
@@ -307,4 +308,11 @@ test('topStreams requests first 30 without a cursor', function () {
 
     app(TwitchGqlService::class)->topStreams();
     Http::assertSentCount(1);
+});
+
+test('topStreams treats a response without streams as unavailable and does not cache it', function () {
+    fakeGql(['data' => []]);
+
+    expect(fn () => app(TwitchGqlService::class)->topStreams())->toThrow(TwitchUnavailable::class);
+    expect(Cache::has('twitch:top-streams'))->toBeFalse();
 });

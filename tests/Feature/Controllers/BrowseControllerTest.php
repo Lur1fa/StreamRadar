@@ -141,3 +141,13 @@ test('categories stays the default tab', function () {
     $this->get('/browse?tab=nonsense')->assertOk()->assertInertia(fn ($page) => $page
         ->where('tab', 'categories')->has('categories.items'));
 });
+
+test('switching from the live tab back to categories renders the categories', function () {
+    Http::fake(['gql.twitch.tv/*' => function ($request) {
+        return Http::response(str_contains($request->body(), 'streams(first') ? topStreamsFixture() : browsePageFixture());
+    }]);
+
+    $this->get('/browse?tab=live')->assertInertia(fn ($page) => $page->where('tab', 'live')->has('streams.items'));
+    $this->get('/browse?tab=categories')->assertInertia(fn ($page) => $page
+        ->where('tab', 'categories')->where('categories.items.0.name', 'Just Chatting')->missing('streams'));
+});

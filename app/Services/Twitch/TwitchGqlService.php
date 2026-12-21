@@ -122,7 +122,11 @@ class TwitchGqlService
     public function topStreams(): array
     {
         return Cache::remember('twitch:top-streams', self::LIST_CACHE_SECONDS, function () {
-            $edges = $this->gql->query(GqlQueries::TOP_STREAMS, ['first' => self::TOP_STREAMS_LIMIT])['streams']['edges'] ?? [];
+            $data = $this->gql->query(GqlQueries::TOP_STREAMS, ['first' => self::TOP_STREAMS_LIMIT]);
+            if (! isset($data['streams'])) {
+                throw new TwitchUnavailable('Twitch returned no top streams');
+            }
+            $edges = $data['streams']['edges'] ?? [];
 
             return array_values(array_map(
                 fn (array $edge) => StreamMapper::toCard($edge['node']),

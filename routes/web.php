@@ -113,7 +113,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
 
     // Browse top categories
-    Route::get('/browse', [BrowseController::class, 'index'])->name('browse.index');
+    Route::get('/browse', [BrowseController::class, 'index'])->middleware('throttle:browse')->name('browse.index');
     Route::get('/browse/more', [BrowseController::class, 'more'])->middleware('throttle:browse')->name('browse.more');
 
     // Following: live channels, categories (Task 6) and channels

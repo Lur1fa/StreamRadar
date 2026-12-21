@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 // Each of these pages asks Twitch when it loads, like the JSON endpoints behind them.
 test('pages that call Twitch carry the browse limiter', function (string $name) {
     expect(Route::getRoutes()->getByName($name)->gatherMiddleware())->toContain('throttle:browse');
-})->with(['category.show', 'channel.show', 'video.show', 'clip.show']);
+})->with(['browse.index', 'category.show', 'channel.show', 'video.show', 'clip.show']);
 
 test('a rate-limited page visit sends the person back with a message, not an error page', function () {
     $this->actingAs(User::factory()->create());

@@ -430,6 +430,8 @@ export interface ChatEmoteRange {
     start: number;
     end: number;
     url: string | null;
+    /** The 2x image of a Twitch emote. */
+    url2?: string | null;
 }
 
 /** A third-party badge; `key` starts with `ffz:`, `chatterino:` or `7tv:`. */

@@ -55,7 +55,7 @@ class ReplayChat
                     'id' => $f['emote_id'],
                     'start' => $position,
                     'end' => $position + $length - 1,
-                    'url' => $this->images->url("https://static-cdn.jtvnw.net/emoticons/v2/{$f['emote_id']}/default/dark/1.0"),
+                    ...ChatAssets::twitchEmote($this->images, $f['emote_id']),
                 ];
             }
             $text .= $f['text'];

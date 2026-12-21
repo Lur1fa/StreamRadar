@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { ArrowDown, ArrowUp, ShieldCheck } from 'lucide-vue-next';
 import ChatLine from '@/components/ChatLine.vue';
@@ -8,12 +8,13 @@ import UserCard from '@/components/UserCard.vue';
 import { useChatLook } from '@/composables/useChatLook';
 import { useChatScroll } from '@/composables/useChatScroll';
 import { usePrefs } from '@/composables/usePrefs';
+import { CARD_HIGHLIGHT, useUserCard, type CardMessage } from '@/composables/useUserCard';
 import { makeHideFilter, makeHighlighter } from '@/utils/chatRules';
 import { reduceChat, type Item } from '@/utils/chatState';
 import { ChatHistory } from '@/utils/userHistory';
 import { xsrfToken } from '@/csrf';
 import { getEcho } from '@/echo';
-import type { ChatBootstrap, ChatEvent, ChatMessage, ChatRoom, EmoteEntry } from '@/types';
+import type { ChatBootstrap, ChatEvent, ChatRoom, EmoteEntry } from '@/types';
 
 const MAX_MESSAGES = 300;
 
@@ -92,14 +93,10 @@ function apply(events: ChatEvent[]) {
     loadRooms(events);
 }
 
-type Body = Omit<ChatMessage, 'type' | 'channel'>;
-type CardBadges = { key: string; title: string; url: string; color?: string }[];
-
+const { card, openCard, closeCard, onNameKeydown, isCardUser } = useUserCard(scroller);
 let history = new ChatHistory();
 /** The history is a plain object; this makes the open card and mod log follow it. */
 const historyVersion = ref(0);
-const card = ref<{ message: Body; badges: CardBadges } | null>(null);
-let cardOpener: HTMLElement | null = null;
 const cardMessages = computed(() => {
     void historyVersion.value;
     return card.value && chat.value?.store_user_messages ? history.messages(card.value.message.login) : null;
@@ -109,22 +106,6 @@ const cardActions = computed(() => {
     return card.value ? history.actions(card.value.message.login) : [];
 });
 
-function openCard(message: Body, badges: CardBadges) {
-    const focused = document.activeElement;
-    cardOpener = focused instanceof HTMLElement && focused !== document.body ? focused : null;
-    card.value = { message, badges };
-}
-
-async function closeCard() {
-    card.value = null;
-    await nextTick();
-    // The clicked line may have scrolled out of the list by now.
-    (cardOpener?.isConnected ? cardOpener : scroller.value?.querySelector<HTMLElement>('[data-chat-name][tabindex="0"]'))?.focus({ preventScroll: true });
-    cardOpener = null;
-}
-
-watch(() => chat.value?.user_card, (on) => { if (!on) card.value = null; });
-
 const showModLog = ref(false);
 const modEntries = computed(() => {
     void historyVersion.value;
@@ -132,19 +113,10 @@ const modEntries = computed(() => {
 });
 watch(() => chat.value?.mod_log, (on) => { if (!on) showModLog.value = false; });
 
-const CARD_HIGHLIGHT = '#9147ff';
 /** A highlight rule's color, or the open card's user. */
-function highlightOf(m: Body): string | null {
-    if (chat.value?.highlight_card_user && card.value?.message.login === m.login) return CARD_HIGHLIGHT;
+function highlightOf(m: CardMessage): string | null {
+    if (isCardUser(m.login)) return CARD_HIGHLIGHT;
     return highlighter.value(m);
-}
-
-/** Up and Down move between names; only the newest one is in the Tab order. */
-function onNameKeydown(e: KeyboardEvent) {
-    if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || !(e.target instanceof HTMLElement) || !e.target.matches('[data-chat-name]')) return;
-    e.preventDefault();
-    const names = [...(scroller.value?.querySelectorAll<HTMLElement>('[data-chat-name]') ?? [])];
-    names[names.indexOf(e.target) + (e.key === 'ArrowUp' ? -1 : 1)]?.focus();
 }
 
 const newestId = computed(() => items.value.findLast((i) => i.type === 'message' || i.message)?.id);

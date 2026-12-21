@@ -79,6 +79,9 @@ class Setting extends Model
         'global_keywords',
         'theme',
         'history_retention_days',
+        // 7TV-style chat and player options, one JSON object each (App\Support\Preferences).
+        'chat_prefs',
+        'player_prefs',
     ];
 
     /** Everything the Settings page can read or write. */

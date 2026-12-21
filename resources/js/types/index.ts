@@ -388,7 +388,7 @@ export interface VideoItem {
     category: { id: string; name: string } | null;
 }
 
-/** A past broadcast with its channel (images already behind the relay). */
+/** A video with its channel (images already behind the relay). */
 export interface VideoDetail extends VideoItem {
     owner: { id: string; login: string; display_name: string; profile_image_url: string | null };
 }

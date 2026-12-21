@@ -30,6 +30,13 @@ export function categoryUrl(name: string, slug?: string): string {
     return `/category/${encodeURIComponent(slug || routeSlug(name))}?name=${encodeURIComponent(name)}`;
 }
 
+/** The video types Twitch lists, as filter options. */
+export const videoTypes = [
+    { value: 'archive', label: 'Past broadcasts' },
+    { value: 'highlight', label: 'Highlights' },
+    { value: 'upload', label: 'Uploads' },
+];
+
 /**
  * Fill a Twitch `{width}` / `{height}` image template; '' when there is none. An already sized URL
  * (`…-52x72.jpg`) is resized too, since the relay and Twitch's CDN serve any size of the same image.

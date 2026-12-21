@@ -16,7 +16,7 @@ import { useTheatre } from '@/composables/useTheatre';
 import { usePagedList } from '@/composables/usePagedList';
 import { useNow } from '@/composables/useNow';
 import { usePrefs } from '@/composables/usePrefs';
-import { relativeTime, categoryUrl, channelUrl, readStored, writeStored } from '@/utils';
+import { relativeTime, categoryUrl, channelUrl, readStored, videoTypes, writeStored } from '@/utils';
 import { formatTimestamp } from '@/utils/chatFormat';
 import { getJson } from '@/utils/getJson';
 import type { RequestPayload } from '@inertiajs/core';
@@ -143,11 +143,6 @@ const tabs = computed(() => [
 
 const tabHref = (key: string) => `${channelUrl(props.channel.login)}?tab=${key}`;
 
-const videoTypes = [
-    { value: 'archive', label: 'Past broadcasts' },
-    { value: 'highlight', label: 'Highlights' },
-    { value: 'upload', label: 'Uploads' },
-];
 const videoSorts = [
     { value: 'time', label: 'Newest' },
     { value: 'views', label: 'Most viewed' },

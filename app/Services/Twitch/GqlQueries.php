@@ -39,6 +39,9 @@ class GqlQueries
 
     public const CHANNEL_VIDEOS = 'query($login: String!, $first: Int, $type: BroadcastType, $sort: VideoSort) { user(login: $login) { videos(first: $first, type: $type, sort: $sort) { pageInfo { hasNextPage } edges { cursor node { '.self::VIDEO_FIELDS.' } } } } }';
 
+    /** The newest videos of several channels at once; `status` tells a recording that is still running. */
+    public const USERS_VIDEOS = 'query($logins: [String!], $first: Int, $type: BroadcastType) { users(logins: $logins) { id login displayName profileImageURL(width: 300) videos(first: $first, type: $type, sort: TIME) { edges { node { '.self::VIDEO_FIELDS.' status } } } } }';
+
     public const CHANNEL_CLIPS = 'query($login: String!, $first: Int, $period: ClipsPeriod) { user(login: $login) { clips(first: $first, criteria: { period: $period, sort: VIEWS_DESC }) { pageInfo { hasNextPage } edges { cursor node { '.self::CLIP_FIELDS.' } } } } }';
 
     public const CATEGORY_CLIPS = 'query($id: ID!, $first: Int, $period: ClipsPeriod) { game(id: $id) { clips(first: $first, criteria: { period: $period }) { pageInfo { hasNextPage } edges { cursor node { '.self::CLIP_FIELDS.' } } } } }';

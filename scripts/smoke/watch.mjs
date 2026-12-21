@@ -6,7 +6,7 @@
 //                 then the Clips tab and its first clip (play 5 s). The channel needs VODs and clips
 //   --mini        also leave the channel page and come back: the same video must play on in the miniplayer.
 //                 Turns the account's miniplayer option on for the check and puts it back afterwards
-//   --rewind      also rewind the live stream to halfway, step back 10 s and go live again.
+//   --rewind      also rewind the live stream to halfway (the chat follows), step back 10 s and go live again.
 //                 The channel needs a recording that is open to everyone
 //   --extra-host  additionally allow this host:port in the host check (repeatable; default none), e.g.
 //                 127.0.0.1:8080 for a Reverb server used by chat in a dev setup
@@ -94,6 +94,7 @@ try {
             const half = (await bar.locator('input').evaluate((el) => Number(el.max))) / 2;
             await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
             await plays('halfway', half - 30, half + 30);
+            await page.waitForSelector('[data-replay-scroller] [data-chat-line]', { timeout: 15000 });
             const before = await now();
             await page.keyboard.press('ArrowLeft');
             await plays('10 s back', before - 11, before);

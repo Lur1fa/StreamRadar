@@ -110,6 +110,7 @@ const buttonClass = 'grid h-10 w-10 shrink-0 place-items-center rounded-lg text-
             @time="track($event); emitToPage('time', $event)"
             @seeked="track($event); saved.flush(); emitToPage('seeked', $event)"
             @duration="emitToPage('duration', $event)"
+            @rewind="emitToPage('rewind', $event)"
         />
     </Teleport>
 </template>

@@ -14,6 +14,8 @@ class GqlQueries
 
     public const USERS_BY_ID = 'query($ids: [ID!]) { users(ids: $ids) { id login displayName profileImageURL(width: 300) } }';
 
+    public const USER_CARD = 'query($login: String!) { user(login: $login) { id login displayName profileImageURL(width: 150) createdAt } }';
+
     public const CHANNEL = 'query($login: String!) { user(login: $login) { id login displayName description profileImageURL(width: 300) followers { totalCount } lastBroadcast { startedAt title game { id name } } stream { '.self::STREAM_FIELDS.' } } }';
 
     /** Extension panels answer only their __typename; segments take no `first` argument. */

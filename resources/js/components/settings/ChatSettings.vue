@@ -153,6 +153,20 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <ToggleSwitch id="chat-shared-indicator" :model-value="chat.shared_indicator" :disabled="chat.hide_shared" @update:model-value="set('shared_indicator', $event)" />
             </SettingRow>
 
+            <h4 :class="subheadClass">Users and moderation</h4>
+            <SettingRow label="User card" description="Click a name to see the user's details and their messages in this session." for="chat-user-card">
+                <ToggleSwitch id="chat-user-card" :model-value="chat.user_card" @update:model-value="set('user_card', $event)" />
+            </SettingRow>
+            <SettingRow label="Remember user messages" description="Keep recent messages per user in this tab for the user card." for="chat-store-messages" :disabled="!chat.user_card">
+                <ToggleSwitch id="chat-store-messages" :model-value="chat.store_user_messages" :disabled="!chat.user_card" @update:model-value="set('store_user_messages', $event)" />
+            </SettingRow>
+            <SettingRow label="Highlight the open card's user" for="chat-highlight-card-user" :disabled="!chat.user_card">
+                <ToggleSwitch id="chat-highlight-card-user" :model-value="chat.highlight_card_user" :disabled="!chat.user_card" @update:model-value="set('highlight_card_user', $event)" />
+            </SettingRow>
+            <SettingRow label="Mod log" description="A panel with recent timeouts, bans, deletions and moderator messages. Moderator names are not available." for="chat-mod-log">
+                <ToggleSwitch id="chat-mod-log" :model-value="chat.mod_log" @update:model-value="set('mod_log', $event)" />
+            </SettingRow>
+
             <h4 :class="subheadClass">Badges</h4>
             <SettingRow label="FrankerFaceZ badges" description="Shown after the Twitch badges." for="chat-badges-ffz">
                 <ToggleSwitch id="chat-badges-ffz" :model-value="chat.badges_ffz" @update:model-value="set('badges_ffz', $event)" />

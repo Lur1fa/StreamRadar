@@ -122,3 +122,32 @@ test('rooms rejects more than 20 ids and anything that is not an id', function (
     $this->getJson("/chat/rooms?ids={$ids}")->assertUnprocessable();
     Http::assertNothingSent();
 })->with([implode(',', range(1, 21)), 'abc', '1,,2', '']);
+
+test('the user card returns a relayed avatar and the creation date', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(['data' => ['user' => [
+        'id' => '1001', 'login' => 'viewer1', 'displayName' => 'Viewer1', 'createdAt' => '2019-03-03T10:00:00Z',
+        'profileImageURL' => 'https://static-cdn.jtvnw.net/jtv_user_pictures/v-150x150.png',
+    ]]])]);
+
+    foreach ([1, 2] as $_) {
+        $this->getJson('/chat/user?login=Viewer1')
+            ->assertOk()
+            ->assertJsonPath('login', 'viewer1')
+            ->assertJsonPath('created_at', '2019-03-03T10:00:00Z')
+            ->assertJsonPath('avatar', fn ($v) => str_starts_with($v, '/relay/img/'));
+    }
+    Http::assertSentCount(1);
+});
+
+test('an unknown user gives 404 and a bad login 422', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(['data' => ['user' => null]])]);
+
+    $this->getJson('/chat/user?login=nobody')->assertNotFound();
+    $this->getJson('/chat/user?login=no%20body')->assertUnprocessable();
+});
+
+test('the user card is 503 when Twitch is unavailable', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response('x', 500)]);
+
+    $this->getJson('/chat/user?login=viewer1')->assertServiceUnavailable();
+});

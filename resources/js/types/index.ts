@@ -235,6 +235,12 @@ export interface ChatPrefs {
     /** Hide Shared Chat messages from other channels. */
     hide_shared: boolean;
     shared_indicator: boolean;
+    /** Names open a card with the user's details. */
+    user_card: boolean;
+    store_user_messages: boolean;
+    /** Highlight the lines of the user whose card is open. */
+    highlight_card_user: boolean;
+    mod_log: boolean;
     phrase_hiding: boolean;
     preset_drops: boolean;
     preset_chaos: boolean;
@@ -446,9 +452,10 @@ export interface ChatNotice {
 export type ChatEvent =
     | ChatMessage
     | ChatNotice
-    | { type: 'delete'; channel: string; id: string }
-    | { type: 'clear_user'; channel: string; login: string }
-    | { type: 'clear_all'; channel: string }
+    | { type: 'delete'; channel: string; id: string; login: string; text: string; ts: number }
+    /** `duration`: seconds of a timeout, null for a ban. */
+    | { type: 'clear_user'; channel: string; login: string; duration: number | null; ts: number }
+    | { type: 'clear_all'; channel: string; ts: number }
     | {
           type: 'room_state';
           channel: string;
@@ -472,6 +479,15 @@ export interface ChatRoom {
     login: string;
     display_name: string;
     avatar: string | null;
+}
+
+/** A chatter's account (GET /chat/user). */
+export interface ChatUser {
+    id: string;
+    login: string;
+    display_name: string;
+    avatar: string | null;
+    created_at: string | null;
 }
 
 export interface ChatBootstrap {

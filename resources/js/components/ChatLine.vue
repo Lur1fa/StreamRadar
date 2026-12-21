@@ -19,7 +19,13 @@ const props = defineProps<{
     highlight?: string | null;
     /** The other channel a Shared Chat message comes from. */
     source?: ChatRoom;
+    /** The name is a button that opens the user card. */
+    clickable?: boolean;
+    /** This line's name takes part in the Tab order; arrow keys reach the others. */
+    tabbable?: boolean;
 }>();
+
+const emit = defineEmits<{ 'open-user': [badges: { key: string; title: string; url: string; color?: string }[]] }>();
 
 const { chat } = usePrefs();
 
@@ -43,8 +49,8 @@ const extraBadges = computed(() =>
 );
 const badgeUrls = computed(() =>
     props.message.badges
-        .map((b) => ({ key: `${b.set}/${b.version}`, url: props.badges.get(`${b.set}/${b.version}`) }))
-        .filter((b): b is { key: string; url: string } => !!b.url),
+        .map((b) => ({ key: `${b.set}/${b.version}`, title: b.set, url: props.badges.get(`${b.set}/${b.version}`) }))
+        .filter((b): b is { key: string; title: string; url: string } => !!b.url),
 );
 const color = computed(() => (props.message.color && /^#[0-9a-fA-F]{3,8}$/.test(props.message.color) ? props.message.color : undefined));
 const name = computed(() => chatName(props.message.name, props.message.login, chat.value?.localized_names ?? 'display'));
@@ -105,7 +111,15 @@ const meStyle = computed(() => (props.message.action ? (chat.value?.me_style ?? 
             class="inline-block w-[18px] h-[18px] mr-1 rounded-sm align-middle"
             :style="{ backgroundColor: b.color }"
         />
-        <span class="font-semibold" :style="{ color }">{{ name }}</span><span v-if="!message.action">: </span><span v-else> </span>
+        <button
+            v-if="clickable"
+            type="button"
+            data-chat-name
+            :tabindex="tabbable ? 0 : -1"
+            class="inline font-semibold break-words text-left rounded hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            :style="{ color }"
+            @click="emit('open-user', [...badgeUrls, ...extraBadges])"
+        >{{ name }}</button><span v-else class="font-semibold" :style="{ color }">{{ name }}</span><span v-if="!message.action">: </span><span v-else> </span>
         <button
             v-if="deletedStyle === 'hidden' && !revealed"
             type="button"

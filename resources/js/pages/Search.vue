@@ -1,14 +1,16 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, ArrowRight } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import CategoryTile from '@/components/CategoryTile.vue';
 import StreamCard from '@/components/StreamCard.vue';
+import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import { usePagedList } from '@/composables/usePagedList';
 import { channelUrl } from '@/utils';
 import { getJson } from '@/utils/getJson';
-import type { CategoryItem, ChannelResult, LiveStream, SearchSection } from '@/types';
+import type { CategoryItem, ChannelResult, LiveStream, SearchSection, StreamFilterValues } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
 
 defineOptions({ layout: AppLayout });
@@ -20,11 +22,42 @@ const props = defineProps<{
     categories: SearchSection<CategoryItem>;
     streams: SearchSection<LiveStream>;
     trackedLogins?: string[];
+    filters?: { languages: string[]; min_viewers: string | null; hide_mature: string | null };
+    availableLanguages?: string[];
+    defaultLanguages?: string[];
 }>();
+
+// Applied by the server to Twitch's results.
+const streamValues = computed<StreamFilterValues>(() => ({
+    languages: props.filters?.languages ?? [],
+    min_viewers: props.filters?.min_viewers ?? null,
+    hide_mature: !!props.filters?.hide_mature,
+}));
+function streamQuery(values: StreamFilterValues): Record<string, string | string[]> {
+    const query: Record<string, string | string[]> = {};
+    if (values.languages?.length) query.languages = values.languages;
+    if (values.min_viewers) query.min_viewers = values.min_viewers;
+    if (values.hide_mature) query.hide_mature = '1';
+    return query;
+}
+function applyStreamFilters(patch: StreamFilterValues) {
+    const next = { ...streamValues.value, ...patch };
+    router.get('/search', { q: props.q, ...streamQuery(next) }, { replace: true, preserveScroll: true, preserveState: true, only: ['streams', 'filters'] });
+}
+const density = ref(localStorage.getItem('sp_density') || 'comfortable');
+function setDensity(value: string) {
+    density.value = value;
+    localStorage.setItem('sp_density', value);
+}
 
 function fetcher<T>(section: 'channels' | 'categories' | 'streams') {
     return async (cursor: string) => {
         const params = new URLSearchParams({ q: props.q, section, cursor });
+        if (section === 'streams') {
+            for (const [key, value] of Object.entries(streamQuery(streamValues.value))) {
+                for (const v of [value].flat()) params.append(Array.isArray(value) ? `${key}[]` : key, v);
+            }
+        }
         return getJson<{ items: T[]; cursor: string | null }>(`/search/more?${params}`);
     };
 }
@@ -62,10 +95,25 @@ function retry() {
                     Twitch is not answering right now.
                     <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
                 </div>
-                <p v-else-if="!streamList.items.value.length" class="text-sm text-gray-500 dark:text-zinc-400">No live streams found.</p>
-                <div v-else class="grid grid-cards gap-4">
-                    <StreamCard v-for="stream in streamList.items.value" :key="stream.id" :stream="stream" :is-tracked-channel="trackedLogins?.includes(stream.login)" />
-                </div>
+                <template v-else>
+                    <StreamFilterBar
+                        :controls="{ languages: true, minViewers: true, hideMature: true }"
+                        :values="streamValues"
+                        :available-languages="availableLanguages ?? []"
+                        :default-languages="defaultLanguages ?? []"
+                        sort-note="Sorted by relevance, as on Twitch"
+                        :density="density"
+                        @change="applyStreamFilters"
+                        @update:density="setDensity"
+                    />
+                    <p v-if="!streamList.items.value.length" class="text-sm text-gray-500 dark:text-zinc-400">No live streams found.</p>
+                    <div v-else-if="density === 'compact'" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none divide-y divide-gray-100/60 dark:divide-zinc-800/60">
+                        <StreamCard v-for="stream in streamList.items.value" :key="stream.id" :stream="stream" compact :is-tracked-channel="trackedLogins?.includes(stream.login)" />
+                    </div>
+                    <div v-else class="grid grid-cards gap-4">
+                        <StreamCard v-for="stream in streamList.items.value" :key="stream.id" :stream="stream" :is-tracked-channel="trackedLogins?.includes(stream.login)" />
+                    </div>
+                </template>
                 <p v-if="streamList.failed.value" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
                 <LoadMore v-if="!streams.unavailable" :loading="streamList.loading.value" :done="streamList.done.value" @more="streamList.loadMore" />
             </section>

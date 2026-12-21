@@ -48,6 +48,8 @@ const props = defineProps<{
     globalFilters?: GlobalFilters | null;
     /** The account's default languages, for the language menu's "Use my defaults". */
     defaultLanguages?: string[];
+    /** Kept streams before page filters; null when paused or not followed. */
+    matchCount?: number | null;
     /** Followed channels: their cards offer Unfollow. */
     trackedLogins?: string[];
     unavailable: boolean;
@@ -289,7 +291,7 @@ function retry() {
                 preserve-scroll
                 :aria-current="(view ?? 'live') === v[0] ? 'true' : undefined"
                 :class="['px-3 py-1.5 text-sm font-medium rounded-md transition-colors', (view ?? 'live') === v[0] ? 'bg-white text-gray-900 shadow-sm dark:bg-zinc-700 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white']"
-            >{{ v[1] }}</Link>
+            >{{ v[1] }}<template v-if="v[0] === 'matches' && matchCount != null"><span class="ml-1.5 tabular-nums text-gray-500 dark:text-zinc-400" aria-hidden="true">{{ matchCount.toLocaleString() }}</span><span class="sr-only">, {{ countLabel(matchCount, 'stream') }}</span></template></Link>
         </div>
 
         <p v-if="followed && inMatches" class="flex flex-wrap items-center gap-x-2 text-sm text-gray-600 dark:text-zinc-400">

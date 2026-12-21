@@ -179,3 +179,20 @@ test('filter sources offer the tags of all followed categories', function () {
             ->assertInertia(fn ($page) => $page->where('availableTags', ['chill', 'speedrun']));
     }
 });
+
+test('the Your matches count ignores the page filters and is shown on both views', function () {
+    $category = followJustChatting();
+    Stream::factory()->forCategory($category)->count(3)->create(['language' => 'en']);
+    Stream::factory()->forCategory($category)->create(['language' => 'de']);
+
+    $this->get('/category/just-chatting?view=matches&languages[]=de')
+        ->assertInertia(fn ($page) => $page->where('matchCount', 4)->has('matches.items', 1));
+    $this->get('/category/just-chatting?view=live')
+        ->assertInertia(fn ($page) => $page->where('matchCount', 4));
+});
+
+test('a paused or unfollowed category has no match count', function () {
+    followJustChatting(['is_active' => false]);
+
+    $this->get('/category/just-chatting')->assertInertia(fn ($page) => $page->where('matchCount', null));
+});

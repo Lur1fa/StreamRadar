@@ -67,6 +67,8 @@ class CategoryController extends Controller
             'category' => $header,
             'tab' => $tab,
             'followed' => $tracked === null ? null : $this->followed($tracked),
+            // Count on the "Your matches" switch, before page filters.
+            'matchCount' => $tracked?->is_active ? KeptStreams::query($user, ['category_id' => $tracked->id])->count() : null,
             // The header comes from the stored follow, without Twitch's viewer and follower counts.
             'fromRadar' => $category === null,
         ];

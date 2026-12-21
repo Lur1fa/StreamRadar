@@ -80,6 +80,7 @@ class Setting extends Model
         'theme',
         'history_retention_days',
         'language_display',
+        'language_flags',
     ];
 
     /** Everything the Settings page can read or write. */
@@ -103,6 +104,7 @@ class Setting extends Model
         'history_retention_days' => '0',
         // How stream cards and filters show a language: 'code' (EN) or 'flag' (a country flag).
         'language_display' => 'code',
+        'language_flags' => '{}',
     ];
 
     public static function isAccountKey(string $key): bool

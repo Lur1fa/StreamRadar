@@ -6,7 +6,7 @@ import { usePage } from '@inertiajs/vue3';
  * A stream's language as a short code ("EN") or a country flag, as the account chose in Settings → Display.
  * `display` overrides the setting (the Settings preview).
  */
-const props = defineProps<{ code: string; size?: number; display?: 'code' | 'flag' }>();
+const props = defineProps<{ code: string; size?: number; display?: 'code' | 'flag'; country?: string }>();
 
 // Flags are bundled with the app (flag-icons, MIT): the browser never contacts a flag host.
 const flagFiles = import.meta.glob<string>('../../images/flags/*.svg', {
@@ -29,7 +29,8 @@ const mode = computed(() => props.display ?? page.props.display?.language ?? 'co
 
 const flag = computed(() => {
     if (mode.value !== 'flag') return null;
-    const country = langToCountry[props.code.toLowerCase()];
+    const code = props.code.toLowerCase();
+    const country = props.country ?? page.props.display?.flags?.[code] ?? langToCountry[code];
     return country ? flagFiles[`../../images/flags/${country}.svg`] ?? null : null;
 });
 

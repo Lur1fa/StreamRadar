@@ -213,3 +213,25 @@ test('search never sends searchFor or a cursor to Twitch and pages by offset', f
 
     expect(Http::recorded(fn ($r) => str_contains($r->body(), 'searchFor') || str_contains($r->body(), '$after') || isset($r['variables']['after']))->count())->toBe(0);
 });
+
+test('stream filters narrow the streams section only', function () {
+    fakeSearch();
+
+    $response = $this->get('/search?q=minecraft&languages[]=de&languages[]=fr&min_viewers=10&hide_mature=1')->assertOk();
+    $streams = collect($response->inertiaProps('streams.items'));
+
+    expect($streams)->not->toBeEmpty();
+    expect($streams->pluck('language')->unique()->sort()->values()->all())->toBe(['de', 'fr']);
+    expect($streams->every(fn ($s) => $s['viewers'] >= 10 && ! $s['is_mature']))->toBeTrue();
+    expect($response->inertiaProps('filters'))->toBe(['languages' => ['de', 'fr'], 'min_viewers' => '10', 'hide_mature' => '1']);
+    expect($response->inertiaProps('channels.items'))->not->toBeEmpty();
+});
+
+test('more applies the stream filters', function () {
+    fakeSearch();
+    $first = $this->get('/search?q=minecraft')->inertiaProps('streams.cursor');
+
+    $page = $this->getJson('/search/more?q=minecraft&section=streams&cursor='.urlencode((string) $first).'&languages[]=en')->assertOk()->json('items');
+
+    expect(collect($page)->pluck('language')->unique()->all())->toBeIn([['en'], []]);
+});

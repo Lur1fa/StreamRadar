@@ -352,3 +352,13 @@ test('the language display is an account setting every page receives', function 
 test('the language display only takes code or flag', function () {
     $this->from('/settings')->put('/settings', ['language_display' => 'emoji'])->assertSessionHasErrors('language_display');
 });
+
+test('flag choices are saved and shared', function () {
+    $this->put('/settings', ['language_flags' => json_encode(['en' => 'us', 'pt' => 'pt'])])->assertRedirect()->assertSessionHasNoErrors();
+
+    $this->get('/following')->assertInertia(fn ($page) => $page->where('display.flags.en', 'us')->where('display.flags.pt', 'pt'));
+});
+
+test('flag choices must come from the list', function (array $map) {
+    $this->from('/settings')->put('/settings', ['language_flags' => json_encode($map)])->assertSessionHasErrors('language_flags');
+})->with([[['en' => 'fr']], [['xx' => 'gb']]]);

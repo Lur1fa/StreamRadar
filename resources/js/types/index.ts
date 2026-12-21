@@ -200,7 +200,7 @@ export type PageProps = {
     /** Signed-in users only (shown in the account menu). */
     app?: { version: string; version_url: string | null; repository: string };
     /** Signed-in users only: display preferences (Settings → Display). */
-    display?: { language: 'code' | 'flag' } | null;
+    display?: { language: 'code' | 'flag'; flags?: Record<string, string> } | null;
 };
 
 export interface PaginatedData<T> {

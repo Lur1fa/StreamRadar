@@ -19,6 +19,7 @@ use App\Services\Radar\KeptStreams;
 use App\Services\Twitch\GqlClient;
 use App\Services\Twitch\TwitchHealthCheck;
 use App\Services\Watch\PlayerTypes;
+use App\Support\LanguageFlags;
 use App\Support\Redactor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -68,6 +69,7 @@ class SettingsController extends Controller
             // Internal host names: shown in the administrators' Access section only.
             'webhookAllowedHosts' => $user->isAdmin() ? (array) config('security.webhook.allowed_hosts', []) : [],
             'emailAvailable' => SmtpSettings::configured(),
+            'flagChoices' => LanguageFlags::CHOICES,
             // What an empty override means: shown as placeholders in the Advanced section.
             'twitchDefaults' => $user->isAdmin() ? [
                 'client_id' => GqlClient::DEFAULT_CLIENT_ID,

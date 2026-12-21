@@ -478,12 +478,13 @@ export type ChatEvent =
           r9k?: boolean;
       };
 
-/** A third-party emote's images: 1x, 2x; `z` zero-width (drawn over the emote before it), `h` not listed on 7TV. */
+/** A third-party emote's images: 1x, 2x; `z` zero-width (drawn over the emote before it), `h` not listed on 7TV, `fx` effect flags for the emote before it. */
 export interface EmoteEntry {
     u: string;
     u2: string | null;
     z?: true;
     h?: true;
+    fx?: number;
 }
 
 /** A channel in a Shared Chat (GET /chat/rooms). */

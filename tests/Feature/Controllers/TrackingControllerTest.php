@@ -3,6 +3,7 @@
 use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TrackedChannel;
+use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
 use App\Services\TwitchTrackerService;
@@ -174,4 +175,37 @@ test('flash messages use follow wording', function () {
 
     $this->delete('/tracking/categories/'.Category::where('name', 'Just Chatting')->value('id'))
         ->assertSessionHas('success', 'Unfollowed "Just Chatting".');
+});
+
+test('following a category says how many streams the first sync found', function () {
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+
+    $this->post('/tracking/categories', ['twitch_id' => '12345', 'name' => 'Hades'])
+        ->assertSessionHas('success', 'Following "Hades" — 0 streams found.');
+});
+
+test('following a category while Twitch is unreachable says its streams come with the next sync', function () {
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andThrow(new TwitchUnavailable('Twitch is unavailable.'));
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+
+    $this->post('/tracking/categories', ['twitch_id' => '12345', 'name' => 'Hades'])
+        ->assertSessionHas('success', 'Following "Hades". Twitch couldn\'t be reached, so its streams will appear after the next sync.');
+
+    $this->assertDatabaseHas('categories', ['twitch_id' => '12345', 'name' => 'Hades']);
+});
+
+test('following a category whose first sync throws says its streams come with the next sync', function () {
+    $this->mock(SyncService::class, function ($mock) {
+        $mock->shouldReceive('syncCategory')->andThrow(new RuntimeException('boom'));
+    });
+
+    $this->post('/tracking/categories', ['twitch_id' => '12345', 'name' => 'Hades'])
+        ->assertSessionHas('success', 'Following "Hades". Twitch couldn\'t be reached, so its streams will appear after the next sync.');
+
+    $this->assertDatabaseHas('categories', ['twitch_id' => '12345', 'name' => 'Hades']);
 });

@@ -85,7 +85,11 @@ class TrackingController extends Controller
         ]);
 
         // Show its streams right away; the scheduled sync catches up if this fails.
-        rescue(fn () => $sync->syncCategory($category, silentAlerts: true), report: false);
+        $result = rescue(fn () => $sync->syncCategory($category, silentAlerts: true), null, report: false);
+
+        if ($result === null || ($result['failed'] ?? false)) {
+            return back()->with('success', "Following \"{$validated['name']}\". Twitch couldn't be reached, so its streams will appear after the next sync.");
+        }
 
         return back()->with('success', "Following \"{$validated['name']}\" — {$category->streams()->count()} streams found.");
     }

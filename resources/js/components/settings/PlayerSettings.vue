@@ -2,19 +2,19 @@
 import { MonitorPlay } from 'lucide-vue-next';
 import SettingRow from '@/components/settings/SettingRow.vue';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
-import { usePrefs } from '@/composables/usePrefs';
 import type { ClickAction, PlayerPrefs } from '@/types';
 
-/** The Player card of Settings. Every change is saved on its own; there is no Save button. */
-const { player, errors, save } = usePrefs();
+/** The Player card of Settings. Changes go into the page's form and are stored with Save Settings. */
+const props = defineProps<{ player: PlayerPrefs; /** Server errors, keyed like `player.volume_step`. */ errors: Record<string, string> }>();
+const emit = defineEmits<{ change: [patch: Partial<PlayerPrefs>] }>();
 
 function set<K extends keyof PlayerPrefs>(key: K, value: PlayerPrefs[K]) {
-    save('player', { [key]: value } as Partial<PlayerPrefs>);
+    emit('change', { [key]: value } as Partial<PlayerPrefs>);
 }
 
 const num = (e: Event) => Number((e.target as HTMLInputElement).value);
 const str = <T extends string>(e: Event) => (e.target as HTMLSelectElement).value as T;
-const err = (key: keyof PlayerPrefs) => errors.value[`player.${key}`];
+const err = (key: keyof PlayerPrefs) => props.errors[`player.${key}`];
 
 const clicks: { key: 'click_left' | 'click_middle' | 'click_right'; label: string; description?: string }[] = [
     { key: 'click_left', label: 'Left click', description: 'What a click on the video does.' },
@@ -41,10 +41,9 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
             <MonitorPlay class="w-5 h-5 text-purple-500" />
             <h3 class="text-lg font-bold text-gray-900 dark:text-white">Player</h3>
         </div>
-        <p class="text-xs text-gray-500 dark:text-zinc-400">How the player behaves on channel and video pages. Changes are saved right away and follow your account to every device.</p>
-        <p v-if="errors._" role="alert" class="mt-2 text-xs text-red-600 dark:text-red-400">{{ errors._ }}</p>
+        <p class="text-xs text-gray-500 dark:text-zinc-400">How the player behaves on channel and video pages. These options follow your account to every device.</p>
 
-        <div v-if="player" class="divide-y divide-gray-100 dark:divide-zinc-800">
+        <div class="divide-y divide-gray-100 dark:divide-zinc-800">
             <SettingRow label="Miniplayer" description="Keep playing in a small player when you leave a stream or video." for="player-miniplayer">
                 <ToggleSwitch id="player-miniplayer" :model-value="player.miniplayer" @update:model-value="set('miniplayer', $event)" />
             </SettingRow>

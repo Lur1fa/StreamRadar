@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { CheckCircle, AlertCircle, X } from 'lucide-vue-next';
-import { notice } from '@/composables/useNotice';
 import { bottomBar, miniHeight } from '@/composables/usePlayerHost';
 import type { Flash } from '@/types';
 
@@ -26,7 +25,6 @@ function show() {
 }
 
 watch(() => props.flash, present, { immediate: true, deep: true });
-watch(notice, present);
 </script>
 
 <template>

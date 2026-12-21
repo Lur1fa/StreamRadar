@@ -11,6 +11,7 @@ use App\Support\Preferences;
 use App\Support\SettingValue;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 /**
  * Single source of validation rules for managed settings, shared by the
@@ -42,7 +43,10 @@ class UpdateSettingsRequest extends FormRequest
 
     public function rules(): array
     {
-        return self::settingRules();
+        return [
+            ...self::settingRules(),
+            ...array_fill_keys(Preferences::KINDS, ['sometimes', 'array']),
+        ];
     }
 
     /**
@@ -124,7 +128,29 @@ class UpdateSettingsRequest extends FormRequest
             $clean[$key] = $value;
         }
 
+        // Chat and player options come as objects and are checked key by key in after().
+        $clean += $this->only(Preferences::KINDS);
+
         $this->replace($clean + ['clear_secrets' => array_values(array_intersect((array) $this->input('clear_secrets', []), Setting::SECRET_KEYS, $writable))]);
+    }
+
+    /** @return array<int, Closure> */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            foreach (Preferences::KINDS as $kind) {
+                $value = $this->input($kind);
+                if (! is_array($value)) {
+                    continue;
+                }
+                if ($value !== [] && array_is_list($value)) {
+                    $validator->errors()->add($kind, 'Must be an object.');
+                }
+                foreach (Preferences::errors($kind, $value) as $path => $message) {
+                    $validator->errors()->add($path, $message);
+                }
+            }
+        }];
     }
 
     public static function looksMasked(mixed $value): bool

@@ -6,7 +6,6 @@ use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
-use App\Models\UserSetting;
 use App\Services\Relay\ImageRelay;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
@@ -18,37 +17,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class TrackingController extends Controller
 {
-    public function index(Request $request): Response
-    {
-        $user = $request->user();
-        $sort = $request->input('sort', 'name');
-        $query = Category::ownedBy($user)
-            ->withCount('streams')
-            ->withSum('streams', 'viewer_count');
-
-        $query = match ($sort) {
-            'streams' => $query->orderByDesc('streams_count'),
-            'viewers' => $query->orderByDesc('streams_sum_viewer_count'),
-            default => $query->orderBy('name'),
-        };
-
-        $channels = TrackedChannel::ownedBy($user)->orderBy('user_name')->get();
-
-        return Inertia::render('Tracking', [
-            'categories' => $query->get(),
-            'channels' => $channels,
-            'sort' => $sort,
-            'tab' => $request->input('tab', 'categories'),
-            'tagFilters' => TagFilter::ownedBy($user)->orderBy('tag')->get(),
-            'globalFilters' => UserSetting::defaultFilters($user),
-        ]);
-    }
-
     public function searchCategories(Request $request, TwitchGqlService $twitch, ImageRelay $images): JsonResponse
     {
         $request->validate(['query' => 'required|string|min:1']);

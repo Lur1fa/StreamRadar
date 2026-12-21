@@ -78,9 +78,11 @@ test('the adopted data works: the account sees it and its filters apply', functi
     legacyData();
     app(AccountDataService::class)->adoptOrphans($admin);
 
-    $this->actingAs($admin)->get('/tracking/manage')->assertInertia(fn ($page) => $page
-        ->has('categories', 1)->where('categories.0.name', 'Old Game')
-        ->where('globalFilters.min_viewers', 42));
+    $this->actingAs($admin)->get('/following/categories')->assertInertia(fn ($page) => $page
+        ->has('categories', 1)->where('categories.0.name', 'Old Game'));
+    $this->get('/settings')->assertInertia(fn ($page) => $page
+        ->where('settings.global_min_viewers', fn ($v) => (int) $v === 42)
+        ->has('tagFilters', 1)->where('tagFilters.0.tag', 'retro'));
 
     expect(Category::ownedBy($admin)->first()->effectiveFilters()['min_viewers'])->toBe(42);
 });

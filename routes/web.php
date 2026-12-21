@@ -67,8 +67,6 @@ Route::middleware('auth')->group(function () {
 
         return redirect()->route('following.categories');
     })->name('tracking.index');
-    // Temporary: the old Tracking page until Task 9 removes it.
-    Route::get('/tracking/manage', [TrackingController::class, 'index'])->name('tracking.legacy');
     Route::get('/tracking/search', [TrackingController::class, 'searchCategories'])->middleware('throttle:twitch-search')->name('tracking.search');
     Route::post('/tracking/categories', [TrackingController::class, 'storeCategory'])->name('tracking.store-category');
     Route::put('/tracking/categories/{category}', [TrackingController::class, 'updateCategory'])->name('tracking.update-category');

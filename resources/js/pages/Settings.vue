@@ -6,10 +6,11 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import NotificationDestinations from '@/components/NotificationDestinations.vue';
 import FieldError from '@/components/FieldError.vue';
 import SecretHint from '@/components/SecretHint.vue';
+import TagFilterManager from '@/components/TagFilterManager.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useChipInput } from '@/composables/useChipInput';
 import { parseJson, requestErrorMessage } from '@/utils';
-import type { DestinationTypeInfo, NotificationDestination } from '@/types';
+import type { DestinationTypeInfo, NotificationDestination, TagFilter } from '@/types';
 
 const props = defineProps<{
     settings: Record<string, any>;
@@ -17,6 +18,8 @@ const props = defineProps<{
     destinationTypes: DestinationTypeInfo[];
     webhookAllowedHosts: string[];
     emailAvailable: boolean;
+    tagFilters: TagFilter[];
+    availableTags: string[];
     /** What an empty override means (administrators only). */
     twitchDefaults: { client_id: string; playback_hash: string } | null;
     /** Installation settings: administrators only (Setting::SERVER_KEYS). */
@@ -207,7 +210,7 @@ const activeSection = ref(isAdmin.value ? 'twitch' : 'filters');
 const sections = [
     { id: 'twitch', label: 'Twitch connection', icon: Key, adminOnly: true },
     { id: 'sync', label: 'Background sync', icon: RefreshCw, adminOnly: true },
-    { id: 'filters', label: 'Global Filters', icon: Filter },
+    { id: 'filters', label: 'Filters', icon: Filter },
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'mail', label: 'Mail Server', icon: Mail, adminOnly: true },
     { id: 'auth', label: 'Access', icon: Lock, adminOnly: true },
@@ -404,9 +407,9 @@ onMounted(() => {
                 <div id="section-filters" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
                     <div class="flex items-center gap-2 mb-1">
                         <Filter class="w-5 h-5 text-purple-500" />
-                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Global Filters</h3>
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Filters</h3>
                     </div>
-                    <p class="text-xs text-gray-500 dark:text-zinc-500 mb-4">Your default filters, applied to your categories that use global settings.</p>
+                    <p class="text-xs text-gray-500 dark:text-zinc-500 mb-4">Your default filters, applied to your categories that use global settings, and filters for tags.</p>
                     <div class="space-y-4">
                         <div class="grid grid-cols-2 gap-4">
                             <div>
@@ -448,6 +451,9 @@ onMounted(() => {
                                 <button @click="addKw" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 flex items-center gap-1"><Plus class="w-3 h-3" /> Add</button>
                             </div>
                         </div>
+                    </div>
+                    <div class="mt-6 pt-5 border-t border-gray-100 dark:border-zinc-800">
+                        <TagFilterManager :tag-filters="tagFilters" :available-tags="availableTags" />
                     </div>
                 </div>
 

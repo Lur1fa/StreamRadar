@@ -31,7 +31,7 @@ export interface TagFilter extends StreamFilterSet {
     tag: string;
 }
 
-/** The account's default filters (Settings → Global Filters). */
+/** The account's default filters (Settings → Filters). */
 export interface GlobalFilters {
     min_viewers: number;
     min_avg_viewers: number;

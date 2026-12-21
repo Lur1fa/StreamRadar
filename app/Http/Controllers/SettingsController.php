@@ -58,6 +58,10 @@ class SettingsController extends Controller
 
         return Inertia::render('Settings', [
             'settings' => $settings,
+            'tagFilters' => TagFilter::ownedBy($user)->orderBy('tag')->get(),
+            // Tags of the followed categories: the ones a tag filter can be created for.
+            'availableTags' => Category::ownedBy($user)->pluck('tags')->flatten()
+                ->filter(fn ($tag) => is_string($tag) && $tag !== '')->unique()->sort()->values()->all(),
             'destinations' => NotificationDestination::ownedBy($user)->orderBy('id')->get()
                 ->map(fn (NotificationDestination $d) => $d->toBrowser())->values(),
             // Internal host names: shown in the administrators' Access section only.

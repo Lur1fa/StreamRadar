@@ -77,7 +77,7 @@ test('a regular user is not forbidden from working on their own data', function 
 test('a regular user can open every page of their own data', function () {
     $this->actingAs(User::factory()->create());
 
-    foreach (['/following', '/following/channels', '/following/categories', '/following/categories/all', '/tracking/manage', '/alerts', '/blacklist', '/history', '/settings', '/account'] as $page) {
+    foreach (['/following', '/following/channels', '/following/categories', '/following/categories/all', '/alerts', '/blacklist', '/history', '/settings', '/account'] as $page) {
         $this->get($page)->assertOk();
     }
 });

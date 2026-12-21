@@ -6,29 +6,6 @@ use App\Models\TrackedChannel;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\TwitchTrackerService;
 
-test('GET /tracking returns 200 with categories and channels', function () {
-    Category::factory()->count(2)->create();
-    TrackedChannel::factory()->create();
-
-    $this->get('/tracking/manage')
-        ->assertStatus(200)
-        ->assertInertia(fn ($page) => $page
-            ->component('Tracking')
-            ->has('categories', 2)
-            ->has('channels', 1)
-        );
-});
-
-test('GET /tracking sorts categories by name by default', function () {
-    Category::factory()->create(['name' => 'Zelda']);
-    Category::factory()->create(['name' => 'Alpha']);
-
-    $this->get('/tracking/manage')
-        ->assertInertia(fn ($page) => $page
-            ->where('categories.0.name', 'Alpha')
-        );
-});
-
 test('GET /tracking/search searches Twitch categories', function () {
     $this->mock(TwitchGqlService::class, function ($mock) {
         $mock->shouldReceive('searchCategories')->andReturn([

@@ -16,6 +16,7 @@ use App\Rules\SafeWebhookUrl;
 use App\Rules\TwitchLanguageList;
 use App\Services\Notifications\DestinationType;
 use App\Services\Notifications\LegacyDestinations;
+use App\Support\AlertConditions;
 use App\Support\SettingValue;
 use App\Support\Text;
 use App\Support\Twitch;
@@ -112,7 +113,7 @@ class ConfigImportService
                         $data['streamer_login'] = strtolower($data['streamer_login']);
                     }
 
-                    AlertRule::updateOrCreateFor($owner, ['name' => $alert['name']], $data);
+                    AlertRule::updateOrCreateFor($owner, ['name' => $alert['name']], AlertConditions::normalize($data));
                     $counts['alerts']++;
                 }
             }
@@ -203,8 +204,7 @@ class ConfigImportService
             'alerts.*.min_viewers' => ['nullable', 'integer', 'min:0'],
             'alerts.*.min_avg_viewers' => ['nullable', 'integer', 'min:0'],
             'alerts.*.language' => ['nullable', 'string', 'max:10'],
-            'alerts.*.keywords' => $stringList,
-            'alerts.*.keywords.*' => ['string', 'max:100'],
+            ...AlertConditions::rules('alerts.*.'),
             ...collect(DestinationType::ruleFlags())->mapWithKeys(fn (string $flag) => ["alerts.*.{$flag}" => ['sometimes', 'boolean']])->all(),
             'alerts.*.notify_on_category_change' => ['sometimes', 'boolean'],
             'alerts.*.notify_on_stream_start' => ['sometimes', 'boolean'],

@@ -1,12 +1,12 @@
-import type { AlertRule, Category } from '@/types';
+import type { AlertRule, Category, TitlePhrase } from '@/types';
 
 /** Sentences for the list of alert rules. Only type imports: tested with Node. */
 
 type When = Pick<AlertRule, 'notify_on_stream_start' | 'notify_on_category_change' | 'category_tags' | 'category_ids'> & { category_id?: number | null };
 type OnlyIf = Pick<AlertRule, 'min_viewers' | 'min_avg_viewers' | 'language' | 'keywords'>;
 
-export function quoteAll(words: readonly string[]): string {
-    return words.map((w) => `“${w}”`).join(', ');
+export function quoteAll(words: readonly (string | TitlePhrase)[]): string {
+    return words.map((w) => `“${typeof w === 'string' ? w : w.text}”`).join(', ');
 }
 
 /** The ids a rule is limited to; rules from before several categories were possible have a single `category_id`. */
@@ -34,5 +34,14 @@ export function describeOnlyIf(rule: OnlyIf): string {
         rule.min_avg_viewers && `${rule.min_avg_viewers.toLocaleString()}+ on average`,
         rule.language,
         rule.keywords?.length && `title has ${quoteAll(rule.keywords)}`,
+    ].filter(Boolean).join(' · ');
+}
+
+/** "title has “rerun” · tagged Rerun · channel is @replays"; '' when nothing keeps the rule quiet. */
+export function describeExclude(exclude: AlertRule['exclude']): string {
+    return [
+        exclude?.titles?.length && `title has ${quoteAll(exclude.titles)}`,
+        exclude?.tags?.length && `tagged ${exclude.tags.join(', ')}`,
+        exclude?.channels?.length && `channel is ${exclude.channels.map((c) => `@${c}`).join(', ')}`,
     ].filter(Boolean).join(' · ');
 }

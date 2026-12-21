@@ -133,6 +133,63 @@ test('first_time mode triggers on first occurrence', function () {
     expect($service->checkAlerts($stream, null))->toHaveCount(1);
 });
 
+// A stream titled "RERUN" and the same broadcast after its title changed.
+function rerunThenLive(): array
+{
+    $stream = Stream::factory()->create(['title' => 'RERUN: finals', 'game_name' => 'Chess']);
+    $old = clone $stream;
+    $stream->title = 'Live now: finals';
+
+    return [$old, $stream];
+}
+
+const NO_RERUNS = ['titles' => [['text' => 'rerun', 'whole_word' => true, 'case' => false]], 'tags' => [], 'channels' => []];
+
+test('an excluded stream does not alert and is not marked as seen', function () {
+    AlertRule::factory()->create(['exclude' => NO_RERUNS]);
+    [$rerun] = rerunThenLive();
+
+    expect(app(AlertService::class)->checkAlerts($rerun, null))->toBe([])
+        ->and(StreamAlertTracking::count())->toBe(0);
+});
+
+test('another rule without the exclusion still alerts', function () {
+    AlertRule::factory()->create(['exclude' => NO_RERUNS]);
+    $other = AlertRule::factory()->create();
+    [$rerun] = rerunThenLive();
+
+    expect(collect(app(AlertService::class)->checkAlerts($rerun, null))->pluck('rule.id')->all())->toBe([$other->id]);
+});
+
+test('alerts once the title no longer excludes the stream, once per broadcast', function () {
+    $service = app(AlertService::class);
+    AlertRule::factory()->create(['exclude' => NO_RERUNS]);
+    [$rerun, $live] = rerunThenLive();
+
+    expect($service->checkAlerts($live, $rerun))->toHaveCount(1)
+        ->and($service->checkAlerts($rerun, $live))->toBe([])
+        ->and($service->checkAlerts($live, $rerun))->toBe([]);
+});
+
+test('a lifted exclusion is no reason to alert for a rule that only watches category changes', function () {
+    $service = app(AlertService::class);
+    AlertRule::factory()->withCategoryChange()->create(['exclude' => NO_RERUNS, 'notify_on_stream_start' => false]);
+    [$rerun, $live] = rerunThenLive();
+
+    expect($service->checkAlerts($live, $rerun))->toBe([]);
+
+    $live->game_name = 'Retro';
+    expect($service->checkAlerts($live, $rerun))->toHaveCount(1);
+});
+
+test('taking an exclusion off a rule does not alert for streams that are already live', function () {
+    $rule = AlertRule::factory()->create(['exclude' => NO_RERUNS]);
+    [$rerun] = rerunThenLive();
+    $rule->update(['exclude' => null]);
+
+    expect(app(AlertService::class)->checkAlerts(clone $rerun, $rerun))->toBe([]);
+});
+
 test('creates StreamAlertTracking record on trigger', function () {
     $service = app(AlertService::class);
     $rule = AlertRule::factory()->create();

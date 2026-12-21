@@ -62,6 +62,24 @@ export interface Stream {
     created_at: string | null;
 }
 
+/** A word to look for in stream titles. */
+export interface TitlePhrase {
+    text: string;
+    /** Not inside a longer word. */
+    whole_word: boolean;
+    /** Capitals must match. */
+    case: boolean;
+}
+
+/** What keeps an alert rule quiet; any one entry is enough. */
+export interface AlertExclusions {
+    titles: TitlePhrase[];
+    /** Twitch tags of the stream. */
+    tags: string[];
+    /** Channel logins. */
+    channels: string[];
+}
+
 export interface AlertRule {
     id: number;
     name: string;
@@ -74,7 +92,9 @@ export interface AlertRule {
     min_viewers: number | null;
     min_avg_viewers: number | null;
     language: string | null;
-    keywords: string[] | null;
+    /** A plain string is found anywhere in the title, whatever its capitals. */
+    keywords: (string | TitlePhrase)[] | null;
+    exclude: Partial<AlertExclusions> | null;
     notify_email: boolean;
     notify_discord: boolean;
     notify_telegram: boolean;
@@ -143,7 +163,8 @@ export type AlertRuleFields = Record<NotifyKey, boolean> & {
     min_viewers: number | null;
     min_avg_viewers: number | null;
     language: string;
-    keywords: string[];
+    keywords: TitlePhrase[];
+    exclude: AlertExclusions;
     notify_on_category_change: boolean;
     notify_on_stream_start: boolean;
     notification_template: AlertNotificationTemplate | null;

@@ -29,7 +29,9 @@ test('an exported backup imports into another account unchanged', function () {
     $admin = adminUser();
     $this->actingAs($admin);
     $category = Category::factory()->create(['tags' => ['fps']]);
-    AlertRule::factory()->create(['name' => 'Rule', 'category_ids' => [$category->id], 'notify_ntfy' => true, 'notify_on_stream_start' => false]);
+    AlertRule::factory()->create(['name' => 'Rule', 'category_ids' => [$category->id], 'notify_ntfy' => true, 'notify_on_stream_start' => false,
+        'keywords' => ['any%', ['text' => 'WR', 'whole_word' => true, 'case' => true]],
+        'exclude' => ['titles' => [['text' => 'rerun', 'whole_word' => true, 'case' => false]], 'tags' => ['Rerun'], 'channels' => ['replays']]]);
 
     $backup = $this->getJson('/settings/export')->assertOk()->json();
     expect(array_keys($backup['alerts'][0]))->toContain(...AlertRule::exportColumns());
@@ -38,6 +40,9 @@ test('an exported backup imports into another account unchanged', function () {
     app(ConfigImportService::class)->import($backup, $other);
 
     $rule = AlertRule::ownedBy($other)->firstOrFail();
+    $original = AlertRule::ownedBy($admin)->firstOrFail();
+    expect($rule->keywords)->toBe($original->keywords)
+        ->and($rule->exclude)->toBe($original->exclude);
     expect($rule->notify_ntfy)->toBeTrue()
         ->and($rule->notify_on_stream_start)->toBeFalse()
         ->and($rule->category_ids)->toBe([Category::ownedBy($other)->value('id')]);

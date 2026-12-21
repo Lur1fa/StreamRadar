@@ -14,6 +14,7 @@ use App\Services\Mail\SmtpSettings;
 use App\Services\Notifications\DestinationType;
 use App\Services\Notifications\SampleAlerts;
 use App\Services\TwitchUserLookup;
+use App\Support\AlertConditions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -136,7 +137,7 @@ class AlertController extends Controller
             'min_viewers' => ['nullable', 'integer', 'min:0'],
             'min_avg_viewers' => ['nullable', 'integer', 'min:0'],
             'language' => ['nullable', 'string', 'max:10'],
-            'keywords' => ['nullable', 'array'],
+            ...AlertConditions::rules(),
             ...array_fill_keys([...DestinationType::ruleFlags(), 'notify_on_category_change', 'notify_on_stream_start'], [...$optional, 'boolean']),
             'notification_template' => [...$optional, 'nullable', 'array'],
         ];
@@ -144,7 +145,7 @@ class AlertController extends Controller
 
     /**
      * Validated input as stored: own categories only, the streamer login
-     * lower-cased and tracked, the template checked.
+     * lower-cased and tracked, the template checked, the word lists tidied.
      *
      * @param  array<string, mixed>  $validated
      * @return array<string, mixed>
@@ -167,7 +168,7 @@ class AlertController extends Controller
             $validated['notification_template'] = app(AlertTemplateValidator::class)->validate($validated['notification_template']);
         }
 
-        return $validated;
+        return AlertConditions::normalize($validated);
     }
 
     private function ensureChannelTracked(User $owner, string $login, TwitchUserLookup $lookup): void

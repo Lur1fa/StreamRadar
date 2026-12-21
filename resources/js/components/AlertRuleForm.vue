@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { AlertTriangle, BellRing, ListFilter, MessageSquare, Pencil, Send } from 'lucide-vue-next';
+import { AlertTriangle, BellOff, BellRing, ListFilter, MessageSquare, Pencil, Send, Type } from 'lucide-vue-next';
 import { Link } from '@inertiajs/vue3';
 import AlertTemplateBuilder from '@/components/AlertTemplateBuilder.vue';
 import ChipField from '@/components/alerts/ChipField.vue';
+import PhraseField from '@/components/alerts/PhraseField.vue';
 import RuleLine from '@/components/alerts/RuleLine.vue';
 import RuleRow from '@/components/alerts/RuleRow.vue';
+import TitleTester from '@/components/alerts/TitleTester.vue';
 import { checkbox, choice, field, fieldBg, note, primaryButton, select, softButton } from '@/components/alerts/styles';
 import { destinationChannels, distinctTags } from '@/utils';
 import type { AlertRuleFields, AlertTemplateBlock, AlertTemplateFields, Category, DestinationType, DestinationTypeInfo } from '@/types';
@@ -29,6 +31,8 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ submit: []; cancel: [] }>();
+
+const RERUNS = { label: 'Reruns', words: ['rerun', 'reruns', 're-run'] };
 
 const channels = computed(() => destinationChannels(props.types));
 const availableTags = computed(() => distinctTags(props.categories));
@@ -57,6 +61,7 @@ function submit() {
     const f = props.form;
     if (!f.name.trim()) f.name = autoName.value;
     if (channelMode.value === 'anyone') f.streamer_login = '';
+    else f.exclude.channels = [];
     if (categoryMode.value !== 'specific') f.category_ids = [];
     if (categoryMode.value !== 'tagged') f.category_tags = [];
     emit('submit');
@@ -115,9 +120,27 @@ function submit() {
                         <input v-model="form.language" type="text" maxlength="10" placeholder="any" autocomplete="off" aria-label="Language" :class="[field, 'w-24']" />
                     </RuleLine>
                     <RuleLine label="Title contains">
-                        <ChipField v-model="form.keywords" tone="amber" label="Title contains" placeholder="any title" />
+                        <PhraseField v-model="form.keywords" :whole-word="false" tone="amber" label="Title contains" placeholder="any title" />
                     </RuleLine>
                 </div>
+            </RuleRow>
+
+            <RuleRow label="Don’t alert if" :icon="BellOff" tone="red">
+                <div class="space-y-3">
+                    <RuleLine label="Title contains">
+                        <PhraseField v-model="form.exclude.titles" whole-word tone="red" label="Don't alert if the title contains" placeholder="rerun, replay" :suggestion="RERUNS" />
+                    </RuleLine>
+                    <RuleLine label="Twitch tag is">
+                        <ChipField v-model="form.exclude.tags" tone="red" label="Don't alert for Twitch tags" placeholder="Rerun" />
+                    </RuleLine>
+                    <RuleLine v-if="channelMode === 'anyone'" label="Channel is">
+                        <ChipField v-model="form.exclude.channels" login tone="red" label="Don't alert for channels" placeholder="channel login" />
+                    </RuleLine>
+                </div>
+            </RuleRow>
+
+            <RuleRow label="Try a title" :icon="Type" :for="`alert-title-${variant}`">
+                <TitleTester :id="`alert-title-${variant}`" :keywords="form.keywords" :excluded="form.exclude.titles" />
             </RuleRow>
 
             <RuleRow label="Send to" :icon="Send">

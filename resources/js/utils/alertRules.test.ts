@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeOnlyIf, describeTrigger, describeWhere, ruleCategoryIds } from './alertRules.ts';
+import { describeExclude, describeOnlyIf, describeTrigger, describeWhere, ruleCategoryIds } from './alertRules.ts';
 
 const when = { notify_on_stream_start: true, notify_on_category_change: false, category_tags: null, category_ids: null, category_id: null };
 const categories = [{ id: 1, name: 'Chess' }, { id: 2, name: 'Retro' }];
@@ -24,4 +24,10 @@ test('a rule from before several categories were possible keeps its one category
 test('names the conditions, and nothing when there are none', () => {
     assert.equal(describeOnlyIf({ min_viewers: 100, min_avg_viewers: 50, language: 'en', keywords: ['any%', 'wr'] }), '100+ viewers · 50+ on average · en · title has “any%”, “wr”');
     assert.equal(describeOnlyIf({ min_viewers: 0, min_avg_viewers: null, language: null, keywords: [] }), '');
+});
+
+test('names what keeps a rule quiet', () => {
+    const phrase = (text: string) => ({ text, whole_word: true, case: false });
+    assert.equal(describeExclude({ titles: [phrase('rerun'), phrase('replay')], tags: ['Rerun'], channels: ['replays'] }), 'title has “rerun”, “replay” · tagged Rerun · channel is @replays');
+    assert.equal(describeExclude(null), '');
 });

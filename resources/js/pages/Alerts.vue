@@ -10,6 +10,7 @@ import { useNow } from '@/composables/useNow';
 import { destinationChannels } from '@/utils';
 import { ruleCategoryIds } from '@/utils/alertRules';
 import { fromState, toState } from '@/utils/alertTemplate';
+import { toPhrase } from '@/utils/titleMatch';
 import type { AlertRule, AlertRuleFields, AlertTemplateBlock, AlertTemplateFields, Category, DestinationType, DestinationTypeInfo, NotifyKey } from '@/types';
 
 defineOptions({ layout: AppLayout });
@@ -39,7 +40,7 @@ function flags(on: (type: DestinationTypeInfo) => boolean): Record<NotifyKey, bo
 function blankRule(): AlertRuleFields {
     return {
         name: '', streamer_login: '', category_id: null, category_ids: [], category_tags: [],
-        min_viewers: null, min_avg_viewers: null, language: '', keywords: [],
+        min_viewers: null, min_avg_viewers: null, language: '', keywords: [], exclude: { titles: [], tags: [], channels: [] },
         ...flags(t => props.readyTypes.includes(t.value)),
         notify_on_category_change: false, notify_on_stream_start: true, notification_template: null,
     };
@@ -76,7 +77,8 @@ function startEdit(rule: AlertRule) {
         min_viewers: rule.min_viewers,
         min_avg_viewers: rule.min_avg_viewers,
         language: rule.language || '',
-        keywords: [...(rule.keywords ?? [])],
+        keywords: (rule.keywords ?? []).map(toPhrase),
+        exclude: { titles: (rule.exclude?.titles ?? []).map(toPhrase), tags: [...(rule.exclude?.tags ?? [])], channels: [...(rule.exclude?.channels ?? [])] },
         ...flags(t => !!rule[t.flag]),
         notify_on_category_change: rule.notify_on_category_change,
         notify_on_stream_start: rule.notify_on_stream_start,

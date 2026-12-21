@@ -6,7 +6,7 @@ use Normalizer;
 
 /**
  * Finds words in stream titles however they are written: capitals of any alphabet, fancy letters and invisible
- * characters make no difference.
+ * characters make no difference. The browser's twin is resources/js/utils/titleMatch.ts.
  */
 final class TitleMatch
 {

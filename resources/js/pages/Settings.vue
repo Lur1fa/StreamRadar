@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { Head, useForm, router, Link } from '@inertiajs/vue3';
-import { Key, RefreshCw, Check, ChevronDown, Filter, Mail, X, Plus, Bell, Lock, Download, Upload } from 'lucide-vue-next';
+import { Key, RefreshCw, Check, ChevronDown, Filter, Mail, MessageSquare, X, Plus, Bell, Lock, Download, Upload } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import NotificationDestinations from '@/components/NotificationDestinations.vue';
 import FieldError from '@/components/FieldError.vue';
 import SecretHint from '@/components/SecretHint.vue';
 import TagFilterManager from '@/components/TagFilterManager.vue';
+import ChatSettings from '@/components/settings/ChatSettings.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useChipInput } from '@/composables/useChipInput';
 import { parseJson, requestErrorMessage } from '@/utils';
@@ -214,6 +215,7 @@ const sections = [
     { id: 'twitch', label: 'Twitch connection', icon: Key, adminOnly: true },
     { id: 'sync', label: 'Background sync', icon: RefreshCw, adminOnly: true },
     { id: 'filters', label: 'Filters', icon: Filter },
+    { id: 'chat', label: 'Chat', icon: MessageSquare },
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'mail', label: 'Mail Server', icon: Mail, adminOnly: true },
     { id: 'auth', label: 'Access', icon: Lock, adminOnly: true },
@@ -470,6 +472,9 @@ onMounted(() => {
                     <TagFilterManager :tag-filters="tagFilters" :available-tags="availableTags" />
                 </div>
             </div>
+
+            <!-- Chat: the account's chat options, saved on change -->
+            <ChatSettings />
 
             <!-- Notifications: the account's alert destinations -->
             <div id="section-notifications" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">

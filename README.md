@@ -20,9 +20,9 @@ StreamRadar watches the categories and channels you pick, checks for new streams
 - **Follow channels** — follow specific Twitch channels regardless of what they stream
 - **Watch** — open any live stream in StreamRadar with its chat, read-only. Video, chat and images are relayed by your server, so Twitch only ever sees your server, never your browser
 - **Channel pages like Twitch** — a big player with chat on the right (collapsible), the channel's info and **Follow** button below it, and **Home**, **About**, **Schedule**, **Videos** and **Clips** tabs. **Theatre mode** (the player button or Alt+T, Esc to leave) hides everything but the player and chat
-- **Past broadcasts and clips** — play a past broadcast (VOD) with a seek bar and a read-only **chat replay** that follows the player, or open a clip. Category pages get a **Clips** tab next to **Streams**
-- **Browse** — top categories, category pages with language and tag filters (and a **Follow category** button), search for live streams, channels and categories, and a **Following** page for your followed channels. Your blacklist applies to all of it; a blacklisted channel's page still opens, with a note and a **Remove from blacklist** button
-- **Live dashboard** — see all live streams in one place with sorting, grouping, and filtering
+- **Past broadcasts and clips** — play a past broadcast (VOD) with a seek bar and a read-only **chat replay** that follows the player, or open a clip. Category pages get a **Clips** tab next to **Live**
+- **Browse** — top categories, category pages with language and tag filters (and a **Follow** button), and search for live streams, channels and categories. Your blacklist applies to all of it; a blacklisted channel's page still opens, with a note and a **Remove from blacklist** button
+- **Following** — **Live** shows your followed channels that are live, **Categories** your followed categories with their matching streams (and an **All categories** view of every stream the radar keeps, with sorting, grouping and filtering), and **Channels** your followed channels
 - **Alerts** — get notified when streams go live via ntfy, email, Discord, Telegram, or generic webhook
 - **Blacklist** — block channels, keywords, or tags from appearing in results
 - **Dark / Light mode** — system-aware theme with manual toggle
@@ -123,10 +123,12 @@ StreamRadar needs no Twitch account and no API keys.
 
 ### 1. Follow your first category
 
-1. Open **Following** in the top bar and go to the categories list
-2. Type a category name (e.g. "Just Chatting")
-3. Select from the dropdown and click **Follow**
+1. Open **Following** in the top bar and switch to **Categories**
+2. Click **Follow a category** and type a category name (e.g. "Just Chatting")
+3. Click **Follow** next to it (or press Enter for the highlighted one)
 4. StreamRadar will immediately fetch live streams for that category
+
+You can also open a category from **Browse** or search and click **Follow** on its page.
 
 ### 2. Follow a specific channel
 
@@ -158,7 +160,7 @@ Click a live stream to open `/channel/<login>`: the player and the chat run insi
 - **Bandwidth.** Each viewer's video passes through the server, so traffic is about the stream bitrate times the number of viewers, both in from Twitch and out to the viewers: roughly 3.4 Mbit/s per viewer at 720p60 and 8.5 Mbit/s at 1080p60.
 - **Past broadcasts and clips.** The **Videos** tab lists a channel's videos (past broadcasts, highlights or uploads, with a type filter), and a VOD page (`/videos/<id>`) plays one with chat replay; seeking jumps the chat to the new position. The **Clips** tab lists the channel's most-viewed clips (the last week by default, or pick a period), and `/clip/<slug>` plays one with a quality menu. Chat replay is fetched from Twitch on demand. Subscriber-only or deleted videos show a message instead of a player. VODs are not ad-filtered. Past-broadcast and clip links stay valid for 6 hours, so a page left open can be paused and resumed.
 - **Bandwidth for VODs and clips.** Their video passes through the server too, in from Twitch's CDN and out to the viewer. A VOD can be watched at full source quality (several Mbit/s, like a live stream), and seeking or scrubbing fetches more data, so VODs can be heavy on a small server or a metered connection. Clips are short MP4 files and cost much less.
-- **Browsing.** Browse, category (Streams and Clips) and search pages read the same unofficial API, anonymously and from your server. Images (box art, thumbnails, avatars) are relayed too. Lists show up to 100 items, the most Twitch serves without its website's integrity check. "Load more" reveals 30 at a time from that one page, after your blacklist is applied.
+- **Browsing.** Browse, category (Live and Clips) and search pages read the same unofficial API, anonymously and from your server. Images (box art, thumbnails, avatars) are relayed too. Lists show up to 100 items, the most Twitch serves without its website's integrity check. "Load more" reveals 30 at a time from that one page, after your blacklist is applied.
 - **Connection test.** **Settings → Twitch connection** (admins) checks the whole chain: GraphQL, playback token, playlist, video chunk and chat. `php artisan twitch:check` runs the same checks.
 
 ---
@@ -185,7 +187,7 @@ StreamRadar automatically refreshes stream data. The sync frequency is configura
 
 Syncing runs inside the container; there is nothing to set up.
 
-You can also manually sync anytime by clicking the **Sync** button in the top bar.
+To scan one category now, open it and use **Filters → Sync now**. Admins can sync everything from **Settings**.
 
 ---
 

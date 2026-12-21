@@ -241,8 +241,24 @@ export interface PhraseRulePref {
     enabled: boolean;
 }
 
-/** Player options; filled in by the Player section of Settings. */
-export type PlayerPrefs = Record<string, never>;
+/** What a click on the video does. */
+export type ClickAction = 'none' | 'play' | 'mute' | 'theatre' | 'fullscreen';
+
+/** Player options of the account (App\Support\Preferences, kind `player`). */
+export interface PlayerPrefs {
+    always_theatre: boolean;
+    latency_readout: boolean;
+    auto_restart: boolean;
+    /** Seconds behind live before a restart. */
+    restart_delay: number;
+    start_time_tooltip: boolean;
+    click_left: ClickAction;
+    click_middle: ClickAction;
+    click_right: ClickAction;
+    wheel_volume: 'off' | 'on' | 'alt' | 'ctrl' | 'shift';
+    /** Percent per wheel step. */
+    volume_step: number;
+}
 
 export interface Prefs {
     chat: ChatPrefs;

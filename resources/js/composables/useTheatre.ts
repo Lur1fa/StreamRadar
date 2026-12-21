@@ -7,6 +7,11 @@ const STORAGE_KEY = 'sr.theatre';
 /** The viewer's choice, remembered per browser like on Twitch. */
 const preferred = ref(readStored<boolean>(STORAGE_KEY, false) === true);
 
+/** This visit's own state on a page that always opens in theatre; the remembered choice is left alone. */
+const visit = ref<boolean | null>(null);
+
+const wanted = computed(() => visit.value ?? preferred.value);
+
 /** How many mounted pages can show theatre mode right now (the channel page while its player is up). */
 const hosts = ref(0);
 
@@ -14,7 +19,7 @@ const hosts = ref(0);
  * True while a page is in theatre mode: AppLayout hides the top bar. Leaving the page (or its
  * player going away) ends it, so no other page is ever laid out for theatre.
  */
-export const theatreLayout = computed(() => preferred.value && hosts.value > 0);
+export const theatreLayout = computed(() => wanted.value && hosts.value > 0);
 
 /** An element that was removed or hidden (v-show, display:none) no longer shows its focus. */
 function hiddenOrRemoved(el: HTMLElement): boolean {
@@ -26,6 +31,8 @@ interface TheatreOptions {
     available: () => boolean;
     /** Where focus goes when the focused element was hidden by the switch (the player's theatre button). */
     focusFallback?: () => HTMLElement | null | undefined;
+    /** Read when the page opens: start in theatre whatever the remembered choice is. */
+    forceOn?: () => boolean;
 }
 
 /**
@@ -35,6 +42,7 @@ interface TheatreOptions {
 export function useTheatre(options: TheatreOptions): { theatre: ComputedRef<boolean>; toggle(): void } {
     const mounted = ref(false);
     let hosting = false;
+    visit.value = options.forceOn?.() ? true : null;
 
     function host(on: boolean) {
         if (on === hosting) return;
@@ -45,11 +53,15 @@ export function useTheatre(options: TheatreOptions): { theatre: ComputedRef<bool
     const active = computed(() => mounted.value && options.available());
     watch(active, host, { immediate: true });
 
-    const theatre = computed(() => active.value && preferred.value);
+    const theatre = computed(() => active.value && wanted.value);
 
     function set(on: boolean) {
-        preferred.value = on;
-        writeStored(STORAGE_KEY, on);
+        if (visit.value !== null) {
+            visit.value = on;
+        } else {
+            preferred.value = on;
+            writeStored(STORAGE_KEY, on);
+        }
         // The info row, tabs and top bar go away in theatre: if they held focus, move it somewhere visible.
         const focused = document.activeElement;
         if (!(focused instanceof HTMLElement) || focused === document.body) return;
@@ -59,7 +71,7 @@ export function useTheatre(options: TheatreOptions): { theatre: ComputedRef<bool
     }
 
     function toggle() {
-        set(!preferred.value);
+        set(!wanted.value);
     }
 
     function onKeydown(event: KeyboardEvent) {
@@ -86,6 +98,7 @@ export function useTheatre(options: TheatreOptions): { theatre: ComputedRef<bool
         document.removeEventListener('keydown', onKeydown);
         mounted.value = false;
         host(false);
+        visit.value = null;
     });
 
     return { theatre, toggle };

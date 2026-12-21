@@ -4,6 +4,7 @@ import type Hls from 'hls.js';
 import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, Settings, Volume2, VolumeX } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils';
 import { useLiveState } from '@/composables/useLiveState';
+import { SEEK_STEP, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
 
 const props = withDefaults(defineProps<{
     src: string;
@@ -21,8 +22,8 @@ const emit = defineEmits<{
     duration: [seconds: number];
 }>();
 
-const SEEK_STEP = 10;
 const TIME_EMIT_MS = 250;
+const HINT_MS = 1000;
 
 /** The live ad-break state sits next to the master playlist: .../master.m3u8 -> .../state. */
 const stateUrl = () => props.src.replace(/master\.m3u8$/, 'state');
@@ -51,6 +52,7 @@ const selectedLevel = ref(-1);
 const menuOpen = ref(false);
 const menuButton = ref<HTMLButtonElement | null>(null);
 const fullscreen = ref(false);
+const hint = ref('');
 
 const saved = readStored<{ volume?: number; muted?: boolean }>('player.volume', {});
 const volume = ref(typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1);
@@ -354,6 +356,31 @@ function applyVolume() {
     writeStored('player.volume', { volume: volume.value, muted: muted.value });
 }
 
+let hintTimer: number | undefined;
+
+/** A centred pill that confirms a keyboard action for a second. */
+function showHint(text: string) {
+    hint.value = text;
+    clearTimeout(hintTimer);
+    hintTimer = window.setTimeout(() => { hint.value = ''; }, HINT_MS);
+}
+
+const percent = () => `${Math.round(volume.value * 100)}%`;
+
+function changeVolume(delta: number) {
+    volume.value = Math.min(1, Math.max(0, Math.round((volume.value + delta) * 100) / 100));
+    if (delta > 0) muted.value = false;
+    else if (volume.value === 0) muted.value = true;
+    applyVolume();
+    showHint(muted.value ? 'Muted' : `Volume ${percent()}`);
+}
+
+function seekBy(seconds: number) {
+    if (!duration.value) return;
+    seekTo((video.value?.currentTime ?? 0) + seconds);
+    showHint(`${seconds > 0 ? '+' : '\u2212'}${Math.abs(seconds)} s`);
+}
+
 function onVolumeInput(e: Event) {
     volume.value = Number((e.target as HTMLInputElement).value);
     muted.value = volume.value === 0;
@@ -363,7 +390,10 @@ function onVolumeInput(e: Event) {
 function toggleMute() {
     muted.value = !muted.value;
     applyVolume();
+    showHint(muted.value ? 'Muted' : `Volume ${percent()}`);
 }
+
+
 
 function toggleTheatre() {
     if (controlledTheatre.value) {
@@ -450,14 +480,6 @@ function onSeekEnd() {
     }, 100);
 }
 
-function onKeydown(e: KeyboardEvent) {
-    if (props.live || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-    // Sliders handle their own arrow keys.
-    if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
-    e.preventDefault();
-    seekTo((video.value?.currentTime ?? 0) + (e.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP));
-}
-
 function formatTime(seconds: number): string {
     const total = Math.max(0, Math.floor(seconds));
     const h = Math.floor(total / 3600);
@@ -469,6 +491,8 @@ function formatTime(seconds: number): string {
 const adLabel = computed(() => adBreak.value === null
     ? ''
     : adBreak.value.remaining === null ? 'Ad break' : `Ad break, back in about ${adBreak.value.remaining} s`);
+
+usePlayerShortcuts({ togglePlay, toggleMute, toggleFullscreen, changeVolume, seekBy, live: () => props.live });
 
 onMounted(() => {
     applyVolume();
@@ -496,6 +520,7 @@ onBeforeUnmount(() => {
     stopPolling();
     clearInterval(timeTimer);
     clearTimeout(stableTimer);
+    clearTimeout(hintTimer);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     document.removeEventListener('keydown', onMenuKeydown, true);
     destroyHls();
@@ -503,7 +528,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="container" tabindex="-1" class="relative bg-black rounded-xl overflow-hidden aspect-video group/player select-none outline-none" @keydown="onKeydown">
+    <div ref="container" tabindex="-1" class="relative bg-black rounded-xl overflow-hidden aspect-video group/player select-none outline-none">
         <video
             ref="video"
             class="w-full h-full"
@@ -522,6 +547,10 @@ onBeforeUnmount(() => {
 
         <div v-if="loading && !failed" class="absolute inset-0 flex items-center justify-center pointer-events-none">
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
+        </div>
+
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none" role="status" aria-live="polite">
+            <span v-if="hint" class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium tabular-nums">{{ hint }}</span>
         </div>
 
         <div v-if="adLabel && !failed" class="absolute inset-0 flex items-center justify-center bg-black/50 pointer-events-none" role="status">

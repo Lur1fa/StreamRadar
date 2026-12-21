@@ -1,5 +1,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComputedRef } from 'vue';
 import { readStored, writeStored } from '@/utils';
+import { isTyping } from '@/utils/keyboard';
 
 const STORAGE_KEY = 'sr.theatre';
 
@@ -14,15 +15,6 @@ const hosts = ref(0);
  * player going away) ends it, so no other page is ever laid out for theatre.
  */
 export const theatreLayout = computed(() => preferred.value && hosts.value > 0);
-
-const TEXT_INPUT_TYPES = new Set(['', 'text', 'search', 'email', 'password', 'url', 'tel', 'number', 'date', 'datetime-local', 'month', 'time', 'week']);
-
-/** Typing in a field (search, a form) never triggers the shortcuts; sliders and buttons do not count. */
-function isTyping(target: EventTarget | null): boolean {
-    if (!(target instanceof HTMLElement)) return false;
-    if (target.isContentEditable || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') return true;
-    return target.tagName === 'INPUT' && TEXT_INPUT_TYPES.has((target as HTMLInputElement).type);
-}
 
 /** An element that was removed or hidden (v-show, display:none) no longer shows its focus. */
 function hiddenOrRemoved(el: HTMLElement): boolean {

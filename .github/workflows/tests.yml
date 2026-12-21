@@ -38,6 +38,9 @@ jobs:
       - name: Type-check frontend
         run: npm run typecheck
 
+      - name: Run frontend tests
+        run: npm run test:js
+
       - name: Prepare app
         run: |
           cp .env.example .env

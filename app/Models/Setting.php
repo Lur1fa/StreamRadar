@@ -81,6 +81,9 @@ class Setting extends Model
         'history_retention_days',
         'language_display',
         'language_flags',
+        // 7TV-style chat and player options, one JSON object each (App\Support\Preferences).
+        'chat_prefs',
+        'player_prefs',
     ];
 
     /** Everything the Settings page can read or write. */

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Rules\TwitchLanguageList;
 use App\Services\Watch\PlayerTypes;
 use App\Support\LanguageFlags;
+use App\Support\Preferences;
 use App\Support\SettingValue;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -83,6 +84,8 @@ class UpdateSettingsRequest extends FormRequest
                     $fail('Choose a flag from the list for each language.');
                 }
             }],
+            'chat_prefs' => self::preferencesRule('chat'),
+            'player_prefs' => self::preferencesRule('player'),
             'smtp_host' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9.\-]+$/'],
             'smtp_port' => ['nullable', 'integer', 'between:1,65535'],
             'smtp_username' => ['nullable', 'string', 'max:255'],
@@ -134,6 +137,28 @@ class UpdateSettingsRequest extends FormRequest
      *
      * @return array<string, string|null>
      */
+    /**
+     * A preferences object as JSON text, checked key by key (Preferences::errors).
+     *
+     * @return array<int, mixed>
+     */
+    private static function preferencesRule(string $kind): array
+    {
+        return ['nullable', 'string', 'max:'.Preferences::MAX_BYTES, function (string $attribute, mixed $value, Closure $fail) use ($kind) {
+            $decoded = json_decode((string) $value, true);
+            if (! is_array($decoded) || ($decoded !== [] && array_is_list($decoded))) {
+                $fail('Must be a JSON object.');
+
+                return;
+            }
+            foreach (Preferences::errors($kind, $decoded) as $path => $message) {
+                $fail("{$path}: {$message}");
+
+                return;
+            }
+        }];
+    }
+
     public static function normalize(array $validated): array
     {
         $out = [];

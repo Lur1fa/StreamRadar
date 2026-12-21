@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Models\UserSetting;
 use App\Support\GitVersion;
 use App\Support\LanguageFlags;
+use App\Support\Preferences;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
@@ -38,6 +39,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // Public key of the Reverb app; the browser connects to this origin.
             'realtime' => $user ? ['key' => config('reverb.apps.apps.0.key')] : null,
+            // Chat and player options of the account, read by the chat and the player on every page.
+            ...($user ? ['prefs' => fn () => Preferences::forUser($user)] : []),
             // Shown in the account menu, so only signed-in users get it.
             ...($user ? ['app' => function () {
                 $version = self::appVersion();

@@ -1,0 +1,110 @@
+<script setup lang="ts">
+import { MessageSquare } from 'lucide-vue-next';
+import SettingRow from '@/components/settings/SettingRow.vue';
+import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
+import ColorField from '@/components/settings/ColorField.vue';
+import { usePrefs } from '@/composables/usePrefs';
+import type { ChatPrefs } from '@/types';
+
+/** The Chat card of Settings. Every change is saved on its own; there is no Save button. */
+const { chat, errors, save } = usePrefs();
+
+function set<K extends keyof ChatPrefs>(key: K, value: ChatPrefs[K]) {
+    save('chat', { [key]: value } as Partial<ChatPrefs>);
+}
+
+const num = (e: Event) => Number((e.target as HTMLInputElement).value);
+const str = <T extends string>(e: Event) => (e.target as HTMLSelectElement).value as T;
+const err = (key: keyof ChatPrefs) => errors.value[`chat.${key}`];
+
+const selectClass = 'px-2 py-1 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500';
+const rangeClass = 'w-36 accent-purple-500';
+const valueClass = 'w-20 whitespace-nowrap text-right text-sm tabular-nums text-gray-600 dark:text-zinc-400';
+const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400';
+</script>
+
+<template>
+    <div id="section-chat" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+        <div class="flex items-center gap-2 mb-1">
+            <MessageSquare class="w-5 h-5 text-purple-500" />
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white">Chat</h3>
+        </div>
+        <p class="text-xs text-gray-500 dark:text-zinc-400">How chat looks on channel and video pages. Changes are saved right away and follow your account to every device.</p>
+        <p v-if="errors._" role="alert" class="mt-2 text-xs text-red-600 dark:text-red-400">{{ errors._ }}</p>
+
+        <div v-if="chat" class="divide-y divide-gray-100 dark:divide-zinc-800">
+            <h4 :class="subheadClass">Text and lines</h4>
+            <SettingRow label="Font size" description="How large chat text is." for="chat-font-size" :error="err('font_size')">
+                <input id="chat-font-size" type="range" min="10" max="24" step="1" :value="chat.font_size" :class="rangeClass" @input="set('font_size', num($event))" />
+                <span :class="valueClass">{{ chat.font_size }} px</span>
+            </SettingRow>
+            <SettingRow label="Line spacing" description="Space between chat lines." for="chat-line-spacing">
+                <select id="chat-line-spacing" :class="selectClass" :value="chat.line_spacing" @change="set('line_spacing', str($event))">
+                    <option value="compact">Compact</option>
+                    <option value="default">Default</option>
+                    <option value="comfortable">Comfortable</option>
+                </select>
+            </SettingRow>
+            <SettingRow label="Message separators" description="A thin line between messages." for="chat-separators">
+                <ToggleSwitch id="chat-separators" :model-value="chat.separators" @update:model-value="set('separators', $event)" />
+            </SettingRow>
+            <SettingRow label="Separator color" for="chat-separator-color" :disabled="!chat.separators" :error="err('separator_color')">
+                <ColorField id="chat-separator-color" :model-value="chat.separator_color" :disabled="!chat.separators" @update:model-value="set('separator_color', $event)" />
+            </SettingRow>
+            <SettingRow label="Alternating backgrounds" description="Every other message gets a background, for easier reading." for="chat-alternating">
+                <ToggleSwitch id="chat-alternating" :model-value="chat.alternating" @update:model-value="set('alternating', $event)" />
+            </SettingRow>
+            <SettingRow label="Background color" for="chat-alternating-color" :disabled="!chat.alternating" :error="err('alternating_color')">
+                <ColorField id="chat-alternating-color" :model-value="chat.alternating_color" :disabled="!chat.alternating" @update:model-value="set('alternating_color', $event)" />
+            </SettingRow>
+            <SettingRow label="Hide scrollbar" description="Chat still scrolls with the wheel or touch." for="chat-hide-scrollbar">
+                <ToggleSwitch id="chat-hide-scrollbar" :model-value="chat.hide_scrollbar" @update:model-value="set('hide_scrollbar', $event)" />
+            </SettingRow>
+            <SettingRow label="Newest messages on top" description="Reverses the chat so new messages appear at the top." for="chat-reverse">
+                <ToggleSwitch id="chat-reverse" :model-value="chat.reverse" @update:model-value="set('reverse', $event)" />
+            </SettingRow>
+
+            <h4 :class="subheadClass">Timestamps and names</h4>
+            <SettingRow label="Timestamps" description="Show when each message was sent." for="chat-timestamps">
+                <select id="chat-timestamps" :class="selectClass" :value="chat.timestamps" @change="set('timestamps', str($event))">
+                    <option value="hide">Hide</option>
+                    <option value="show">Show</option>
+                </select>
+            </SettingRow>
+            <SettingRow label="Show seconds" for="chat-timestamp-seconds" :disabled="chat.timestamps === 'hide'">
+                <ToggleSwitch id="chat-timestamp-seconds" :model-value="chat.timestamp_seconds" :disabled="chat.timestamps === 'hide'" @update:model-value="set('timestamp_seconds', $event)" />
+            </SettingRow>
+            <SettingRow label="Time format" description="Browser default follows your language settings." for="chat-timestamp-format">
+                <select id="chat-timestamp-format" :class="selectClass" :value="chat.timestamp_format" @change="set('timestamp_format', str($event))">
+                    <option value="locale">Browser default</option>
+                    <option value="12">12-hour</option>
+                    <option value="24">24-hour</option>
+                </select>
+            </SettingRow>
+            <SettingRow label="/me messages" description="How messages sent with /me are shown." for="chat-me-style">
+                <select id="chat-me-style" :class="selectClass" :value="chat.me_style" @change="set('me_style', str($event))">
+                    <option value="colored">Colored italic</option>
+                    <option value="italic">Italic</option>
+                    <option value="plain">Plain</option>
+                </select>
+            </SettingRow>
+            <SettingRow label="Localized names" description="For names in another script: show the display name, both names, or the login." for="chat-localized-names">
+                <select id="chat-localized-names" :class="selectClass" :value="chat.localized_names" @change="set('localized_names', str($event))">
+                    <option value="display">Display name</option>
+                    <option value="both">Both</option>
+                    <option value="login">Login</option>
+                </select>
+            </SettingRow>
+
+            <h4 :class="subheadClass">Emotes</h4>
+            <SettingRow label="Emote spacing" description="Space around emotes. Below zero, emotes overlap and lines stay shorter." for="chat-emote-spacing" :error="err('emote_spacing')">
+                <input id="chat-emote-spacing" type="range" min="-0.5" max="0.5" step="0.125" :value="chat.emote_spacing" :class="rangeClass" @input="set('emote_spacing', num($event))" />
+                <span :class="valueClass">{{ chat.emote_spacing }} rem</span>
+            </SettingRow>
+            <SettingRow label="Emote size" description="How large emotes are, as a multiple of their normal size." for="chat-emote-scale" :error="err('emote_scale')">
+                <input id="chat-emote-scale" type="range" min="0.5" max="3" step="0.25" :value="chat.emote_scale" :class="rangeClass" @input="set('emote_scale', num($event))" />
+                <span :class="valueClass">{{ chat.emote_scale }}×</span>
+            </SettingRow>
+        </div>
+    </div>
+</template>

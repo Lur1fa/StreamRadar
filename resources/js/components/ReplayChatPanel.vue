@@ -6,9 +6,11 @@
 // 20 s of the furthest offset, one request in flight at a time, and never past the video length
 // (the player's live duration, since an unfinished VOD keeps growing). A 429 pauses requests for
 // Retry-After (at least 5 s, doubling), other failures are retried a few times, then reported.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { ArrowDown } from 'lucide-vue-next';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { ArrowDown, ArrowUp } from 'lucide-vue-next';
 import ChatLine from '@/components/ChatLine.vue';
+import { useChatLook } from '@/composables/useChatLook';
+import { useChatScroll } from '@/composables/useChatScroll';
 import type { ChatBootstrap, ChatMessage } from '@/types';
 
 type ReplayMessage = Omit<ChatMessage, 'type' | 'channel'> & { offset: number };
@@ -41,8 +43,8 @@ const badges = ref<Map<string, string>>(new Map());
 const emotes = ref<Map<string, string>>(new Map());
 const unavailable = ref(false);
 const scroller = ref<HTMLElement | null>(null);
-const pinned = ref(true);
-const unread = ref(false);
+const { attrs: lookAttrs, reverse, alternating } = useChatLook();
+const { unread, onScroll, toEdge, onAdded, reset: resetScroll } = useChatScroll(scroller, () => reverse.value);
 
 let known = new Set<string>();
 let generation = 0;
@@ -63,30 +65,14 @@ const visible = computed(() => {
     return out.length > MAX_VISIBLE ? out.slice(out.length - MAX_VISIBLE) : out;
 });
 
-function atBottom(el: HTMLElement): boolean {
-    return el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-}
-
-function onScroll() {
-    if (!scroller.value) return;
-    pinned.value = atBottom(scroller.value);
-    if (pinned.value) unread.value = false;
-}
-
-function scrollToBottom() {
-    const el = scroller.value;
-    if (!el) return;
-    el.scrollTop = el.scrollHeight;
-    pinned.value = true;
-    unread.value = false;
-}
+/** Newest last, or newest first with "Newest messages on top". */
+const shown = computed(() => (reverse.value ? [...visible.value].reverse() : visible.value));
 
 watch(
     () => visible.value[visible.value.length - 1]?.id,
     (id, old) => {
         if (id === undefined || id === old) return;
-        if (pinned.value) nextTick(scrollToBottom);
-        else unread.value = true;
+        onAdded();
     },
 );
 
@@ -118,8 +104,7 @@ function restart(at: number) {
     requestOffset = Math.max(0, Math.floor(at));
     minOffset = requestOffset;
     furthest = -Infinity;
-    pinned.value = true;
-    unread.value = false;
+    resetScroll();
     pump();
 }
 
@@ -262,16 +247,17 @@ onBeforeUnmount(() => {
         <div v-if="unavailable" class="px-3 py-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">Chat replay unavailable</div>
 
         <div class="relative flex-1 min-h-0">
-            <div ref="scroller" data-replay-scroller class="h-full overflow-y-auto py-1" @scroll.passive="onScroll">
-                <ChatLine v-for="m in visible" :key="m.id" :message="m" :badges="badges" :emotes="emotes" />
+            <div ref="scroller" v-bind="lookAttrs" data-replay-scroller class="h-full overflow-y-auto py-1" @scroll.passive="onScroll">
+                <ChatLine v-for="(m, i) in shown" :key="m.id" :message="m" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" />
             </div>
             <button
                 v-if="unread"
                 type="button"
-                class="absolute bottom-2 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-3 py-1 text-xs font-medium rounded-full text-white bg-purple-600 hover:bg-purple-500 shadow"
-                @click="scrollToBottom"
+                :class="['absolute left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-3 py-1 whitespace-nowrap text-xs font-medium rounded-full text-white bg-purple-600 hover:bg-purple-500 shadow', reverse ? 'top-2' : 'bottom-2']"
+                @click="toEdge"
             >
-                <ArrowDown class="w-3.5 h-3.5" />More messages below
+                <template v-if="reverse"><ArrowUp class="w-3.5 h-3.5" />More messages above</template>
+                <template v-else><ArrowDown class="w-3.5 h-3.5" />More messages below</template>
             </button>
         </div>
     </div>

@@ -8,6 +8,7 @@ use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Models\User;
 use App\Services\Twitch\TwitchHealthCheck;
+use App\Services\Watch\PlayerTypes;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -278,4 +279,63 @@ test('an invalid tag filter is rejected with errors on its fields', function () 
     $this->post('/tracking/tag-filters', ['tag' => '', 'min_viewers' => -1, 'min_avg_viewers' => 'many', 'languages' => 'en'])
         ->assertSessionHasErrors(['tag', 'min_viewers', 'min_avg_viewers', 'languages']);
     expect(TagFilter::count())->toBe(0);
+});
+
+test('an admin saves a player-type list', function () {
+    $this->put('/settings', ['twitch_player_types' => ' Popout/Web , frontpage/web,'])->assertSessionHasNoErrors();
+
+    expect(Setting::get('twitch_player_types'))->toBe('popout/web,frontpage/web');
+});
+
+test('the player-type list rejects bad entries', function (string $value) {
+    $this->from('/settings')->put('/settings', ['twitch_player_types' => $value])
+        ->assertSessionHasErrors('twitch_player_types');
+
+    expect(Setting::get('twitch_player_types'))->toBeNull();
+})->with([
+    'no platform' => 'popout',
+    'unknown platform' => 'popout/xbox',
+    'duplicate' => 'popout/web,frontpage/web,popout/web',
+    'eleven entries' => implode(',', array_map(fn ($i) => "t{$i}/web", range(1, 11))),
+]);
+
+test('an empty player-type list means the default', function () {
+    Setting::set('twitch_player_types', 'popout/web');
+
+    $this->put('/settings', ['twitch_player_types' => ''])->assertSessionHasNoErrors();
+
+    expect(Setting::get('twitch_player_types'))->toBeNull()
+        ->and((new PlayerTypes)->list())->toBe(PlayerTypes::normalise(PlayerTypes::DEFAULT));
+});
+
+test('saving a changed list clears all skips', function () {
+    $types = new PlayerTypes;
+    $types->skip('a', 'popout/web');
+    expect($types->active('a'))->toBe('frontpage/web');
+
+    $this->put('/settings', ['twitch_player_types' => 'popout/web,site/web'])->assertSessionHasNoErrors();
+
+    expect($types->active('a'))->toBe('popout/web');
+});
+
+test('saving other settings keeps the skips', function () {
+    $types = new PlayerTypes;
+    $types->skip('a', 'popout/web');
+
+    $this->put('/settings', ['sync_frequency_minutes' => 7])->assertSessionHasNoErrors();
+
+    expect($types->active('a'))->toBe('frontpage/web');
+});
+
+test('non-admins cannot change the player-type list', function () {
+    $this->actingAs(regularUser())
+        ->put('/settings', ['twitch_player_types' => 'popout/web'])
+        ->assertSessionHasNoErrors();
+
+    expect(Setting::get('twitch_player_types'))->toBeNull();
+});
+
+test('settings page sends the default player types', function () {
+    $this->get('/settings')->assertInertia(fn ($page) => $page
+        ->where('twitchDefaults.player_types', PlayerTypes::DEFAULT));
 });

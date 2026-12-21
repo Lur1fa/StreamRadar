@@ -23,7 +23,7 @@ const props = defineProps<{
     tagFilters: TagFilter[];
     availableTags: string[];
     /** What an empty override means (administrators only). */
-    twitchDefaults: { client_id: string; playback_hash: string } | null;
+    twitchDefaults: { client_id: string; playback_hash: string; player_types: string } | null;
     /** Installation settings: administrators only (Setting::SERVER_KEYS). */
     serverKeys: string[];
 }>();
@@ -40,6 +40,7 @@ const value = (key: string): string => (props.settings[key] ?? '').toString();
 const form = useForm({
     twitch_gql_client_id: value('twitch_gql_client_id'),
     twitch_playback_hash: value('twitch_playback_hash'),
+    twitch_player_types: value('twitch_player_types'),
     auto_sync_enabled: props.settings.auto_sync_enabled !== '0' && props.settings.auto_sync_enabled !== false,
     sync_frequency_minutes: value('sync_frequency_minutes'),
     global_min_viewers: value('global_min_viewers'),
@@ -89,7 +90,7 @@ function syncLists() {
 // Validation errors come back per field. They are shown under the field and
 // summarised in the save bar, so a rejected value is never silently dropped.
 const FIELD_LABELS: Record<string, string> = {
-    twitch_gql_client_id: 'Twitch client ID', twitch_playback_hash: 'Playback hash',
+    twitch_gql_client_id: 'Twitch client ID', twitch_playback_hash: 'Playback hash', twitch_player_types: 'Player types',
     auto_sync_enabled: 'Background sync', sync_frequency_minutes: 'Background sync frequency',
     global_min_viewers: 'Min viewers', global_min_avg_viewers: 'Min avg viewers',
     global_languages: 'Languages', global_keywords: 'Keywords',
@@ -326,6 +327,16 @@ onMounted(() => {
                                     <button type="button" @click="form.twitch_playback_hash = ''" class="px-3 py-2 text-xs font-medium whitespace-nowrap bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">Reset to default</button>
                                 </div>
                                 <FieldError :message="form.errors.twitch_playback_hash" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Player types (ad avoidance)</label>
+                                <div class="flex gap-2">
+                                    <input v-model="form.twitch_player_types" :data-field="'twitch_player_types'" :aria-invalid="!!form.errors.twitch_player_types" type="text" :placeholder="twitchDefaults?.player_types"
+                                        class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                                    <button type="button" @click="form.twitch_player_types = ''" class="px-3 py-2 text-xs font-medium whitespace-nowrap bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">Reset to default</button>
+                                </div>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-zinc-400">Tried in order for live streams; a type that shows ads is skipped for an hour. site/web is always the last resort.</p>
+                                <FieldError :message="form.errors.twitch_player_types" />
                             </div>
                         </div>
                     </details>

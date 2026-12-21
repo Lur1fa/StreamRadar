@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch, type Ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { Eye, Clock, ExternalLink, UserMinus, UserPlus, Users } from 'lucide-vue-next';
+import { Eye, Clock, ExternalLink, Users } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
 import PlayerSlot from '@/components/PlayerSlot.vue';
 import ChatPanel from '@/components/ChatPanel.vue';
 import CollapseChatButton from '@/components/CollapseChatButton.vue';
+import FollowButton from '@/components/FollowButton.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
 import ReplayChatPanel from '@/components/ReplayChatPanel.vue';
 import VideoTile from '@/components/VideoTile.vue';
@@ -204,15 +205,6 @@ function removeFromBlacklist() {
         onFinish: () => (removing.value = false),
     });
 }
-
-function toggleTrack() {
-    const login = props.channel.login;
-    if (props.tracked) {
-        router.delete(`/tracking/channels/by-login/${encodeURIComponent(login)}`, { preserveScroll: true });
-    } else {
-        router.post('/tracking/channels', { user_login: login }, { preserveScroll: true });
-    }
-}
 </script>
 
 <template>
@@ -291,18 +283,7 @@ function toggleTrack() {
 
             <div class="flex flex-col items-start sm:items-end gap-2">
                 <div class="flex flex-wrap items-center gap-2">
-                    <button
-                        type="button"
-                        :class="['flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950',
-                            tracked
-                                ? 'text-gray-700 bg-gray-200 hover:bg-gray-300 dark:text-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
-                                : 'text-white bg-purple-600 hover:bg-purple-500']"
-                        @click="toggleTrack"
-                    >
-                        <UserMinus v-if="tracked" class="w-4 h-4" />
-                        <UserPlus v-else class="w-4 h-4" />
-                        {{ tracked ? 'Unfollow' : 'Follow' }}
-                    </button>
+                    <FollowButton :login="channel.login" :tracked="tracked" />
                     <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-purple-700 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-500/10 transition-colors">
                         <ExternalLink class="w-4 h-4" />
                         Open on Twitch

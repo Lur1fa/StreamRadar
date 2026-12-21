@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TrackedChannel;
 use App\Models\WatchPosition;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
@@ -52,6 +53,7 @@ class VideoController extends Controller
             'video' => $video,
             'startAt' => min($startAt, $video['length_seconds']),
             'resumeAt' => $startAt > 0 ? null : $position?->position,
+            'tracked' => TrackedChannel::follows($request->user(), $video['owner']['login']),
             'twitchUrl' => $twitchUrl,
             'unavailable' => false,
         ]);

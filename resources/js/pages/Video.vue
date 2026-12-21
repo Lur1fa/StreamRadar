@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import PlayerSlot from '@/components/PlayerSlot.vue';
 import ReplayChatPanel from '@/components/ReplayChatPanel.vue';
 import CollapseChatButton from '@/components/CollapseChatButton.vue';
+import FollowButton from '@/components/FollowButton.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
 import { useNow } from '@/composables/useNow';
 import { positionOf } from '@/composables/usePlayerHost';
@@ -19,6 +20,8 @@ const props = defineProps<{
     video: VideoDetail | null;
     startAt: number;
     resumeAt: number | null;
+    /** Missing when Twitch did not answer. */
+    tracked?: boolean;
     twitchUrl: string;
     unavailable: boolean;
 }>();
@@ -107,10 +110,13 @@ function retry() {
             </div>
 
             <div class="flex flex-col items-start sm:items-end gap-2">
-                <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-purple-700 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-500/10 transition-colors">
-                    <ExternalLink class="w-4 h-4" />
-                    Open on Twitch
-                </a>
+                <div class="flex flex-wrap items-center gap-2">
+                    <FollowButton :login="video.owner.login" :tracked="tracked" />
+                    <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-purple-700 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-500/10 transition-colors">
+                        <ExternalLink class="w-4 h-4" />
+                        Open on Twitch
+                    </a>
+                </div>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 dark:text-zinc-400">
                     <span>{{ relativeTime(video.published_at, now, { dateStyle: 'medium' }, '') }}</span>
                     <span class="inline-flex items-center gap-1"><Clock class="w-3.5 h-3.5" />{{ formatDuration(video.length_seconds) }}</span>

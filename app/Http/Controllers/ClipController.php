@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TrackedChannel;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchUnavailable;
 use App\Services\Watch\ClipService;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ClipController extends Controller
 {
-    public function show(string $slug, ClipService $clips, ImageRelay $images): Response
+    public function show(Request $request, string $slug, ClipService $clips, ImageRelay $images): Response
     {
         $twitchUrl = 'https://clips.twitch.tv/'.$slug;
 
@@ -28,6 +30,11 @@ class ClipController extends Controller
         $clip['thumbnail_url'] = $images->url($clip['thumbnail_url']);
         $clip['broadcaster']['profile_image_url'] = $images->url($clip['broadcaster']['profile_image_url'] ?? null);
 
-        return Inertia::render('Clip', ['clip' => $clip, 'twitchUrl' => $twitchUrl, 'unavailable' => false]);
+        return Inertia::render('Clip', [
+            'clip' => $clip,
+            'tracked' => TrackedChannel::follows($request->user(), $clip['broadcaster']['login']),
+            'twitchUrl' => $twitchUrl,
+            'unavailable' => false,
+        ]);
     }
 }

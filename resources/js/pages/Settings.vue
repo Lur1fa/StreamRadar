@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { Head, useForm, router, Link } from '@inertiajs/vue3';
-import { Key, RefreshCw, Check, ChevronDown, Filter, Mail, MessageSquare, X, Plus, Bell, Lock, Download, Upload, Eye } from 'lucide-vue-next';
+import { Key, RefreshCw, Check, ChevronDown, Filter, Mail, MessageSquare, MonitorPlay, X, Plus, Bell, Lock, Download, Upload, Eye } from 'lucide-vue-next';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import NotificationDestinations from '@/components/NotificationDestinations.vue';
@@ -9,6 +9,7 @@ import FieldError from '@/components/FieldError.vue';
 import SecretHint from '@/components/SecretHint.vue';
 import TagFilterManager from '@/components/TagFilterManager.vue';
 import ChatSettings from '@/components/settings/ChatSettings.vue';
+import PlayerSettings from '@/components/settings/PlayerSettings.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useChipInput } from '@/composables/useChipInput';
 import { parseJson, requestErrorMessage } from '@/utils';
@@ -238,6 +239,7 @@ const sections = [
     { id: 'filters', label: 'Filters', icon: Filter },
     { id: 'display', label: 'Display', icon: Eye },
     { id: 'chat', label: 'Chat', icon: MessageSquare },
+    { id: 'player', label: 'Player', icon: MonitorPlay },
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'mail', label: 'Mail Server', icon: Mail, adminOnly: true },
     { id: 'auth', label: 'Access', icon: Lock, adminOnly: true },
@@ -531,6 +533,9 @@ onMounted(() => {
 
             <!-- Chat: the account's chat options, saved on change -->
             <ChatSettings />
+
+            <!-- Player: the account's player options, saved on change -->
+            <PlayerSettings />
 
             <!-- Notifications: the account's alert destinations -->
             <div id="section-notifications" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">

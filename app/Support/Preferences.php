@@ -35,6 +35,8 @@ final class Preferences
         'whole_word' => ['type' => 'bool', 'default' => true],
     ];
 
+    private const CLICK_ACTIONS = ['none', 'play', 'mute', 'theatre', 'fullscreen'];
+
     private const HIGHLIGHT_COLOR = ['type' => 'color', 'default' => '#9147ff66'];
 
     /**
@@ -75,7 +77,18 @@ final class Preferences
                 'color' => self::HIGHLIGHT_COLOR,
             ]],
         ],
-        'player' => [],
+        'player' => [
+            'always_theatre' => ['type' => 'bool', 'default' => false],
+            'latency_readout' => ['type' => 'bool', 'default' => true],
+            'auto_restart' => ['type' => 'bool', 'default' => false],
+            'restart_delay' => ['type' => 'int', 'default' => 40, 'min' => 10, 'max' => 120, 'step' => 5],
+            'start_time_tooltip' => ['type' => 'bool', 'default' => true],
+            'click_left' => ['type' => 'enum', 'default' => 'play', 'values' => self::CLICK_ACTIONS],
+            'click_middle' => ['type' => 'enum', 'default' => 'none', 'values' => self::CLICK_ACTIONS],
+            'click_right' => ['type' => 'enum', 'default' => 'none', 'values' => self::CLICK_ACTIONS],
+            'wheel_volume' => ['type' => 'enum', 'default' => 'off', 'values' => ['off', 'on', 'alt', 'ctrl', 'shift']],
+            'volume_step' => ['type' => 'int', 'default' => 5, 'min' => 1, 'max' => 20],
+        ],
     ];
 
     /** @return array<string, mixed> */
@@ -178,7 +191,7 @@ final class Preferences
             'list' => self::cleanList($rule['item'], $value),
             'text' => self::text($rule, $value),
             'bool' => self::bool($value) ?? $rule['default'],
-            'int' => ($n = self::number($value)) === null ? $rule['default'] : (int) round(self::clamp($rule, $n)),
+            'int' => ($n = self::number($value)) === null ? $rule['default'] : (int) round(self::step($rule, self::clamp($rule, $n))),
             'number' => ($n = self::number($value)) === null ? $rule['default'] : self::step($rule, self::clamp($rule, $n)),
             'enum' => in_array($value, $rule['values'], true) ? $value : $rule['default'],
             'color' => self::color($value) ?? $rule['default'],

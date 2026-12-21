@@ -197,8 +197,18 @@ class ChatAssets
         if ($data === null) {
             return null;
         }
+
+        return $this->sevenTvEntries((array) data_get($data, $path, []), $format);
+    }
+
+    /**
+     * @param  array<mixed>  $list  emotes of a 7TV set, as its API gives them
+     * @return array<string, array{u: string, u2: ?string, z?: true, h?: true}>
+     */
+    public function sevenTvEntries(array $list, string $format): array
+    {
         $emotes = [];
-        foreach (data_get($data, $path, []) ?: [] as $e) {
+        foreach ($list as $e) {
             $host = data_get($e, 'data.host.url');
             $base = is_string($host) ? 'https:'.preg_replace('#^https?:#', '', $host) : null;
             $files = array_column((array) data_get($e, 'data.host.files', []), 'name');

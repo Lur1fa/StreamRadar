@@ -442,6 +442,8 @@ export interface ChatMessage {
     extra_badges: ExtraBadge[];
     /** Id of the 7TV name paint. */
     paint: string | null;
+    /** Id of their personal 7TV emote set, when it has emotes. */
+    emote_set?: string | null;
     text: string;
     action: boolean;
     emotes: ChatEmoteRange[];

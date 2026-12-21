@@ -17,8 +17,10 @@ class SevenTvFeed
 {
     public const URL = 'wss://events.7tv.io/v3';
 
-    /** 7TV allows 500 subscriptions per connection; a channel takes two. */
-    private const MAX_CHANNELS = 240;
+    private const TYPES = ['entitlement.*', 'cosmetic.*', 'emote_set.*'];
+
+    /** 7TV allows 500 subscriptions per connection; a channel takes three. */
+    private const MAX_CHANNELS = 160;
 
     private const BACKOFF = [1, 2, 4, 8, 16, 32, 60];
 
@@ -213,7 +215,7 @@ class SevenTvFeed
         return array_map(fn (string $type) => json_encode(['op' => $op, 'd' => [
             'type' => $type,
             'condition' => ['ctx' => 'channel', 'platform' => 'TWITCH', 'id' => $channelId],
-        ]]), ['entitlement.*', 'cosmetic.*']);
+        ]]), self::TYPES);
     }
 
     /** @param  list<string>  $frames */

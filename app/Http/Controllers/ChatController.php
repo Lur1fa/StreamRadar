@@ -21,8 +21,7 @@ class ChatController extends Controller
     public function bootstrap(string $login, Request $request, TwitchGqlService $twitch, ChatAssets $assets, RecentMessages $recent): JsonResponse
     {
         $login = strtolower($login);
-        // The person's emote format; the 7TV files differ per format.
-        $format = in_array($request->query('format'), ChatAssets::FORMATS, true) ? $request->query('format') : 'webp';
+        $format = $this->format($request);
 
         try {
             $channelId = Cache::get("chat:channel-id:{$login}");
@@ -88,6 +87,24 @@ class ChatController extends Controller
         $ids = $request->validate(['ids' => ['required', 'string', 'regex:/^[0-9A-Za-z]{1,40}(,[0-9A-Za-z]{1,40}){0,49}$/']])['ids'];
 
         return response()->json((object) $sevenTv->paints(array_values(array_unique(explode(',', $ids)))));
+    }
+
+    /** Emotes of chatters' personal 7TV sets, by set id. */
+    public function personalEmotes(Request $request, SevenTvCosmetics $sevenTv, ChatAssets $assets): JsonResponse
+    {
+        $ids = $request->validate(['ids' => ['required', 'string', 'regex:/^[0-9A-Za-z]{1,40}(,[0-9A-Za-z]{1,40}){0,49}$/']])['ids'];
+        $format = $this->format($request);
+
+        return response()->json((object) array_map(
+            fn (array $emotes) => (object) $assets->sevenTvEntries($emotes, $format),
+            $sevenTv->emoteSets(array_values(array_unique(explode(',', $ids)))),
+        ));
+    }
+
+    /** The person's emote format; the 7TV files differ per format. */
+    private function format(Request $request): string
+    {
+        return in_array($request->query('format'), ChatAssets::FORMATS, true) ? $request->query('format') : 'webp';
     }
 
     /** The 7TV profile picture of a Twitch account, for the channel header and the user card. */

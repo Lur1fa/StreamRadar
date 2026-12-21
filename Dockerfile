@@ -2,9 +2,12 @@ FROM php:8.6-fpm AS base
 
 
 RUN apt-get update && apt-get install -y \
-    git unzip curl sqlite3 libsqlite3-dev nginx supervisor \
-    && docker-php-ext-install pdo_sqlite bcmath pcntl \
+    git unzip curl sqlite3 libsqlite3-dev libonig-dev nginx supervisor \
+    && docker-php-ext-install pdo_sqlite bcmath pcntl mbstring \
     && rm -rf /var/lib/apt/lists/*
+
+# The PHP 8.6 base image has no mbstring, and the Symfony polyfill covers only part of it
+RUN php -m | grep -qx mbstring
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

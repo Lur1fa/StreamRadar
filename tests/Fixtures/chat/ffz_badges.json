@@ -1,0 +1,7 @@
+{
+    "badges": [
+        {"id": 2, "name": "bot", "title": "Bot", "slot": 1, "replaces": "moderator", "color": "#595959", "image": "https://cdn.frankerfacez.com/badge/2/1", "urls": {"1": "https://cdn.frankerfacez.com/badge/2/1", "2": "https://cdn.frankerfacez.com/badge/2/2", "4": "https://cdn.frankerfacez.com/badge/2/4"}, "css": null},
+        {"id": 3, "name": "supporter", "title": "FFZ Supporter", "slot": 5, "replaces": null, "color": "#755000", "image": "https://cdn.frankerfacez.com/badge/3/1", "urls": {"1": "https://cdn.frankerfacez.com/badge/3/1", "2": "https://cdn.frankerfacez.com/badge/3/2", "4": "https://cdn.frankerfacez.com/badge/3/4"}, "css": null}
+    ],
+    "users": {"2": [1001], "3": [1001, 1002]}
+}

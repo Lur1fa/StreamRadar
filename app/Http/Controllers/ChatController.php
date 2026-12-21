@@ -15,9 +15,11 @@ use Illuminate\Support\Facades\Cache;
 
 class ChatController extends Controller
 {
-    public function bootstrap(string $login, TwitchGqlService $twitch, ChatAssets $assets, RecentMessages $recent): JsonResponse
+    public function bootstrap(string $login, Request $request, TwitchGqlService $twitch, ChatAssets $assets, RecentMessages $recent): JsonResponse
     {
         $login = strtolower($login);
+        // The person's emote format; the 7TV files differ per format.
+        $format = in_array($request->query('format'), ChatAssets::FORMATS, true) ? $request->query('format') : 'webp';
 
         try {
             $channelId = Cache::get("chat:channel-id:{$login}");
@@ -33,7 +35,7 @@ class ChatController extends Controller
             return response()->json([
                 'channel_id' => $channelId,
                 'badges' => (object) $assets->badges($channelId),
-                'emotes' => (object) $assets->emotes($channelId),
+                'emotes' => (object) $assets->emotes($channelId, $format),
                 'recent' => $recent->for($login),
             ]);
         } catch (TwitchUnavailable) {

@@ -622,7 +622,7 @@ class TwitchGqlService
     /**
      * About 60 chat messages around an offset. Cursor paging needs an integrity token, so replay moves by offset.
      *
-     * @return list<array{id: string, offset: int, login: string, name: string, color: ?string, badges: list<array{set: string, version: string}>, fragments: list<array{text: string, emote_id: ?string}>}>
+     * @return list<array{id: string, offset: int, user_id: string, login: string, name: string, color: ?string, badges: list<array{set: string, version: string}>, fragments: list<array{text: string, emote_id: ?string}>}>
      */
     public function videoComments(string $id, int $offsetSeconds): array
     {
@@ -638,6 +638,7 @@ class TwitchGqlService
             $out[] = [
                 'id' => (string) $n['id'],
                 'offset' => (int) ($n['contentOffsetSeconds'] ?? 0),
+                'user_id' => (string) ($n['commenter']['id'] ?? ''),
                 'login' => (string) ($n['commenter']['login'] ?? ''),
                 'name' => (string) ($n['commenter']['displayName'] ?? $n['commenter']['login'] ?? ''),
                 'color' => $message['userColor'] ?? null,

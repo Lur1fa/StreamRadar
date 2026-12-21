@@ -69,7 +69,7 @@ test('emotes include a known bttv global code from the fixture', function () {
 
     $first = $global[0];
     expect($emotes)->toHaveKey($first['code'])
-        ->and($emotes[$first['code']])->toStartWith('/relay/img/')->toContain("cdn.betterttv.net/emote/{$first['id']}/1x");
+        ->and($emotes[$first['code']]['u'])->toStartWith('/relay/img/')->toContain("cdn.betterttv.net/emote/{$first['id']}/1x");
 });
 
 test('ffz and 7tv fixtures yield relayed emotes', function () {
@@ -83,9 +83,9 @@ test('ffz and 7tv fixtures yield relayed emotes', function () {
     $emotes = app(ChatAssets::class)->emotes('77827128');
 
     expect($emotes)->toHaveKeys(['OMEGALUL', 'SteerR', 'pepeJAM']);
-    expect($emotes['pepeJAM'])->toContain('cdn.7tv.app/emote/01EZY967K0000CYST6006V20T8/1x.webp');
-    foreach ($emotes as $url) {
-        expect($url)->toStartWith('/relay/img/');
+    expect($emotes['pepeJAM']['u'])->toContain('cdn.7tv.app/emote/01EZY967K0000CYST6006V20T8/1x.webp');
+    foreach ($emotes as $emote) {
+        expect($emote['u'])->toStartWith('/relay/img/');
     }
 });
 
@@ -103,8 +103,8 @@ test('precedence: 7tv over bttv over ffz', function () {
 
     $emotes = app(ChatAssets::class)->emotes('1000');
 
-    expect($emotes['Clash'])->toContain('cdn.7tv.app/emote/s1/1x.webp')
-        ->and($emotes['Two'])->toContain('cdn.betterttv.net/emote/b2/1x');
+    expect($emotes['Clash']['u'])->toContain('cdn.7tv.app/emote/s1/1x.webp')
+        ->and($emotes['Two']['u'])->toContain('cdn.betterttv.net/emote/b2/1x');
 });
 
 test('a failing provider leaves the others intact', function () {
@@ -171,8 +171,8 @@ test('numeric emote names survive merging and stay keyed by their exact name', f
     $emotes = app(ChatAssets::class)->emotes('1000');
 
     expect($emotes)->toHaveCount(2)
-        ->and($emotes[1984])->toContain('cdn.betterttv.net/emote/b1984/1x')
-        ->and($emotes['Pog'])->toContain('cdn.7tv.app/emote/pog/1x.webp')
+        ->and($emotes[1984]['u'])->toContain('cdn.betterttv.net/emote/b1984/1x')
+        ->and($emotes['Pog']['u'])->toContain('cdn.7tv.app/emote/pog/1x.webp')
         ->and(array_key_exists(0, $emotes))->toBeFalse()
         ->and(array_key_exists(1, $emotes))->toBeFalse()
         ->and(json_encode((object) $emotes))->toContain('"1984":');
@@ -193,4 +193,53 @@ test('badges without a string image url are skipped instead of throwing', functi
     $badges = app(ChatAssets::class)->badges('2000');
 
     expect(array_keys($badges))->toBe(['moderator/1']);
+});
+
+test('7tv emotes use the chosen format with a webp fallback', function () {
+    $emote = fn (string $name, array $files) => ['name' => $name, 'data' => ['host' => [
+        'url' => "//cdn.7tv.app/emote/{$name}", 'files' => array_map(fn ($f) => ['name' => $f], $files),
+    ]]];
+    fakeEmoteProviders(['7tv.io/v3/emote-sets/global' => ['emotes' => [
+        $emote('Both', ['1x.webp', '2x.webp', '1x.avif', '2x.avif']),
+        $emote('Old', ['1x.webp', '2x.webp']),
+    ]]]);
+    $assets = app(ChatAssets::class);
+
+    $avif = $assets->emotes('1000', 'avif');
+    expect($avif['Both']['u'])->toEndWith('emote/Both/1x.avif')
+        ->and($avif['Both']['u2'])->toEndWith('emote/Both/2x.avif')
+        ->and($avif['Old']['u'])->toEndWith('emote/Old/1x.webp')
+        ->and($assets->emotes('1000')['Both']['u'])->toEndWith('emote/Both/1x.webp');
+});
+
+test('7tv zero-width and unlisted flags are kept', function () {
+    $data = fn (array $over) => ['host' => ['url' => '//cdn.7tv.app/emote/x'], 'listed' => true, 'flags' => 0, ...$over];
+    fakeEmoteProviders(['7tv.io/v3/emote-sets/global' => ['emotes' => [
+        ['name' => 'Plain', 'flags' => 0, 'data' => $data([])],
+        ['name' => 'ByUse', 'flags' => 1, 'data' => $data([])],
+        ['name' => 'ByEmote', 'flags' => 0, 'data' => $data(['flags' => 256])],
+        ['name' => 'Unlisted', 'flags' => 0, 'data' => $data(['listed' => false])],
+    ]]]);
+
+    $emotes = app(ChatAssets::class)->emotes('1000');
+
+    expect(array_keys($emotes['Plain']))->toBe(['u', 'u2'])
+        ->and($emotes['ByUse']['z'])->toBeTrue()
+        ->and($emotes['ByEmote']['z'])->toBeTrue()
+        ->and($emotes['Unlisted'])->toHaveKey('h', true)->not->toHaveKey('z');
+});
+
+test('ffz modifier emotes are zero-width, but not effect icons', function () {
+    $emote = fn (string $name, bool $modifier, int $flags) => ['name' => $name, 'modifier' => $modifier, 'modifier_flags' => $flags,
+        'urls' => ['1' => 'https://cdn.frankerfacez.com/emote/1/1', '2' => 'https://cdn.frankerfacez.com/emote/1/2']];
+    fakeEmoteProviders(['frankerfacez.com/v1/set/global' => ['sets' => ['3' => ['emoticons' => [
+        $emote('Hat', true, 0), $emote('ffzSpin', true, 129), $emote('Plain', false, 0),
+    ]]]]]);
+
+    $emotes = app(ChatAssets::class)->emotes('1000');
+
+    expect($emotes['Hat'])->toHaveKey('z', true)
+        ->and($emotes['Hat']['u2'])->toEndWith('emote/1/2')
+        ->and($emotes['ffzSpin'])->not->toHaveKey('z')
+        ->and($emotes['Plain'])->not->toHaveKey('z');
 });

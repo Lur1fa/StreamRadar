@@ -6,7 +6,7 @@ use App\Services\Relay\ImageRelay;
 
 final class ChatEventMapper
 {
-    public function __construct(private ImageRelay $images) {}
+    public function __construct(private ImageRelay $images, private ThirdPartyBadges $userBadges) {}
 
     /** @return array<string, mixed>|null */
     public function map(IrcMessage $m): ?array
@@ -58,10 +58,12 @@ final class ChatEventMapper
 
         return [
             'id' => $m->tags['id'] ?? '',
+            'user_id' => $m->tags['user-id'] ?? '',
             'login' => $login,
             'name' => $name,
             'color' => ($m->tags['color'] ?? '') !== '' ? $m->tags['color'] : null,
             'badges' => $this->badges($m->tags['badges'] ?? ''),
+            'extra_badges' => $this->userBadges->for($m->tags['user-id'] ?? ''),
             'text' => $text,
             'action' => $action,
             'emotes' => $this->emotes($m->tags['emotes'] ?? ''),

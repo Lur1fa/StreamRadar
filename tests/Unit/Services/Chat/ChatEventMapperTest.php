@@ -12,7 +12,7 @@ beforeEach(function () {
         {
             return $url === null ? null : '/relay/test?u='.$url;
         }
-    });
+    }, userBadges(['1001' => [['key' => 'ffz:3', 'title' => 'FFZ Supporter', 'url' => '/relay/x']]]));
     $this->map = fn (string $line) => $this->mapper->map(IrcMessage::parse($line));
 });
 
@@ -92,4 +92,12 @@ test('USERNOTICE message takes login from the login tag when the prefix has none
 test('USERNOTICE message name falls back to the login tag', function () {
     $e = ($this->map)('@display-name=;id=n4;login=Viewer2;msg-id=resub;system-msg=x :tmi.twitch.tv USERNOTICE #chan :hi');
     expect($e['message'])->toMatchArray(['login' => 'viewer2', 'name' => 'viewer2']);
+});
+
+test('the mapper adds user_id and extra_badges', function () {
+    $e = ($this->map)('@id=m1;user-id=1001 :viewer1!viewer1@viewer1.tmi.twitch.tv PRIVMSG #chan :hi');
+    expect($e['user_id'])->toBe('1001')->and(array_column($e['extra_badges'], 'key'))->toBe(['ffz:3']);
+
+    $e = ($this->map)('@id=m2 :viewer1!viewer1@viewer1.tmi.twitch.tv PRIVMSG #chan :hi');
+    expect($e['user_id'])->toBe('')->and($e['extra_badges'])->toBe([]);
 });

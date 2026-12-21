@@ -5,7 +5,7 @@
 <p align="center">A self-hosted dashboard for monitoring Twitch streams. Follow categories and channels, filter by language and viewers, get alerts via ntfy, email, Discord, Telegram or webhooks.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/license-MIT-blue" alt="License">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a>
 </p>
 
 ## Why
@@ -272,4 +272,4 @@ Run them inside the container: `docker compose exec streamradar php artisan <com
 
 ## License
 
-MIT — do whatever you want with it.
+[GNU Affero General Public License v3.0](LICENSE). Based on the original StreamRadar by stmn, released under the MIT License; its notice is kept in [NOTICE](NOTICE).

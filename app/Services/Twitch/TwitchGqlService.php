@@ -627,7 +627,7 @@ class TwitchGqlService
         return $this->listPage(GqlQueries::CATEGORY_CLIPS, $variables, fn (array $d) => $d['game']['clips'] ?? null, $this->clipItem(...), $cursor, $first);
     }
 
-    /** @return ?array{id: string, title: string, length_seconds: int, views: int, published_at: ?string, type: string, thumbnail_url: ?string, category: ?array{id: string, name: string}, owner: array{id: string, login: string, display_name: string, profile_image_url: ?string}} */
+    /** @return ?array{id: string, title: string, length_seconds: int, views: int, published_at: ?string, type: string, thumbnail_url: ?string, category: ?array{id: string, name: string}, recording: bool, owner: array{id: string, login: string, display_name: string, profile_image_url: ?string}} */
     public function video(string $id): ?array
     {
         $v = $this->gql->query(GqlQueries::VIDEO, ['id' => $id])['video'] ?? null;
@@ -635,7 +635,7 @@ class TwitchGqlService
             return null;
         }
 
-        return $this->videoItem($v) + ['owner' => $this->user($v['owner'])];
+        return $this->videoItem($v) + ['recording' => ($v['status'] ?? null) === 'RECORDING', 'owner' => $this->user($v['owner'])];
     }
 
     /**

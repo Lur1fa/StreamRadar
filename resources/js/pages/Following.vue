@@ -5,10 +5,11 @@ import { Loader2, Plus, UserMinus } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';
 import StreamCard from '@/components/StreamCard.vue';
+import ContinueWatching from '@/components/ContinueWatching.vue';
 import SmartImage from '@/components/SmartImage.vue';
 import FieldError from '@/components/FieldError.vue';
 import { channelUrl } from '@/utils';
-import type { FollowingChannel, FollowingChannelRow, LiveStream } from '@/types';
+import type { ContinueItem, FollowingChannel, FollowingChannelRow, LiveStream } from '@/types';
 
 defineOptions({ layout: AppLayout });
 
@@ -16,6 +17,7 @@ const props = defineProps<{
     tab: 'live' | 'channels';
     live?: LiveStream[];
     offline?: FollowingChannel[];
+    continueWatching?: ContinueItem[];
     channels?: FollowingChannelRow[];
     unavailable: boolean;
 }>();
@@ -72,6 +74,8 @@ function unfollow(channel: FollowingChannelRow) {
                     <StreamCard v-for="stream in live" :key="stream.id" :stream="stream" is-tracked-channel />
                 </div>
             </section>
+
+            <ContinueWatching v-if="continueWatching?.length" :items="continueWatching" />
 
             <section v-if="offline?.length" class="space-y-3" aria-label="Offline">
                 <h2 class="text-sm font-semibold text-gray-500 dark:text-zinc-400 uppercase tracking-wide">{{ unavailable ? 'Channels' : 'Offline' }} ({{ offline.length }})</h2>

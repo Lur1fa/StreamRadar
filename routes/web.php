@@ -142,6 +142,8 @@ Route::middleware('auth')->group(function () {
 
     // Past broadcast page
     Route::get('/videos/{id}', [VideoController::class, 'show'])->where('id', '[0-9]{1,20}')->middleware('throttle:browse')->name('video.show');
+    Route::put('/videos/{id}/position', [VideoController::class, 'savePosition'])->where('id', '[0-9]{1,20}')->middleware('throttle:watch')->name('video.save-position');
+    Route::delete('/videos/{id}/position', [VideoController::class, 'forgetPosition'])->where('id', '[0-9]{1,20}')->name('video.forget-position');
 
     // Clip page
     Route::get('/clip/{slug}', [ClipController::class, 'show'])->where('slug', '[A-Za-z0-9_-]{1,100}')->middleware('throttle:browse')->name('clip.show');

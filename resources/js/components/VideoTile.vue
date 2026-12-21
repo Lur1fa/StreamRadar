@@ -5,6 +5,7 @@ import { Eye } from 'lucide-vue-next';
 import { categoryUrl, channelUrl, formatDuration, relativeTime, sizedImage } from '@/utils';
 import type { VideoDetail, VideoItem } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
+import WatchProgress from '@/components/WatchProgress.vue';
 
 /** A video that carries its channel also shows the channel and category, for lists that mix channels. */
 const props = defineProps<{ video: VideoItem | VideoDetail; now?: number }>();
@@ -22,7 +23,8 @@ const owner = computed(() => ('owner' in props.video ? props.video.owner : null)
                 alt=""
                 class="w-full h-full object-cover group-hover:scale-105 transition-transform"
             />
-            <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 text-xs font-medium rounded bg-black/75 text-white tabular-nums">{{ formatDuration(video.length_seconds) }}</span>
+            <span :class="['absolute right-1.5 px-1.5 py-0.5 text-xs font-medium rounded bg-black/75 text-white tabular-nums', video.progress ? 'bottom-2.5' : 'bottom-1.5']">{{ formatDuration(video.length_seconds) }}</span>
+            <WatchProgress v-if="video.progress" :value="video.progress" />
         </Link>
         <div :class="owner ? 'mt-2 flex gap-2.5' : 'mt-1.5'">
             <Link v-if="owner" :href="channelUrl(owner.login)" class="shrink-0" aria-hidden="true" tabindex="-1">

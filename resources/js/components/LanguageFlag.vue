@@ -33,5 +33,5 @@ function flagUrl(lang: string): string | null {
         class="inline-block rounded-sm object-cover"
         loading="lazy"
     />
-    <span v-else class="text-xs uppercase text-gray-400 dark:text-zinc-600">{{ code }}</span>
+    <span v-else class="text-xs uppercase text-gray-500 dark:text-zinc-400">{{ code }}</span>
 </template>

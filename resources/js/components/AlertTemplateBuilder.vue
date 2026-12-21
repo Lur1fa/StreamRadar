@@ -95,13 +95,13 @@ const generalError = computed(() => props.errors['notification_template'] ?? err
 
 const select = 'px-3 py-1.5 text-sm rounded-lg text-gray-900 dark:text-white dark:bg-zinc-800 outline-none focus:ring-2 focus:ring-purple-500 font-medium';
 const sectionLabel = 'text-sm font-semibold text-gray-900 dark:text-white';
-const appliesTo = 'text-[11px] text-gray-400 dark:text-zinc-500';
+const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
 </script>
 
 <template>
     <div class="space-y-4">
         <button type="button" @click="open = !open" :aria-expanded="open"
-            class="flex items-center gap-1.5 text-xs font-medium text-gray-400 dark:text-zinc-500 hover:text-gray-600 dark:hover:text-zinc-300 transition-colors">
+            class="flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-zinc-400 hover:text-gray-600 dark:hover:text-zinc-300 transition-colors">
             <ChevronDown class="w-3.5 h-3.5 transition-transform" :class="{ 'rotate-180': open }" />
             {{ open ? 'Hide notification options' : 'Customize notification' }}
             <span v-if="customized && !open" class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
@@ -128,7 +128,7 @@ const appliesTo = 'text-[11px] text-gray-400 dark:text-zinc-500';
                 <div class="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5">
                     <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400">Preview</div>
                     <div class="mt-1 font-mono text-sm font-medium text-purple-700 dark:text-purple-300 whitespace-pre-wrap break-words">{{ messagePreview }}</div>
-                    <div v-if="!state.message.length" class="mt-1 text-[11px] text-gray-400 dark:text-zinc-500">The message is empty, so the built-in message is sent.</div>
+                    <div v-if="!state.message.length" class="mt-1 text-[11px] text-gray-500 dark:text-zinc-400">The message is empty, so the built-in message is sent.</div>
                 </div>
             </section>
 
@@ -188,7 +188,7 @@ const appliesTo = 'text-[11px] text-gray-400 dark:text-zinc-500';
                     </button>
                     <template v-if="state.actions.length < MAX_ACTIONS">
                         <button v-for="p in availablePresets" :key="p.label" type="button" @click="addAction(p)"
-                            class="px-2 py-0.5 text-xs rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 hover:text-purple-700 dark:hover:text-purple-300 transition-colors">
+                            class="px-2 py-0.5 text-xs rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 hover:text-purple-700 dark:hover:text-purple-300 transition-colors">
                             + {{ p.label }}
                         </button>
                     </template>
@@ -207,7 +207,7 @@ const appliesTo = 'text-[11px] text-gray-400 dark:text-zinc-500';
             <div v-if="generalError" class="flex items-center gap-2 px-3 py-2 text-xs font-medium bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 rounded-lg">
                 <AlertTriangle class="w-3.5 h-3.5 shrink-0" /> {{ generalError }}
             </div>
-            <p class="text-[11px] text-gray-400 dark:text-zinc-500">Webhook destinations always receive the full JSON payload instead.</p>
+            <p class="text-[11px] text-gray-500 dark:text-zinc-400">Webhook destinations always receive the full JSON payload instead.</p>
         </div>
     </div>
 </template>

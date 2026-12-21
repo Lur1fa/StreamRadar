@@ -54,7 +54,7 @@ function timeSince(dateStr: string | null): string {
                 <Link v-if="categoryName" :href="categoryUrl(categoryName)" class="text-xs text-purple-600 dark:text-purple-400 truncate hover:underline">{{ categoryName }}</Link>
             </div>
             <Link :href="channelUrl" class="block hover:opacity-80 transition-opacity">
-                <p class="text-xs text-gray-500 dark:text-zinc-500 truncate">{{ stream.title }}</p>
+                <p class="text-xs text-gray-500 dark:text-zinc-400 truncate">{{ stream.title }}</p>
             </Link>
         </div>
 
@@ -63,7 +63,7 @@ function timeSince(dateStr: string | null): string {
                 <Eye class="w-3.5 h-3.5" />
                 {{ stream.viewer_count.toLocaleString() }}
             </div>
-            <div class="flex items-center gap-1 text-xs text-gray-400 dark:text-zinc-500 w-16 justify-end hidden md:flex">
+            <div class="flex items-center gap-1 text-xs text-gray-500 dark:text-zinc-400 w-16 justify-end hidden md:flex">
                 <Clock class="w-3 h-3" />
                 {{ timeSince(stream.started_at) }}
             </div>
@@ -122,7 +122,7 @@ function timeSince(dateStr: string | null): string {
                 <span v-for="tag in stream.tags.slice(0, 3)" :key="tag" class="px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 rounded">
                     {{ tag }}
                 </span>
-                <span v-if="stream.tags.length > 3" class="px-1.5 py-0.5 text-[10px] font-medium text-gray-400 dark:text-zinc-500" v-tooltip="stream.tags.slice(3).join(', ')">
+                <span v-if="stream.tags.length > 3" class="px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:text-zinc-400" v-tooltip="stream.tags.slice(3).join(', ')">
                     +{{ stream.tags.length - 3 }} more
                 </span>
             </div>

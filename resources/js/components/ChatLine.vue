@@ -22,7 +22,7 @@ const color = computed(() => (props.message.color && /^#[0-9a-fA-F]{3,8}$/.test(
 
 <template>
     <div data-chat-line class="px-2 py-0.5 text-sm leading-5 break-words text-gray-800 dark:text-zinc-200">
-        <div v-if="message.reply" class="text-xs text-gray-500 dark:text-zinc-500 truncate">
+        <div v-if="message.reply" class="text-xs text-gray-500 dark:text-zinc-400 truncate">
             Replying to @{{ message.reply.login }}: {{ message.reply.text }}
         </div>
         <img

@@ -193,7 +193,7 @@ function savedSecrets(d: NotificationDestination): string {
 
 const label = 'block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1';
 const input = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-400';
-const hint = 'text-[11px] text-gray-400 dark:text-zinc-500 mt-1';
+const hint = 'text-[11px] text-gray-500 dark:text-zinc-400 mt-1';
 const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors';
 </script>
 
@@ -209,11 +209,11 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                 <Plus class="w-4 h-4" /> Add Destination
             </button>
         </div>
-        <p class="text-xs text-gray-500 dark:text-zinc-500 mb-4">Where your alerts go. Each alert rule picks the types it sends to; every enabled destination of that type receives it.</p>
+        <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Where your alerts go. Each alert rule picks the types it sends to; every enabled destination of that type receives it.</p>
 
         <div v-if="destinations.length === 0" class="py-8 text-center rounded-lg border border-dashed border-gray-200 dark:border-zinc-800">
             <p class="text-sm text-gray-500 dark:text-zinc-400">No destinations yet.</p>
-            <p class="text-xs text-gray-400 dark:text-zinc-600 mt-1">Add ntfy, a webhook, e-mail, Telegram or Discord.</p>
+            <p class="text-xs text-gray-500 dark:text-zinc-400 mt-1">Add ntfy, a webhook, e-mail, Telegram or Discord.</p>
         </div>
 
         <ul v-else class="space-y-3">
@@ -223,12 +223,12 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="font-semibold text-gray-900 dark:text-white break-all">{{ d.name }}</span>
                             <span v-if="d.enabled" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400">Enabled</span>
-                            <span v-else class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400">Disabled</span>
+                            <span v-else class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400">Disabled</span>
                             <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-zinc-300">{{ typeLabel(d.type) }}</span>
                             <span v-if="d.missing.length" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400">Incomplete</span>
                         </div>
-                        <p v-if="d.updated_at" class="text-xs text-gray-500 dark:text-zinc-500 mt-1.5">Updated {{ formatDate(d.updated_at) }}</p>
-                        <p v-if="savedSecrets(d)" class="text-xs text-gray-500 dark:text-zinc-500 mt-0.5">Saved secrets: {{ savedSecrets(d) }}</p>
+                        <p v-if="d.updated_at" class="text-xs text-gray-500 dark:text-zinc-400 mt-1.5">Updated {{ formatDate(d.updated_at) }}</p>
+                        <p v-if="savedSecrets(d)" class="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">Saved secrets: {{ savedSecrets(d) }}</p>
                         <p v-if="d.missing.length" class="text-xs text-amber-600 dark:text-amber-400 mt-0.5">Missing: {{ d.missing.map(k => LABELS[k] ?? k).join(', ') }}</p>
                     </div>
                     <div class="flex items-center gap-0.5 shrink-0">
@@ -336,7 +336,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                             <FieldError :message="err('config.title_prefix')" />
                                         </div>
                                     </div>
-                                    <p class="text-xs text-gray-400 dark:text-zinc-500">For a protected topic, use an access token (sent as an <code>Authorization: Bearer</code> header) or a username and password. The token wins if both are set.</p>
+                                    <p class="text-xs text-gray-500 dark:text-zinc-400">For a protected topic, use an access token (sent as an <code>Authorization: Bearer</code> header) or a username and password. The token wins if both are set.</p>
                                 </template>
 
                                 <!-- Webhook -->
@@ -365,7 +365,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                                 {{ list === 'query' ? 'Add query' : 'Add header' }}
                                             </button>
                                         </div>
-                                        <p v-if="form.rows[list].length === 0" class="text-xs text-gray-400 dark:text-zinc-600">{{ list === 'query' ? 'No query parameters.' : 'No headers.' }}</p>
+                                        <p v-if="form.rows[list].length === 0" class="text-xs text-gray-500 dark:text-zinc-400">{{ list === 'query' ? 'No query parameters.' : 'No headers.' }}</p>
                                         <div v-for="(row, i) in form.rows[list]" :key="i" class="mb-2">
                                             <div class="flex gap-2">
                                                 <input v-model="row.name" type="text" autocomplete="off" :placeholder="list === 'query' ? 'Name' : 'Header'" :aria-label="list === 'query' ? 'Parameter name' : 'Header name'"
@@ -409,7 +409,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                         <input v-model="form.secrets.auth_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('auth_token')" :aria-invalid="!!err('secrets.auth_token')" :class="input" />
                                         <FieldError :message="err('secrets.auth_token')" />
                                     </div>
-                                    <p class="text-xs text-gray-400 dark:text-zinc-500">Each batch of alerts is sent as JSON: <code>{"event": "stream.alerts.batch", "count": …, "alerts": [...]}</code>.</p>
+                                    <p class="text-xs text-gray-500 dark:text-zinc-400">Each batch of alerts is sent as JSON: <code>{"event": "stream.alerts.batch", "count": …, "alerts": [...]}</code>.</p>
                                 </template>
 
                                 <!-- Email -->
@@ -430,7 +430,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                     <p v-if="!emailAvailable" class="text-xs text-amber-600 dark:text-amber-400">
                                         {{ isAdmin ? 'No mail server is set up yet. Set it up under Mail Server on this page.' : 'E-mail delivery is not set up on this server yet. Ask an administrator.' }}
                                     </p>
-                                    <p v-else class="text-xs text-gray-400 dark:text-zinc-500">Sent through the mail server {{ isAdmin ? 'under Mail Server on this page' : 'an administrator set up' }}.</p>
+                                    <p v-else class="text-xs text-gray-500 dark:text-zinc-400">Sent through the mail server {{ isAdmin ? 'under Mail Server on this page' : 'an administrator set up' }}.</p>
                                 </template>
 
                                 <!-- Telegram -->
@@ -447,7 +447,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                             <FieldError :message="err('config.chat_id')" />
                                         </div>
                                     </div>
-                                    <p class="text-xs text-gray-400 dark:text-zinc-500">Create a bot via <strong>@BotFather</strong>, send /start to it, then enter your numeric chat ID.</p>
+                                    <p class="text-xs text-gray-500 dark:text-zinc-400">Create a bot via <strong>@BotFather</strong>, send /start to it, then enter your numeric chat ID.</p>
                                 </template>
 
                                 <!-- Discord -->
@@ -457,7 +457,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                         <input v-model="form.secrets.webhook_url" type="url" autocomplete="off" :placeholder="secretPlaceholder('webhook_url', 'https://discord.com/api/webhooks/…')" :aria-invalid="!!err('secrets.webhook_url')" :class="input" />
                                         <FieldError :message="err('secrets.webhook_url')" />
                                     </div>
-                                    <p class="text-xs text-gray-400 dark:text-zinc-500">In Discord: Server Settings &rarr; Integrations &rarr; Webhooks &rarr; New Webhook, then copy its URL.</p>
+                                    <p class="text-xs text-gray-500 dark:text-zinc-400">In Discord: Server Settings &rarr; Integrations &rarr; Webhooks &rarr; New Webhook, then copy its URL.</p>
                                 </template>
                             </div>
 

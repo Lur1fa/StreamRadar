@@ -284,7 +284,7 @@ onMounted(() => {
                 <div class="flex items-center gap-2 mb-4">
                     <Key class="w-5 h-5 text-purple-500" />
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white">Twitch connection</h3>
-                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400" v-tooltip="'Shared by every account. Only administrators can change it.'">all accounts</span>
+                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400" v-tooltip="'Shared by every account. Only administrators can change it.'">all accounts</span>
                 </div>
                 <div class="space-y-4">
                     <p class="text-sm text-gray-600 dark:text-zinc-400">StreamRadar uses Twitch's public website API. No account or keys needed.</p>
@@ -338,7 +338,7 @@ onMounted(() => {
                     <div class="flex items-center gap-2">
                         <RefreshCw class="w-5 h-5 text-purple-500" />
                         <h3 class="text-lg font-bold text-gray-900 dark:text-white">Background sync</h3>
-                        <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400" v-tooltip="'Shared by every account. Only administrators can change it.'">all accounts</span>
+                        <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400" v-tooltip="'Shared by every account. Only administrators can change it.'">all accounts</span>
                     </div>
                     <label class="flex items-center gap-2 cursor-pointer">
                         <input type="checkbox" v-model="form.auto_sync_enabled" class="rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" />
@@ -470,7 +470,7 @@ onMounted(() => {
                 <div class="flex items-center gap-2 mb-1">
                     <Mail class="w-5 h-5 text-purple-500" />
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white">Mail Server</h3>
-                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400" v-tooltip="'Shared by every account. Only administrators can change it.'">all accounts</span>
+                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400" v-tooltip="'Shared by every account. Only administrators can change it.'">all accounts</span>
                 </div>
                 <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Every account's Email destinations are sent through this SMTP server. Save, then use the test button of an Email destination to try it.</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -535,11 +535,11 @@ onMounted(() => {
                         Signing in is always required. Accounts and roles are managed on the
                         <Link href="/users" class="text-purple-600 dark:text-purple-400 hover:underline">Users</Link> page;
                         change your own password under <Link href="/account" class="text-purple-600 dark:text-purple-400 hover:underline">Account</Link>.
-                        Single sign-on (OpenID Connect) is configured on the server through <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800">OIDC_*</code> environment variables.
+                        Single sign-on (OpenID Connect) is configured on the server through <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400">OIDC_*</code> environment variables.
                     </p>
                     <p>
                         Outbound webhooks may only target public internet addresses. Private hosts explicitly allowed via
-                        <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800">WEBHOOK_ALLOWED_HOSTS</code>:
+                        <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400">WEBHOOK_ALLOWED_HOSTS</code>:
                         <span class="font-mono">{{ webhookAllowedHosts.length ? webhookAllowedHosts.join(', ') : 'none' }}</span>
                     </p>
                 </div>

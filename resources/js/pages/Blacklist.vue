@@ -80,7 +80,7 @@ function removeRule(rule: BlacklistRule) {
             <component :is="t.icon" class="w-4 h-4" />
             {{ t.label }}
             <span v-if="itemsFor(t.key).length > 0"
-                class="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400">
+                class="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400">
                 {{ itemsFor(t.key).length }}
             </span>
         </button>
@@ -93,7 +93,7 @@ function removeRule(rule: BlacklistRule) {
             v-model="inputValue"
             type="text"
             :placeholder="currentPlaceholder()"
-            class="flex-1 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 outline-none focus:ring-2 focus:ring-purple-500"
+            class="flex-1 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"
         />
         <button type="submit" :disabled="!inputValue.trim()"
             class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center gap-1.5">
@@ -105,7 +105,7 @@ function removeRule(rule: BlacklistRule) {
     <div v-if="itemsFor(activeTab).length === 0" class="text-center py-16">
         <ShieldBan class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
         <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No {{ activeTab }} blocked</h3>
-        <p class="mt-1 text-sm text-gray-500 dark:text-zinc-500">
+        <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">
             {{ activeTab === 'channels' ? 'Blocked channels won\'t appear in stream results.' :
                activeTab === 'keywords' ? 'Streams with blocked keywords in title will be hidden.' :
                'Streams with blocked tags will be hidden.' }}
@@ -126,7 +126,7 @@ function removeRule(rule: BlacklistRule) {
                 <Link v-if="item.type === 'channel'" :href="channelUrl(item.value)" class="text-sm font-medium text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ item.value }}</Link>
                 <p v-else class="text-sm font-medium text-gray-900 dark:text-white">{{ item.value }}</p>
             </div>
-            <span class="text-xs text-gray-400 dark:text-zinc-600 shrink-0 hidden sm:block">{{ formatDate(item.created_at, { year: 'numeric', month: 'short', day: 'numeric' }) }}</span>
+            <span class="text-xs text-gray-500 dark:text-zinc-400 shrink-0 hidden sm:block">{{ formatDate(item.created_at, { year: 'numeric', month: 'short', day: 'numeric' }) }}</span>
             <button @click="removeRule(item)" class="shrink-0 p-1.5 text-gray-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
                 <Trash2 class="w-4 h-4" />
             </button>

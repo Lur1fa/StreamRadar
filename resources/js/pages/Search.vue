@@ -87,7 +87,7 @@ function retry() {
                                     <Eye class="w-3.5 h-3.5" />{{ (channel.viewers ?? 0).toLocaleString() }}
                                     <span v-if="channel.category" class="truncate">· {{ channel.category }}</span>
                                 </span>
-                                <span v-else class="block text-xs text-gray-400 dark:text-zinc-500">Offline</span>
+                                <span v-else class="block text-xs text-gray-500 dark:text-zinc-400">Offline</span>
                             </span>
                         </Link>
                     </li>

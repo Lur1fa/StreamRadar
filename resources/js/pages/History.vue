@@ -102,7 +102,7 @@ const types = Object.keys(typeConfig);
         <div class="relative flex-1">
             <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input :value="searchInput" @input="onSearch" autocomplete="off" type="text" placeholder="Search history..."
-                class="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:ring-2 focus:ring-purple-500 outline-none" />
+                class="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 focus:ring-2 focus:ring-purple-500 outline-none" />
         </div>
         <div class="flex gap-1 flex-wrap">
             <button @click="filterByType(null)"
@@ -119,7 +119,7 @@ const types = Object.keys(typeConfig);
     <div v-if="events.data.length === 0" class="text-center py-16">
         <Clock class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
         <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No events yet</h3>
-        <p class="mt-1 text-sm text-gray-500 dark:text-zinc-500">Events will appear here after syncing streams.</p>
+        <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">Events will appear here after syncing streams.</p>
     </div>
 
     <div v-else class="space-y-0">
@@ -127,7 +127,7 @@ const types = Object.keys(typeConfig);
             <!-- Time separator -->
             <div v-if="shouldShowTime(idx)" :class="['flex items-center gap-3 mb-1.5', idx > 0 ? 'mt-3' : '']">
                 <div class="h-px flex-1 bg-gray-200 dark:bg-zinc-800"></div>
-                <span class="text-[10px] font-medium text-gray-400 dark:text-zinc-600 shrink-0">{{ formatTime(event.created_at) }}</span>
+                <span class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 shrink-0">{{ formatTime(event.created_at) }}</span>
                 <div class="h-px flex-1 bg-gray-200 dark:bg-zinc-800"></div>
             </div>
 
@@ -140,10 +140,10 @@ const types = Object.keys(typeConfig);
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2">
                         <Link v-if="event.streamer_login" :href="channelUrl(event.streamer_login)" class="text-sm font-medium text-gray-900 dark:text-white truncate hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ event.streamer_name || event.streamer_login }}</Link>
-                        <span class="text-[10px] font-bold uppercase text-gray-400 dark:text-zinc-500">{{ typeConfig[event.type]?.label || event.type }}</span>
+                        <span class="text-[10px] font-bold uppercase text-gray-500 dark:text-zinc-400">{{ typeConfig[event.type]?.label || event.type }}</span>
                     </div>
-                    <p v-if="event.type === 'sync_completed' && event.metadata" class="text-xs text-gray-500 dark:text-zinc-500 mt-0.5">
-                        <span class="text-gray-400 dark:text-zinc-600 mr-1.5">{{ formatTime(event.created_at) }}</span>
+                    <p v-if="event.type === 'sync_completed' && event.metadata" class="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">
+                        <span class="text-gray-500 dark:text-zinc-400 mr-1.5">{{ formatTime(event.created_at) }}</span>
                         <span class="text-green-600 dark:text-green-400">{{ event.metadata.new }} new</span>
                         <span class="mx-1">&middot;</span>
                         <span>{{ event.metadata.updated }} updated</span>
@@ -152,11 +152,11 @@ const types = Object.keys(typeConfig);
                         <span v-if="event.metadata.alerts" class="mx-1">&middot;</span>
                         <span v-if="event.metadata.alerts" class="text-amber-500 dark:text-amber-400">{{ event.metadata.alerts }} alerts</span>
                         <span class="mx-1">&middot;</span>
-                        <span class="text-gray-400 dark:text-zinc-600">{{ event.metadata.duration }}s</span>
+                        <span class="text-gray-500 dark:text-zinc-400">{{ event.metadata.duration }}s</span>
                     </p>
-                    <p v-else-if="event.title" class="text-xs text-gray-500 dark:text-zinc-500 truncate mt-0.5">
+                    <p v-else-if="event.title" class="text-xs text-gray-500 dark:text-zinc-400 truncate mt-0.5">
                         {{ event.title }}
-                         <span v-if="event.category_name" class="text-gray-400 dark:text-zinc-600">—</span> <Link v-if="event.category_name" :href="categoryUrl(event.category_name)" class="text-purple-500 dark:text-purple-400 hover:underline">{{ event.category_name }}</Link>
+                         <span v-if="event.category_name" class="text-gray-500 dark:text-zinc-400">—</span> <Link v-if="event.category_name" :href="categoryUrl(event.category_name)" class="text-purple-500 dark:text-purple-400 hover:underline">{{ event.category_name }}</Link>
                         <span v-if="event.metadata?.rule_names" class="text-amber-500 dark:text-amber-400"> ({{ event.metadata.rule_names.join(', ') }})</span>
                         <span v-else-if="event.metadata?.rule_name" class="text-amber-500 dark:text-amber-400"> ({{ event.metadata.rule_name }})</span>
                     </p>

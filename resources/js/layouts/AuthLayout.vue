@@ -13,7 +13,7 @@ withDefaults(defineProps<{ title: string; subtitle: string; wide?: boolean }>(),
                     <Radar class="w-7 h-7 text-white" :stroke-width="2" />
                 </div>
                 <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{{ title }}</h1>
-                <p class="text-sm text-gray-500 dark:text-zinc-500 mt-1">{{ subtitle }}</p>
+                <p class="text-sm text-gray-500 dark:text-zinc-400 mt-1">{{ subtitle }}</p>
             </div>
 
             <slot />

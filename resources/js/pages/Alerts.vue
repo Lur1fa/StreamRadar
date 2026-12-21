@@ -123,7 +123,7 @@ function formatTime(dateStr: string): string {
     <div v-if="alertRules.length === 0 && !showForm" class="text-center py-16">
         <Bell class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
         <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No alert rules</h3>
-        <p class="mt-1 text-sm text-gray-500 dark:text-zinc-500">Create a rule to get notified when streams match your criteria.</p>
+        <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">Create a rule to get notified when streams match your criteria.</p>
     </div>
 
     <!-- ── Rules List ──────────────────────────────────────────── -->
@@ -135,7 +135,7 @@ function formatTime(dateStr: string): string {
                     <div class="flex items-center gap-2">
                         <h3 class="font-semibold text-gray-900 dark:text-white">{{ rule.name }}</h3>
                     </div>
-                    <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-xs text-gray-500 dark:text-zinc-500">
+                    <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-xs text-gray-500 dark:text-zinc-400">
                         <span v-if="rule.streamer_login" class="px-2 py-0.5 accent-soft rounded-full font-medium">@{{ rule.streamer_login }}</span>
                         <span v-else class="px-2 py-0.5 bg-gray-50 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 rounded-full">Anyone</span>
                         <span class="text-gray-300 dark:text-zinc-700">&middot;</span>
@@ -159,7 +159,7 @@ function formatTime(dateStr: string): string {
                         <template v-for="c in channels" :key="c.flag">
                             <span v-if="rule[c.flag]" :class="['text-[10px] font-medium', c.text]">{{ c.label }}</span>
                         </template>
-                        <span v-if="rule.latest_tracking" class="text-[10px] text-gray-400 dark:text-zinc-600 ml-1">Last: {{ formatTime(rule.latest_tracking.triggered_at) }}</span>
+                        <span v-if="rule.latest_tracking" class="text-[10px] text-gray-500 dark:text-zinc-400 ml-1">Last: {{ formatTime(rule.latest_tracking.triggered_at) }}</span>
                     </div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">

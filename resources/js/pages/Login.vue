@@ -41,7 +41,7 @@ function submit() {
                     <span>No sign-in method is configured. Set <code>AUTH_LOCAL_LOGIN=true</code> or configure OIDC on the server.</span>
                 </div>
 
-                <div v-if="setupRequired && oidc.enabled" class="text-xs text-gray-500 dark:text-zinc-500 text-center">
+                <div v-if="setupRequired && oidc.enabled" class="text-xs text-gray-500 dark:text-zinc-400 text-center">
                     No accounts exist yet. Sign in with SSO, or create the first administrator with a setup token on
                     <a href="/setup" class="text-purple-600 dark:text-purple-400 hover:underline">/setup</a>.
                 </div>
@@ -52,7 +52,7 @@ function submit() {
                     {{ oidc.label }}
                 </a>
 
-                <div v-if="oidc.enabled && localLogin" class="flex items-center gap-3 text-[11px] uppercase tracking-wide text-gray-400 dark:text-zinc-600">
+                <div v-if="oidc.enabled && localLogin" class="flex items-center gap-3 text-[11px] uppercase tracking-wide text-gray-500 dark:text-zinc-400">
                     <span class="flex-1 h-px bg-gray-200 dark:bg-zinc-800"></span>
                     or
                     <span class="flex-1 h-px bg-gray-200 dark:bg-zinc-800"></span>

@@ -36,10 +36,10 @@ function submit() {
                 <h3 class="text-lg font-bold text-gray-900 dark:text-white">Your account</h3>
             </div>
             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
-                <div><dt class="text-xs text-gray-500 dark:text-zinc-500">Name</dt><dd class="text-gray-900 dark:text-white">{{ account.name }}</dd></div>
-                <div><dt class="text-xs text-gray-500 dark:text-zinc-500">E-mail</dt><dd class="text-gray-900 dark:text-white">{{ account.email }}</dd></div>
-                <div><dt class="text-xs text-gray-500 dark:text-zinc-500">Role</dt><dd class="text-gray-900 dark:text-white capitalize">{{ account.role }}</dd></div>
-                <div><dt class="text-xs text-gray-500 dark:text-zinc-500">Signed in via</dt><dd class="text-gray-900 dark:text-white">{{ provider === 'oidc' ? 'Single sign-on' : 'Password' }}</dd></div>
+                <div><dt class="text-xs text-gray-500 dark:text-zinc-400">Name</dt><dd class="text-gray-900 dark:text-white">{{ account.name }}</dd></div>
+                <div><dt class="text-xs text-gray-500 dark:text-zinc-400">E-mail</dt><dd class="text-gray-900 dark:text-white">{{ account.email }}</dd></div>
+                <div><dt class="text-xs text-gray-500 dark:text-zinc-400">Role</dt><dd class="text-gray-900 dark:text-white capitalize">{{ account.role }}</dd></div>
+                <div><dt class="text-xs text-gray-500 dark:text-zinc-400">Signed in via</dt><dd class="text-gray-900 dark:text-white">{{ provider === 'oidc' ? 'Single sign-on' : 'Password' }}</dd></div>
             </dl>
         </div>
 
@@ -48,11 +48,11 @@ function submit() {
                 <KeyRound class="w-5 h-5 text-purple-500" />
                 <h3 class="text-lg font-bold text-gray-900 dark:text-white">Change password</h3>
             </div>
-            <p v-if="!account.has_password" class="text-xs text-gray-500 dark:text-zinc-500">
+            <p v-if="!account.has_password" class="text-xs text-gray-500 dark:text-zinc-400">
                 This account signs in through single sign-on and has no local password.
             </p>
             <form v-else @submit.prevent="submit" class="space-y-4 mt-3">
-                <p class="text-xs text-gray-500 dark:text-zinc-500">Changing your password signs out all other sessions. Minimum {{ passwordMinLength }} characters.</p>
+                <p class="text-xs text-gray-500 dark:text-zinc-400">Changing your password signs out all other sessions. Minimum {{ passwordMinLength }} characters.</p>
                 <div>
                     <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Current password</label>
                     <input v-model="form.current_password" type="password" autocomplete="current-password" required

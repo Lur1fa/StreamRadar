@@ -117,7 +117,7 @@ useModalFocus(() => props.show, {
                 </div>
                 <div v-else-if="searchQuery.length >= 2 && !searching && !searchError" class="mt-4 text-center text-sm text-gray-500 dark:text-zinc-400">No categories found.</div>
                 <p v-if="searchResults.length > 0" class="mt-2 text-[11px] text-gray-500 dark:text-zinc-400">
-                    <kbd class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-[10px]">↑↓</kbd> navigate, <kbd class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-[10px]">Enter</kbd> follow
+                    <kbd class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 text-[10px]">↑↓</kbd> navigate, <kbd class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 text-[10px]">Enter</kbd> follow
                 </p>
             </div>
         </div>

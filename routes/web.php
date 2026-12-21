@@ -177,6 +177,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/chat/{login}/bootstrap', [ChatController::class, 'bootstrap'])->name('chat.bootstrap');
             Route::post('/chat/{login}/presence', [ChatController::class, 'presence'])->name('chat.presence');
         });
+    Route::get('/chat/rooms', [ChatController::class, 'rooms'])
+        ->middleware('throttle:chat')
+        ->name('chat.rooms');
     Route::get('/chat/video/{id}', [ChatController::class, 'replay'])
         ->middleware('throttle:replay')
         ->where('id', '[0-9]{1,20}')

@@ -16,7 +16,7 @@ export type EmoteToken = EmoteImage & {
     unlisted: boolean;
 };
 
-export type ChatToken = { kind: 'text'; value: string } | EmoteToken;
+export type ChatToken = { kind: 'text'; value: string } | { kind: 'gif'; name: string; url: string } | EmoteToken;
 
 export interface TokenOptions {
     /** Stack zero-width emotes on the emote before them. */
@@ -61,13 +61,13 @@ function words(out: ChatToken[], text: string, thirdParty: Map<string, EmoteEntr
 }
 
 /**
- * Tokenize chat text. Twitch emote positions are inclusive code-point indices and
+ * Tokenize chat text. Twitch emote and GIF positions are inclusive code-point indices and
  * are untrusted: they are clamped, and invalid or overlapping ranges are ignored.
  */
-export function tokenize(text: string, twitchEmotes: EmoteRange[], thirdParty: Map<string, EmoteEntry>, opts: TokenOptions): ChatToken[] {
+export function tokenize(text: string, twitchEmotes: EmoteRange[], thirdParty: Map<string, EmoteEntry>, opts: TokenOptions, gifs: EmoteRange[] = []): ChatToken[] {
     const chars = Array.from(text);
     const out: ChatToken[] = [];
-    const ranges = [...twitchEmotes].sort((a, b) => a.start - b.start);
+    const ranges = [...twitchEmotes.map((r) => ({ ...r, gif: false })), ...gifs.map((r) => ({ ...r, gif: true }))].sort((a, b) => a.start - b.start);
 
     let cursor = 0;
     for (const r of ranges) {
@@ -76,7 +76,9 @@ export function tokenize(text: string, twitchEmotes: EmoteRange[], thirdParty: M
         const end = Math.min(r.end, chars.length - 1);
         if (!r.url) continue;
         words(out, chars.slice(cursor, r.start).join(''), thirdParty, opts);
-        out.push({ kind: 'emote', name: chars.slice(r.start, end + 1).join(''), url: r.url, url2: null, overlays: [], unlisted: false });
+        const name = chars.slice(r.start, end + 1).join('');
+        if (r.gif) out.push({ kind: 'gif', name, url: r.url });
+        else out.push({ kind: 'emote', name, url: r.url, url2: null, overlays: [], unlisted: false });
         cursor = end + 1;
     }
     words(out, chars.slice(cursor).join(''), thirdParty, opts);

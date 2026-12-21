@@ -10,7 +10,7 @@ const emotes = new Map<string, EmoteEntry>([
 ]);
 const options: TokenOptions = { effects: true, unlisted: 'show' };
 /** Tokens in short form: text as itself, emotes as `<name+overlay>`. */
-const short = (tokens: ChatToken[]) => tokens.map((t) => (t.kind === 'text' ? t.value : `<${[t.name, ...t.overlays.map((o) => o.name)].join('+')}>`));
+const short = (tokens: ChatToken[]) => tokens.map((t) => (t.kind === 'text' ? t.value : `<${[t.name, ...(t.kind === 'emote' ? t.overlays : []).map((o) => o.name)].join('+')}>`));
 const run = (text: string, over: Partial<TokenOptions> = {}, twitch: { start: number; end: number; url: string | null }[] = []) =>
     tokenize(text, twitch, emotes, { ...options, ...over });
 
@@ -50,4 +50,11 @@ test('unlisted emotes are marked, or shown as text', () => {
     const [token] = run('Odd', { unlisted: 'blur' });
     assert.equal(token.kind === 'emote' && token.unlisted, true);
     assert.deepEqual(short(run('Odd Pog', { unlisted: 'hide' })), ['Odd ', '<Pog>']);
+});
+
+test('gif ranges become gif tokens', () => {
+    const gif = [{ start: 3, end: 11, url: 'g' }];
+    const tokens = tokenize('hi [Wow GIF] Pog', [], emotes, options, gif);
+    assert.deepEqual(tokens.slice(0, 2), [{ kind: 'text', value: 'hi ' }, { kind: 'gif', name: '[Wow GIF]', url: 'g' }]);
+    assert.deepEqual(short(tokenize('hi [Wow GIF]', [], emotes, options)), ['hi [Wow GIF]']);
 });

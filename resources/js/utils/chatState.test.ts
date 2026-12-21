@@ -55,3 +55,9 @@ test('room state events change nothing here', () => {
     assert.equal(r.items, items);
     assert.equal(r.added, false);
 });
+
+test('shared chat messages are hidden only when asked', () => {
+    const shared = [msg('1'), { ...msg('2'), source_room_id: '99' }, { ...(notice('3', 'a') as object), source_room_id: '99' }] as never;
+    assert.deepEqual(ids(reduceChat([], shared, opts('delete')).items), ['1', '2', '3']);
+    assert.deepEqual(ids(reduceChat([], shared, opts('delete', { hideShared: true })).items), ['1']);
+});

@@ -100,3 +100,25 @@ test('bootstrap passes the emote format and defaults to webp', function (string 
 
     $this->getJson("/chat/tumblurr/bootstrap{$query}")->assertOk();
 })->with([['', 'webp'], ['?format=avif', 'avif'], ['?format=bmp', 'webp'], ['?format[]=avif', 'webp']]);
+
+test('rooms returns relayed avatars and caches them', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(['data' => ['users' => [
+        ['id' => '2000', 'login' => 'other', 'displayName' => 'Other', 'profileImageURL' => 'https://static-cdn.jtvnw.net/jtv_user_pictures/o-70x70.png'],
+        null,
+    ]]])]);
+
+    foreach ([1, 2] as $_) {
+        $this->getJson('/chat/rooms?ids=2000,3000')
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('2000.display_name', 'Other')
+            ->assertJsonPath('2000.avatar', fn ($v) => str_starts_with($v, '/relay/img/'));
+    }
+    Http::assertSentCount(1);
+});
+
+test('rooms rejects more than 20 ids and anything that is not an id', function (string $ids) {
+    Http::fake();
+    $this->getJson("/chat/rooms?ids={$ids}")->assertUnprocessable();
+    Http::assertNothingSent();
+})->with([implode(',', range(1, 21)), 'abc', '1,,2', '']);

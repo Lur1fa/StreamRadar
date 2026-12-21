@@ -137,6 +137,21 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                     <option value="hide">Show as text</option>
                 </select>
             </SettingRow>
+            <SettingRow label="Twitch GIFs" description="GIFs that viewers send from Twitch's GIF picker." for="chat-gif-mode">
+                <select id="chat-gif-mode" :class="selectClass" :value="chat.gif_mode" @change="set('gif_mode', str($event))">
+                    <option value="emote">Emote-sized</option>
+                    <option value="full">Full size</option>
+                    <option value="hidden">Hidden</option>
+                </select>
+            </SettingRow>
+
+            <h4 :class="subheadClass">Shared Chat</h4>
+            <SettingRow label="Hide shared chat messages" description="Hide messages that come from other channels during a Shared Chat." for="chat-hide-shared">
+                <ToggleSwitch id="chat-hide-shared" :model-value="chat.hide_shared" @update:model-value="set('hide_shared', $event)" />
+            </SettingRow>
+            <SettingRow label="Shared chat indicator" description="Show the source channel's avatar on those messages." for="chat-shared-indicator" :disabled="chat.hide_shared">
+                <ToggleSwitch id="chat-shared-indicator" :model-value="chat.shared_indicator" :disabled="chat.hide_shared" @update:model-value="set('shared_indicator', $event)" />
+            </SettingRow>
 
             <h4 :class="subheadClass">Badges</h4>
             <SettingRow label="FrankerFaceZ badges" description="Shown after the Twitch badges." for="chat-badges-ffz">

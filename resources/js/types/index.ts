@@ -230,6 +230,11 @@ export interface ChatPrefs {
     unlisted_emotes: 'show' | 'blur' | 'hide';
     badges_ffz: boolean;
     badges_chatterino: boolean;
+    /** Twitch GIFs: as large as an emote, on their own line, or as their text. */
+    gif_mode: 'emote' | 'full' | 'hidden';
+    /** Hide Shared Chat messages from other channels. */
+    hide_shared: boolean;
+    shared_indicator: boolean;
     phrase_hiding: boolean;
     preset_drops: boolean;
     preset_chaos: boolean;
@@ -422,6 +427,9 @@ export interface ChatMessage {
     text: string;
     action: boolean;
     emotes: ChatEmoteRange[];
+    gifs: ChatEmoteRange[];
+    /** The channel a Shared Chat message comes from, when it is another one. */
+    source_room_id: string | null;
     reply: { login: string; text: string } | null;
     ts: number;
 }
@@ -431,6 +439,7 @@ export interface ChatNotice {
     channel: string;
     id: string;
     text: string;
+    source_room_id: string | null;
     message: Omit<ChatMessage, 'type' | 'channel'> | null;
 }
 
@@ -456,6 +465,13 @@ export interface EmoteEntry {
     u2: string | null;
     z?: true;
     h?: true;
+}
+
+/** A channel in a Shared Chat (GET /chat/rooms). */
+export interface ChatRoom {
+    login: string;
+    display_name: string;
+    avatar: string | null;
 }
 
 export interface ChatBootstrap {

@@ -19,8 +19,12 @@ import ConfirmModal from '@/components/ConfirmModal.vue';
 
 defineOptions({ layout: AppLayout });
 
+/** Twitch's details, or (fromRadar) the stored follow's, without viewer and follower counts. */
+type CategoryHeader = Omit<CategoryDetail, 'viewers' | 'followers'> & { viewers: number | null; followers: number | null };
+
 const props = defineProps<{
-    category: CategoryDetail | null;
+    category: CategoryHeader | null;
+    fromRadar?: boolean;
     slug?: string;
     name?: string | null;
     tab: 'streams' | 'clips';
@@ -204,8 +208,8 @@ function retry() {
             <div class="min-w-0 flex-1">
                 <h1 class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{ category.name }}</h1>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-zinc-400">
-                    <span class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ category.viewers.toLocaleString() }} viewers</span>
-                    <span class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ category.followers.toLocaleString() }} followers</span>
+                    <span v-if="category.viewers !== null" class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ category.viewers.toLocaleString() }} viewers</span>
+                    <span v-if="category.followers !== null" class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ category.followers.toLocaleString() }} followers</span>
                     <a :href="`https://www.twitch.tv/directory/category/${category.slug}`" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 hover:underline">
                         <ExternalLink class="w-3.5 h-3.5" />Open on Twitch
                     </a>
@@ -273,6 +277,10 @@ function retry() {
                 :class="['px-3 py-1.5 text-sm font-medium rounded-md transition-colors', (view ?? 'live') === v[0] ? 'bg-white text-gray-900 shadow-sm dark:bg-zinc-700 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white']"
             >{{ v[1] }}</Link>
         </div>
+
+        <p v-if="fromRadar && inMatches" class="text-xs text-gray-600 dark:text-zinc-400">
+            Twitch details aren't available right now. Your matches come from the radar's last sync.
+        </p>
 
         <div v-if="tab === 'clips'" class="flex flex-wrap items-center gap-2">
             <select :value="clipFilters?.period ?? 'week'" aria-label="Clip period" class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none" @change="setPeriod(($event.target as HTMLSelectElement).value)">

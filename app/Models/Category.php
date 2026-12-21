@@ -100,6 +100,25 @@ class Category extends Model
         ];
     }
 
+    /** The slug the category page route accepts, as resources/js/utils categoryUrl() builds it from a name. */
+    public static function routeSlug(string $name): string
+    {
+        $slug = preg_replace('/-+/', '-', preg_replace('/\s+/u', '-', preg_replace('/[^a-z0-9\s-]/', '', str_replace('&', 'and', mb_strtolower($name)))));
+
+        return substr($slug, 0, 100) ?: '-';
+    }
+
+    /**
+     * Every tag used by the account's followed categories: the tags a tag filter can be made for.
+     *
+     * @return list<string>
+     */
+    public static function tagsFor(User|int $owner): array
+    {
+        return self::ownedBy($owner)->pluck('tags')->flatten()
+            ->filter(fn ($tag) => is_string($tag) && $tag !== '')->unique()->sort()->values()->all();
+    }
+
     public function getBoxArtUrlSized(int $width = 188, int $height = 250): ?string
     {
         return Twitch::sizedImage($this->box_art_url, $width, $height);

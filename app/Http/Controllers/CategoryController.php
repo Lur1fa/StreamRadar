@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TagFilter;
+use App\Models\User;
 use App\Models\UserSetting;
 use App\Services\Blacklist;
 use App\Services\Browse\FilteredPager;
@@ -40,30 +41,40 @@ class CategoryController extends Controller
         $user = $request->user();
         $name = $this->name($request);
         $tab = $this->tab($request);
+
+        $twitchDown = false;
         try {
-            $category = $this->findCategory($slug, $name);
+            $category = $this->lookupCategory($slug, $name);
         } catch (TwitchUnavailable) {
-            return $this->unavailablePage($slug, $name, $request, $tab);
+            $category = null;
+            $twitchDown = true;
         }
 
-        $tracked = Category::ownedBy($user)->where('twitch_id', $category['id'])->first();
+        if ($category !== null) {
+            $tracked = Category::ownedBy($user)->where('twitch_id', $category['id'])->first();
+            $header = [...$category, 'box_art_url' => $this->images->url($category['box_art_url'])];
+        } else {
+            // Twitch is down or no longer knows the category: a followed one is still the radar's to manage.
+            $tracked = $this->followedBySlug($user, $slug, $name);
+            if ($tracked === null) {
+                return $twitchDown ? $this->unavailablePage($slug, $name, $request, $tab) : abort(404);
+            }
+            $header = $this->storedHeader($tracked, $slug);
+        }
+
         $common = [
-            'category' => [...$category, 'box_art_url' => $this->images->url($category['box_art_url'])],
+            'category' => $header,
             'tab' => $tab,
             'tracked' => $tracked !== null,
             'trackedId' => $tracked?->id,
             'followed' => $tracked === null ? null : $this->followed($tracked),
+            // The header comes from the stored follow, without Twitch's viewer and follower counts.
+            'fromRadar' => $category === null,
         ];
 
         if ($tab === 'clips') {
             $filters = $this->clipFilters($request);
-            try {
-                $clips = $this->clips($category['id'], $filters['period'], null, Blacklist::for($user));
-                $unavailable = false;
-            } catch (TwitchUnavailable) {
-                $clips = ['items' => [], 'cursor' => null];
-                $unavailable = true;
-            }
+            [$clips, $unavailable] = $this->fromTwitch($twitchDown, fn () => $this->clips($header['id'], $filters['period'], null, Blacklist::for($user)));
 
             return Inertia::render('Category', [
                 ...$common,
@@ -81,7 +92,7 @@ class CategoryController extends Controller
                 'view' => 'matches',
                 'matches' => $this->matches($request, $tracked),
                 'tagFilters' => TagFilter::ownedBy($user)->orderBy('tag')->get(),
-                'availableTags' => $this->followedTags($user),
+                'availableTags' => Category::tagsFor($user),
                 'globalFilters' => UserSetting::defaultFilters($user),
                 'unavailable' => false,
             ]);
@@ -92,26 +103,63 @@ class CategoryController extends Controller
             : $this->defaultLanguages($user);
         $tag = $this->tag($request);
 
-        try {
-            $streams = $this->streams($category['id'], $languages, $tag, null, Blacklist::for($user));
-            $unavailable = false;
-        } catch (TwitchUnavailable) {
-            $streams = ['items' => [], 'cursor' => null];
-            $unavailable = true;
-        }
+        [$streams, $unavailable] = $this->fromTwitch($twitchDown, fn () => $this->streams($header['id'], $languages, $tag, null, Blacklist::for($user)));
 
         return Inertia::render('Category', [
             ...$common,
             'view' => 'live',
             'matches' => null,
             'tagFilters' => $tracked === null ? [] : TagFilter::ownedBy($user)->orderBy('tag')->get(),
-            'availableTags' => $tracked === null ? [] : $this->followedTags($user),
+            'availableTags' => $tracked === null ? [] : Category::tagsFor($user),
             'globalFilters' => $tracked === null ? null : UserSetting::defaultFilters($user),
             'streams' => $streams,
             'filters' => ['languages' => $languages, 'tag' => $tag],
             'availableLanguages' => Twitch::LANGUAGES,
             'unavailable' => $unavailable,
         ]);
+    }
+
+    /**
+     * A first page from Twitch, or an empty one flagged unavailable. Once the
+     * category lookup has failed, Twitch is not asked again.
+     *
+     * @param  \Closure(): array{items: list<array<string, mixed>>, cursor: ?string}  $fetch
+     * @return array{0: array{items: list<array<string, mixed>>, cursor: ?string}, 1: bool}
+     */
+    private function fromTwitch(bool $twitchDown, \Closure $fetch): array
+    {
+        if (! $twitchDown) {
+            try {
+                return [$fetch(), false];
+            } catch (TwitchUnavailable) {
+            }
+        }
+
+        return [['items' => [], 'cursor' => null], true];
+    }
+
+    /** The account's follow this page is about, by the exact name the tile link carries, else by the route slug. */
+    private function followedBySlug(User $user, string $slug, ?string $name): ?Category
+    {
+        if ($name !== null && $byName = Category::ownedBy($user)->where('name', $name)->first()) {
+            return $byName;
+        }
+
+        return Category::ownedBy($user)->orderBy('id')->get()
+            ->first(fn (Category $c) => Category::routeSlug($c->name) === $slug);
+    }
+
+    /** @return array{id: string, name: string, slug: string, viewers: null, followers: null, box_art_url: ?string} */
+    private function storedHeader(Category $category, string $slug): array
+    {
+        return [
+            'id' => (string) $category->twitch_id,
+            'name' => $category->name,
+            'slug' => $slug,
+            'viewers' => null,
+            'followers' => null,
+            'box_art_url' => $this->images->url($category->getAttribute('box_art_url')),
+        ];
     }
 
     /** @return array<string, mixed> what the Filters panel edits */
@@ -128,12 +176,6 @@ class CategoryController extends Controller
             'keywords' => $category->keywords ?? [],
             'tags' => $category->tags ?? [],
         ];
-    }
-
-    /** @return list<string> every tag used by the account's followed categories */
-    private function followedTags($user): array
-    {
-        return Category::ownedBy($user)->pluck('tags')->flatten()->filter(fn ($t) => is_string($t) && $t !== '')->unique()->sort()->values()->all();
     }
 
     /** matches (the default) or live; matches needs a followed category. */
@@ -206,7 +248,7 @@ class CategoryController extends Controller
     private function unavailablePage(string $slug, ?string $name, Request $request, string $tab): Response
     {
         $empty = ['items' => [], 'cursor' => null];
-        $props = ['category' => null, 'slug' => $slug, 'name' => $name, 'tab' => $tab, 'tracked' => false, 'trackedId' => null, 'followed' => null, 'view' => 'live', 'matches' => null, 'tagFilters' => [], 'availableTags' => [], 'globalFilters' => null, 'unavailable' => true];
+        $props = ['category' => null, 'slug' => $slug, 'name' => $name, 'tab' => $tab, 'tracked' => false, 'trackedId' => null, 'followed' => null, 'fromRadar' => false, 'view' => 'live', 'matches' => null, 'tagFilters' => [], 'availableTags' => [], 'globalFilters' => null, 'unavailable' => true];
 
         if ($tab === 'clips') {
             return Inertia::render('Category', [...$props, 'clips' => $empty, 'clipFilters' => $this->clipFilters($request)]);
@@ -225,13 +267,23 @@ class CategoryController extends Controller
     /** @return array{id: string, name: string, slug: string, viewers: int, followers: int, box_art_url: ?string} */
     private function findCategory(string $slug, ?string $name): array
     {
+        return $this->lookupCategory($slug, $name) ?? abort(404);
+    }
+
+    /**
+     * Twitch's category by slug (or name), or null when Twitch knows none.
+     *
+     * @return array{id: string, name: string, slug: string, viewers: int, followers: int, box_art_url: ?string}|null
+     */
+    private function lookupCategory(string $slug, ?string $name): ?array
+    {
         $category = Cache::remember(
             'category:meta:'.sha1($slug.'|'.$name),
             60,
             fn () => $this->twitch->category($slug, $name) ?? false,
         );
 
-        return $category ?: abort(404);
+        return $category ?: null;
     }
 
     /**
@@ -303,7 +355,7 @@ class CategoryController extends Controller
     }
 
     /** @return list<string> */
-    private function defaultLanguages($user): array
+    private function defaultLanguages(User $user): array
     {
         $stored = SettingValue::decodeList(UserSetting::get($user, 'global_languages', '[]'));
 

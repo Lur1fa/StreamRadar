@@ -84,7 +84,7 @@ class FollowingController extends Controller
             ->map(fn (Category $c) => [
                 'id' => $c->id,
                 'name' => $c->name,
-                'slug' => $this->routeSlug($c->name),
+                'slug' => Category::routeSlug($c->name),
                 'box_art_url' => $images->url($c->getAttribute('box_art_url')),
                 'is_active' => (bool) $c->is_active,
                 'matches' => $counts[$c->id] ?? 0,
@@ -96,14 +96,6 @@ class FollowingController extends Controller
             'categories' => $categories,
             'totalMatches' => KeptStreams::query($user)->count(),
         ]);
-    }
-
-    /** The slug the category page route accepts, as resources/js/utils categoryUrl() builds it. */
-    private function routeSlug(string $name): string
-    {
-        $slug = preg_replace('/-+/', '-', preg_replace('/\s+/u', '-', preg_replace('/[^a-z0-9\s-]/', '', str_replace('&', 'and', mb_strtolower($name)))));
-
-        return substr($slug, 0, 100) ?: '-';
     }
 
     /**

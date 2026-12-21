@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Http\Requests\NotificationDestinationRequest;
 use App\Http\Requests\UpdateSettingsRequest;
+use App\Models\AlertPreset;
 use App\Models\AlertRule;
 use App\Models\BlacklistRule;
 use App\Models\Category;
@@ -16,6 +17,7 @@ use App\Rules\SafeWebhookUrl;
 use App\Rules\TwitchLanguageList;
 use App\Services\Notifications\DestinationType;
 use App\Services\Notifications\LegacyDestinations;
+use App\Support\AlertConditions;
 use App\Support\SettingValue;
 use App\Support\Text;
 use App\Support\Twitch;
@@ -37,7 +39,7 @@ class ConfigImportService
     /** @var list<string> */
     private array $warnings = [];
 
-    public function __construct(private AlertTemplateValidator $templates) {}
+    public function __construct(private AlertTemplateValidator $templates, private AlertPresetInput $presets) {}
 
     /**
      * What the last import or validation left out, for the person to read.
@@ -66,7 +68,7 @@ class ConfigImportService
         $validated = $this->validate($data);
 
         return DB::transaction(function () use ($validated, $owner) {
-            $counts = ['settings' => 0, 'categories' => 0, 'channels' => 0, 'blacklist' => 0, 'tag_filters' => 0, 'alerts' => 0, 'destinations' => 0];
+            $counts = ['settings' => 0, 'categories' => 0, 'channels' => 0, 'blacklist' => 0, 'tag_filters' => 0, 'alerts' => 0, 'alert_presets' => 0, 'destinations' => 0];
 
             $settings = array_intersect_key(
                 UpdateSettingsRequest::normalize($validated['settings'] ?? []),
@@ -112,9 +114,24 @@ class ConfigImportService
                         $data['streamer_login'] = strtolower($data['streamer_login']);
                     }
 
-                    AlertRule::updateOrCreateFor($owner, ['name' => $alert['name']], $data);
+                    AlertRule::updateOrCreateFor($owner, ['name' => $alert['name']], AlertConditions::normalize($data));
                     $counts['alerts']++;
                 }
+            }
+
+            $twitchToId ??= Category::ownedBy($owner)->pluck('id', 'twitch_id')->toArray();
+            foreach ($validated['alert_presets'] ?? [] as $i => $preset) {
+                if (is_array($preset['parts']['when'] ?? null)) {
+                    $wanted = array_filter((array) ($preset['parts']['when']['category_twitch_ids'] ?? []), is_scalar(...));
+                    $preset['parts']['when']['category_ids'] = array_values(array_filter(array_map(fn ($tid) => $twitchToId[$tid] ?? null, $wanted)));
+                }
+                try {
+                    $preset = $this->presets->validate($owner, $preset);
+                } catch (ValidationException $e) {
+                    throw ValidationException::withMessages(["alert_presets.{$i}" => "Alert preset \"{$preset['name']}\": ".$e->getMessage()]);
+                }
+                AlertPreset::updateOrCreateFor($owner, ['name' => $preset['name']], $preset);
+                $counts['alert_presets']++;
             }
 
             foreach ($validated['destinations'] ?? [] as $destination) {
@@ -141,7 +158,7 @@ class ConfigImportService
     {
         $this->warnings = [];
 
-        $unknown = array_diff(array_keys($data), ['settings', 'categories', 'channels', 'blacklist', 'tag_filters', 'alerts', 'destinations', 'exported_at', 'format', 'app']);
+        $unknown = array_diff(array_keys($data), ['settings', 'categories', 'channels', 'blacklist', 'tag_filters', 'alerts', 'alert_presets', 'destinations', 'exported_at', 'format', 'app']);
         if ($unknown !== []) {
             throw ValidationException::withMessages(['file' => 'Unsupported section(s): '.implode(', ', array_map('strval', $unknown))]);
         }
@@ -203,13 +220,17 @@ class ConfigImportService
             'alerts.*.min_viewers' => ['nullable', 'integer', 'min:0'],
             'alerts.*.min_avg_viewers' => ['nullable', 'integer', 'min:0'],
             'alerts.*.language' => ['nullable', 'string', 'max:10'],
-            'alerts.*.keywords' => $stringList,
-            'alerts.*.keywords.*' => ['string', 'max:100'],
+            ...AlertConditions::rules('alerts.*.'),
             ...collect(DestinationType::ruleFlags())->mapWithKeys(fn (string $flag) => ["alerts.*.{$flag}" => ['sometimes', 'boolean']])->all(),
             'alerts.*.notify_on_category_change' => ['sometimes', 'boolean'],
             'alerts.*.notify_on_stream_start' => ['sometimes', 'boolean'],
             'alerts.*.is_active' => ['sometimes', 'boolean'],
             'alerts.*.notification_template' => ['nullable', 'array'],
+
+            // Their parts are checked like an alert rule, once the categories are known (AlertPresetInput).
+            'alert_presets' => ['sometimes', 'array', "max:{$max}"],
+            'alert_presets.*.name' => ['required', 'string', 'max:'.AlertPreset::MAX_NAME],
+            'alert_presets.*.parts' => ['required', 'array'],
 
             'destinations' => ['sometimes', 'array', 'max:100'],
             'destinations.*.name' => ['required', 'string', 'max:100', Text::PRINTABLE_RULE],
@@ -256,7 +277,7 @@ class ConfigImportService
         }
 
         // Explicitly drop anything that did not pass through a rule (e.g. extra keys per item).
-        foreach (['categories', 'channels', 'blacklist', 'tag_filters', 'alerts', 'destinations'] as $section) {
+        foreach (['categories', 'channels', 'blacklist', 'tag_filters', 'alerts', 'alert_presets', 'destinations'] as $section) {
             if (isset($validated[$section])) {
                 $validated[$section] = array_values($validated[$section]);
             }

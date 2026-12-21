@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BlacklistRule;
 use App\Models\Stream;
 use App\Services\TwitchUserLookup;
+use App\Support\Text;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -55,7 +56,9 @@ class BlacklistController extends Controller
         // Remove this account's existing streams matching the blacklist rule
         match ($type) {
             BlacklistRule::CHANNEL => Stream::ownedBy($owner)->where('user_login', $value)->delete(),
-            BlacklistRule::KEYWORD => Stream::ownedBy($owner)->where('title', 'like', '%'.strtolower($value).'%')->delete(),
+            BlacklistRule::KEYWORD => Stream::ownedBy($owner)->whereKey(
+                Stream::ownedBy($owner)->get(['id', 'title'])->filter(fn (Stream $s) => Text::containsAny((string) $s->title, [$value]))->modelKeys()
+            )->delete(),
             BlacklistRule::TAG => Stream::ownedBy($owner)->whereJsonContains('tags', $value)->delete(),
         };
 

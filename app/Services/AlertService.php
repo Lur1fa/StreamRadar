@@ -49,23 +49,21 @@ class AlertService
                 continue;
             }
 
-            if ($oldStream && $rule->matchesStream($oldStream)) {
-                $categoryChanged = $rule->notify_on_category_change
-                    && ($oldStream->game_name !== $stream->game_name);
+            $categoryChanged = $oldStream && $rule->notify_on_category_change && $oldStream->game_name !== $stream->game_name;
 
-                if (! $categoryChanged) {
+            if ($oldStream && ! $categoryChanged) {
+                if ($rule->matchesStream($oldStream)) {
+                    continue;
+                }
+
+                // A rerun became the real show: a late "goes live", once per broadcast.
+                if ($rule->excludes($oldStream) && (! $rule->notify_on_stream_start || self::hasSeen($rule, $stream))) {
                     continue;
                 }
             }
 
-            if ($rule->match_mode === 'first_time') {
-                $alreadyTriggered = StreamAlertTracking::where('alert_rule_id', $rule->id)
-                    ->where('stream_twitch_id', $stream->twitch_id)
-                    ->exists();
-
-                if ($alreadyTriggered) {
-                    continue;
-                }
+            if ($rule->match_mode === 'first_time' && self::hasSeen($rule, $stream)) {
+                continue;
             }
 
             self::track($rule, $stream, triggered: ! $silent);
@@ -108,6 +106,11 @@ class AlertService
             ['alert_rule_id' => $rule->id, 'stream_twitch_id' => $stream->twitch_id],
             ['streamer_login' => $stream->user_login, ...($triggered ? ['triggered_at' => now()] : [])],
         );
+    }
+
+    private static function hasSeen(AlertRule $rule, Stream $stream): bool
+    {
+        return StreamAlertTracking::where('alert_rule_id', $rule->id)->where('stream_twitch_id', $stream->twitch_id)->exists();
     }
 
     /**

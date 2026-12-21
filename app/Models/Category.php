@@ -35,6 +35,19 @@ class Category extends Model
         'tags',
     ];
 
+    /**
+     * The given ids that are categories of the account, in the given order.
+     *
+     * @param  array<int, int|string>  $ids
+     * @return list<int>
+     */
+    public static function ownIds(User|int $owner, array $ids): array
+    {
+        $own = static::ownedBy($owner)->whereIn('id', $ids)->pluck('id')->all();
+
+        return array_values(array_intersect(array_map('intval', $ids), $own));
+    }
+
     protected function casts(): array
     {
         return [

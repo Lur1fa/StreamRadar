@@ -53,8 +53,8 @@ class UserMoveDataCommand extends Command
         $this->table(['What', 'Rows'], $this->rows($moving));
 
         if ($replace && ($losing = array_filter($accounts->counts($to))) !== []) {
-            // Settings are replaced key by key and destinations added; neither is deleted.
-            unset($losing['settings'], $losing['notification_destinations']);
+            // Settings are replaced key by key, destinations and presets added; none are deleted.
+            unset($losing['settings'], $losing['notification_destinations'], $losing['alert_presets']);
             if ($losing !== []) {
                 $this->warn("This DELETES the data {$to->email} has now:");
                 $this->table(['What', 'Rows'], $this->rows($losing));
@@ -86,6 +86,7 @@ class UserMoveDataCommand extends Command
             'tracked_channels' => 'Followed channels',
             'blacklist_rules' => 'Blacklist entries',
             'alert_rules' => 'Alerts',
+            'alert_presets' => 'Alert presets',
             'notification_destinations' => 'Alert destinations',
             'streams' => 'Live streams',
             'history_events' => 'History events',

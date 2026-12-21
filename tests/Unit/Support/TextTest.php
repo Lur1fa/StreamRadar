@@ -30,3 +30,22 @@ test('containsAny matches any needle, ignoring case', function () {
     // Same as the loops it replaces: an empty keyword matches.
     expect(Text::containsAny('anything', ['']))->toBeTrue();
 });
+
+test('containsAny ignores capitals of any alphabet, fancy letters and invisible characters', function () {
+    expect(Text::containsAny('ÜBERTRAGUNG', ['übertragung']))->toBeTrue();
+    expect(Text::containsAny('𝗥𝗘𝗥𝗨𝗡 day 2', ['rerun']))->toBeTrue();
+    expect(Text::containsAny("RE\u{200B}RUN", ['rerun']))->toBeTrue();
+});
+
+test('containsAny keeps a space at the edge of a keyword', function () {
+    expect(Text::containsAny('On the road', [' ad ']))->toBeFalse();
+    expect(Text::containsAny('An ad break', [' ad ']))->toBeTrue();
+});
+
+test('containsAny does not take a keyword of invisible characters for an empty one', function () {
+    expect(Text::containsAny('anything', ["\u{200B}"]))->toBeFalse();
+});
+
+test('containsAny still works on invalid UTF-8', function () {
+    expect(Text::containsAny("RERUN \xC3\x28", ['rerun']))->toBeTrue();
+});

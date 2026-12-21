@@ -1,19 +1,26 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ChevronDown, X, AlertTriangle } from 'lucide-vue-next';
+import { AlertTriangle, BellOff, BellRing, Bookmark, Check, ListFilter, MessageSquare, Pencil, Plus, Send, Type } from 'lucide-vue-next';
+import { Link } from '@inertiajs/vue3';
 import AlertTemplateBuilder from '@/components/AlertTemplateBuilder.vue';
-import { useChipInput } from '@/composables/useChipInput';
+import ChipField from '@/components/alerts/ChipField.vue';
+import PhraseField from '@/components/alerts/PhraseField.vue';
+import RuleLine from '@/components/alerts/RuleLine.vue';
+import RuleRow from '@/components/alerts/RuleRow.vue';
+import TitleTester from '@/components/alerts/TitleTester.vue';
+import { checkbox, choice, field, fieldBg, note, pillButton, primaryButton, select, softButton } from '@/components/alerts/styles';
 import { destinationChannels, distinctTags } from '@/utils';
-import type { AlertRuleFields, AlertTemplateBlock, AlertTemplateFields, Category, DestinationType, DestinationTypeInfo } from '@/types';
+import { ALL_PARTS, applyPreset, partsFrom, RERUN_WORDS } from '@/utils/alertPresets';
+import type { AlertPreset, AlertPresetPart, AlertRuleFields, AlertTemplateBlock, AlertTemplateFields, Category, DestinationType, DestinationTypeInfo } from '@/types';
 
 /**
- * The "Notify me via … when … in …" form of an alert rule, for creating
- * (`variant="create"`) and for editing (`variant="edit"`). It fills in the
- * given Inertia form and emits `submit` once the form is ready to send.
+ * The form of an alert rule, one row per part, for creating and editing. It fills in the
+ * given Inertia form and emits `submit` once the form is ready to send. For a preset, each
+ * part has a checkbox (the form's `parts`), and there is no channel to choose.
  */
 const props = defineProps<{
-    form: AlertRuleFields & { processing: boolean; errors: Partial<Record<string, string>> };
-    variant: 'create' | 'edit';
+    form: AlertRuleFields & { parts?: AlertPresetPart[]; processing: boolean; errors: Partial<Record<string, string>> };
+    variant: 'create' | 'edit' | 'preset';
     categories: Category[];
     /** The server's destination types (DestinationType::forBrowser()). */
     types: DestinationTypeInfo[];
@@ -23,27 +30,52 @@ const props = defineProps<{
     templateFields: AlertTemplateFields;
     /** The built-in message as blocks. */
     templateDefaultMessage: AlertTemplateBlock[];
+    /** Offered at the top of a rule. */
+    presets?: AlertPreset[];
 }>();
 
-const emit = defineEmits<{ submit: []; cancel: [] }>();
+const emit = defineEmits<{ submit: []; cancel: []; /** Keep these settings as a preset. */ savePreset: [fields: AlertRuleFields] }>();
 
-const isEdit = props.variant === 'edit';
-// The edit form sits on a grey panel, the new-alert form on a white card.
-const fieldBg = isEdit ? 'bg-white' : 'bg-gray-50';
-const offPill = isEdit ? 'bg-gray-100' : 'bg-gray-50';
+const RERUNS = { label: 'Reruns', words: RERUN_WORDS };
+const isPreset = props.variant === 'preset';
 
 const channels = computed(() => destinationChannels(props.types));
 const availableTags = computed(() => distinctTags(props.categories));
 
 // The modes start from what the rule already has; an empty form means anyone, any category.
 const channelMode = ref<'anyone' | 'specific'>(props.form.streamer_login ? 'specific' : 'anyone');
-const categoryMode = ref<'any' | 'specific' | 'tagged'>(
-    props.form.category_tags.length ? 'tagged' : (props.form.category_ids.length || props.form.category_id) ? 'specific' : 'any',
-);
-const hasFilters = computed(() => !!(props.form.min_viewers || props.form.min_avg_viewers || props.form.language || props.form.keywords.length));
-const showFilters = ref(isEdit && hasFilters.value);
+const categoryMode = ref(categoryModeOf());
 
-const { input: kwInput, add: addKw, remove: removeKw } = useChipInput(() => props.form.keywords, v => (props.form.keywords = v));
+function categoryModeOf(): 'any' | 'specific' | 'tagged' {
+    return props.form.category_tags.length ? 'tagged' : props.form.category_ids.length ? 'specific' : 'any';
+}
+
+// ── Presets ─────────────────────────────────────────────────────────
+const settings = () => partsFrom(props.form, ALL_PARTS);
+const applied = ref<{ name: string; before: ReturnType<typeof settings>; mode: typeof categoryMode.value; after: string } | null>(null);
+// Undo is offered until something else changes.
+const canUndo = computed(() => applied.value?.after === JSON.stringify(settings()));
+
+function usePreset(preset: AlertPreset) {
+    const before = settings();
+    const mode = categoryMode.value;
+    applyPreset(props.form, preset, props.categories.map(c => c.id));
+    if (preset.parts.when) categoryMode.value = categoryModeOf();
+    applied.value = { name: preset.name, before, mode, after: JSON.stringify(settings()) };
+}
+
+function undoPreset() {
+    if (!applied.value) return;
+    Object.assign(props.form, ...Object.values(applied.value.before));
+    categoryMode.value = applied.value.mode;
+    applied.value = null;
+}
+
+/** For a part's row: undefined in a rule, which has every part. */
+const included = (part: AlertPresetPart) => (isPreset ? !!props.form.parts?.includes(part) : undefined);
+function include(part: AlertPresetPart, on: boolean) {
+    props.form.parts = ALL_PARTS.filter(p => (p === part ? on : props.form.parts?.includes(p)));
+}
 
 // A name for a new rule that is left unnamed.
 const autoName = computed(() => {
@@ -54,149 +86,158 @@ const autoName = computed(() => {
     } else if (categoryMode.value === 'tagged' && props.form.category_tags.length) {
         what = props.form.category_tags.join(', ');
     }
-    return `${who} — ${what}`;
+    return `${who} — ${what}`.slice(0, 255);
 });
 
-const warnings = computed(() => channels.value
-    .filter(c => props.form[c.flag] && !props.readyTypes.includes(c.value))
-    .map(c => c.value === 'email'
-        ? 'No enabled Email destination, or no mail server yet — Settings → Notifications'
-        : `No enabled ${c.label} destination — Settings → Notifications`));
+const missing = computed(() => channels.value.filter(c => props.form[c.flag] && !props.readyTypes.includes(c.value)));
+// The notification editor shows its own errors.
+const errors = computed(() => Object.entries(props.form.errors).filter(([key]) => !key.startsWith('notification_template')).map(([, message]) => message));
 
-function submit() {
+/** What the choices that are not showing leave behind goes. */
+function tidied(): Pick<AlertRuleFields, 'streamer_login' | 'exclude' | 'category_ids' | 'category_tags'> {
     const f = props.form;
-    if (!isEdit && !f.name) f.name = autoName.value;
-    if (channelMode.value === 'anyone') f.streamer_login = '';
-    if (categoryMode.value !== 'specific') { f.category_id = null; f.category_ids = []; }
-    if (categoryMode.value !== 'tagged') f.category_tags = [];
-    emit('submit');
+    const anyone = channelMode.value === 'anyone';
+    return {
+        streamer_login: anyone ? '' : f.streamer_login,
+        exclude: anyone ? f.exclude : { ...f.exclude, channels: [] },
+        category_ids: categoryMode.value === 'specific' ? f.category_ids : [],
+        category_tags: categoryMode.value === 'tagged' ? f.category_tags : [],
+    };
 }
 
-const select = 'px-3 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white border border-gray-200 dark:border-zinc-700 outline-none focus:ring-2 focus:ring-purple-500 font-medium';
-const field = `px-3 py-1.5 text-sm rounded-lg ${fieldBg} dark:bg-zinc-800 text-gray-900 dark:text-white border border-gray-200 dark:border-zinc-700 outline-none`;
-const choice = (on: boolean) => ['inline-flex px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer transition-all border',
-    on ? 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-500/30' : 'bg-gray-50 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 border-transparent'];
+function submit() {
+    Object.assign(props.form, tidied());
+    if (!isPreset && !props.form.name.trim()) props.form.name = autoName.value;
+    emit('submit');
+}
 </script>
 
 <template>
-    <div :class="isEdit ? 'space-y-4' : 'space-y-5'">
-        <!-- Notify me via -->
-        <div class="flex flex-wrap items-center gap-2">
-            <span class="text-sm font-semibold text-gray-900 dark:text-white">Notify me via</span>
-            <label v-for="c in channels" :key="c.flag" :class="['inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-all border',
-                form[c.flag] ? c.on : `${offPill} dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 border-transparent`]">
-                <input type="checkbox" v-model="form[c.flag]" class="sr-only" />
-                {{ c.label }}
-            </label>
-        </div>
-
-        <!-- when … -->
-        <div class="flex flex-wrap items-center gap-2">
-            <span class="text-sm font-semibold text-gray-900 dark:text-white">when</span>
-            <select v-model="channelMode" :class="select">
-                <option value="anyone">anyone</option>
-                <option value="specific">specific channel</option>
-            </select>
-            <input v-if="channelMode === 'specific'" v-model="form.streamer_login" type="text" placeholder="channel login"
-                autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"
-                class="px-3 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white border border-gray-200 dark:border-zinc-700 outline-none focus:ring-2 focus:ring-purple-500 w-40" />
-        </div>
-
-        <!-- triggers -->
-        <div class="flex flex-col gap-2 pl-0.5">
-            <label class="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" v-model="form.notify_on_stream_start" :disabled="!form.notify_on_category_change" class="rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" />
-                <span class="text-sm text-gray-700 dark:text-zinc-300">goes live</span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" v-model="form.notify_on_category_change" :disabled="!form.notify_on_stream_start" class="rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" />
-                <span class="text-sm text-gray-700 dark:text-zinc-300">changes game / category</span>
-            </label>
-        </div>
-
-        <!-- in … -->
-        <div class="flex flex-wrap items-center gap-2">
-            <span class="text-sm font-semibold text-gray-900 dark:text-white">in</span>
-            <select v-model="categoryMode" :class="select">
-                <option value="any">any followed category</option>
-                <option value="specific">specific categories</option>
-                <option v-if="availableTags.length" value="tagged">tagged categories</option>
-            </select>
-            <div v-if="categoryMode === 'specific'" class="flex flex-wrap gap-1">
-                <label v-for="cat in categories" :key="cat.id" :class="choice(form.category_ids.includes(cat.id))">
-                    <input type="checkbox" :value="cat.id" v-model="form.category_ids" class="sr-only" />
-                    {{ cat.name }}
-                </label>
-            </div>
-            <div v-if="categoryMode === 'tagged'" class="flex flex-wrap gap-1">
-                <label v-for="tag in availableTags" :key="tag" :class="choice(form.category_tags.includes(tag))">
-                    <input type="checkbox" :value="tag" v-model="form.category_tags" class="sr-only" />
-                    {{ tag }}
-                </label>
-            </div>
-        </div>
-
-        <!-- Filters -->
-        <button type="button" @click="showFilters = !showFilters" class="flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-zinc-400 hover:text-gray-600 dark:hover:text-zinc-300 transition-colors">
-            <ChevronDown class="w-3.5 h-3.5 transition-transform" :class="{ 'rotate-180': showFilters }" />
-            {{ showFilters ? 'Hide filters' : 'Add filters' }}
-            <span v-if="hasFilters && !showFilters" class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
-        </button>
-
-        <div v-if="showFilters" class="space-y-3 pl-0.5">
-            <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm text-gray-600 dark:text-zinc-400">with at least</span>
-                <input v-model.number="form.min_viewers" type="number" min="0" placeholder="0" :class="[field, 'w-20 text-center']" />
-                <span class="text-sm text-gray-600 dark:text-zinc-400">viewers</span>
-                <span class="text-sm text-gray-600 dark:text-zinc-400">and avg</span>
-                <input v-model.number="form.min_avg_viewers" type="number" min="0" placeholder="0" :class="[field, 'w-20 text-center']" />
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm text-gray-600 dark:text-zinc-400">streaming in</span>
-                <input v-model="form.language" type="text" placeholder="any" autocomplete="off" :class="[field, 'w-16 text-center placeholder:text-gray-500 dark:placeholder:text-zinc-400']" />
-                <span class="text-sm text-gray-600 dark:text-zinc-400">language</span>
-            </div>
-            <div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-sm text-gray-600 dark:text-zinc-400">title contains</span>
-                    <div class="flex flex-wrap gap-1" v-if="form.keywords.length">
-                        <span v-for="kw in form.keywords" :key="kw" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">
-                            {{ kw }} <button type="button" @click="removeKw(kw)" class="hover:text-red-500"><X class="w-3 h-3" /></button>
+    <form class="px-5" @submit.prevent="submit">
+        <div class="divide-y divide-gray-100 dark:divide-zinc-800">
+            <RuleRow v-if="isPreset" label="Preset name" :icon="Bookmark" for="alert-preset-name">
+                <input id="alert-preset-name" v-model="form.name" type="text" maxlength="100" placeholder="No reruns" autocomplete="off" :class="[field, 'w-full max-w-md']" />
+                <p class="mt-2 text-xs text-gray-500 dark:text-zinc-400">Tick what this preset fills in. The rest of a rule stays as it is.</p>
+            </RuleRow>
+            <RuleRow v-else label="Presets" :icon="Bookmark">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button v-for="p in presets" :key="p.id" type="button" :class="[pillButton, 'max-w-full']" :aria-label="`Add preset ${p.name}`" @click="usePreset(p)"><Plus class="h-3 w-3 shrink-0" /><span class="truncate">{{ p.name }}</span></button>
+                    <span v-if="!presets?.length" :class="[note, 'sm:pt-1.5']">No presets yet. Fill in a rule, then choose Save as preset.</span>
+                    <span role="status" class="text-xs">
+                        <span v-if="canUndo" class="ml-1 inline-flex items-center gap-2">
+                            <span class="inline-flex items-center gap-1 text-green-700 dark:text-green-400"><Check class="h-3.5 w-3.5" />Added {{ applied?.name }}</span>
+                            <button type="button" class="font-medium text-purple-700 dark:text-purple-300 hover:underline" @click="undoPreset">Undo</button>
                         </span>
+                    </span>
+                </div>
+            </RuleRow>
+
+            <RuleRow label="When" :icon="BellRing" :included="included('when')" @update:included="include('when', $event)">
+                <div class="space-y-3">
+                    <div v-if="!isPreset" class="flex flex-wrap items-center gap-2">
+                        <select v-model="channelMode" aria-label="Who" :class="select">
+                            <option value="anyone">anyone</option>
+                            <option value="specific">a specific channel</option>
+                        </select>
+                        <input v-if="channelMode === 'specific'" v-model="form.streamer_login" type="text" aria-label="Channel login" placeholder="channel login"
+                            autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" :class="[field, 'w-44']" />
+                    </div>
+                    <!-- One of the two stays on. -->
+                    <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-700 dark:text-zinc-300">
+                        <label class="inline-flex cursor-pointer items-center gap-2"><input v-model="form.notify_on_stream_start" type="checkbox" :disabled="!form.notify_on_category_change" :class="checkbox" />goes live</label>
+                        <label class="inline-flex cursor-pointer items-center gap-2"><input v-model="form.notify_on_category_change" type="checkbox" :disabled="!form.notify_on_stream_start" :class="checkbox" />changes game or category</label>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span :class="note">in</span>
+                        <select v-model="categoryMode" aria-label="Categories" :class="select">
+                            <option value="any">any followed category</option>
+                            <option value="specific">specific categories</option>
+                            <option v-if="availableTags.length || categoryMode === 'tagged'" value="tagged">tagged categories</option>
+                        </select>
+                        <template v-if="categoryMode === 'specific'">
+                            <label v-for="cat in categories" :key="cat.id" :class="choice(form.category_ids.includes(cat.id))">
+                                <input v-model="form.category_ids" type="checkbox" :value="cat.id" class="sr-only" />{{ cat.name }}
+                            </label>
+                        </template>
+                        <template v-if="categoryMode === 'tagged'">
+                            <label v-for="tag in availableTags" :key="tag" :class="choice(form.category_tags.includes(tag))">
+                                <input v-model="form.category_tags" type="checkbox" :value="tag" class="sr-only" />{{ tag }}
+                            </label>
+                        </template>
                     </div>
                 </div>
-                <div class="flex gap-2 mt-1.5">
-                    <input v-model="kwInput" @keydown.enter.prevent="addKw" placeholder="add keyword" :class="[field, 'flex-1']" />
-                    <button type="button" @click="addKw" class="px-3 py-1.5 text-xs font-medium bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-600">Add</button>
+            </RuleRow>
+
+            <RuleRow label="Only if" :icon="ListFilter" :included="included('only_if')" @update:included="include('only_if', $event)">
+                <div class="space-y-3">
+                    <RuleLine label="Viewers">
+                        <span :class="note">at least</span>
+                        <input v-model.number="form.min_viewers" type="number" min="0" placeholder="0" aria-label="Minimum viewers" :class="[field, 'w-24']" />
+                        <span :class="note">now, and</span>
+                        <input v-model.number="form.min_avg_viewers" type="number" min="0" placeholder="0" aria-label="Minimum average viewers" :class="[field, 'w-24']" />
+                        <span :class="note">on average</span>
+                    </RuleLine>
+                    <RuleLine label="Language">
+                        <input v-model="form.language" type="text" maxlength="10" placeholder="any" autocomplete="off" aria-label="Language" :class="[field, 'w-24']" />
+                    </RuleLine>
+                    <RuleLine label="Title contains">
+                        <PhraseField v-model="form.keywords" :whole-word="false" tone="amber" label="Title contains" placeholder="any title" />
+                    </RuleLine>
                 </div>
-            </div>
+            </RuleRow>
+
+            <RuleRow label="Don’t alert if" :icon="BellOff" tone="red" :included="included('dont_alert')" @update:included="include('dont_alert', $event)">
+                <div class="space-y-3">
+                    <RuleLine label="Title contains">
+                        <PhraseField v-model="form.exclude.titles" whole-word tone="red" label="Don't alert if the title contains" placeholder="rerun, replay" :suggestion="RERUNS" />
+                    </RuleLine>
+                    <RuleLine label="Twitch tag is">
+                        <ChipField v-model="form.exclude.tags" tone="red" label="Don't alert for Twitch tags" placeholder="Rerun" />
+                    </RuleLine>
+                    <RuleLine v-if="channelMode === 'anyone'" label="Channel is">
+                        <ChipField v-model="form.exclude.channels" login tone="red" label="Don't alert for channels" placeholder="channel login" />
+                    </RuleLine>
+                </div>
+            </RuleRow>
+
+            <RuleRow v-if="included('only_if') !== false || included('dont_alert')" label="Try a title" :icon="Type" :for="`alert-title-${variant}`">
+                <TitleTester :id="`alert-title-${variant}`" :keywords="included('only_if') === false ? [] : form.keywords" :excluded="included('dont_alert') === false ? [] : form.exclude.titles" />
+            </RuleRow>
+
+            <RuleRow label="Send to" :icon="Send" :included="included('send_to')" @update:included="include('send_to', $event)">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap gap-2">
+                        <label v-for="c in channels" :key="c.flag" :class="['inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors border has-focus-visible:ring-2 has-focus-visible:ring-purple-500',
+                            form[c.flag] ? c.on : `${fieldBg} dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 border-transparent`]">
+                            <input v-model="form[c.flag]" type="checkbox" class="sr-only" />{{ c.label }}
+                        </label>
+                    </div>
+                    <p v-for="c in missing" :key="c.flag" class="flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-400">
+                        <AlertTriangle class="w-3.5 h-3.5 shrink-0" />
+                        <span>{{ c.value === 'email' ? 'No enabled Email destination, or no mail server yet.' : `No enabled ${c.label} destination.` }} <Link href="/settings#section-notifications" class="underline">Open Settings</Link></span>
+                    </p>
+                </div>
+            </RuleRow>
+
+            <RuleRow label="Notification" :icon="MessageSquare" :included="included('notification')" @update:included="include('notification', $event)">
+                <div class="sm:pt-2">
+                    <AlertTemplateBuilder v-model="form.notification_template" :fields="templateFields" :default-message="templateDefaultMessage"
+                        :errors="form.errors as Record<string, string>" :field-bg="fieldBg" />
+                </div>
+            </RuleRow>
+
+            <RuleRow v-if="!isPreset" label="Name" :icon="Pencil" :for="`alert-name-${variant}`">
+                <input :id="`alert-name-${variant}`" v-model="form.name" type="text" maxlength="255" :placeholder="autoName" :class="[field, 'w-full max-w-md']" />
+            </RuleRow>
         </div>
 
-        <!-- Notification -->
-        <AlertTemplateBuilder v-model="form.notification_template" :fields="templateFields" :default-message="templateDefaultMessage"
-            :errors="form.errors as Record<string, string>" :field-bg="fieldBg" />
-
-        <!-- Name -->
-        <div :class="['flex flex-wrap items-center gap-2 border-t dark:border-zinc-800', isEdit ? 'pt-3 border-gray-200' : 'pt-2 border-gray-100']">
-            <span class="text-xs text-gray-600 dark:text-zinc-400">Alert name <span v-if="!isEdit" class="text-gray-500 dark:text-zinc-400">optional</span></span>
-            <input v-model="form.name" type="text" :placeholder="isEdit ? undefined : autoName" :class="[field, 'flex-1 placeholder:text-gray-500 dark:placeholder:text-zinc-400']" />
+        <div class="flex flex-wrap items-center gap-2 py-4 border-t border-gray-100 dark:border-zinc-800">
+            <ul v-if="errors.length" role="alert" class="w-full text-xs font-medium text-red-700 dark:text-red-400">
+                <li v-for="e in errors" :key="e">{{ e }}</li>
+            </ul>
+            <button type="submit" :disabled="form.processing" :class="primaryButton">{{ { create: 'Create alert', edit: 'Save', preset: 'Save preset' }[variant] }}</button>
+            <button type="button" :class="softButton" @click="emit('cancel')">Cancel</button>
+            <button v-if="!isPreset" type="button" :class="[softButton, 'inline-flex items-center gap-1.5 sm:ml-auto']" @click="emit('savePreset', { ...form, ...tidied() })"><Bookmark class="h-4 w-4" />Save as preset</button>
         </div>
-
-        <!-- Warnings -->
-        <div v-if="warnings.length" class="space-y-1.5">
-            <div v-for="w in warnings" :key="w" class="flex items-center gap-2 px-3 py-2 text-xs font-medium bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 rounded-lg">
-                <AlertTriangle class="w-3.5 h-3.5 shrink-0" /> {{ w }}
-            </div>
-        </div>
-
-        <div v-if="isEdit" class="flex gap-2">
-            <button type="button" @click="submit" :disabled="form.processing || !form.name"
-                class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">Save</button>
-            <button type="button" @click="emit('cancel')" class="px-4 py-2 text-sm font-medium text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">Cancel</button>
-        </div>
-        <button v-else type="button" @click="submit" :disabled="form.processing"
-            class="w-full py-2.5 text-sm font-semibold bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">
-            Create Alert
-        </button>
-    </div>
+    </form>
 </template>

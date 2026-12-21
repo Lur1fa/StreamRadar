@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AlertPreset;
 use App\Models\AlertRule;
 use App\Models\Category;
 use App\Models\NotificationDestination;
 use App\Models\TrackedChannel;
 use App\Models\User;
+use App\Services\AlertRuleInput;
 use App\Services\AlertService;
 use App\Services\AlertTemplateRenderer;
 use App\Services\AlertTemplateValidator;
@@ -16,6 +18,7 @@ use App\Services\Notifications\SampleAlerts;
 use App\Services\TwitchUserLookup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -44,6 +47,7 @@ class AlertController extends Controller
 
         return Inertia::render('Alerts', [
             'alertRules' => $alertRules,
+            'alertPresets' => AlertPreset::ownedBy($user)->orderBy('name')->get(['id', 'name', 'parts']),
             'categories' => $categories,
             'readyTypes' => $readyTypes,
             'destinationTypes' => DestinationType::forBrowser(),
@@ -94,6 +98,17 @@ class AlertController extends Controller
         return back()->with('success', 'Alert rule updated.');
     }
 
+    /** A copy of the rule, which like a new one stays quiet about streams that are already live. */
+    public function duplicate(AlertRule $alert, AlertService $alertService): RedirectResponse
+    {
+        $copy = $alert->replicate();
+        $copy->name = Str::limit($alert->name, 248, '').' (copy)';
+        $copy->save();
+        $alertService->seedTrackingForRule($copy);
+
+        return back()->with('success', 'Alert rule duplicated.');
+    }
+
     public function destroy(AlertRule $alert): RedirectResponse
     {
         $alert->trackings()->delete();
@@ -111,51 +126,30 @@ class AlertController extends Controller
      */
     private function rules(Request $request, bool $creating): array
     {
-        $optional = $creating ? [] : ['sometimes'];
-
         return [
             'name' => [$creating ? 'required' : 'sometimes', 'string', 'max:255'],
             'is_active' => ['sometimes', 'boolean'],
             'streamer_login' => ['nullable', 'string', 'max:255'],
             'category_id' => ['nullable', Rule::exists('categories', 'id')->where('owner_id', $request->user()->id)],
-            'category_ids' => ['nullable', 'array'],
-            'category_ids.*' => ['integer'],
-            'category_tags' => ['nullable', 'array'],
-            'min_viewers' => ['nullable', 'integer', 'min:0'],
-            'min_avg_viewers' => ['nullable', 'integer', 'min:0'],
-            'language' => ['nullable', 'string', 'max:10'],
-            'keywords' => ['nullable', 'array'],
-            ...array_fill_keys([...DestinationType::ruleFlags(), 'notify_on_category_change', 'notify_on_stream_start'], [...$optional, 'boolean']),
-            'notification_template' => [...$optional, 'nullable', 'array'],
+            ...AlertRuleInput::rules($creating),
         ];
     }
 
     /**
-     * Validated input as stored: own categories only, the streamer login
-     * lower-cased and tracked, the template checked.
+     * Validated input as stored (AlertRuleInput), the streamer login lower-cased
+     * and tracked.
      *
      * @param  array<string, mixed>  $validated
      * @return array<string, mixed>
      */
     private function prepare(Request $request, array $validated, TwitchUserLookup $lookup): array
     {
-        // Ids of categories removed since the rule was written are dropped
-        // instead of rejected, so an old rule stays editable.
-        if (! empty($validated['category_ids'])) {
-            $own = Category::ownedBy($request->user())->whereIn('id', $validated['category_ids'])->pluck('id')->all();
-            $validated['category_ids'] = array_values(array_intersect(array_map('intval', $validated['category_ids']), $own));
-        }
-
         if (! empty($validated['streamer_login'])) {
             $validated['streamer_login'] = strtolower($validated['streamer_login']);
             $this->ensureChannelTracked($request->user(), $validated['streamer_login'], $lookup);
         }
 
-        if (array_key_exists('notification_template', $validated)) {
-            $validated['notification_template'] = app(AlertTemplateValidator::class)->validate($validated['notification_template']);
-        }
-
-        return $validated;
+        return app(AlertRuleInput::class)->prepare($request->user(), $validated);
     }
 
     private function ensureChannelTracked(User $owner, string $login, TwitchUserLookup $lookup): void

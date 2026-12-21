@@ -21,13 +21,13 @@ function withCosmetics<T extends Omit<ChatMessage, 'type' | 'channel'>>(m: T, e:
     return { ...m, paint: e.paint, emote_set: e.emote_set, extra_badges: e.badge ? [...badges, e.badge] : badges };
 }
 
-/** Apply chat events to the list. `added` is true when a message or notice was added. */
-export function reduceChat(items: Item[], events: ChatEvent[], opts: ReduceOptions): { items: Item[]; added: boolean } {
+/** Apply chat events to the list. `added` counts the new messages and notices. */
+export function reduceChat(items: Item[], events: ChatEvent[], opts: ReduceOptions): { items: Item[]; added: number } {
     const remove = opts.deletedStyle === 'delete';
     const mark = (pick: (i: Item) => boolean) => (remove ? next.filter((i) => !pick(i)) : next.map((i) => (pick(i) && !i.deleted ? { ...i, deleted: true } : i)));
 
     let next = items;
-    let added = false;
+    let added = 0;
     for (const e of events) {
         switch (e.type) {
             case 'message':
@@ -37,7 +37,7 @@ export function reduceChat(items: Item[], events: ChatEvent[], opts: ReduceOptio
                 const text = e.type === 'message' ? e.text : e.message?.text;
                 if (text !== undefined && opts.hide(text)) break;
                 next = [...next, e];
-                added = true;
+                added++;
                 break;
             }
             case 'delete':

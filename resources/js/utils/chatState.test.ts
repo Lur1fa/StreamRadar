@@ -13,8 +13,8 @@ const ids = (items: Item[]) => items.map((i) => `${i.id}${i.deleted ? '*' : ''}`
 test('a hidden message is not added', () => {
     const r = reduceChat([], [msg('1', 'a', 'spam'), msg('2', 'a', 'ok')], opts('delete', { hide: (t: string) => t === 'spam' }));
     assert.deepEqual(ids(r.items), ['2']);
-    assert.equal(r.added, true);
-    assert.equal(reduceChat([], [msg('1', 'a', 'spam')], opts('delete', { hide: () => true })).added, false);
+    assert.equal(r.added, 1);
+    assert.equal(reduceChat([], [msg('1', 'a', 'spam')], opts('delete', { hide: () => true })).added, 0);
 });
 
 test('delete removes with the delete style and marks otherwise', () => {
@@ -53,7 +53,7 @@ test('room state events change nothing here', () => {
     const items = reduceChat([], [msg('1')], opts('delete')).items;
     const r = reduceChat(items, [{ type: 'room_state', channel: 'c', slow: 3 }], opts('delete'));
     assert.equal(r.items, items);
-    assert.equal(r.added, false);
+    assert.equal(r.added, 0);
 });
 
 test('shared chat messages are hidden only when asked', () => {
@@ -70,7 +70,7 @@ test("new cosmetics go to all of the user's messages and keep their other badges
     const { items: next, added } = reduceChat(items, [event], opts('delete'));
 
     const [one, two, three] = next.map((i) => (i.type === 'message' ? i : i.message!));
-    assert.equal(added, false);
+    assert.equal(added, 0);
     for (const m of [one, three]) {
         assert.deepEqual([m.paint, m.emote_set, m.extra_badges.map((b) => b.key)], ['P', 'S', ['ffz:1', '7tv:new']]);
     }

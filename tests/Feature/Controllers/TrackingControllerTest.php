@@ -62,6 +62,18 @@ test('PUT /tracking/categories/{id} updates category settings', function () {
         ->and($category->min_viewers)->toBe(50);
 });
 
+test('PUT /tracking/categories/{id} applies new filters to the kept streams at once', function () {
+    $category = Category::factory()->create(['is_active' => true]);
+    Stream::factory()->forCategory($category)->create(['user_login' => 'english', 'language' => 'en']);
+    Stream::factory()->forCategory($category)->create(['user_login' => 'russian', 'language' => 'ru']);
+    $this->mock(SyncService::class)->shouldReceive('syncCategory')->once()
+        ->withArgs(fn ($c, $silent) => $c->is($category) && $silent === true)->andReturn([]);
+
+    $this->put("/tracking/categories/{$category->id}", ['filter_source' => 'custom', 'languages' => ['en']])->assertRedirect();
+
+    expect(Stream::pluck('user_login')->all())->toBe(['english']);
+});
+
 test('DELETE /tracking/categories/{id} deletes category and streams', function () {
     $category = Category::factory()->create();
     Stream::factory()->forCategory($category)->count(3)->create();

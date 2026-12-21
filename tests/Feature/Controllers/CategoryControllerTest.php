@@ -73,17 +73,17 @@ test('filters out blacklisted channels, keywords and tags', function () {
         ->and($logins)->toContain('torimiisu');
 });
 
-test('language filter starts on the account global languages', function () {
+test('All live shows every language, whatever the account default languages are', function () {
     setAccountSetting('global_languages', json_encode(['de', 'pl']));
     fakeCategory();
 
     $this->get('/category/just-chatting')
-        ->assertInertia(fn ($page) => $page->where('filters.languages', ['de', 'pl']));
+        ->assertInertia(fn ($page) => $page->where('filters.languages', []));
 
-    Http::assertSent(fn ($r) => str_contains($r->body(), 'broadcasterLanguages') && $r['variables']['languages'] === ['DE', 'PL']);
+    Http::assertNotSent(fn ($r) => str_contains($r->body(), 'broadcasterLanguages') && ! empty($r['variables']['languages']));
 });
 
-test('languages in the query override the account default and are validated', function () {
+test('languages in the query are validated', function () {
     setAccountSetting('global_languages', json_encode(['de']));
     fakeCategory();
 
@@ -93,7 +93,7 @@ test('languages in the query override the account default and are validated', fu
     Http::assertSent(fn ($r) => str_contains($r->body(), 'broadcasterLanguages') && $r['variables']['languages'] === ['EN', 'ASL']);
 });
 
-test('an empty language selection in the query is not replaced by the default', function () {
+test('an empty language selection in the query means every language', function () {
     setAccountSetting('global_languages', json_encode(['de']));
     fakeCategory();
 
@@ -223,12 +223,7 @@ test('a placeholder slug resolves the category by name', function () {
 });
 
 test('language codes Twitch does not know never reach Twitch', function () {
-    setAccountSetting('global_languages', json_encode(['us', 'de']));
     fakeCategory();
-
-    $this->get('/category/just-chatting')
-        ->assertOk()
-        ->assertInertia(fn ($page) => $page->where('filters.languages', ['de']));
 
     $this->get('/category/just-chatting?languages[]=xx&languages[]=en&languages[]=he')
         ->assertOk()

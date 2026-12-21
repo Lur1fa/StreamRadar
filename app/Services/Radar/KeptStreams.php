@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TrackedChannel;
 use App\Models\User;
+use App\Services\Blacklist;
 use App\Support\Twitch;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -79,6 +80,44 @@ class KeptStreams
             ->get()
             ->mapWithKeys(fn ($row) => [(int) $row->category_id => ['count' => (int) $row->total, 'viewers' => (int) $row->viewers]])
             ->all();
+    }
+
+    /**
+     * Drop the account's kept category streams that its current filters, pauses and blacklist no longer let through,
+     * so an edit shows at once instead of after the next sync. Needs no Twitch: it judges the stored rows. A followed
+     * channel's stream stays, as the sync keeps it whatever its category's filters say.
+     *
+     * @return int streams removed
+     */
+    public static function prune(User $user): int
+    {
+        $followed = array_flip(array_map('strtolower', self::followedLogins($user)));
+        $blacklist = Blacklist::for($user);
+        $filters = [];
+        $removed = 0;
+
+        $streams = Stream::with('category')->ownedBy($user)->whereNotNull('category_id')->get();
+        foreach ($streams as $stream) {
+            if (isset($followed[strtolower($stream->user_login)])) {
+                continue;
+            }
+
+            $category = $stream->category;
+            $row = $stream->only(['user_login', 'title', 'viewer_count', 'language']) + ['tags' => $stream->tags ?? []];
+            $avg = $stream->avg_viewers !== null ? [strtolower($stream->user_login) => (int) $stream->avg_viewers] : [];
+
+            $keep = $category !== null
+                && $category->is_active
+                && ! $blacklist->blocks($row)
+                && StreamFilters::passes($row, $filters[$category->id] ??= $category->effectiveFilters(), $avg);
+
+            if (! $keep) {
+                $stream->delete();
+                $removed++;
+            }
+        }
+
+        return $removed;
     }
 
     /** @return list<string> */

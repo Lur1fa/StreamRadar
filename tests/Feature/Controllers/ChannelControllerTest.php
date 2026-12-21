@@ -3,6 +3,8 @@
 use App\Models\BlacklistRule;
 use App\Models\TrackedChannel;
 use App\Models\User;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 
 function channelFixture(string $name): array
@@ -28,6 +30,58 @@ test('shows a live channel', function () {
 
     expect($response->inertiaProps('channel.profile_image_url'))->toStartWith('/relay/img/');
     assertNoThirdPartyImageUrls($response->inertiaProps());
+});
+
+/** The live channel, with About data answered from $about (an array body, or a status code). */
+function fakeChannelWithAbout(array|int $about): void
+{
+    Http::fake(['gql.twitch.tv/*' => fn (Request $request) => str_contains($request->data()['query'] ?? '', 'panels {')
+        ? (is_int($about) ? Http::response('nope', $about) : Http::response($about))
+        : Http::response(channelFixture('channel_live'))]);
+}
+
+test('panel images are relayed', function () {
+    Carbon::setTestNow('2026-12-21T12:00:00Z');
+    fakeChannelWithAbout(channelFixture('channel_about'));
+
+    $response = $this->get('/channel/tumblurr')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('about.description', "i'm a political commentator irl trying to avoid heated gaming moments")
+            ->has('about.panels', 3)
+            ->where('about.panels.0.title', 'DONO IF YOU WANT IDC NO TTS')
+            ->where('about.panels.0.link_url', 'https://streamlabs.com/hasanabi/tip')
+            ->has('about.socials', 4)
+            ->has('about.schedule', 6)
+            ->where('about.schedule.0.category', 'Just Chatting'));
+
+    foreach ($response->inertiaProps('about.panels') as $panel) {
+        expect($panel['image_url'])->toStartWith('/relay/img/')->toContain('/panels.twitch.tv/panel-207813352-image-');
+    }
+    assertNoThirdPartyImageUrls($response->inertiaProps());
+    Carbon::setTestNow();
+});
+
+test('about drops panel images outside the relay and has an empty schedule when there is none', function () {
+    $about = channelFixture('channel_about');
+    $about['data']['user']['channel']['schedule'] = null;
+    $about['data']['user']['panels'][0]['imageURL'] = 'https://evil.example/panel.png';
+    fakeChannelWithAbout($about);
+
+    $this->get('/channel/tumblurr')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('about.panels.0.image_url', null)
+            ->where('about.panels.0.title', 'DONO IF YOU WANT IDC NO TTS')
+            ->where('about.schedule', []));
+});
+
+test('the page still renders when the About data is unavailable', function () {
+    fakeChannelWithAbout(500);
+
+    $this->get('/channel/tumblurr')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('channel.login', 'tumblurr')->where('about', null));
 });
 
 test('shows an offline channel with its last broadcast', function () {

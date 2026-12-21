@@ -4,6 +4,7 @@ namespace App\Services\Twitch;
 
 use App\Services\Browse\SlicedPage;
 use App\Support\Twitch;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -23,6 +24,12 @@ class TwitchGqlService
 
     /** How long the list behind "Load more" is kept; the first page refreshes after LIST_CACHE_SECONDS. */
     private const PAGING_CACHE_SECONDS = 600;
+
+    /** How long a channel's About and schedule data is reused. */
+    private const ABOUT_CACHE_SECONDS = 600;
+
+    /** The most upcoming schedule segments returned. */
+    private const SCHEDULE_LIMIT = 20;
 
     /** Logins or ids per users query. */
     private const BATCH_SIZE = 100;
@@ -356,6 +363,106 @@ class TwitchGqlService
                 'category' => $last['game']['name'] ?? null,
             ],
         ];
+    }
+
+    /**
+     * A channel's description, panels, social links and upcoming schedule, in one request cached per login. Null when the user does not exist.
+     * Extension panels and panels with no title, text or image are skipped; links that are not https become null (socials are dropped).
+     *
+     * @return ?array{description: ?string, panels: list<array{title: ?string, description: ?string, image_url: ?string, link_url: ?string}>, socials: list<array{name: string, url: string}>, schedule: list<array{start_at: string, end_at: ?string, title: ?string, category: ?string}>}
+     */
+    public function channelAbout(string $login): ?array
+    {
+        $login = strtolower($login);
+        $about = Cache::remember("twitch:channel-about:{$login}", self::ABOUT_CACHE_SECONDS, function () use ($login) {
+            $u = $this->gql->query(GqlQueries::CHANNEL_ABOUT, ['login' => $login])['user'] ?? null;
+
+            // An unknown user is cached as false: null would read as a miss.
+            return empty($u) ? false : $this->aboutItem($u);
+        });
+
+        if ($about === false) {
+            return null;
+        }
+
+        // Filtered on every read, so a cached list never shows a segment that has ended since.
+        $now = now();
+        $upcoming = array_filter($about['schedule'], fn (array $s) => Carbon::parse($s['end_at'] ?? $s['start_at'])->greaterThan($now));
+        $about['schedule'] = array_slice(array_values($upcoming), 0, self::SCHEDULE_LIMIT);
+
+        return $about;
+    }
+
+    private function aboutItem(array $u): array
+    {
+        $panels = [];
+        foreach ($u['panels'] ?? [] as $p) {
+            if (($p['__typename'] ?? null) !== 'DefaultPanel') {
+                continue;
+            }
+            $panel = [
+                'title' => $this->text($p['title'] ?? null),
+                'description' => $this->text($p['description'] ?? null),
+                'image_url' => $this->text($p['imageURL'] ?? null),
+                'link_url' => $this->httpsUrl($p['linkURL'] ?? null),
+            ];
+            if ($panel['title'] !== null || $panel['description'] !== null || $panel['image_url'] !== null) {
+                $panels[] = $panel;
+            }
+        }
+
+        $socials = [];
+        foreach ($u['channel']['socialMedias'] ?? [] as $social) {
+            $name = $this->text($social['name'] ?? null);
+            $url = $this->httpsUrl($social['url'] ?? null);
+            if ($name !== null && $url !== null) {
+                $socials[] = ['name' => $name, 'url' => $url];
+            }
+        }
+
+        $schedule = [];
+        foreach ($u['channel']['schedule']['segments'] ?? [] as $segment) {
+            $start = $this->time($segment['startAt'] ?? null);
+            if ($start === null) {
+                continue;
+            }
+            $schedule[] = [
+                'start_at' => $start,
+                'end_at' => $this->time($segment['endAt'] ?? null),
+                'title' => $this->text($segment['title'] ?? null),
+                'category' => $this->text($segment['categories'][0]['name'] ?? null),
+            ];
+        }
+
+        return [
+            'description' => $this->text($u['description'] ?? null),
+            'panels' => $panels,
+            'socials' => $socials,
+            'schedule' => $schedule,
+        ];
+    }
+
+    /** Trimmed text, or null when empty. */
+    private function text(mixed $value): ?string
+    {
+        $value = is_string($value) ? trim($value) : '';
+
+        return $value === '' ? null : $value;
+    }
+
+    private function httpsUrl(mixed $url): ?string
+    {
+        $url = $this->text($url);
+
+        return $url !== null && strtolower((string) parse_url($url, PHP_URL_SCHEME)) === 'https' && parse_url($url, PHP_URL_HOST) ? $url : null;
+    }
+
+    /** A timestamp as Twitch sent it, or null when it is missing or unreadable. */
+    private function time(mixed $value): ?string
+    {
+        $value = $this->text($value);
+
+        return $value !== null && strtotime($value) !== false ? $value : null;
     }
 
     /** @return array<int, array{id: string, login: string, display_name: string, profile_image_url: ?string}> */

@@ -64,6 +64,7 @@ class ChannelController extends Controller
             'channel' => $channel,
             'tab' => $tab,
             ...$lists,
+            'about' => $this->about($login, $twitch, $images),
             'tracked' => TrackedChannel::ownedBy($request->user())
                 ->where('user_login', $channel['login'])
                 ->where('is_active', true)
@@ -104,6 +105,26 @@ class ChannelController extends Controller
         }
 
         return redirect()->route('channel.show', ['login' => strtolower($login)]);
+    }
+
+    /**
+     * Description, panels, socials and schedule; null when Twitch fails, so the rest of the page still renders.
+     * The service caches it for all accounts; panel images are relayed here, at response time.
+     */
+    private function about(string $login, TwitchGqlService $twitch, ImageRelay $images): ?array
+    {
+        try {
+            $about = $twitch->channelAbout($login);
+        } catch (TwitchUnavailable) {
+            return null;
+        }
+        if ($about === null) {
+            return null;
+        }
+
+        $about['panels'] = array_map(fn (array $panel) => [...$panel, 'image_url' => $images->url($panel['image_url'])], $about['panels']);
+
+        return $about;
     }
 
     /** @return array{type: string, sort: string} */

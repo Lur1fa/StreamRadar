@@ -36,3 +36,12 @@ test('passes an upstream error status through with an empty body', function () {
 
     $this->get($url)->assertNotFound()->assertContent('');
 });
+
+test('serves a relayed channel panel image', function () {
+    Http::fake(['panels.twitch.tv/*' => Http::response('img', 200, ['Content-Type' => 'image/png'])]);
+    $url = app(ImageRelay::class)->url('https://panels.twitch.tv/panel-207813352-image-8eb3a80c');
+
+    $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png');
+
+    Http::assertSent(fn ($r) => $r->url() === 'https://panels.twitch.tv/panel-207813352-image-8eb3a80c');
+});

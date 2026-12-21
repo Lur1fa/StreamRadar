@@ -7,7 +7,7 @@ return [
 
     'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
 
-    'image_hosts' => ['static-cdn.jtvnw.net', 'cdn.betterttv.net', 'cdn.frankerfacez.com', 'cdn.7tv.app'],
+    'image_hosts' => ['static-cdn.jtvnw.net', 'cdn.betterttv.net', 'cdn.frankerfacez.com', 'cdn.7tv.app', 'panels.twitch.tv'],
 
     'video_host_suffixes' => ['.ttvnw.net', '.cloudfront.net'],
 

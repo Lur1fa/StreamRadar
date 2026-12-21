@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Relay\ImageRelay;
 use App\Services\Relay\VideoRelay;
 
 function nginxRenderDir(): string
@@ -152,4 +153,23 @@ test('the nginx video location accepts CloudFront hosts and forwards Range', fun
         ->and(preg_match($regex, '/relay/v/AAAAAAAAAAAAAAAAAAAAAA/1797360000/a.b.cloudfront.net/x'))->toBe(0)
         ->and($m[2])->toContain('proxy_set_header Range $http_range;')
         ->and($m[2])->toContain('proxy_set_header If-Range $http_if_range;');
+});
+
+test('nginx template allows panels.twitch.tv', function () {
+    $template = file_get_contents(base_path('docker/nginx.conf.template'));
+    preg_match_all('#location ~ "(\^/relay/img/[^"]+)" \{#', $template, $m);
+    expect($m[1])->toHaveCount(2);
+    // The second image location is the general one; the first serves live previews only.
+    $regex = '#'.str_replace('#', '\#', $m[1][1]).'#';
+
+    $path = app(ImageRelay::class)->url('https://panels.twitch.tv/panel-207813352-image-8eb3a80c-a98d-4ef4-8fa8-995811fccb6e');
+    expect(preg_match($regex, $path, $g))->toBe(1)
+        ->and($g['rhost'])->toBe('panels.twitch.tv')
+        ->and($g['rpath'])->toBe('panel-207813352-image-8eb3a80c-a98d-4ef4-8fa8-995811fccb6e');
+
+    // nginx and the PHP fallback accept the same hosts.
+    foreach (config('relay.image_hosts') as $host) {
+        expect(preg_match($regex, "/relay/img/AAAAAAAAAAAAAAAAAAAAAA/{$host}/x.png"))->toBe(1, $host);
+    }
+    expect(preg_match($regex, '/relay/img/AAAAAAAAAAAAAAAAAAAAAA/panels.twitch.tv.evil.example/x.png'))->toBe(0);
 });

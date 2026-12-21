@@ -293,7 +293,7 @@ onMounted(() => {
                             class="px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 disabled:opacity-50 transition-colors">
                             {{ testing ? 'Testing...' : 'Test connection' }}
                         </button>
-                        <span v-if="testResult && !testResult.checks?.length" :class="testResult.success ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'" class="text-sm">{{ testResult.message }}</span>
+                        <span v-if="testResult && !testResult.checks?.length" :class="testResult.success ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'" class="text-sm">{{ testResult.message }}</span>
                     </div>
                     <ul v-if="testResult?.checks?.length" class="space-y-1">
                         <li v-for="c in testResult.checks" :key="c.check" class="flex items-center gap-2 text-sm">
@@ -372,7 +372,7 @@ onMounted(() => {
                         <dt class="text-xs text-gray-500 dark:text-zinc-400">Last result</dt>
                         <dd class="font-medium text-gray-900 dark:text-white">
                             <template v-if="syncStatus?.last_result">
-                                <span :class="{ ok: 'text-green-600 dark:text-green-400', partial: 'text-amber-600 dark:text-amber-400', failed: 'text-red-600 dark:text-red-400' }[syncStatus.last_result.status]">{{ { ok: 'OK', partial: 'Partial', failed: 'Failed' }[syncStatus.last_result.status] }}</span>
+                                <span :class="{ ok: 'text-green-700 dark:text-green-400', partial: 'text-amber-700 dark:text-amber-400', failed: 'text-red-600 dark:text-red-400' }[syncStatus.last_result.status]">{{ { ok: 'OK', partial: 'Partial', failed: 'Failed' }[syncStatus.last_result.status] }}</span>
                                 <span class="block text-xs font-normal text-gray-500 dark:text-zinc-400">{{ syncStatus.last_result.message }}</span>
                             </template>
                             <template v-else>-</template>
@@ -402,7 +402,7 @@ onMounted(() => {
                         <RefreshCw class="w-4 h-4" :class="syncing && 'animate-spin'" aria-hidden="true" />
                         {{ syncing ? 'Syncing...' : 'Sync now' }}
                     </button>
-                    <p v-if="syncMessage" :role="syncMessage.ok ? 'status' : 'alert'" class="text-xs" :class="syncMessage.ok ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'">{{ syncMessage.text }}</p>
+                    <p v-if="syncMessage" :role="syncMessage.ok ? 'status' : 'alert'" class="text-xs" :class="syncMessage.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'">{{ syncMessage.text }}</p>
                 </div>
             </div>
 

@@ -145,7 +145,7 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                     <TokenField v-model="state.click_url" :fields="fields" compact :spellcheck="false" label="Custom click link" :field-bg="fieldBg"
                         placeholder="https://…" />
                     <p v-if="error('notification_template.click_url')" class="text-[11px] text-red-600 dark:text-red-400">{{ error('notification_template.click_url') }}</p>
-                    <p v-else-if="state.click_url.length && !isLink(clickPreview)" class="text-[11px] text-amber-600 dark:text-amber-400">Start the link with https:// and leave out spaces.</p>
+                    <p v-else-if="state.click_url.length && !isLink(clickPreview)" class="text-[11px] text-amber-700 dark:text-amber-400">Start the link with https:// and leave out spaces.</p>
                     <p v-else-if="clickPreview" class="text-[11px] font-mono text-gray-500 dark:text-zinc-400 break-all">→ {{ clickPreview }}</p>
                 </div>
             </section>
@@ -173,12 +173,12 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                             <TokenField v-model="action.url" :fields="fields" compact :spellcheck="false" :label="`Button ${i + 1} link`" :field-bg="fieldBg" placeholder="https://…" />
                         </div>
                         <button type="button" @click="removeAction(i)" :aria-label="`Remove button ${i + 1}`"
-                            class="p-2 mt-0.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+                            class="p-2 mt-0.5 text-gray-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
                             <Trash2 class="w-4 h-4" />
                         </button>
                     </div>
                     <p v-if="error(`notification_template.actions.${i}`)" class="text-[11px] text-red-600 dark:text-red-400">{{ error(`notification_template.actions.${i}`) }}</p>
-                    <p v-else-if="action.url.length && !isLink(actionPreviews[i].url)" class="text-[11px] text-amber-600 dark:text-amber-400">Start the link with https:// and leave out spaces.</p>
+                    <p v-else-if="action.url.length && !isLink(actionPreviews[i].url)" class="text-[11px] text-amber-700 dark:text-amber-400">Start the link with https:// and leave out spaces.</p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">

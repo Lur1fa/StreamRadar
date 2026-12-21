@@ -123,8 +123,8 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
                         <span class="px-1.5 py-0.5 text-xs font-medium accent-soft rounded">{{ tf.tag }}</span>
                         <p class="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">{{ describeFilters(tf, 'No filters') }}</p>
                     </div>
-                    <button type="button" :aria-label="`Edit filter for ${tf.tag}`" :data-edit="tf.id" class="p-1.5 text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800" @click="startEdit(tf)"><Pencil class="w-4 h-4" /></button>
-                    <button type="button" :aria-label="`Delete filter for ${tf.tag}`" class="p-1.5 text-gray-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800" @click="deleting = tf"><Trash2 class="w-4 h-4" /></button>
+                    <button type="button" :aria-label="`Edit filter for ${tf.tag}`" :data-edit="tf.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800" @click="startEdit(tf)"><Pencil class="w-4 h-4" /></button>
+                    <button type="button" :aria-label="`Delete filter for ${tf.tag}`" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800" @click="deleting = tf"><Trash2 class="w-4 h-4" /></button>
                 </div>
                 <form v-else class="space-y-2 p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50" @submit.prevent="saveEdit(tf)" @keydown.esc.prevent.stop="closeEdit(tf)">
                     <span class="px-1.5 py-0.5 text-xs font-medium accent-soft rounded">{{ tf.tag }}</span>

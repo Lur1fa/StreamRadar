@@ -127,7 +127,7 @@ function removeRule(rule: BlacklistRule) {
                 <p v-else class="text-sm font-medium text-gray-900 dark:text-white">{{ item.value }}</p>
             </div>
             <span class="text-xs text-gray-500 dark:text-zinc-400 shrink-0 hidden sm:block">{{ formatDate(item.created_at, { year: 'numeric', month: 'short', day: 'numeric' }) }}</span>
-            <button @click="removeRule(item)" class="shrink-0 p-1.5 text-gray-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+            <button @click="removeRule(item)" class="shrink-0 p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
                 <Trash2 class="w-4 h-4" />
             </button>
         </div>

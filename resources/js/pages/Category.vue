@@ -340,7 +340,7 @@ function retry() {
                     placeholder="Filter by tag..."
                     class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white shadow-sm dark:shadow-none"
                 />
-                <button v-if="tag" type="button" class="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-200" aria-label="Clear tag" @click="clearTag"><X class="w-4 h-4" /></button>
+                <button v-if="tag" type="button" class="p-2 text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:hover:text-zinc-200" aria-label="Clear tag" @click="clearTag"><X class="w-4 h-4" /></button>
                 <button type="submit" class="px-3 py-2 text-sm font-medium rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-gray-700 dark:text-zinc-200">Apply</button>
             </form>
         </div>
@@ -355,7 +355,7 @@ function retry() {
             <div v-else class="grid grid-cards gap-4">
                 <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" show-broadcaster />
             </div>
-            <p v-if="clipList.failed.value" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
+            <p v-if="clipList.failed.value" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
             <LoadMore :loading="clipList.loading.value" :done="clipList.done.value" @more="clipList.loadMore" />
         </template>
 
@@ -393,7 +393,7 @@ function retry() {
             <div v-else class="grid grid-cards gap-4">
                 <LiveStreamCard v-for="stream in items" :key="stream.id" :stream="stream" />
             </div>
-            <p v-if="failed" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
+            <p v-if="failed" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
             <LoadMore :loading="loading" :done="done" @more="loadMore" />
         </template>
     </div>

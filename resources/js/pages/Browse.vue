@@ -74,7 +74,7 @@ function retry() {
             <CategoryTile v-for="category in items" :key="category.id" :category="category" />
         </div>
 
-        <p v-if="tab === 'categories' && failed" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
+        <p v-if="tab === 'categories' && failed" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
 
         <LoadMore v-if="tab === 'categories' && !unavailable" :loading="loading" :done="done" @more="loadMore" />
     </div>

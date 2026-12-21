@@ -144,7 +144,7 @@ function formatTime(dateStr: string): string {
                         <span v-else>{{ rule.category?.name || 'Any category' }}</span>
                         <template v-if="rule.notify_on_category_change">
                             <span class="text-gray-300 dark:text-zinc-700">&middot;</span>
-                            <span class="text-amber-600 dark:text-amber-400">game changes</span>
+                            <span class="text-amber-700 dark:text-amber-400">game changes</span>
                         </template>
                         <template v-if="rule.min_viewers">
                             <span class="text-gray-300 dark:text-zinc-700">&middot;</span>
@@ -164,14 +164,14 @@ function formatTime(dateStr: string): string {
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                     <button @click="editingId === rule.id ? editingId = null : startEdit(rule)"
-                        class="p-2 text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
+                        class="p-2 text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
                         <Pencil class="w-4 h-4" />
                     </button>
-                    <button @click="toggleActive(rule)" :class="['p-2 rounded-lg transition-colors', rule.is_active ? 'text-green-500 hover:bg-green-50 dark:hover:bg-green-500/10' : 'text-gray-400 hover:bg-gray-50 dark:hover:bg-zinc-800']">
+                    <button @click="toggleActive(rule)" :class="['p-2 rounded-lg transition-colors', rule.is_active ? 'text-green-600 dark:text-green-500 hover:bg-green-50 dark:hover:bg-green-500/10' : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800']">
                         <CheckCircle v-if="rule.is_active" class="w-4 h-4" />
                         <XCircle v-else class="w-4 h-4" />
                     </button>
-                    <button @click="deletingRule = rule" class="p-2 text-gray-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
+                    <button @click="deletingRule = rule" class="p-2 text-gray-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
                         <Trash2 class="w-4 h-4" />
                     </button>
                 </div>

@@ -81,12 +81,12 @@ function confirmDelete() {
                 <div>
                     <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Name</label>
                     <input v-model="form.name" type="text" required class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <p v-if="errors.name" class="text-xs text-red-500 mt-1">{{ errors.name }}</p>
+                    <p v-if="errors.name" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.name }}</p>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">E-mail</label>
                     <input v-model="form.email" type="email" required autocomplete="off" class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <p v-if="errors.email" class="text-xs text-red-500 mt-1">{{ errors.email }}</p>
+                    <p v-if="errors.email" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.email }}</p>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Role</label>
@@ -97,7 +97,7 @@ function confirmDelete() {
                 <div>
                     <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Initial password ({{ sso.passwordOptional ? 'optional, ' : '' }}min. {{ passwordMinLength }})</label>
                     <input v-model="form.password" type="password" :required="!sso.passwordOptional" autocomplete="new-password" class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <p v-if="errors.password" class="text-xs text-red-500 mt-1">{{ errors.password }}</p>
+                    <p v-if="errors.password" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.password }}</p>
                     <p v-else-if="sso.passwordOptional" class="text-xs text-gray-500 dark:text-zinc-400 mt-1">Leave empty for an account that can only sign in with SSO. Use the same e-mail as at the provider.</p>
                 </div>
             </div>
@@ -128,7 +128,7 @@ function confirmDelete() {
                             <span v-if="u.id === me?.id" class="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-300">you</span>
                             <span v-if="u.sso" class="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-300">SSO</span>
                             <span v-else-if="!u.has_password" class="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400" v-tooltip="'No password. Becomes usable on first SSO sign-in with this e-mail.'">awaiting SSO</span>
-                            <span v-if="u.disabled" class="text-[10px] px-1.5 py-0.5 rounded-full bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300">disabled</span>
+                            <span v-if="u.disabled" class="text-[10px] px-1.5 py-0.5 rounded-full bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300">disabled</span>
                         </div>
                         <div class="text-xs text-gray-500 dark:text-zinc-400 truncate">{{ u.email }} · last login {{ formatDate(u.last_login_at, undefined, 'never') }}</div>
                     </div>
@@ -138,13 +138,13 @@ function confirmDelete() {
                         <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
                     </select>
 
-                    <button v-if="u.has_password" @click="resettingId = resettingId === u.id ? null : u.id" class="p-1.5 text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800" v-tooltip="'Set new password'">
+                    <button v-if="u.has_password" @click="resettingId = resettingId === u.id ? null : u.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800" v-tooltip="'Set new password'">
                         <KeyRound class="w-4 h-4" />
                     </button>
-                    <button @click="toggleDisabled(u)" :disabled="u.id === me?.id" class="p-1.5 text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30" v-tooltip="u.disabled ? 'Enable account' : 'Disable account'">
+                    <button @click="toggleDisabled(u)" :disabled="u.id === me?.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-amber-600 dark:hover:text-amber-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30" v-tooltip="u.disabled ? 'Enable account' : 'Disable account'">
                         <ShieldCheck v-if="u.disabled" class="w-4 h-4" /><Ban v-else class="w-4 h-4" />
                     </button>
-                    <button @click="deleting = u" :disabled="u.id === me?.id" class="p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30" v-tooltip="'Delete'">
+                    <button @click="deleting = u" :disabled="u.id === me?.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30" v-tooltip="'Delete'">
                         <Trash2 class="w-4 h-4" />
                     </button>
                 </div>
@@ -154,7 +154,7 @@ function confirmDelete() {
                         class="flex-1 min-w-[12rem] px-3 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <button type="submit" :disabled="resetForm.processing" class="px-3 py-1.5 text-xs font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50">Set password</button>
                     <button type="button" @click="resettingId = null; resetForm.reset()" class="px-3 py-1.5 text-xs text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg">Cancel</button>
-                    <p v-if="errors.password" class="w-full text-xs text-red-500">{{ errors.password }}</p>
+                    <p v-if="errors.password" class="w-full text-xs text-red-600 dark:text-red-400">{{ errors.password }}</p>
                 </form>
             </div>
         </div>

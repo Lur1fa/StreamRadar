@@ -89,7 +89,7 @@ const filterSourceOptions = computed(() => [
         <div v-if="editForm.filter_source === 'global'" class="text-xs text-gray-500 dark:text-zinc-400">
             <span>Global: {{ describeFilters(globalFilters, 'No filters set') }}</span>
             <span class="ml-1">·</span>
-            <Link href="/settings#section-filters" class="text-purple-500 dark:text-purple-400 hover:underline ml-0.5">Edit global filters</Link>
+            <Link href="/settings#section-filters" class="text-purple-600 dark:text-purple-400 hover:underline ml-0.5">Edit global filters</Link>
         </div>
 
         <!-- Row 2: tag filter info (when tag selected) -->
@@ -97,11 +97,11 @@ const filterSourceOptions = computed(() => [
             <template v-if="selectedTagFilter">
                 <span>{{ describeFilters(selectedTagFilter, 'No filters') }}</span>
                 <span class="ml-1">·</span>
-                <Link href="/settings#section-filters" class="text-purple-500 dark:text-purple-400 hover:underline ml-0.5">Edit tag filter</Link>
+                <Link href="/settings#section-filters" class="text-purple-600 dark:text-purple-400 hover:underline ml-0.5">Edit tag filter</Link>
             </template>
             <template v-else>
                 Uses global filters until you add one.
-                <Link href="/settings#section-filters" class="text-purple-500 dark:text-purple-400 hover:underline">Create filter for "{{ editForm.filter_source.substring(4) }}"</Link>
+                <Link href="/settings#section-filters" class="text-purple-600 dark:text-purple-400 hover:underline">Create filter for "{{ editForm.filter_source.substring(4) }}"</Link>
             </template>
         </div>
 

@@ -377,7 +377,7 @@ function toggleTrack() {
                     <div v-else class="grid grid-cards gap-4">
                         <VideoTile v-for="video in videoList.items.value" :key="video.id" :video="video" :now="now" />
                     </div>
-                    <p v-if="videoList.failed.value" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
+                    <p v-if="videoList.failed.value" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
                     <LoadMore :loading="videoList.loading.value" :done="videoList.done.value" @more="videoList.loadMore" />
                 </template>
 
@@ -386,7 +386,7 @@ function toggleTrack() {
                     <div v-else class="grid grid-cards gap-4">
                         <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" :now="now" />
                     </div>
-                    <p v-if="clipList.failed.value" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
+                    <p v-if="clipList.failed.value" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
                     <LoadMore :loading="clipList.loading.value" :done="clipList.done.value" @more="clipList.loadMore" />
                 </template>
             </template>

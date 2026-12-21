@@ -144,21 +144,21 @@ const types = Object.keys(typeConfig);
                     </div>
                     <p v-if="event.type === 'sync_completed' && event.metadata" class="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">
                         <span class="text-gray-500 dark:text-zinc-400 mr-1.5">{{ formatTime(event.created_at) }}</span>
-                        <span class="text-green-600 dark:text-green-400">{{ event.metadata.new }} new</span>
+                        <span class="text-green-700 dark:text-green-400">{{ event.metadata.new }} new</span>
                         <span class="mx-1">&middot;</span>
                         <span>{{ event.metadata.updated }} updated</span>
                         <span class="mx-1">&middot;</span>
-                        <span class="text-red-500 dark:text-red-400">{{ event.metadata.ended }} ended</span>
+                        <span class="text-red-600 dark:text-red-400">{{ event.metadata.ended }} ended</span>
                         <span v-if="event.metadata.alerts" class="mx-1">&middot;</span>
-                        <span v-if="event.metadata.alerts" class="text-amber-500 dark:text-amber-400">{{ event.metadata.alerts }} alerts</span>
+                        <span v-if="event.metadata.alerts" class="text-amber-700 dark:text-amber-400">{{ event.metadata.alerts }} alerts</span>
                         <span class="mx-1">&middot;</span>
                         <span class="text-gray-500 dark:text-zinc-400">{{ event.metadata.duration }}s</span>
                     </p>
                     <p v-else-if="event.title" class="text-xs text-gray-500 dark:text-zinc-400 truncate mt-0.5">
                         {{ event.title }}
-                         <span v-if="event.category_name" class="text-gray-500 dark:text-zinc-400">—</span> <Link v-if="event.category_name" :href="categoryUrl(event.category_name)" class="text-purple-500 dark:text-purple-400 hover:underline">{{ event.category_name }}</Link>
-                        <span v-if="event.metadata?.rule_names" class="text-amber-500 dark:text-amber-400"> ({{ event.metadata.rule_names.join(', ') }})</span>
-                        <span v-else-if="event.metadata?.rule_name" class="text-amber-500 dark:text-amber-400"> ({{ event.metadata.rule_name }})</span>
+                         <span v-if="event.category_name" class="text-gray-500 dark:text-zinc-400">—</span> <Link v-if="event.category_name" :href="categoryUrl(event.category_name)" class="text-purple-600 dark:text-purple-400 hover:underline">{{ event.category_name }}</Link>
+                        <span v-if="event.metadata?.rule_names" class="text-amber-700 dark:text-amber-400"> ({{ event.metadata.rule_names.join(', ') }})</span>
+                        <span v-else-if="event.metadata?.rule_name" class="text-amber-700 dark:text-amber-400"> ({{ event.metadata.rule_name }})</span>
                     </p>
                 </div>
                 <div v-if="event.viewer_count" class="flex items-center gap-1 text-sm font-semibold text-gray-600 dark:text-zinc-300 shrink-0">

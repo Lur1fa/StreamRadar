@@ -44,8 +44,8 @@ const actions = computed<Action[]>(() => [
         label: props.isPinned ? 'Unpin' : 'Pin',
         tooltip: props.isPinned ? 'Unpin' : 'Pin',
         run: () => emit('togglePin', props.login),
-        iconClass: 'hover:text-amber-500',
-        labelledClass: props.isPinned ? 'text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/10' : neutral,
+        iconClass: 'hover:text-amber-600 dark:hover:text-amber-500',
+        labelledClass: props.isPinned ? 'text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/10' : neutral,
     },
     {
         key: 'open',
@@ -101,7 +101,7 @@ const actions = computed<Action[]>(() => [
             :aria-label="labelled ? undefined : `${action.tooltip} (${login})`"
             :class="labelled
                 ? ['flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md transition-colors', action.labelledClass]
-                : ['p-1 text-gray-400', action.iconClass]"
+                : ['p-1 text-gray-500 dark:text-zinc-400', action.iconClass]"
             @click="action.run?.()"
         >
             <component :is="action.icon" aria-hidden="true" :class="labelled ? 'w-3.5 h-3.5' : 'w-4 h-4'" />

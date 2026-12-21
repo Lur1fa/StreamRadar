@@ -229,7 +229,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                         </div>
                         <p v-if="d.updated_at" class="text-xs text-gray-500 dark:text-zinc-400 mt-1.5">Updated {{ formatDate(d.updated_at) }}</p>
                         <p v-if="savedSecrets(d)" class="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">Saved secrets: {{ savedSecrets(d) }}</p>
-                        <p v-if="d.missing.length" class="text-xs text-amber-600 dark:text-amber-400 mt-0.5">Missing: {{ d.missing.map(k => LABELS[k] ?? k).join(', ') }}</p>
+                        <p v-if="d.missing.length" class="text-xs text-amber-700 dark:text-amber-400 mt-0.5">Missing: {{ d.missing.map(k => LABELS[k] ?? k).join(', ') }}</p>
                     </div>
                     <div class="flex items-center gap-0.5 shrink-0">
                         <button type="button" @click="test(d)" :disabled="testing === d.id" v-tooltip="'Send a test alert'" aria-label="Send a test alert"
@@ -247,7 +247,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                         </button>
                     </div>
                 </div>
-                <p v-if="results[d.id]" role="status" :class="['text-xs mt-2', results[d.id].success ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400']">{{ results[d.id].message }}</p>
+                <p v-if="results[d.id]" role="status" :class="['text-xs mt-2', results[d.id].success ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400']">{{ results[d.id].message }}</p>
             </li>
         </ul>
 
@@ -264,7 +264,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                         class="relative w-full max-w-2xl my-auto bg-white dark:bg-zinc-900 rounded-2xl shadow-xl dark:shadow-none">
                         <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-zinc-800">
                             <h2 id="destination-dialog-title" class="text-lg font-bold text-gray-900 dark:text-white">{{ editing ? 'Edit Destination' : 'New Destination' }}</h2>
-                            <button type="button" @click="close" aria-label="Close" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800">
+                            <button type="button" @click="close" aria-label="Close" class="p-1.5 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:hover:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800">
                                 <X class="w-5 h-5" />
                             </button>
                         </div>
@@ -317,8 +317,8 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                             <label :class="label">Access Token</label>
                                             <input v-model="form.secrets.access_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('access_token', 'tk_…')" :aria-invalid="!!err('secrets.access_token')" :class="input" />
                                             <FieldError :message="err('secrets.access_token')" />
-                                            <p v-if="stored('access_token')" :class="hint"><button type="button" @click="removeSecret('access_token')" class="text-red-500 hover:underline">Remove token</button></p>
-                                            <p v-else-if="removable('access_token')" class="text-[11px] text-amber-600 dark:text-amber-400 mt-1">Removed on save · <button type="button" @click="undoRemove('access_token')" class="hover:underline">undo</button></p>
+                                            <p v-if="stored('access_token')" :class="hint"><button type="button" @click="removeSecret('access_token')" class="text-red-600 dark:text-red-400 hover:underline">Remove token</button></p>
+                                            <p v-else-if="removable('access_token')" class="text-[11px] text-amber-700 dark:text-amber-400 mt-1">Removed on save · <button type="button" @click="undoRemove('access_token')" class="hover:underline">undo</button></p>
                                         </div>
                                         <div>
                                             <label :class="label">Username</label>
@@ -372,7 +372,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                                     :aria-invalid="!!err(`config.${list}.${i}`)" :class="[input, 'sm:w-2/5']" />
                                                 <input v-model="row.value" type="password" autocomplete="new-password" :placeholder="rowPlaceholder(row)" :aria-label="list === 'query' ? 'Parameter value' : 'Header value'"
                                                     :aria-invalid="!!err(`secrets.${list}.${i}`)" :class="input" />
-                                                <button type="button" @click="form.rows[list].splice(i, 1)" aria-label="Remove" class="px-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-gray-50 dark:hover:bg-zinc-800">
+                                                <button type="button" @click="form.rows[list].splice(i, 1)" aria-label="Remove" class="px-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-red-500 hover:bg-gray-50 dark:hover:bg-zinc-800">
                                                     <X class="w-4 h-4" />
                                                 </button>
                                             </div>
@@ -427,7 +427,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                             <FieldError :message="err('config.subject_prefix')" />
                                         </div>
                                     </div>
-                                    <p v-if="!emailAvailable" class="text-xs text-amber-600 dark:text-amber-400">
+                                    <p v-if="!emailAvailable" class="text-xs text-amber-700 dark:text-amber-400">
                                         {{ isAdmin ? 'No mail server is set up yet. Set it up under Mail Server on this page.' : 'E-mail delivery is not set up on this server yet. Ask an administrator.' }}
                                     </p>
                                     <p v-else class="text-xs text-gray-500 dark:text-zinc-400">Sent through the mail server {{ isAdmin ? 'under Mail Server on this page' : 'an administrator set up' }}.</p>

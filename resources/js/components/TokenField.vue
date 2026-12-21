@@ -444,9 +444,9 @@ const tokenButton = 'inline-flex items-center gap-1 px-2 py-0.5 text-xs font-med
             <span v-if="isEmpty" aria-hidden="true" class="pointer-events-none absolute left-3 top-1 text-sm leading-7 text-gray-500 dark:text-zinc-400 truncate max-w-[80%]">{{ placeholder }}</span>
             <div v-if="compact" class="flex items-center gap-0.5 p-1 shrink-0">
                 <button type="button" @click="toggleAddMenu" :aria-expanded="menuOpen" aria-haspopup="menu" title="Add token"
-                    class="p-1.5 rounded-md text-gray-400 hover:text-purple-600 hover:bg-white dark:hover:bg-zinc-700"><Plus class="w-3.5 h-3.5" /></button>
+                    class="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-purple-600 hover:bg-white dark:hover:bg-zinc-700"><Plus class="w-3.5 h-3.5" /></button>
                 <button type="button" @click="showText = !showText" :aria-pressed="showText" :title="showText ? 'Hide text editor' : 'Edit as text'"
-                    :class="['p-1.5 rounded-md hover:bg-white dark:hover:bg-zinc-700', showText ? 'text-purple-600' : 'text-gray-400 hover:text-purple-600']"><Braces class="w-3.5 h-3.5" /></button>
+                    :class="['p-1.5 rounded-md hover:bg-white dark:hover:bg-zinc-700', showText ? 'text-purple-600' : 'text-gray-500 dark:text-zinc-400 hover:text-purple-600']"><Braces class="w-3.5 h-3.5" /></button>
             </div>
         </div>
 
@@ -486,7 +486,7 @@ const tokenButton = 'inline-flex items-center gap-1 px-2 py-0.5 text-xs font-med
             <input v-else v-model="text" type="text" :aria-label="`${label} as text`" spellcheck="false"
                 @input="onText" @focus="textFocused = true" @blur="onTextBlur"
                 :class="['w-full px-3 py-1.5 font-mono text-sm rounded-lg text-gray-900 dark:text-white dark:bg-zinc-800 outline-none ring-2 ring-purple-200 dark:ring-purple-500/30 focus:ring-purple-500', fieldBg]" />
-            <p v-if="unknown.length" class="text-[11px] text-amber-600 dark:text-amber-400">Not a token, sent as text: {{ unknown.join(', ') }}</p>
+            <p v-if="unknown.length" class="text-[11px] text-amber-700 dark:text-amber-400">Not a token, sent as text: {{ unknown.join(', ') }}</p>
             <p v-else class="text-[11px] text-gray-500 dark:text-zinc-400">Write <code class="font-mono">{Token}</code> for a token, e.g. <code class="font-mono">{StreamerName}</code>.</p>
         </div>
     </div>

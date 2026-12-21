@@ -148,11 +148,11 @@ export function distinctTags(categories: readonly { tags?: string[] | null }[]):
 
 /** How alert rules show each destination type, in the order they list them. */
 const DESTINATION_COLORS: Record<DestinationType, { on: string; text: string }> = {
-    discord: { on: 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30', text: 'text-indigo-500' },
-    email: { on: 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30', text: 'text-blue-500' },
-    telegram: { on: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-500/30', text: 'text-sky-500' },
-    ntfy: { on: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30', text: 'text-emerald-500' },
-    webhook: { on: 'bg-orange-50 dark:bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-500/30', text: 'text-orange-500' },
+    discord: { on: 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30', text: 'text-indigo-700 dark:text-indigo-400' },
+    email: { on: 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30', text: 'text-blue-700 dark:text-blue-400' },
+    telegram: { on: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-500/30', text: 'text-sky-700 dark:text-sky-400' },
+    ntfy: { on: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30', text: 'text-emerald-700 dark:text-emerald-400' },
+    webhook: { on: 'bg-orange-50 dark:bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-500/30', text: 'text-orange-700 dark:text-orange-400' },
 };
 
 /** The server's destination types with their colours, in display order. */

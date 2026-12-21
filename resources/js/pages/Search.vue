@@ -65,7 +65,7 @@ function retry() {
                 <div v-else class="grid grid-cards gap-4">
                     <LiveStreamCard v-for="stream in streamList.items.value" :key="stream.id" :stream="stream" />
                 </div>
-                <p v-if="streamList.failed.value" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
+                <p v-if="streamList.failed.value" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
                 <LoadMore v-if="!streams.unavailable" :loading="streamList.loading.value" :done="streamList.done.value" @more="streamList.loadMore" />
             </section>
 
@@ -92,7 +92,7 @@ function retry() {
                         </Link>
                     </li>
                 </ul>
-                <p v-if="channelList.failed.value" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
+                <p v-if="channelList.failed.value" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
                 <LoadMore v-if="!channels.unavailable" :loading="channelList.loading.value" :done="channelList.done.value" @more="channelList.loadMore" />
             </section>
 
@@ -106,7 +106,7 @@ function retry() {
                 <div v-else class="grid grid-cols-3 sm:grid-tiles gap-4">
                     <CategoryTile v-for="category in categoryList.items.value" :key="category.id" :category="category" />
                 </div>
-                <p v-if="categoryList.failed.value" role="alert" class="text-sm text-red-500 text-center">Could not load more. Try again.</p>
+                <p v-if="categoryList.failed.value" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
                 <LoadMore v-if="!categories.unavailable" :loading="categoryList.loading.value" :done="categoryList.done.value" @more="categoryList.loadMore" />
             </section>
         </template>

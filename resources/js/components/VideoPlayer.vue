@@ -608,7 +608,8 @@ onBeforeUnmount(() => {
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
         </div>
 
-        <div class="absolute inset-0 flex items-center justify-center pointer-events-none" role="status" aria-live="polite">
+        <!-- In the lower half, clear of the picture's centre and above the control bar. -->
+        <div class="absolute inset-x-0 bottom-[22%] flex justify-center pointer-events-none" role="status" aria-live="polite">
             <span v-if="hint" class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium tabular-nums">{{ hint }}</span>
         </div>
 

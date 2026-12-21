@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Services\Chat\ChatDemand;
 use App\Services\Chat\ChatProbe;
 use App\Services\Chat\ChatRelay;
+use App\Services\Chat\SevenTvCosmetics;
 use App\Services\Chat\SevenTvFeed;
 use Illuminate\Console\Command;
 use Ratchet\Client\Connector;
@@ -23,7 +24,7 @@ class ChatRelayCommand extends Command
     /** A connection must stay up this long before the reconnect backoff starts over. */
     private const HEALTHY_AFTER = 60;
 
-    public function handle(ChatRelay $relay, ChatDemand $demand, SevenTvFeed $sevenTv): int
+    public function handle(ChatRelay $relay, ChatDemand $demand, SevenTvFeed $sevenTv, SevenTvCosmetics $cosmetics): int
     {
         $loop = Loop::get();
         $connector = new Connector($loop);
@@ -119,6 +120,7 @@ class ChatRelayCommand extends Command
 
         $loop->addPeriodicTimer(5, $reconcile);
         // Badges and paints of chatters; chat does not depend on it.
+        $cosmetics->onGain(fn (string $userId) => $relay->cosmetics($userId, $cosmetics->forUser($userId)));
         $sevenTv->start($loop, fn (string $line) => $this->line($line));
         $loop->addPeriodicTimer(5, fn () => $sevenTv->want($relay->roomIds()));
         $loop->addPeriodicTimer(30, function () use ($relay, &$conn, &$lastFrameAt, $send, $scheduleReconnect) {

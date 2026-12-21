@@ -296,7 +296,7 @@ test('the player-type list rejects bad entries', function (string $value) {
     'no platform' => 'popout',
     'unknown platform' => 'popout/xbox',
     'duplicate' => 'popout/web,frontpage/web,popout/web',
-    'eleven entries' => implode(',', array_map(fn ($i) => "t{$i}/web", range(1, 11))),
+    'eleven entries' => implode(',', array_map(fn ($c) => "{$c}/web", range('a', 'k'))),
 ]);
 
 test('an empty player-type list means the default', function () {

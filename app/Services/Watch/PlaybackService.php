@@ -50,12 +50,14 @@ class PlaybackService
      * The channel's master and the player type it was fetched as.
      *
      * A master is fetched as the channel's active type. When that type's token
-     * or usher request fails, the type is skipped and the next one is tried; a
-     * type-specific refusal (PlaybackForbidden) counts too while switching away
-     * from a cached master. When every type fails, or the GraphQL breaker is
-     * open (never a type failure), the cached master keeps being served with
-     * its own source, as before ad avoidance; with none, the failure is thrown.
-     * One request per channel refetches at a time (the master lock).
+     * or usher request fails, the type is skipped and the next one is tried.
+     * A refusal (PlaybackForbidden) moves on too, but the refused type is
+     * skipped only once a later type answers: when every type is refused, the
+     * channel itself is, and the first refusal is thrown with nothing skipped.
+     * When every type fails, or the GraphQL breaker is open (never a type
+     * failure), the cached master keeps being served with its own source, as
+     * before ad avoidance; with none, the failure is thrown. One request per
+     * channel refetches at a time (the master lock).
      *
      * @return array{source: string, variants: list<Variant>}
      *
@@ -88,38 +90,64 @@ class PlaybackService
     private function refetchMaster(string $login, bool $refresh, ?array $seen): array
     {
         $previous = $this->cachedMaster($login);
-        // Another request refetched while this one waited for the lock.
-        if ($previous !== null && $previous['source'] === $this->playerTypes->active($login) && (! $refresh || $previous != $seen)) {
-            return $previous;
+        if ($previous !== null) {
+            // Another request refetched while this one waited for the lock (for a
+            // refresh, only a master other than the spent one counts), or it found
+            // every type failing and holds the cached master for a while.
+            $current = $previous['source'] === $this->playerTypes->active($login);
+            if ($refresh ? $current && $previous != $seen : $current || Cache::has($this->holdKey($login))) {
+                return $previous;
+            }
         }
         // A refresh means the cached master's token is spent: it cannot stand in.
         $standIn = $refresh ? null : $previous;
         $tried = [];
+        /** @var array<string, string> $refused refused types (=> redacted reason), skipped once a later type answers */
+        $refused = [];
+        $firstRefusal = null;
 
         while (true) {
-            $source = $this->playerTypes->active($login);
+            $source = $this->playerTypes->active($login, array_keys($refused));
             if ($standIn !== null && $standIn['source'] === $source) {
+                // The cached master is the next type's: it answers for the refused ones.
+                $this->skipRefused($login, $refused);
+
                 return $standIn;
             }
 
             try {
                 $variants = $this->fetchMaster($login, $source);
                 Cache::forget($this->holdKey($login));
+                $this->skipRefused($login, $refused);
 
                 return ['source' => $source, 'variants' => $variants];
             } catch (GqlCircuitOpen $e) {
                 return $this->standIn($login, $standIn, $e);
-            } catch (TwitchUnavailable|PlaybackForbidden $e) {
-                $switchingAway = $previous !== null && $previous['source'] !== $source;
-                if ($e instanceof PlaybackForbidden && ! $switchingAway) {
-                    throw $e; // the channel itself is refused, as today
+            } catch (PlaybackForbidden $e) {
+                $firstRefusal ??= $e;
+                if ($source === PlayerTypes::FINAL) {
+                    return $this->standIn($login, $standIn, $firstRefusal);
                 }
+                $refused[$source] = Redactor::message($e->getMessage());
+            } catch (TwitchUnavailable $e) {
                 if ($source === PlayerTypes::FINAL || isset($tried[$source])) {
                     return $this->standIn($login, $standIn, $e);
                 }
                 $tried[$source] = true;
-                $this->playerTypes->switchFrom($login, $source, 'could not be fetched ('.Redactor::message($e->getMessage()).')');
+                $this->playerTypes->switchFrom($login, $source, 'could not be fetched ('.Redactor::message($e->getMessage()).')', ad: false);
             }
+        }
+    }
+
+    /**
+     * A later type answered: the refusals were the types' own, so skip them.
+     *
+     * @param  array<string, string>  $refused
+     */
+    private function skipRefused(string $login, array $refused): void
+    {
+        foreach ($refused as $entry => $reason) {
+            $this->playerTypes->switchFrom($login, $entry, "was refused ({$reason})", ad: false);
         }
     }
 

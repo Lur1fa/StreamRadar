@@ -31,7 +31,7 @@ test('validEntry accepts type/platform pairs only', function () {
 
 test('a skipped type is passed over for an hour', function () {
     $types = new PlayerTypes;
-    $types->skip('a', 'popout/web');
+    $types->skip('a', 'popout/web', ad: false);
 
     expect($types->active('a'))->toBe('frontpage/web');
 
@@ -44,7 +44,7 @@ test('a skipped type is passed over for an hour', function () {
 
 test('skips are per channel', function () {
     $types = new PlayerTypes;
-    $types->skip('a', 'popout/web');
+    $types->skip('a', 'popout/web', ad: false);
 
     expect($types->active('b'))->toBe('popout/web');
 });
@@ -52,7 +52,7 @@ test('skips are per channel', function () {
 test('site/web is never skipped', function () {
     $types = new PlayerTypes;
     foreach ($types->list() as $entry) {
-        $types->skip('a', $entry);
+        $types->skip('a', $entry, ad: true);
     }
 
     expect($types->active('a'))->toBe('site/web')
@@ -60,23 +60,62 @@ test('site/web is never skipped', function () {
         ->and($types->inCascade('b'))->toBeFalse();
 });
 
-test('clearChannel and clearAll remove skips', function () {
+test('endCascade and clearAll remove skips', function () {
     $types = new PlayerTypes;
-    $types->skip('a', 'popout/web');
-    $types->skip('b', 'popout/web');
+    $types->skip('a', 'popout/web', ad: true);
+    $types->skip('b', 'popout/web', ad: true);
 
-    $types->clearChannel('a');
+    $types->endCascade('a');
     expect($types->active('a'))->toBe('popout/web')
         ->and($types->active('b'))->toBe('frontpage/web');
 
     foreach ($types->list() as $entry) {
-        $types->skip('a', $entry);
+        $types->skip('a', $entry, ad: true);
     }
-    $types->clearChannel('a');
-    expect($types->inCascade('a'))->toBeFalse();
+    $types->endCascade('a');
+    expect($types->inCascade('a'))->toBeFalse()
+        ->and($types->active('a'))->toBe('popout/web');
 
     $types->clearAll();
     expect($types->active('b'))->toBe('popout/web');
+});
+
+test('only skips for ads start a cascade', function () {
+    $types = new PlayerTypes;
+    foreach (['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'] as $entry) {
+        $types->skip('a', $entry, ad: false);
+    }
+    expect($types->active('a'))->toBe('site/web')
+        ->and($types->inCascade('a'))->toBeFalse();
+
+    // A break reaching site/web with an ad skip among them is a cascade.
+    $types->skip('b', 'popout/web', ad: true);
+    foreach (['frontpage/web', 'popout/ios', 'frontpage/ios'] as $entry) {
+        $types->skip('b', $entry, ad: false);
+    }
+    expect($types->inCascade('b'))->toBeTrue();
+});
+
+test('the end of a cascade forgets only the skips for ads', function () {
+    $types = new PlayerTypes;
+    $types->skip('a', 'popout/web', ad: false);
+    $types->skip('a', 'frontpage/web', ad: true);
+    $types->skip('a', 'popout/ios', ad: false);
+    $types->skip('a', 'frontpage/ios', ad: true);
+    expect($types->inCascade('a'))->toBeTrue();
+
+    $types->endCascade('a');
+
+    expect($types->inCascade('a'))->toBeFalse()
+        ->and($types->active('a'))->toBe('frontpage/web');
+    $types->skip('a', 'frontpage/web', ad: true);
+    expect($types->active('a'))->toBe('frontpage/ios');
+
+    // The failures keep their full hour.
+    $this->travel(59)->minutes();
+    expect($types->active('a'))->toBe('frontpage/ios');
+    $this->travel(2)->minutes();
+    expect($types->active('a'))->toBe('popout/web');
 });
 
 test('switchedAt records the last switch time', function () {
@@ -84,7 +123,7 @@ test('switchedAt records the last switch time', function () {
     expect($types->switchedAt('a'))->toBeNull();
 
     $this->travelTo(now()->startOfSecond());
-    $types->skip('a', 'popout/web');
+    $types->skip('a', 'popout/web', ad: false);
 
     expect($types->switchedAt('a'))->toBe(now()->getTimestamp());
 });

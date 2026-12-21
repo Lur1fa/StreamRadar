@@ -33,6 +33,10 @@ beforeEach(function () {
     $this->usherStatus = 200;
     /** @var array<string, int> token (gql) status per 'type/platform' */
     $this->tokenStatus = [];
+    /** @var array<string, bool> token answered 200 with a null token, per 'type/platform' */
+    $this->tokenNull = [];
+    /** @var array<string, string> token refused (authorization.forbidden) with this reason, per 'type/platform' */
+    $this->tokenForbidden = [];
     /** @var array<string, int> usher status per 'type/platform' */
     $this->usherStatusFor = [];
     /** @var array<string, list<string>> variants usher leaves out, per 'type/platform' */
@@ -50,11 +54,17 @@ beforeEach(function () {
             if (($status = $this->tokenStatus["{$type}/{$platform}"] ?? 200) !== 200) {
                 return Http::response('nope', $status);
             }
+            if ($this->tokenNull["{$type}/{$platform}"] ?? false) {
+                return Http::response(['data' => ['streamPlaybackAccessToken' => null]]);
+            }
 
             $body = json_decode(file_get_contents(base_path('tests/Fixtures/twitch/gql/playback_token.json')), true);
             $value = json_decode($body['data']['streamPlaybackAccessToken']['value'], true);
             $value['player_type'] = $type;
             $value['platform'] = $platform;
+            if (isset($this->tokenForbidden["{$type}/{$platform}"])) {
+                $value['authorization'] = ['forbidden' => true, 'reason' => $this->tokenForbidden["{$type}/{$platform}"]];
+            }
             $body['data']['streamPlaybackAccessToken']['value'] = json_encode($value);
 
             return Http::response($body);
@@ -134,7 +144,7 @@ test('a live master is requested as popout/web by default', function () {
 
 test('the state names the active source', function () {
     $this->getJson('/watch/live/chan/state')->assertOk()
-        ->assertExactJson(['ad_break' => null, 'source' => null, 'switched_at' => null]);
+        ->assertExactJson(['ad_break' => null, 'source' => null, 'switched_at' => null, 'switching' => false]);
 
     $this->get('/watch/live/chan/master.m3u8')->assertOk();
 
@@ -142,13 +152,14 @@ test('the state names the active source', function () {
         'ad_break' => null,
         'source' => ['player_type' => 'popout', 'platform' => 'web', 'fallback' => false],
         'switched_at' => null,
+        'switching' => false,
     ]);
 });
 
 test('the state marks the final type as the fallback and names the switch time', function () {
     $types = app(PlayerTypes::class);
     foreach (['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'] as $entry) {
-        $types->skip('chan', $entry);
+        $types->skip('chan', $entry, ad: false);
     }
 
     $this->get('/watch/live/chan/master.m3u8')->assertOk();
@@ -158,7 +169,15 @@ test('the state marks the final type as the fallback and names the switch time',
         'ad_break' => null,
         'source' => ['player_type' => 'site', 'platform' => 'web', 'fallback' => true],
         'switched_at' => 1797364980,
+        'switching' => true,
     ]);
+
+    // "Switching" is judged by the server's clock: 15 s after the switch it is over.
+    $this->travel(15)->seconds();
+    $this->getJson('/watch/live/chan/state')->assertJsonPath('switching', true);
+    $this->travel(1)->seconds();
+    $this->getJson('/watch/live/chan/state')->assertJsonPath('switching', false)
+        ->assertJsonPath('switched_at', 1797364980);
 });
 
 test('a master cached for another type is refetched', function () {
@@ -166,7 +185,7 @@ test('a master cached for another type is refetched', function () {
     $this->get('/watch/live/chan/master.m3u8')->assertOk();
     expect($this->tokenRequests)->toHaveCount(1);
 
-    app(PlayerTypes::class)->skip('chan', 'popout/web');
+    app(PlayerTypes::class)->skip('chan', 'popout/web', ad: false);
     $body = $this->get('/watch/live/chan/master.m3u8')->assertOk()->getContent();
 
     expect($this->tokenRequests)->toHaveCount(2)
@@ -281,7 +300,8 @@ test('an ad on popout switches the channel to frontpage', function () {
         ->and(end($this->tokenRequests))->toBe(['player_type' => 'frontpage', 'platform' => 'web']);
     $this->getJson('/watch/live/chan/state')->assertOk()
         ->assertJsonPath('source', ['player_type' => 'frontpage', 'platform' => 'web', 'fallback' => false])
-        ->assertJsonPath('switched_at', 1797364980);
+        ->assertJsonPath('switched_at', 1797364980)
+        ->assertJsonPath('switching', true);
 });
 
 test('chunk numbers continue across a switch', function () {
@@ -293,7 +313,7 @@ test('chunk numbers continue across a switch', function () {
     // A plain switch (no ad), as forced from tinker or after a failed token.
     $this->travel(2)->seconds();
     $this->upstream = ['from' => 2, 'useq' => 502];
-    app(PlayerTypes::class)->skip('chan', 'popout/web');
+    app(PlayerTypes::class)->skip('chan', 'popout/web', ad: false);
     $renders[] = ptfNumbers(ptfFetch());
     expect(ptfLastPlaylist())->toBe('frontpage-web-2');
 
@@ -398,10 +418,45 @@ test('a failed token with no cached master moves on to the next type', function 
     expect(ptfLastPlaylist())->toBe('frontpage-web-2');
 });
 
-test('a type forbidden at usher with no cached master stays channel-wide', function () {
+test('a type forbidden at usher moves on to the next type, even with no cached master', function () {
     $this->usherStatusFor['popout/web'] = 403;
 
-    $this->get('/watch/live/chan/master.m3u8')->assertForbidden();
+    $this->get('/watch/live/chan/master.m3u8')->assertOk();
+    $this->get('/watch/live/chan/720p60.m3u8')->assertOk();
+
+    expect(ptfLastPlaylist())->toBe('frontpage-web-2')
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/web')
+        ->and(app(PlayerTypes::class)->active('chan'))->toBe('frontpage/web');
+});
+
+test('a type refused in its token moves on to the next type', function () {
+    $this->tokenForbidden['popout/web'] = 'popout_closed';
+
+    $this->get('/watch/live/chan/master.m3u8')->assertOk();
+
+    expect(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/web')
+        ->and(app(PlayerTypes::class)->active('chan'))->toBe('frontpage/web');
+});
+
+test('when every type is refused the first refusal is answered and nothing is skipped', function () {
+    foreach (app(PlayerTypes::class)->list() as $i => $entry) {
+        $this->tokenForbidden[$entry] = "geoblock_{$i}";
+    }
+
+    $this->get('/watch/live/chan/master.m3u8')->assertForbidden()
+        ->assertExactJson(['error' => 'forbidden', 'reason' => 'geoblock_0']);
+
+    expect(array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests))
+        ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'])
+        ->and(app(PlayerTypes::class)->active('chan'))->toBe('popout/web')
+        ->and(app(PlayerTypes::class)->switchedAt('chan'))->toBeNull()
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBeNull();
+});
+
+test('when every type is forbidden at usher the channel stays forbidden', function () {
+    $this->usherStatus = 403;
+
+    $this->get('/watch/live/chan/master.m3u8')->assertForbidden()->assertJson(['reason' => 'vod_manifest_restricted']);
 
     expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/web')
         ->and(app(PlayerTypes::class)->switchedAt('chan'))->toBeNull();
@@ -495,9 +550,57 @@ test('when every type fails during a switch the previous master keeps playing', 
         ->and(Cache::has('twitch_gql_circuit_open'))->toBeFalse();
 });
 
+test('types that fail at token time are not asked again on every poll', function (string $how) {
+    foreach (['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'] as $entry) {
+        if ($how === 'null token') {
+            $this->tokenNull[$entry] = true;
+        } else {
+            $this->tokenStatus[$entry] = 500;
+        }
+    }
+
+    foreach (range(0, 59) as $i) {
+        $this->upstream = ['from' => intdiv($i * 1100, 2000), 'useq' => 500 + intdiv($i * 1100, 2000)];
+        $requests = ptfPlaylistRequests();
+        ptfFetch('720p60');
+        ptfFetch('1080p60');
+
+        // Both qualities keep reading upstream, and the app-wide breaker stays shut.
+        expect(ptfPlaylistRequests())->toBe($requests + 2)
+            ->and(ptfLastPlaylist())->toBe('site-web-1')
+            ->and(Cache::has('twitch_gql_circuit_open'))->toBeFalse();
+        $this->travel(1100)->milliseconds();
+    }
+
+    // One failing pass per type, not one per poll: the failures keep their hour.
+    expect(array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests))
+        ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'])
+        ->and(app(PlayerTypes::class)->active('chan'))->toBe('site/web')
+        ->and(app(PlayerTypes::class)->inCascade('chan'))->toBeFalse();
+})->with(['null token', 'GraphQL 500']);
+
+test('a request waiting on the master lock keeps the cached master while every type is held off', function () {
+    ptfFetch();
+    app(PlayerTypes::class)->switchFrom('chan', 'popout/web', 'test', ad: false);
+
+    // Another quality holds the lock; every type failed for it, so it holds the cached master.
+    $holder = Cache::lock('watch:live:chan:master:lock', 30);
+    expect($holder->get())->toBeTrue();
+    Sleep::fake();
+    Sleep::whenFakingSleep(function () use ($holder) {
+        Cache::put('watch:live:chan:master:hold', true, 30);
+        $holder->release();
+    });
+
+    $master = app(PlaybackService::class)->liveMaster('chan');
+
+    expect($master['source'])->toBe('popout/web')
+        ->and($this->tokenRequests)->toHaveCount(1);
+});
+
 test('a request waiting on the master lock uses the master fetched meanwhile', function () {
     ptfFetch();
-    app(PlayerTypes::class)->skip('chan', 'popout/web');
+    app(PlayerTypes::class)->skip('chan', 'popout/web', ad: false);
 
     // Another quality holds the lock and is fetching frontpage's master.
     $holder = Cache::lock('watch:live:chan:master:lock', 30);
@@ -559,9 +662,9 @@ test('the final fallback warning is logged at most once an hour', function () {
     $types = app(PlayerTypes::class);
     foreach (['a', 'b'] as $login) {
         foreach (['popout/web', 'frontpage/web', 'popout/ios'] as $entry) {
-            $types->skip($login, $entry);
+            $types->skip($login, $entry, ad: true);
         }
-        $types->switchFrom($login, 'frontpage/ios', 'showed an ad');
+        $types->switchFrom($login, 'frontpage/ios', 'showed an ad', ad: true);
     }
 
     Log::shouldHaveReceived('warning')->once();

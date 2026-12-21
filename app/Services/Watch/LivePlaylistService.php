@@ -26,6 +26,9 @@ class LivePlaylistService
     /** After a failed upstream fetch, serve what we have for this long without retrying. */
     private const FAILURE_BACKOFF = 3.0;
 
+    /** How long after a player-type switch the break label says "switching to backup stream". */
+    private const SWITCHING_SECONDS = 15;
+
     public function __construct(
         private PlaybackService $playback,
         private VideoRelay $relay,
@@ -77,9 +80,11 @@ class LivePlaylistService
 
     /**
      * The channel's status for the player: the ad break, the player type its
-     * master was fetched as (`fallback` on the final type) and the last switch.
+     * master was fetched as (`fallback` on the final type), the last switch, and
+     * whether it is recent (`switching`, by the server's clock; the player
+     * reads it only during an ad break).
      *
-     * @return array{ad_break: ?array{remaining: ?int}, source: ?array{player_type: string, platform: string, fallback: bool}, switched_at: ?int}
+     * @return array{ad_break: ?array{remaining: ?int}, source: ?array{player_type: string, platform: string, fallback: bool}, switched_at: ?int, switching: bool}
      */
     public function state(string $login): array
     {
@@ -90,10 +95,13 @@ class LivePlaylistService
             $source = ['player_type' => $playerType, 'platform' => $platform, 'fallback' => $source === PlayerTypes::FINAL];
         }
 
+        $switchedAt = $this->playerTypes->switchedAt($login);
+
         return [
             'ad_break' => is_array($ad) ? $ad : null,
             'source' => $source,
-            'switched_at' => $this->playerTypes->switchedAt($login),
+            'switched_at' => $switchedAt,
+            'switching' => $switchedAt !== null && now()->getTimestamp() - $switchedAt <= self::SWITCHING_SECONDS,
         ];
     }
 
@@ -164,8 +172,9 @@ class LivePlaylistService
      * Switch the channel's player type when its playlist shows an ad: skip the
      * type the playlist came from, so the next fetch reads the next type's
      * master. The final fallback is never skipped; a clean playlist on it ends
-     * a cascade (a break that skipped every type), so the next break starts
-     * from the top of the list again. Ad chunks are still removed on ingest.
+     * a cascade (a break that skipped every type): the ad skips are forgotten,
+     * so the next break starts from the top of the list again, while types
+     * skipped for failing keep their hour. Ad chunks are still removed on ingest.
      */
     private function followAds(string $login, string $source, MediaPlaylist $upstream): void
     {
@@ -180,7 +189,7 @@ class LivePlaylistService
 
         if ($source === PlayerTypes::FINAL) {
             if (! $hasAd && $this->playerTypes->inCascade($login)) {
-                $this->playerTypes->clearChannel($login);
+                $this->playerTypes->endCascade($login);
             }
 
             return;
@@ -188,7 +197,7 @@ class LivePlaylistService
 
         // Another quality may already have switched away from this type.
         if ($hasAd && $source === $this->playerTypes->active($login)) {
-            $this->playerTypes->switchFrom($login, $source, 'showed an ad');
+            $this->playerTypes->switchFrom($login, $source, 'showed an ad', ad: true);
         }
     }
 

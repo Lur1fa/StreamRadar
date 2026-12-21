@@ -310,7 +310,7 @@ test('an empty player-type list means the default', function () {
 
 test('saving a changed list clears all skips', function () {
     $types = new PlayerTypes;
-    $types->skip('a', 'popout/web');
+    $types->skip('a', 'popout/web', ad: true);
     expect($types->active('a'))->toBe('frontpage/web');
 
     $this->put('/settings', ['twitch_player_types' => 'popout/web,site/web'])->assertSessionHasNoErrors();
@@ -320,7 +320,7 @@ test('saving a changed list clears all skips', function () {
 
 test('saving other settings keeps the skips', function () {
     $types = new PlayerTypes;
-    $types->skip('a', 'popout/web');
+    $types->skip('a', 'popout/web', ad: true);
 
     $this->put('/settings', ['sync_frequency_minutes' => 7])->assertSessionHasNoErrors();
 

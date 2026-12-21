@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * The ordered list of Twitch player types tried for live streams (ad
- * avoidance), and the per-channel skips of types that showed ads.
+ * avoidance), and the per-channel skips of types that showed ads or failed.
  *
  * An entry is `playerType/platform`, e.g. `popout/web`. The first entry that
  * is not skipped for a channel is its active type. `site/web` is always the
@@ -24,6 +24,10 @@ final class PlayerTypes
     public const SKIP_SECONDS = 3600;
 
     private const GENERATION_KEY = 'watch:player-types:gen';
+
+    private const SKIP_AD = 'ad';
+
+    private const SKIP_FAILURE = 'failure';
 
     private const FINAL_WARNED_KEY = 'watch:player-types:final-warned';
 
@@ -88,11 +92,15 @@ final class PlayerTypes
         return $list;
     }
 
-    /** The first entry that is not skipped for the channel. */
-    public function active(string $login): string
+    /**
+     * The first entry that is not skipped for the channel (nor in $except).
+     *
+     * @param  list<string>  $except  entries to pass over as well (the final fallback never is)
+     */
+    public function active(string $login, array $except = []): string
     {
         foreach ($this->list() as $entry) {
-            if ($entry === self::FINAL || ! Cache::has($this->skipKey($login, $entry))) {
+            if ($entry === self::FINAL || (! in_array($entry, $except, true) && ! Cache::has($this->skipKey($login, $entry)))) {
                 return $entry;
             }
         }
@@ -100,17 +108,23 @@ final class PlayerTypes
         return self::FINAL;
     }
 
-    /** Skip a type for the channel for an hour. The final fallback is never skipped. */
-    public function skip(string $login, string $entry): void
+    /**
+     * Skip a type for the channel for an hour. The final fallback is never
+     * skipped. The skip remembers why: one for an ad ends with the break (see
+     * endCascade); one for a failure (a token or usher request) keeps its hour.
+     * When the channel lands on the final fallback with an ad skip among its
+     * skips, a break has cascaded down the list.
+     */
+    public function skip(string $login, string $entry, bool $ad): void
     {
         if ($entry === self::FINAL) {
             return;
         }
 
-        Cache::put($this->skipKey($login, $entry), true, self::SKIP_SECONDS);
+        Cache::put($this->skipKey($login, $entry), $ad ? self::SKIP_AD : self::SKIP_FAILURE, self::SKIP_SECONDS);
         Cache::put($this->switchedKey($login), now()->getTimestamp(), self::SKIP_SECONDS * 2);
 
-        if ($this->active($login) === self::FINAL) {
+        if ($this->active($login) === self::FINAL && $this->adSkips($login) !== []) {
             Cache::put($this->cascadeKey($login), true, self::SKIP_SECONDS);
         }
     }
@@ -121,11 +135,12 @@ final class PlayerTypes
      * list may need updating.
      *
      * @param  string  $why  e.g. "showed an ad"; nothing from Twitch unredacted
+     * @param  bool  $ad  the type showed an ad (rather than failing)
      * @return string the channel's new active type
      */
-    public function switchFrom(string $login, string $from, string $why): string
+    public function switchFrom(string $login, string $from, string $why, bool $ad): string
     {
-        $this->skip($login, $from);
+        $this->skip($login, $from, $ad);
         $to = $this->active($login);
         Log::info("Player type {$from} {$why} on {$login}; switching to {$to}");
 
@@ -150,12 +165,27 @@ final class PlayerTypes
         return Cache::has($this->cascadeKey($login));
     }
 
-    public function clearChannel(string $login): void
+    /**
+     * A cascade ended (a clean playlist on the final fallback): forget the
+     * channel's ad skips, so the next break starts from the top of the list.
+     * Skips for failures keep their hour, or a failing type would be asked
+     * for a token again on every poll.
+     */
+    public function endCascade(string $login): void
     {
-        foreach ($this->list() as $entry) {
+        foreach ($this->adSkips($login) as $entry) {
             Cache::forget($this->skipKey($login, $entry));
         }
         Cache::forget($this->cascadeKey($login));
+    }
+
+    /** @return list<string> the channel's entries skipped for an ad */
+    private function adSkips(string $login): array
+    {
+        return array_values(array_filter(
+            $this->list(),
+            fn (string $entry) => Cache::get($this->skipKey($login, $entry)) === self::SKIP_AD,
+        ));
     }
 
     /** Forget every skip at once (the generation is part of each skip key). */

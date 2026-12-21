@@ -70,8 +70,16 @@ class WatchController extends Controller
                 throw new TwitchUnavailable('Upstream chunk URL cannot be relayed');
             }
 
-            return $this->playlist($request, $body);
+            return $this->compressed($request, $this->playlist($request, $body));
         });
+    }
+
+    /** Where the player can rewind a live stream: its running recording, or a null `video_id`. */
+    public function rewind(string $login, VodPlaybackService $vod): Response
+    {
+        return $this->guard(fn () => response()
+            ->json($vod->liveRecording(strtolower($login)) ?? ['video_id' => null, 'started_at' => null])
+            ->header('Cache-Control', 'no-store'));
     }
 
     public function clip(Request $request, string $slug, ClipService $clips): Response
@@ -111,6 +119,18 @@ class WatchController extends Controller
     {
         return response($body, 200, self::PLAYLIST_HEADERS)
             ->withCookie($this->relaySession->cookie($this->relaySession->token($request)));
+    }
+
+    /** A long broadcast's playlist is hundreds of KB, reloaded every few seconds while it runs. */
+    private function compressed(Request $request, Response $response): Response
+    {
+        $response->setVary('Accept-Encoding', false);
+        if (in_array('gzip', $request->getEncodings(), true)) {
+            $response->setContent(gzencode((string) $response->getContent(), 4));
+            $response->headers->set('Content-Encoding', 'gzip');
+        }
+
+        return $response;
     }
 
     private function guard(Closure $respond): Response

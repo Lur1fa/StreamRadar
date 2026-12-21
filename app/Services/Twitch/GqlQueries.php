@@ -48,6 +48,9 @@ class GqlQueries
 
     public const VIDEO = 'query($id: ID!) { video(id: $id) { '.self::VIDEO_FIELDS.' owner { id login displayName profileImageURL(width: 300) } } }';
 
+    /** The recording Twitch makes of the running stream; null when the channel keeps none. */
+    public const LIVE_RECORDING = 'query($login: String!) { user(login: $login) { stream { createdAt archiveVideo { id } } } }';
+
     public const VIDEO_TOKEN = 'query($id: ID!) { videoPlaybackAccessToken(id: $id, params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } }';
 
     public const CLIP = 'query($slug: ID!) { clip(slug: $slug) { '.self::CLIP_FIELDS.' playbackAccessToken(params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } videoQualities { quality frameRate sourceURL } } }';

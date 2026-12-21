@@ -94,26 +94,26 @@ function unfollow(channel: FollowingChannelRow) {
         <template v-else>
             <form @submit.prevent="followChannel">
                 <div class="flex gap-2">
-                <label for="follow-channel-login" class="sr-only">Channel login</label>
-                <input
-                    id="follow-channel-login"
-                    v-model="loginInput"
-                    autocomplete="off"
-                    type="text"
-                    :aria-invalid="loginError ? 'true' : undefined"
-                    aria-describedby="follow-channel-error"
-                    placeholder="Follow a channel (login, e.g. shroud)"
-                    class="flex-1 max-w-sm px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"
-                />
-                <button
-                    type="submit"
-                    :disabled="adding || !loginInput.trim()"
-                    class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center gap-1.5"
-                >
-                    <Loader2 v-if="adding" class="w-4 h-4 animate-spin" aria-hidden="true" />
-                    <Plus v-else class="w-4 h-4" aria-hidden="true" />
-                    Follow
-                </button>
+                    <label for="follow-channel-login" class="sr-only">Channel login</label>
+                    <input
+                        id="follow-channel-login"
+                        v-model="loginInput"
+                        autocomplete="off"
+                        type="text"
+                        :aria-invalid="loginError ? 'true' : undefined"
+                        aria-describedby="follow-channel-error"
+                        placeholder="Follow a channel (login, e.g. shroud)"
+                        class="flex-1 max-w-sm px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"
+                    />
+                    <button
+                        type="submit"
+                        :disabled="adding || !loginInput.trim()"
+                        class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center gap-1.5"
+                    >
+                        <Loader2 v-if="adding" class="w-4 h-4 animate-spin" aria-hidden="true" />
+                        <Plus v-else class="w-4 h-4" aria-hidden="true" />
+                        Follow
+                    </button>
                 </div>
                 <div id="follow-channel-error" role="alert"><FieldError :message="loginError" /></div>
             </form>

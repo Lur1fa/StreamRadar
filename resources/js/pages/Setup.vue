@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { ShieldCheck, Terminal } from 'lucide-vue-next';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import { usePageErrors } from '@/composables/usePageErrors';
@@ -24,6 +24,8 @@ function submit() {
 </script>
 
 <template>
+    <Head title="Set up" />
+
     <AuthLayout title="Welcome to StreamRadar" subtitle="Create the first administrator account" wide>
             <form @submit.prevent="submit" class="bg-white dark:bg-zinc-900 rounded-xl p-6 shadow-sm dark:shadow-none space-y-4">
                 <div class="flex items-start gap-2 text-xs text-gray-600 dark:text-zinc-400 bg-gray-50 dark:bg-zinc-800/60 rounded-lg p-3">

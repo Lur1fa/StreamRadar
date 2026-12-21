@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm, usePage } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { LogIn, KeyRound, ShieldAlert } from 'lucide-vue-next';
 import { computed } from 'vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
@@ -29,6 +29,8 @@ function submit() {
 </script>
 
 <template>
+    <Head title="Sign in" />
+
     <AuthLayout title="StreamRadar" subtitle="Sign in to continue">
             <div class="bg-white dark:bg-zinc-900 rounded-xl p-6 shadow-sm dark:shadow-none space-y-4">
                 <div v-if="flash?.success" class="text-sm text-green-600 dark:text-green-400 text-center">{{ flash.success }}</div>

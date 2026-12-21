@@ -20,10 +20,12 @@ use App\Services\Twitch\GqlClient;
 use App\Services\Twitch\TwitchHealthCheck;
 use App\Services\Watch\PlayerTypes;
 use App\Support\LanguageFlags;
+use App\Support\Preferences;
 use App\Support\Redactor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -99,7 +101,8 @@ class SettingsController extends Controller
             }
         }
 
-        $data = UpdateSettingsRequest::normalize($validated);
+        $prefs = Arr::only($validated, Preferences::KINDS);
+        $data = UpdateSettingsRequest::normalize(Arr::except($validated, Preferences::KINDS));
 
         // Secrets: only overwrite when a new non-empty value was supplied.
         foreach (Setting::SECRET_KEYS as $key) {
@@ -111,6 +114,9 @@ class SettingsController extends Controller
         $playerTypesBefore = Setting::get('twitch_player_types');
 
         Setting::storeFor($user, $data);
+        foreach ($prefs as $kind => $patch) {
+            Preferences::save($user, $kind, $patch);
+        }
 
         // A different list starts every channel from the top of it again.
         if ($user->isAdmin() && array_key_exists('twitch_player_types', $data) && $data['twitch_player_types'] !== $playerTypesBefore) {

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { Head, useForm, router, Link } from '@inertiajs/vue3';
+import { ref, computed, nextTick, onMounted } from 'vue';
+import { Head, useForm, usePage, router, Link } from '@inertiajs/vue3';
 import { Key, RefreshCw, Check, ChevronDown, Filter, Mail, MessageSquare, MonitorPlay, X, Plus, Bell, Lock, Download, Upload, Eye } from 'lucide-vue-next';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import ConfirmModal from '@/components/ConfirmModal.vue';
 import NotificationDestinations from '@/components/NotificationDestinations.vue';
 import FieldError from '@/components/FieldError.vue';
 import SecretHint from '@/components/SecretHint.vue';
@@ -13,9 +14,10 @@ import PlayerSettings from '@/components/settings/PlayerSettings.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useElementHeight } from '@/composables/useElementHeight';
 import { bottomBar } from '@/composables/usePlayerHost';
+import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useChipInput } from '@/composables/useChipInput';
 import { parseJson, requestErrorMessage } from '@/utils';
-import type { DestinationTypeInfo, NotificationDestination, TagFilter } from '@/types';
+import type { DestinationTypeInfo, Flash, NotificationDestination, Prefs, TagFilter } from '@/types';
 
 defineOptions({ layout: AppLayout });
 
@@ -35,6 +37,7 @@ const props = defineProps<{
     flagChoices: Record<string, string[]>;
 }>();
 const { isAdmin } = useAuth();
+const page = usePage();
 
 // The miniplayer moves up while the save bar shows.
 const saveBar = ref<HTMLElement | null>(null);
@@ -48,7 +51,7 @@ useElementHeight(saveBar, bottomBar);
 // form shows exactly what the application uses.
 const value = (key: string): string => (props.settings[key] ?? '').toString();
 
-const form = useForm({
+const stored = () => ({
     twitch_gql_client_id: value('twitch_gql_client_id'),
     twitch_playback_hash: value('twitch_playback_hash'),
     twitch_player_types: value('twitch_player_types'),
@@ -68,7 +71,10 @@ const form = useForm({
     mail_from_address: value('mail_from_address'),
     mail_from_name: value('mail_from_name'),
     clear_secrets: [] as string[],
+    chat: page.props.prefs!.chat,
+    player: page.props.prefs!.player,
 });
+const form = useForm(stored());
 
 form.transform((data) => isAdmin.value
     ? data
@@ -109,6 +115,25 @@ const initialLangs = computed<string[]>(() => parseJson(props.settings.global_la
 const initialKws = computed<string[]>(() => parseJson(props.settings.global_keywords, []));
 const isFormDirty = computed(() => form.isDirty || JSON.stringify(globalLangs.value) !== JSON.stringify(initialLangs.value) || JSON.stringify(globalKws.value) !== JSON.stringify(initialKws.value));
 
+const { asking: askingToLeave, leave, stay } = useLeaveGuard(isFormDirty);
+
+/** Change some chat or player options in the form; their old errors no longer apply. */
+function changePrefs<K extends keyof Prefs>(kind: K, patch: Partial<Prefs[K]>) {
+    Object.assign(form[kind], patch);
+    const changed = Object.keys(patch).map((key) => `${kind}.${key}`);
+    const stale = Object.keys(form.errors).filter((path) => changed.some((key) => path === key || path.startsWith(`${key}.`)));
+    if (stale.length) form.clearErrors(...(stale as (keyof typeof form.errors)[]));
+}
+
+/** Show the stored values again, after something other than this form changed them. */
+function reloadForm() {
+    form.defaults(stored());
+    form.reset();
+    globalLangs.value = parseJson(form.global_languages, []);
+    globalKws.value = parseJson(form.global_keywords, []);
+    flagMap.value = parseJson(form.language_flags, {});
+}
+
 /** Put the chip lists back into the form before it is sent. */
 function syncLists() {
     form.global_languages = JSON.stringify(globalLangs.value);
@@ -127,13 +152,21 @@ const FIELD_LABELS: Record<string, string> = {
     smtp_username: 'SMTP username', smtp_password: 'SMTP password', smtp_encryption: 'SMTP encryption',
     mail_from_address: 'From address', mail_from_name: 'From name',
 };
+/** `chat.font_size` as "Chat: font size". */
+function prefLabel(path: string): string {
+    const [kind, key] = path.split('.');
+    return key ? `${kind[0].toUpperCase()}${kind.slice(1)}: ${key.replaceAll('_', ' ')}` : path;
+}
 const errorList = computed(() => Object.entries(form.errors as Record<string, string>)
-    .map(([key, message]) => ({ key, label: FIELD_LABELS[key] ?? key, message })));
+    .map(([key, message]) => ({ key, label: FIELD_LABELS[key] ?? prefLabel(key), message })));
 
 function scrollToFirstError() {
     const first = errorList.value[0];
     if (!first) return;
-    const el = document.querySelector(`[data-field="${first.key}"]`) as HTMLElement | null;
+    const [kind, key] = first.key.split('.');
+    const el = document.querySelector<HTMLElement>(`[data-field="${first.key}"]`)
+        ?? document.getElementById(`${kind}-${key?.replaceAll('_', '-')}`)
+        ?? document.getElementById(`section-${kind}`);
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     el?.focus({ preventScroll: true });
 }
@@ -184,7 +217,11 @@ function handleImport(e: Event) {
     if (!file) return;
     const formData = new FormData();
     formData.append('file', file);
-    router.post('/settings/import', formData as any, { preserveScroll: true, forceFormData: true });
+    router.post('/settings/import', formData as any, {
+        preserveScroll: true,
+        forceFormData: true,
+        onSuccess: ({ props: { flash } }) => { if ((flash as Flash).success) nextTick(reloadForm); },
+    });
 }
 
 // Background sync status
@@ -537,11 +574,11 @@ onMounted(() => {
                 </div>
             </div>
 
-            <!-- Chat: the account's chat options, saved on change -->
-            <ChatSettings />
+            <!-- Chat: the account's chat options -->
+            <ChatSettings :chat="form.chat" :errors="(form.errors as Record<string, string>)" @change="changePrefs('chat', $event)" />
 
-            <!-- Player: the account's player options, saved on change -->
-            <PlayerSettings />
+            <!-- Player: the account's player options -->
+            <PlayerSettings :player="form.player" :errors="(form.errors as Record<string, string>)" @change="changePrefs('player', $event)" />
 
             <!-- Notifications: the account's alert destinations -->
             <div id="section-notifications" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
@@ -652,6 +689,8 @@ onMounted(() => {
             <div v-if="isFormDirty || errorList.length" :class="errorList.length ? 'h-40' : 'h-20'"></div>
         </div>
     </div>
+
+    <ConfirmModal :show="askingToLeave" title="Leave without saving?" message="Your changes to the settings have not been saved." confirm-label="Leave" cancel-label="Stay" @confirm="leave" @cancel="stay" />
 
     <!-- Sticky Save Bar -->
     <Transition

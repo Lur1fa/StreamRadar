@@ -4,7 +4,8 @@ import type Hls from 'hls.js';
 import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, Settings, Volume2, VolumeX } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils';
 import { useLiveState } from '@/composables/useLiveState';
-import { SEEK_STEP, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
+import PlayerTooltip from '@/components/PlayerTooltip.vue';
+import { SEEK_STEP, SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
 
 const props = withDefaults(defineProps<{
     src: string;
@@ -528,7 +529,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="container" tabindex="-1" class="relative bg-black rounded-xl overflow-hidden aspect-video group/player select-none outline-none">
+    <div ref="container" data-player-container tabindex="-1" class="relative bg-black rounded-xl overflow-hidden aspect-video group/player select-none outline-none">
         <video
             ref="video"
             class="w-full h-full"
@@ -569,22 +570,30 @@ onBeforeUnmount(() => {
                 <span>{{ formatTime(duration) }}</span>
             </div>
             <div class="flex items-center gap-2">
-            <button type="button" class="p-1 hover:text-purple-300" :aria-label="playing ? 'Pause' : 'Play'" @click="togglePlay">
-                <Pause v-if="playing" class="w-5 h-5" />
-                <Play v-else class="w-5 h-5" />
-            </button>
-            <button type="button" class="p-1 hover:text-purple-300" :aria-label="muted ? 'Unmute' : 'Mute'" @click="toggleMute">
-                <VolumeX v-if="muted || volume === 0" class="w-5 h-5" />
-                <Volume2 v-else class="w-5 h-5" />
-            </button>
-            <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" class="w-24 accent-purple-500" @input="onVolumeInput" />
+            <PlayerTooltip v-slot="{ describedby }" :text="playing ? 'Pause' : 'Play'" :shortcut="SHORTCUTS.play">
+                <button type="button" class="p-1 hover:text-purple-300" :aria-label="playing ? 'Pause' : 'Play'" :aria-describedby="describedby" @click="togglePlay">
+                    <Pause v-if="playing" class="w-5 h-5" />
+                    <Play v-else class="w-5 h-5" />
+                </button>
+            </PlayerTooltip>
+            <PlayerTooltip v-slot="{ describedby }" :text="muted ? 'Unmute' : 'Mute'" :shortcut="SHORTCUTS.mute">
+                <button type="button" class="p-1 hover:text-purple-300" :aria-label="muted ? 'Unmute' : 'Mute'" :aria-describedby="describedby" @click="toggleMute">
+                    <VolumeX v-if="muted || volume === 0" class="w-5 h-5" />
+                    <Volume2 v-else class="w-5 h-5" />
+                </button>
+            </PlayerTooltip>
+            <PlayerTooltip v-slot="{ describedby }" text="Volume">
+                <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" class="w-24 accent-purple-500" @input="onVolumeInput" />
+            </PlayerTooltip>
 
             <span class="ml-auto"></span>
 
             <div class="relative">
-                <button ref="menuButton" type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
-                    <Settings class="w-5 h-5" />
-                </button>
+                <PlayerTooltip v-slot="{ describedby }" text="Quality" :disabled="menuOpen">
+                    <button ref="menuButton" type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-describedby="describedby" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
+                        <Settings class="w-5 h-5" />
+                    </button>
+                </PlayerTooltip>
                 <ul v-if="menuOpen" class="absolute bottom-full right-0 mb-2 min-w-28 py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10" role="menu">
                     <li v-for="option in [{ index: -1, label: 'Auto' }, ...levels]" :key="option.index">
                         <button
@@ -597,24 +606,30 @@ onBeforeUnmount(() => {
                     </li>
                 </ul>
             </div>
-            <button
-                v-if="controlledTheatre"
-                type="button"
-                data-theatre-toggle
-                class="p-1 rounded hover:text-purple-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
-                aria-label="Theatre mode (Alt+T)"
-                :aria-pressed="theatre"
-                @click="toggleTheatre"
-            >
-                <PanelTop class="w-5 h-5" />
-            </button>
-            <button v-else type="button" class="p-1 hover:text-purple-300 hidden lg:block" :aria-label="theatre ? 'Exit theatre mode' : 'Theatre mode'" @click="toggleTheatre">
-                <PanelTop class="w-5 h-5" />
-            </button>
-            <button type="button" class="p-1 hover:text-purple-300" :aria-label="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" @click="toggleFullscreen">
-                <Minimize v-if="fullscreen" class="w-5 h-5" />
-                <Maximize v-else class="w-5 h-5" />
-            </button>
+            <PlayerTooltip v-if="controlledTheatre" v-slot="{ describedby }" :text="theatre ? 'Exit theatre mode' : 'Theatre mode'" :shortcut="SHORTCUTS.theatre">
+                <button
+                    type="button"
+                    data-theatre-toggle
+                    class="p-1 rounded hover:text-purple-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+                    aria-label="Theatre mode (Alt+T)"
+                    :aria-describedby="describedby"
+                    :aria-pressed="theatre"
+                    @click="toggleTheatre"
+                >
+                    <PanelTop class="w-5 h-5" />
+                </button>
+            </PlayerTooltip>
+            <PlayerTooltip v-else v-slot="{ describedby }" class="max-lg:hidden" :text="theatre ? 'Exit theatre mode' : 'Theatre mode'" :shortcut="SHORTCUTS.theatre">
+                <button type="button" class="p-1 hover:text-purple-300" :aria-label="theatre ? 'Exit theatre mode' : 'Theatre mode'" :aria-describedby="describedby" @click="toggleTheatre">
+                    <PanelTop class="w-5 h-5" />
+                </button>
+            </PlayerTooltip>
+            <PlayerTooltip v-slot="{ describedby }" :text="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" :shortcut="SHORTCUTS.fullscreen">
+                <button type="button" class="p-1 hover:text-purple-300" :aria-label="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" :aria-describedby="describedby" @click="toggleFullscreen">
+                    <Minimize v-if="fullscreen" class="w-5 h-5" />
+                    <Maximize v-else class="w-5 h-5" />
+                </button>
+            </PlayerTooltip>
             </div>
         </div>
     </div>

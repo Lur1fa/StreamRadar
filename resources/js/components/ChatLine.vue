@@ -3,8 +3,10 @@ import { computed, ref } from 'vue';
 import { tokenize } from '@/utils/chat';
 import { formatTimestamp, nameParts } from '@/utils/chatFormat';
 import { paintStyle } from '@/utils/paint';
+import { DARK_BACKGROUND, LIGHT_BACKGROUND, PAINT_CONTRAST, readableColor } from '@/utils/readableColor';
 import { paintById } from '@/composables/usePaints';
 import { usePrefs } from '@/composables/usePrefs';
+import { isDark } from '@/composables/useTheme';
 import type { ChatMessage, ChatRoom, EmoteEntry } from '@/types';
 
 type Body = Omit<ChatMessage, 'type' | 'channel'>;
@@ -54,11 +56,13 @@ const badgeUrls = computed(() =>
         .map((b) => ({ key: `${b.set}/${b.version}`, title: b.set, url: props.badges.get(`${b.set}/${b.version}`) }))
         .filter((b): b is { key: string; title: string; url: string } => !!b.url),
 );
-const color = computed(() => (props.message.color && /^#[0-9a-fA-F]{3,8}$/.test(props.message.color) ? props.message.color : undefined));
+const background = computed(() => (isDark.value ? DARK_BACKGROUND : LIGHT_BACKGROUND));
+/** The person's Twitch color, darker or lighter when it could not be read on the background. */
+const color = computed(() => (props.message.color && /^#[0-9a-fA-F]{3,8}$/.test(props.message.color) ? readableColor(props.message.color, background.value) : undefined));
 /** The name's parts, each with its style: the 7TV paint or the Twitch color. */
 const names = computed(() => {
     const paint = chat.value?.paints ? paintById(props.message.paint) : null;
-    const painted = paint ? paintStyle(paint, chat.value?.paint_shadows ?? 'all', color.value) : { color: color.value };
+    const painted = paint ? paintStyle(paint, chat.value?.paint_shadows ?? 'all', color.value, (c) => readableColor(c, background.value, PAINT_CONTRAST)) : { color: color.value };
     return nameParts(props.message.name, props.message.login, chat.value?.localized_names ?? 'display', chat.value?.paint_name ?? 'localized')
         .map((p) => ({ text: p.text, style: p.painted ? painted : { color: color.value } }));
 });

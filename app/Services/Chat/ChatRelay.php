@@ -17,6 +17,9 @@ class ChatRelay
     /** @var array<string, list<array<string, mixed>>> */
     private array $buffers = [];
 
+    /** @var array<string, array<string, mixed>> cosmetics events for the next flush, one per user */
+    private array $cosmetics = [];
+
     private bool $reconnect = false;
 
     private int $batches = 0;
@@ -179,6 +182,13 @@ class ChatRelay
         $now ??= microtime(true);
         $buffers = $this->buffers;
         $this->buffers = [];
+        foreach ($this->cosmetics === [] ? [] : array_keys($this->joined) as $login) {
+            // After the messages, which may have been read before the change.
+            foreach ($this->cosmetics as $event) {
+                $buffers[$login][] = $event + ['channel' => (string) $login];
+            }
+        }
+        $this->cosmetics = [];
 
         foreach ($buffers as $login => $events) {
             foreach ($this->batches($events) as $batch) {
@@ -206,6 +216,18 @@ class ChatRelay
         return array_values(array_filter($this->rooms));
     }
 
+    /**
+     * New 7TV cosmetics of a user, for their messages already on screen. 7TV does not say
+     * in which channel, so every joined one gets them.
+     *
+     * @param  array{badge: ?array<string, string>, paint: ?string, emote_set: ?string}  $cosmetics
+     */
+    public function cosmetics(string $userId, array $cosmetics): void
+    {
+        // Badge, paint and emotes arrive one after the other: only the last state is sent.
+        $this->cosmetics["u{$userId}"] = ['type' => 'cosmetics', 'user_id' => $userId, ...$cosmetics];
+    }
+
     public function reconnectRequested(): bool
     {
         return $this->reconnect;
@@ -216,6 +238,7 @@ class ChatRelay
     {
         $this->reconnect = false;
         $this->buffers = [];
+        $this->cosmetics = [];
         $this->joined = [];
         $this->pending = [];
         $this->rooms = [];

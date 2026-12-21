@@ -14,6 +14,8 @@ import { useVodExtras } from '@/composables/useVodExtras';
 import { isTyping, modalOpen } from '@/utils/keyboard';
 import { initialWatch, nextStep } from '@/utils/latencyWatch';
 import { clickAction, wheelStep } from '@/utils/playerInput';
+import { AUTO, isQuality, matchLevel } from '@/utils/quality';
+import type { LevelOption, Quality } from '@/utils/quality';
 import { chapterAt, clock, nextSpeed, spanAt, SPEEDS } from '@/utils/seekBar';
 import type { ClickAction } from '@/types';
 
@@ -56,8 +58,7 @@ const { chapters, mutedParts, previews, loadExtras } = useVodExtras(() => props.
 const MAX_REBUILDS = 5;
 const REBUILD_DELAY_MS = 3000;
 const RESUME_DELAY_MS = 2000;
-
-interface LevelOption { index: number; label: string }
+const QUALITY_RETURN_MS = 30_000;
 
 const container = ref<HTMLElement | null>(null);
 const video = ref<HTMLVideoElement | null>(null);
@@ -72,7 +73,7 @@ const playing = ref(false);
 const currentTime = ref(0);
 const duration = ref(0);
 const levels = ref<LevelOption[]>([]);
-const selectedLevel = ref(-1);
+const selectedLevel = ref(AUTO);
 const activeLevel = ref(-1); // the level hls is playing (differs from selectedLevel on Auto)
 const menu = ref<'quality' | 'chapters' | 'speed' | null>(null);
 const menuButton = ref<HTMLButtonElement | null>(null); // the quality button
@@ -87,6 +88,8 @@ const showStats = ref(readStored<boolean>('sr.videoStats', false) === true);
 const saved = readStored<{ volume?: number; muted?: boolean }>('player.volume', {});
 const volume = ref(typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1);
 const muted = ref(saved.muted === true);
+const savedQuality = readStored<unknown>('player.quality', null);
+let wantedQuality: Quality | null = isQuality(savedQuality) ? savedQuality : null; // null is Auto
 const ownTheatre = ref(readStored<boolean>('player.theatre', false) === true);
 const controlledTheatre = computed(() => props.theatre !== undefined);
 const theatre = computed(() => props.theatre ?? ownTheatre.value);
@@ -123,7 +126,7 @@ function destroyHls() {
     hls.value?.destroy();
     hls.value = null;
     levels.value = [];
-    selectedLevel.value = -1;
+    selectedLevel.value = AUTO;
 }
 
 async function start() {
@@ -189,12 +192,16 @@ async function start() {
     if (HlsLib.isSupported()) {
         const instance = new HlsLib({ enableWorker: true, lowLatencyMode: false, liveSyncDurationCount: 3, startPosition });
         hls.value = instance;
+        let returning = false;
 
         instance.on(HlsLib.Events.MANIFEST_PARSED, () => {
             levels.value = instance.levels
-                .map((level, index) => ({ index, label: levelLabel(level.name, level.height, index), bitrate: level.bitrate }))
+                .map((level, index) => ({ index, label: levelLabel(level.name, level.height, index), height: level.height || 0, fps: level.frameRate || 0, bitrate: level.bitrate }))
                 .sort((a, b) => b.bitrate - a.bitrate)
-                .map(({ index, label }) => ({ index, label }));
+                .map(({ bitrate: _, ...option }) => option);
+            // Set before hls.js loads its first segment, so playback starts in this quality.
+            selectedLevel.value = matchLevel(levels.value, wantedQuality);
+            if (selectedLevel.value !== AUTO) instance.loadLevel = selectedLevel.value;
             if (wantsPlay) play();
         });
 
@@ -206,6 +213,14 @@ async function start() {
 
         instance.on(HlsLib.Events.ERROR, (_event, data) => {
             if (mine !== generation) return;
+            // On a load error hls.js leaves a chosen quality for Auto: go back to it later, keeping the buffer.
+            if (!data.fatal && !returning && selectedLevel.value !== AUTO && instance.autoLevelEnabled) {
+                returning = true;
+                later(() => {
+                    returning = false;
+                    if (selectedLevel.value !== AUTO && instance.autoLevelEnabled) instance.loadLevel = selectedLevel.value;
+                }, QUALITY_RETURN_MS);
+            }
             if (data.fatal) {
                 scheduleRebuild();
             } else if (data.details === HlsLib.ErrorDetails.INTERNAL_ABORTED) {
@@ -419,6 +434,9 @@ async function closeStats() {
 function setQuality(index: number) {
     selectedLevel.value = index;
     if (hls.value) hls.value.currentLevel = index;
+    const level = levels.value.find((l) => l.index === index);
+    wantedQuality = level ? { label: level.label, height: level.height, fps: level.fps } : null;
+    writeStored('player.quality', wantedQuality);
     menu.value = null;
 }
 
@@ -685,8 +703,8 @@ function onScrub(seconds: number | null) {
 
 /** "Auto (720p60)" or the chosen level's label, for the stats panel. */
 const levelMode = computed(() => {
-    const current = levels.value.find((l) => l.index === (selectedLevel.value === -1 ? activeLevel.value : selectedLevel.value));
-    return selectedLevel.value === -1 ? (current ? `Auto (${current.label})` : 'Auto') : (current?.label ?? 'Auto');
+    const current = levels.value.find((l) => l.index === (selectedLevel.value === AUTO ? activeLevel.value : selectedLevel.value));
+    return selectedLevel.value === AUTO ? (current ? `Auto (${current.label})` : 'Auto') : (current?.label ?? 'Auto');
 });
 
 const adLabel = computed(() => adBreak.value === null
@@ -911,7 +929,7 @@ onBeforeUnmount(() => {
                     </button>
                 </PlayerTooltip>
                 <ul v-if="menu === 'quality'" class="absolute bottom-full right-0 mb-2 min-w-28 py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10" role="menu">
-                    <li v-for="option in [{ index: -1, label: 'Auto' }, ...levels]" :key="option.index">
+                    <li v-for="option in [{ index: AUTO, label: 'Auto' }, ...levels]" :key="option.index">
                         <button
                             type="button"
                             role="menuitemradio"

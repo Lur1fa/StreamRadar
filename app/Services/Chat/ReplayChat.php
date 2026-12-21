@@ -73,6 +73,7 @@ class ReplayChat
             'badges' => $c['badges'],
             'extra_badges' => [...$this->userBadges->for($c['user_id'] ?? ''), ...array_filter([$cosmetics['badge']])],
             'paint' => $cosmetics['paint'],
+            'emote_set' => $cosmetics['emote_set'],
             'text' => $text,
             'action' => false,
             'emotes' => $emotes,

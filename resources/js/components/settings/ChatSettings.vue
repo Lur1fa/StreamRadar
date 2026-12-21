@@ -120,7 +120,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <input id="chat-emote-scale" type="range" min="0.5" max="3" step="0.25" :value="chat.emote_scale" :class="rangeClass" @input="set('emote_scale', num($event))" />
                 <span :class="valueClass">{{ chat.emote_scale }}×</span>
             </SettingRow>
-            <SettingRow label="Emote effects" description="Stack zero-width emotes on the emote before them." for="chat-emote-effects">
+            <SettingRow label="Emote effects" description="Stack zero-width emotes on the emote before them, and apply FrankerFaceZ effects such as ffzSpin." for="chat-emote-effects">
                 <ToggleSwitch id="chat-emote-effects" :model-value="chat.emote_effects" @update:model-value="set('emote_effects', $event)" />
             </SettingRow>
             <SettingRow label="Emote image format" description="Used for 7TV emotes in chats you open from now on." for="chat-emote-format">

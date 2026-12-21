@@ -229,7 +229,7 @@ test('7tv zero-width and unlisted flags are kept', function () {
         ->and($emotes['Unlisted'])->toHaveKey('h', true)->not->toHaveKey('z');
 });
 
-test('ffz modifier emotes are zero-width, but not effect icons', function () {
+test('ffz modifier emotes are zero-width, effect icons carry their effect flags', function () {
     $emote = fn (string $name, bool $modifier, int $flags) => ['name' => $name, 'modifier' => $modifier, 'modifier_flags' => $flags,
         'urls' => ['1' => 'https://cdn.frankerfacez.com/emote/1/1', '2' => 'https://cdn.frankerfacez.com/emote/1/2']];
     fakeEmoteProviders(['frankerfacez.com/v1/set/global' => ['sets' => ['3' => ['emoticons' => [
@@ -240,6 +240,7 @@ test('ffz modifier emotes are zero-width, but not effect icons', function () {
 
     expect($emotes['Hat'])->toHaveKey('z', true)
         ->and($emotes['Hat']['u2'])->toEndWith('emote/1/2')
-        ->and($emotes['ffzSpin'])->not->toHaveKey('z')
-        ->and($emotes['Plain'])->not->toHaveKey('z');
+        ->and($emotes['Hat'])->not->toHaveKey('fx')
+        ->and($emotes['ffzSpin'])->toHaveKey('fx', 128)->not->toHaveKey('z')
+        ->and($emotes['Plain'])->not->toHaveKey('z')->not->toHaveKey('fx');
 });

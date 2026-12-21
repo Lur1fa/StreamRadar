@@ -16,6 +16,9 @@ class ChatAssets
 
     private const FAILED_TTL = 300;
 
+    /** The effect bits of FrankerFaceZ's `modifier_flags`; see emoteEffects.ts. */
+    private const FFZ_EFFECTS = 0x1FFFE;
+
     /** Names that would collide with Object.prototype members once emitted as JS object keys. */
     private const RESERVED_NAMES = [
         '__proto__', 'prototype', 'constructor', 'toString', 'toLocaleString', 'valueOf', 'hasOwnProperty',
@@ -53,11 +56,12 @@ class ChatAssets
 
     /**
      * Emote name => relayed images: `u` (1x), `u2` (2x), `z` when it is zero-width (drawn over
-     * the emote before it) and `h` when 7TV does not list it. Each provider is cached on its own
+     * the emote before it), `h` when 7TV does not list it and `fx` when it is a FrankerFaceZ effect
+     * for the emote before it (its flags). Each provider is cached on its own
      * (1 h, or 5 min as empty when it failed), so one failing provider never discards the others.
      *
      * @param  string  $format  7TV image format, one of FORMATS
-     * @return array<string, array{u: string, u2: ?string, z?: true, h?: true}>
+     * @return array<string, array{u: string, u2: ?string, z?: true, h?: true, fx?: int}>
      */
     public function emotes(string $channelId, string $format = 'webp'): array
     {
@@ -113,7 +117,7 @@ class ChatAssets
     }
 
     /**
-     * @param  list<array{0: mixed, 1: ?string, 2: ?string, 3?: array<string, bool>}>  $emotes  name, 1x, 2x, flags
+     * @param  list<array{0: mixed, 1: ?string, 2: ?string, 3?: array<string, bool|int>}>  $emotes  name, 1x, 2x, flags
      * @return array<string, array<string, mixed>>
      */
     private function relayAll(array $emotes): array
@@ -149,9 +153,11 @@ class ChatAssets
         foreach ($data['sets'] ?? [] as $set) {
             foreach ($set['emoticons'] ?? [] as $e) {
                 [$u, $u2] = [$e['urls']['1'] ?? null, $e['urls']['2'] ?? null];
-                // Modifiers with flag 1 (ffzSpin, ffzW, …) stand for an effect; their own image is only an icon.
-                $zeroWidth = ($e['modifier'] ?? false) === true && ((int) ($e['modifier_flags'] ?? 0) & 1) === 0;
-                $emotes[] = [$e['name'] ?? null, is_string($u) ? $this->https($u) : null, is_string($u2) ? $this->https($u2) : null, ['z' => $zeroWidth]];
+                // Modifiers with flag 1 (ffzSpin, ffzW, …) stand for effects, the other flags; their own image is only an icon.
+                $flags = ($e['modifier'] ?? false) === true ? (int) ($e['modifier_flags'] ?? 0) : null;
+                $zeroWidth = $flags !== null && ($flags & 1) === 0;
+                $effects = $flags !== null && ! $zeroWidth ? $flags & self::FFZ_EFFECTS : 0;
+                $emotes[] = [$e['name'] ?? null, is_string($u) ? $this->https($u) : null, is_string($u2) ? $this->https($u2) : null, ['z' => $zeroWidth, 'fx' => $effects]];
             }
         }
 
@@ -191,8 +197,18 @@ class ChatAssets
         if ($data === null) {
             return null;
         }
+
+        return $this->sevenTvEntries((array) data_get($data, $path, []), $format);
+    }
+
+    /**
+     * @param  array<mixed>  $list  emotes of a 7TV set, as its API gives them
+     * @return array<string, array{u: string, u2: ?string, z?: true, h?: true}>
+     */
+    public function sevenTvEntries(array $list, string $format): array
+    {
         $emotes = [];
-        foreach (data_get($data, $path, []) ?: [] as $e) {
+        foreach ($list as $e) {
             $host = data_get($e, 'data.host.url');
             $base = is_string($host) ? 'https:'.preg_replace('#^https?:#', '', $host) : null;
             $files = array_column((array) data_get($e, 'data.host.files', []), 'name');

@@ -45,7 +45,14 @@ function cancelNew() { showNew.value = false; newForm.reset(); newForm.clearErro
 const deleting = ref<TagFilter | null>(null);
 function confirmRemove() {
     if (!deleting.value) return;
-    router.delete(`/tracking/tag-filters/${deleting.value.id}`, { preserveScroll: true, onFinish: () => { deleting.value = null; } });
+    router.delete(`/tracking/tag-filters/${deleting.value.id}`, {
+        preserveScroll: true,
+        onFinish: () => { deleting.value = null; },
+        // The Delete button that opened the dialog is gone: focus "New tag filter" (its tag is free again).
+        onSuccess: () => nextTick(() => {
+            (root.value?.querySelector<HTMLElement>('[data-new-button]') ?? root.value?.querySelector<HTMLElement>('[data-heading]'))?.focus();
+        }),
+    });
 }
 
 const editingId = ref<number | null>(null);

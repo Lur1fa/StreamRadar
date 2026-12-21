@@ -15,6 +15,7 @@ import type { CategoryDetail, ClipItem, GlobalFilters, LiveStream, Paged, Stream
 import CategoryFilters, { type CategorySettings } from '@/components/CategoryFilters.vue';
 import KeptStreamList from '@/components/KeptStreamList.vue';
 import SmartImage from '@/components/SmartImage.vue';
+import ConfirmModal from '@/components/ConfirmModal.vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -40,6 +41,7 @@ const props = defineProps<{
         filters: { sort: string; search: string | null; lang: string | null; min_viewers: string | null; hide_mature: string | null };
     } | null;
     tagFilters?: TagFilter[];
+    availableTags?: string[];
     globalFilters?: GlobalFilters | null;
     unavailable: boolean;
 }>();
@@ -126,7 +128,15 @@ function clearTag() {
     applyFilters(languages.value, null);
 }
 
+const confirmingUnfollow = ref(false);
+
+function onToggle() {
+    if (props.tracked) confirmingUnfollow.value = true;
+    else toggleTracking();
+}
+
 function toggleTracking() {
+    confirmingUnfollow.value = false;
     if (toggling.value || !props.category) return;
     toggling.value = true;
     // A full reload: following changes which view the page opens on.
@@ -159,8 +169,6 @@ const matchParams = computed(() => {
 
 const filtersOpen = ref(false);
 const filtersPanel = ref<HTMLElement | null>(null);
-// Tags of the followed categories, for the "Filters:" choices in the panel.
-const availableTags = computed(() => props.followed?.tags ?? []);
 
 async function openFilters() {
     filtersOpen.value = true;
@@ -183,6 +191,14 @@ function retry() {
     <Head :title="categoryName || 'Category'" />
 
     <div class="space-y-4">
+        <ConfirmModal
+            :show="confirmingUnfollow"
+            :title="`Unfollow ${categoryName}?`"
+            message="Its streams and filters will be removed."
+            confirm-label="Unfollow"
+            @confirm="toggleTracking"
+            @cancel="confirmingUnfollow = false"
+        />
         <header v-if="category" class="flex flex-wrap items-center gap-4">
             <SmartImage :src="sizedImage(category.box_art_url, 144, 192)" kind="category" :alt="category.name" class="w-16 h-[5.333rem] rounded-lg object-cover shrink-0" />
             <div class="min-w-0 flex-1">
@@ -199,7 +215,7 @@ function retry() {
                 type="button"
                 :disabled="toggling"
                 :class="['inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors disabled:opacity-50', tracked ? 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700' : 'bg-purple-600 text-white hover:bg-purple-700']"
-                @click="toggleTracking"
+                @click="onToggle"
             >
                 <Check v-if="tracked" class="w-4 h-4" /><Plus v-else class="w-4 h-4" />
                 {{ tracked ? 'Unfollow' : 'Follow' }}
@@ -224,7 +240,7 @@ function retry() {
                 :category="followed"
                 :tag-filters="tagFilters ?? []"
                 :global-filters="globalFilters ?? null"
-                :available-tags="availableTags"
+                :available-tags="availableTags ?? []"
                 @saved="closeFilters"
                 @cancel="closeFilters"
             />

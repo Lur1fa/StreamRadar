@@ -58,9 +58,15 @@ class Category extends Model
         return $this->hasMany(AlertRule::class);
     }
 
+    /** global, custom or tag:X; falls back to the legacy use_global_filters flag. */
+    public function effectiveFilterSource(): string
+    {
+        return $this->filter_source ?: ($this->use_global_filters ? 'global' : 'custom');
+    }
+
     public function effectiveFilters(): array
     {
-        $source = $this->filter_source ?? ($this->use_global_filters ? 'global' : 'custom');
+        $source = $this->effectiveFilterSource();
 
         if (str_starts_with($source, 'tag:')) {
             $tag = substr($source, 4);

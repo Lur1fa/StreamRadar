@@ -184,18 +184,18 @@ const sortOptions = [
                     :class="['px-3 py-2 text-sm rounded-lg transition-colors', groupMode === 'category' ? 'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300' : 'bg-white dark:bg-zinc-900 text-gray-600 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800']">
                     Group
                 </button>
-                <button v-if="isGrouped" @click="toggleAll"
+                <button v-if="isGrouped" @click="toggleAll" :aria-label="allCollapsed ? 'Expand all' : 'Collapse all'"
                     class="p-2 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg bg-white dark:bg-zinc-900 transition-colors"
                     v-tooltip="allCollapsed ? 'Expand all' : 'Collapse all'">
                     <ChevronsUpDown v-if="allCollapsed" class="w-4 h-4" />
                     <ChevronsDownUp v-else class="w-4 h-4" />
                 </button>
-                <button @click="toggleDensity" class="p-2 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg bg-white dark:bg-zinc-900 transition-colors"
+                <button @click="toggleDensity" :aria-label="density === 'comfortable' ? 'Compact view' : 'Card view'" class="p-2 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg bg-white dark:bg-zinc-900 transition-colors"
                     v-tooltip="density === 'comfortable' ? 'Compact view' : 'Card view'">
                     <List v-if="density === 'comfortable'" class="w-4 h-4" />
                     <GridIcon v-else class="w-4 h-4" />
                 </button>
-                <button @click="showFilters = !showFilters"
+                <button @click="showFilters = !showFilters" aria-label="Quick filters" :aria-expanded="showFilters"
                     :class="['p-2 rounded-lg transition-colors', showFilters || hasActiveFilters ? 'bg-purple-50 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400' : 'bg-white dark:bg-zinc-900 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']">
                     <SlidersHorizontal class="w-4 h-4" />
                 </button>

@@ -81,6 +81,7 @@ class CategoryController extends Controller
                 'view' => 'matches',
                 'matches' => $this->matches($request, $tracked),
                 'tagFilters' => TagFilter::ownedBy($user)->orderBy('tag')->get(),
+                'availableTags' => $this->followedTags($user),
                 'globalFilters' => UserSetting::defaultFilters($user),
                 'unavailable' => false,
             ]);
@@ -104,6 +105,7 @@ class CategoryController extends Controller
             'view' => 'live',
             'matches' => null,
             'tagFilters' => $tracked === null ? [] : TagFilter::ownedBy($user)->orderBy('tag')->get(),
+            'availableTags' => $tracked === null ? [] : $this->followedTags($user),
             'globalFilters' => $tracked === null ? null : UserSetting::defaultFilters($user),
             'streams' => $streams,
             'filters' => ['languages' => $languages, 'tag' => $tag],
@@ -119,13 +121,19 @@ class CategoryController extends Controller
             'id' => $category->id,
             'is_active' => (bool) $category->is_active,
             'notifications_enabled' => (bool) $category->notifications_enabled,
-            'filter_source' => $category->filter_source ?: ($category->use_global_filters ? 'global' : 'custom'),
+            'filter_source' => $category->effectiveFilterSource(),
             'min_viewers' => $category->min_viewers,
             'min_avg_viewers' => $category->min_avg_viewers,
             'languages' => $category->languages ?? [],
             'keywords' => $category->keywords ?? [],
             'tags' => $category->tags ?? [],
         ];
+    }
+
+    /** @return list<string> every tag used by the account's followed categories */
+    private function followedTags($user): array
+    {
+        return Category::ownedBy($user)->pluck('tags')->flatten()->filter(fn ($t) => is_string($t) && $t !== '')->unique()->sort()->values()->all();
     }
 
     /** matches (the default) or live; matches needs a followed category. */
@@ -198,7 +206,7 @@ class CategoryController extends Controller
     private function unavailablePage(string $slug, ?string $name, Request $request, string $tab): Response
     {
         $empty = ['items' => [], 'cursor' => null];
-        $props = ['category' => null, 'slug' => $slug, 'name' => $name, 'tab' => $tab, 'tracked' => false, 'trackedId' => null, 'followed' => null, 'view' => 'live', 'matches' => null, 'tagFilters' => [], 'globalFilters' => null, 'unavailable' => true];
+        $props = ['category' => null, 'slug' => $slug, 'name' => $name, 'tab' => $tab, 'tracked' => false, 'trackedId' => null, 'followed' => null, 'view' => 'live', 'matches' => null, 'tagFilters' => [], 'availableTags' => [], 'globalFilters' => null, 'unavailable' => true];
 
         if ($tab === 'clips') {
             return Inertia::render('Category', [...$props, 'clips' => $empty, 'clipFilters' => $this->clipFilters($request)]);

@@ -156,7 +156,26 @@ test('KeptStreams category_id narrows to one category', function () {
     Stream::factory()->forCategory($a)->create(['user_login' => 'ina']);
     Stream::factory()->forCategory($b)->create(['user_login' => 'inb']);
 
-    $logins = KeptStreams::query(auth()->user() ?? User::first(), ['category_id' => $a->id])->pluck('user_login');
+    $logins = KeptStreams::query(testOwner(), ['category_id' => $a->id])->pluck('user_login');
 
     expect($logins->all())->toBe(['ina']);
+});
+
+test('KeptStreams category_id of another owner yields nothing', function () {
+    $stranger = User::factory()->create();
+    $theirs = Category::factory()->create(['owner_id' => $stranger->id]);
+    Stream::factory()->forCategory($theirs)->create(['user_login' => 'theirs', 'owner_id' => $stranger->id]);
+
+    expect(KeptStreams::query(testOwner(), ['category_id' => $theirs->id])->count())->toBe(0);
+});
+
+test('filter sources offer the tags of all followed categories', function () {
+    followJustChatting(['tags' => ['speedrun']]);
+    Category::factory()->create(['tags' => ['chill', 'speedrun']]);
+    Category::factory()->create(['owner_id' => User::factory()->create()->id, 'tags' => ['hidden']]);
+
+    foreach (['', '?view=live'] as $query) {
+        $this->get('/category/just-chatting'.$query)
+            ->assertInertia(fn ($page) => $page->where('availableTags', ['chill', 'speedrun']));
+    }
 });

@@ -224,7 +224,7 @@ test('clip maps details, token and qualities', function () {
     vodFake(vodFixture('clip'));
     $c = app(TwitchGqlService::class)->clip('AgreeableOnerousButterCurseLit-y2omuy9MyuHi7q6e');
 
-    expect(vodKeys($c))->toBe(['broadcaster', 'category', 'created_at', 'curator', 'duration_seconds', 'id', 'qualities', 'slug', 'thumbnail_url', 'title', 'token', 'views'])
+    expect(vodKeys($c))->toBe(['broadcaster', 'category', 'created_at', 'curator', 'duration_seconds', 'id', 'qualities', 'replay', 'slug', 'thumbnail_url', 'title', 'token', 'views'])
         ->and(vodKeys($c['token']))->toBe(['signature', 'value'])
         ->and($c['qualities'])->not->toBeEmpty()
         ->and($c['qualities'][0])->toBe([
@@ -232,7 +232,8 @@ test('clip maps details, token and qualities', function () {
             'frame_rate' => 60.0,
             'source_url' => 'https://d1ndex63qxojbr.cloudfront.net/nauth/3e48bfde-9752-49df-867d-6c48398603ab/landscape/h264/1080/index.mp4',
         ])
-        ->and($c['broadcaster']['login'])->toBe('shroud');
+        ->and($c['broadcaster']['login'])->toBe('shroud')
+        ->and($c['replay'])->toBe(['video_id' => '2324539283', 'start' => 6874]);
     Http::assertSent(fn ($r) => $r['variables'] === ['slug' => 'AgreeableOnerousButterCurseLit-y2omuy9MyuHi7q6e']);
 });
 

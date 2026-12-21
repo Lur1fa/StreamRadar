@@ -56,7 +56,7 @@ class GqlQueries
 
     public const VIDEO_TOKEN = 'query($id: ID!) { videoPlaybackAccessToken(id: $id, params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } }';
 
-    public const CLIP = 'query($slug: ID!) { clip(slug: $slug) { '.self::CLIP_FIELDS.' broadcaster { profileImageURL(width: 300) } playbackAccessToken(params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } videoQualities { quality frameRate sourceURL } } }';
+    public const CLIP = 'query($slug: ID!) { clip(slug: $slug) { '.self::CLIP_FIELDS.' broadcaster { profileImageURL(width: 300) } video { id } videoOffsetSeconds playbackAccessToken(params: { platform: "web", playerBackend: "mediaplayer", playerType: "site" }) { value signature } videoQualities { quality frameRate sourceURL } } }';
 
     public const VIDEO_COMMENTS = 'query($id: ID!, $offset: Int) { video(id: $id) { comments(contentOffsetSeconds: $offset) { edges { node { id contentOffsetSeconds commenter { id login displayName } message { fragments { text emote { emoteID } } userBadges { setID version } userColor } } } pageInfo { hasNextPage } } } }';
 

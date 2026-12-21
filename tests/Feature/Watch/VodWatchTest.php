@@ -123,6 +123,24 @@ test('unfinished VOD playlists are cached briefly', function () {
     expect(vodWatchRequests('cloudfront.net'))->toBe(2);
 });
 
+test('an unfinished VOD keeps its chunk URLs between refreshes', function () {
+    vodWatchSignIn();
+    $unfinished = str_replace("#EXT-X-ENDLIST\n", '', vodWatchFixture('hls/vod_media.m3u8'));
+    vodWatchFake(['*.cloudfront.net/*' => Http::response($unfinished)]);
+
+    $first = $this->get('/watch/video/2958742009/720p60.m3u8')->assertOk();
+    $this->withUnencryptedCookie('sr_relay', $first->getCookie('sr_relay', false)->getValue());
+
+    $this->travel(11)->seconds();
+    $second = $this->get('/watch/video/2958742009/720p60.m3u8')->assertOk();
+
+    expect(vodWatchRequests('cloudfront.net'))->toBe(2)
+        ->and($second->getContent())->toBe($first->getContent());
+
+    preg_match('#/relay/v/[^/]+/(\d+)/#', $first->getContent(), $m);
+    expect((int) $m[1] - 1797364980)->toBeGreaterThanOrEqual(21600)->toBeLessThanOrEqual(43200);
+});
+
 test('finished VOD playlists are cached for ten minutes', function () {
     vodWatchSignIn();
     vodWatchFake();

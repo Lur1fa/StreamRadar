@@ -64,7 +64,7 @@ function confirmDelete() {
                 <div class="flex items-center gap-2">
                     <UsersIcon class="w-5 h-5 text-purple-500" />
                     <h2 class="text-lg font-bold text-gray-900 dark:text-white">Users</h2>
-                    <span class="text-xs text-gray-400 dark:text-zinc-600">{{ users.length }}</span>
+                    <span class="text-xs text-gray-500 dark:text-zinc-400">{{ users.length }}</span>
                 </div>
                 <button @click="showForm = !showForm"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
@@ -95,10 +95,10 @@ function confirmDelete() {
                         <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Initial password ({{ sso.passwordOptional ? 'optional, ' : '' }}min. {{ passwordMinLength }})</label>
                         <input v-model="form.password" type="password" :required="!sso.passwordOptional" autocomplete="new-password" class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                         <p v-if="errors.password" class="text-xs text-red-500 mt-1">{{ errors.password }}</p>
-                        <p v-else-if="sso.passwordOptional" class="text-xs text-gray-500 dark:text-zinc-500 mt-1">Leave empty for an account that can only sign in with SSO. Use the same e-mail as at the provider.</p>
+                        <p v-else-if="sso.passwordOptional" class="text-xs text-gray-500 dark:text-zinc-400 mt-1">Leave empty for an account that can only sign in with SSO. Use the same e-mail as at the provider.</p>
                     </div>
                 </div>
-                <p class="text-xs text-gray-500 dark:text-zinc-500">Every account has its own followed categories and channels, alerts, blacklist and history. An <strong>admin</strong> can also change the app settings (Twitch connection, scanning, SMTP server) and manage users.</p>
+                <p class="text-xs text-gray-500 dark:text-zinc-400">Every account has its own followed categories and channels, alerts, blacklist and history. An <strong>admin</strong> can also change the app settings (Twitch connection, scanning, SMTP server) and manage users.</p>
                 <button type="submit" :disabled="form.processing" class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">Create user</button>
             </form>
 
@@ -109,7 +109,7 @@ function confirmDelete() {
                         class="mt-0.5 rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800 disabled:opacity-50" />
                     <span>
                         <span class="block text-sm font-medium text-gray-900 dark:text-white">Create accounts automatically on first SSO sign-in</span>
-                        <span class="block text-xs text-gray-500 dark:text-zinc-500 mt-0.5">
+                        <span class="block text-xs text-gray-500 dark:text-zinc-400 mt-0.5">
                             When off, only people who already have an account here can sign in with SSO. Existing accounts are not affected.
                         </span>
                     </span>
@@ -127,7 +127,7 @@ function confirmDelete() {
                                 <span v-else-if="!u.has_password" class="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400" v-tooltip="'No password. Becomes usable on first SSO sign-in with this e-mail.'">awaiting SSO</span>
                                 <span v-if="u.disabled" class="text-[10px] px-1.5 py-0.5 rounded-full bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300">disabled</span>
                             </div>
-                            <div class="text-xs text-gray-500 dark:text-zinc-500 truncate">{{ u.email }} · last login {{ formatDate(u.last_login_at, undefined, 'never') }}</div>
+                            <div class="text-xs text-gray-500 dark:text-zinc-400 truncate">{{ u.email }} · last login {{ formatDate(u.last_login_at, undefined, 'never') }}</div>
                         </div>
 
                         <select :value="u.role" @change="setRole(u, ($event.target as HTMLSelectElement).value as Role)" :disabled="u.id === me?.id"
@@ -156,7 +156,7 @@ function confirmDelete() {
                 </div>
             </div>
 
-            <p class="mt-4 text-xs text-gray-400 dark:text-zinc-600">
+            <p class="mt-4 text-xs text-gray-500 dark:text-zinc-400">
                 Accounts can also be managed from the command line: <code>php artisan user:create --admin</code>, <code>user:password</code>, <code>user:role</code>, <code>user:list</code>. To move one account's data to another account: <code>user:move-data</code>.
             </p>
         </div>

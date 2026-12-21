@@ -305,7 +305,7 @@ onMounted(() => {
                                 <ChevronDown class="w-4 h-4 transition-transform -rotate-90 group-open:rotate-0" /> Advanced
                             </summary>
                             <div class="space-y-4 mt-3">
-                                <p class="text-xs text-gray-500 dark:text-zinc-500">Only change these if Twitch rotates its public values and the connection test fails. Empty means the built-in default.</p>
+                                <p class="text-xs text-gray-500 dark:text-zinc-400">Only change these if Twitch rotates its public values and the connection test fails. Empty means the built-in default.</p>
                                 <div>
                                     <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Client ID</label>
                                     <div class="flex gap-2">
@@ -352,7 +352,7 @@ onMounted(() => {
                             [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-purple-600 [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:hover:bg-purple-500 [&::-webkit-slider-thumb]:transition-colors
                             [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-purple-600 [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:shadow-md" />
                         <FieldError :message="form.errors.sync_frequency_minutes" />
-                        <div class="flex justify-between mt-1 text-[10px] text-gray-400 dark:text-zinc-600">
+                        <div class="flex justify-between mt-1 text-[10px] text-gray-500 dark:text-zinc-400">
                             <span>1 min</span>
                             <span>15</span>
                             <span>30</span>
@@ -409,7 +409,7 @@ onMounted(() => {
                         <Filter class="w-5 h-5 text-purple-500" />
                         <h3 class="text-lg font-bold text-gray-900 dark:text-white">Filters</h3>
                     </div>
-                    <p class="text-xs text-gray-500 dark:text-zinc-500 mb-4">Your default filters, applied to your categories that use global settings, and filters for tags.</p>
+                    <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Your default filters, applied to your categories that use global settings, and filters for tags.</p>
                     <div class="space-y-4">
                         <div class="grid grid-cols-2 gap-4">
                             <div>
@@ -419,7 +419,7 @@ onMounted(() => {
                                 <FieldError :message="form.errors.global_min_viewers" />
                             </div>
                             <div>
-                                <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Min Avg Viewers <span class="font-normal text-gray-400 dark:text-zinc-600">TwitchTracker</span></label>
+                                <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Min Avg Viewers <span class="font-normal text-gray-500 dark:text-zinc-400">TwitchTracker</span></label>
                                 <input v-model="form.global_min_avg_viewers" :data-field="'global_min_avg_viewers'" :aria-invalid="!!form.errors.global_min_avg_viewers" type="number" min="0"
                                     class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                                 <FieldError :message="form.errors.global_min_avg_viewers" />
@@ -469,7 +469,7 @@ onMounted(() => {
                         <h3 class="text-lg font-bold text-gray-900 dark:text-white">Mail Server</h3>
                         <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400" v-tooltip="'Shared by every account. Only administrators can change it.'">all accounts</span>
                     </div>
-                    <p class="text-xs text-gray-500 dark:text-zinc-500 mb-4">Every account's Email destinations are sent through this SMTP server. Save, then use the test button of an Email destination to try it.</p>
+                    <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Every account's Email destinations are sent through this SMTP server. Save, then use the test button of an Email destination to try it.</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">SMTP Host</label>
@@ -527,7 +527,7 @@ onMounted(() => {
                         <Lock class="w-5 h-5 text-purple-500" />
                         <h3 class="text-lg font-bold text-gray-900 dark:text-white">Access Control</h3>
                     </div>
-                    <div class="space-y-3 text-xs text-gray-500 dark:text-zinc-500">
+                    <div class="space-y-3 text-xs text-gray-500 dark:text-zinc-400">
                         <p>
                             Signing in is always required. Accounts and roles are managed on the
                             <Link href="/users" class="text-purple-600 dark:text-purple-400 hover:underline">Users</Link> page;
@@ -548,7 +548,7 @@ onMounted(() => {
                         <Download class="w-5 h-5 text-purple-500" />
                         <h3 class="text-lg font-bold text-gray-900 dark:text-white">Backup</h3>
                     </div>
-                    <p class="text-xs text-gray-500 dark:text-zinc-500 mb-4">Export or import the installation settings and your own account's settings, followed categories, channels, blacklist, alerts and alert destinations. Other accounts' data is not included. Secrets are never exported, so an imported destination may need its token or URL again.</p>
+                    <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Export or import the installation settings and your own account's settings, followed categories, channels, blacklist, alerts and alert destinations. Other accounts' data is not included. Secrets are never exported, so an imported destination may need its token or URL again.</p>
                     <div class="flex gap-3">
                         <button @click="exportConfig"
                             class="px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors flex items-center gap-1.5">

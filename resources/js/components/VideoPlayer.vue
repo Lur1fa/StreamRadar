@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import type Hls from 'hls.js';
 import { Loader2, Maximize, Minimize, Pause, PanelTop, Play, Settings, Volume2, VolumeX } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils';
@@ -49,6 +49,7 @@ const duration = ref(0);
 const levels = ref<LevelOption[]>([]);
 const selectedLevel = ref(-1);
 const menuOpen = ref(false);
+const menuButton = ref<HTMLButtonElement | null>(null);
 const fullscreen = ref(false);
 
 const saved = readStored<{ volume?: number; muted?: boolean }>('player.volume', {});
@@ -329,6 +330,22 @@ function setQuality(index: number) {
     menuOpen.value = false;
 }
 
+/**
+ * Escape closes the quality menu and puts focus back on its button. It runs in the capture phase and
+ * calls preventDefault, so theatre mode (which skips handled keys) stays on.
+ */
+function onMenuKeydown(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || !menuOpen.value) return;
+    e.preventDefault();
+    menuOpen.value = false;
+    menuButton.value?.focus();
+}
+
+watch(menuOpen, (open) => {
+    if (open) document.addEventListener('keydown', onMenuKeydown, true);
+    else document.removeEventListener('keydown', onMenuKeydown, true);
+});
+
 function applyVolume() {
     if (video.value) {
         video.value.volume = volume.value;
@@ -480,6 +497,7 @@ onBeforeUnmount(() => {
     clearInterval(timeTimer);
     clearTimeout(stableTimer);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
+    document.removeEventListener('keydown', onMenuKeydown, true);
     destroyHls();
 });
 </script>
@@ -535,7 +553,7 @@ onBeforeUnmount(() => {
             <span class="ml-auto"></span>
 
             <div class="relative">
-                <button type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
+                <button ref="menuButton" type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
                     <Settings class="w-5 h-5" />
                 </button>
                 <ul v-if="menuOpen" class="absolute bottom-full right-0 mb-2 min-w-28 py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10" role="menu">

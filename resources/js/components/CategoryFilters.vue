@@ -86,14 +86,14 @@ const filterSourceOptions = computed(() => [
         </div>
 
         <!-- Row 2: the account's default filters (when Global is the source) -->
-        <div v-if="editForm.filter_source === 'global'" class="text-xs text-gray-500 dark:text-zinc-500">
+        <div v-if="editForm.filter_source === 'global'" class="text-xs text-gray-500 dark:text-zinc-400">
             <span>Global: {{ describeFilters(globalFilters, 'No filters set') }}</span>
             <span class="ml-1">·</span>
             <Link href="/settings#section-filters" class="text-purple-500 dark:text-purple-400 hover:underline ml-0.5">Edit global filters</Link>
         </div>
 
         <!-- Row 2: tag filter info (when tag selected) -->
-        <div v-if="editForm.filter_source.startsWith('tag:')" class="text-xs text-gray-500 dark:text-zinc-500">
+        <div v-if="editForm.filter_source.startsWith('tag:')" class="text-xs text-gray-500 dark:text-zinc-400">
             <template v-if="selectedTagFilter">
                 <span>{{ describeFilters(selectedTagFilter, 'No filters') }}</span>
                 <span class="ml-1">·</span>
@@ -108,15 +108,15 @@ const filterSourceOptions = computed(() => [
         <!-- Row 2b: custom filters (only if custom) -->
         <div v-if="editForm.filter_source === 'custom'" class="grid grid-cols-2 gap-3">
             <div>
-                <label :for="`${uid}-minv`" class="text-[10px] font-medium text-gray-500 dark:text-zinc-500 uppercase tracking-wide">Min Viewers</label>
+                <label :for="`${uid}-minv`" class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Min Viewers</label>
                 <input :id="`${uid}-minv`" autocomplete="off" type="number" v-model.number="editForm.min_viewers" min="0" placeholder="0" class="mt-0.5 w-full px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
             </div>
             <div>
-                <label :for="`${uid}-mina`" class="text-[10px] font-medium text-gray-500 dark:text-zinc-500 uppercase tracking-wide">Min Avg <span class="normal-case tracking-normal font-normal text-gray-400 dark:text-zinc-600">TwitchTracker</span></label>
+                <label :for="`${uid}-mina`" class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Min Avg <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">TwitchTracker</span></label>
                 <input :id="`${uid}-mina`" autocomplete="off" type="number" v-model.number="editForm.min_avg_viewers" min="0" placeholder="0" class="mt-0.5 w-full px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
             </div>
             <div>
-                <span class="text-[10px] font-medium text-gray-500 dark:text-zinc-500 uppercase tracking-wide">Languages <span class="normal-case tracking-normal font-normal text-gray-400 dark:text-zinc-600">any if empty</span></span>
+                <span class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Languages <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">any if empty</span></span>
                 <div v-if="editForm.languages.length" class="flex flex-wrap gap-1 mt-0.5">
                     <span v-for="lang in editForm.languages" :key="lang" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">{{ lang }} <button type="button" :aria-label="`Remove ${lang}`" @click="removeLang(lang)" class="hover:text-red-500"><X class="w-2.5 h-2.5" /></button></span>
                 </div>
@@ -126,7 +126,7 @@ const filterSourceOptions = computed(() => [
                 </div>
             </div>
             <div>
-                <span class="text-[10px] font-medium text-gray-500 dark:text-zinc-500 uppercase tracking-wide">Keywords <span class="normal-case tracking-normal font-normal text-gray-400 dark:text-zinc-600">any if empty</span></span>
+                <span class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Keywords <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">any if empty</span></span>
                 <div v-if="editForm.keywords.length" class="flex flex-wrap gap-1 mt-0.5">
                     <span v-for="kw in editForm.keywords" :key="kw" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">{{ kw }} <button type="button" :aria-label="`Remove ${kw}`" @click="removeKw(kw)" class="hover:text-red-500"><X class="w-2.5 h-2.5" /></button></span>
                 </div>
@@ -139,9 +139,9 @@ const filterSourceOptions = computed(() => [
 
         <!-- Row 3: tags -->
         <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-xs text-gray-500 dark:text-zinc-500">Tags:</span>
+            <span class="text-xs text-gray-500 dark:text-zinc-400">Tags:</span>
             <span v-for="tag in editForm.tags" :key="tag" class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[10px] bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 rounded-full">{{ tag }} <button type="button" :aria-label="`Remove ${tag}`" @click="removeTag(tag)" class="hover:text-red-500"><X class="w-2.5 h-2.5" /></button></span>
-            <input aria-label="Add tag" v-model="tagInput" @keydown.enter.prevent="addTag" autocomplete="off" placeholder="add tag" class="w-20 px-2 py-0.5 text-xs rounded bg-transparent text-gray-600 dark:text-zinc-400 outline-none placeholder:text-gray-300 dark:placeholder:text-zinc-700 border-b border-gray-200 dark:border-zinc-700 focus:border-purple-500" />
+            <input aria-label="Add tag" v-model="tagInput" @keydown.enter.prevent="addTag" autocomplete="off" placeholder="add tag" class="w-20 px-2 py-0.5 text-xs rounded bg-transparent text-gray-600 dark:text-zinc-400 outline-none placeholder:text-gray-500 dark:placeholder:text-zinc-400 border-b border-gray-200 dark:border-zinc-700 focus:border-purple-500" />
         </div>
 
         <!-- Row 4: actions -->

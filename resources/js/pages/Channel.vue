@@ -64,12 +64,13 @@ async function setChatCollapsed(collapsed: boolean) {
 
 /**
  * A deferred prop is left out of every tab switch and loaded again after it; keep showing the
- * last loaded value meanwhile, so the tabs and About do not blank out.
+ * last loaded value meanwhile, so the tabs and About do not blank out. Another channel (a link,
+ * or Back to a preserved page) starts over, so its tabs never show the previous channel's data.
  */
 function lastLoaded<T>(read: () => T | undefined): Ref<T | undefined> {
     const value = ref(read()) as Ref<T | undefined>;
-    watch(read, (next) => {
-        if (next !== undefined) value.value = next;
+    watch([read, () => props.channel.login], ([next, login], [, previousLogin]) => {
+        if (login !== previousLogin || next !== undefined) value.value = next;
     });
     return value;
 }

@@ -173,7 +173,7 @@ const sortOptions = [
             <div class="relative flex-1">
                 <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input autocomplete="off" type="text" :value="searchInput" @input="onSearch" placeholder="Search streams, tags..."
-                    class="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:ring-2 focus:ring-purple-500 outline-none" />
+                    class="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 focus:ring-2 focus:ring-purple-500 outline-none" />
             </div>
             <div class="flex items-center gap-2 flex-wrap">
                 <select :value="filters.sort" @change="applyFilter('sort', ($event.target as HTMLSelectElement).value)"
@@ -208,7 +208,7 @@ const sortOptions = [
             <div v-if="showFilters" class="flex flex-wrap items-center gap-3 mb-4 p-3 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
                 <!-- Language -->
                 <div class="flex items-center gap-2">
-                    <span class="text-xs text-gray-500 dark:text-zinc-500">Language:</span>
+                    <span class="text-xs text-gray-500 dark:text-zinc-400">Language:</span>
                     <div class="flex gap-1 flex-wrap">
                         <button @click="applyFilter('lang', null)"
                             :class="['px-2 py-1 text-xs rounded-md transition-colors', !filters.lang ? 'accent-soft' : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']">
@@ -226,7 +226,7 @@ const sortOptions = [
 
                 <!-- Min viewers -->
                 <div class="flex items-center gap-2">
-                    <span class="text-xs text-gray-500 dark:text-zinc-500">Min viewers:</span>
+                    <span class="text-xs text-gray-500 dark:text-zinc-400">Min viewers:</span>
                     <input autocomplete="off" type="number" :value="filters.min_viewers || ''" @change="applyFilter('min_viewers', ($event.target as HTMLInputElement).value || null)"
                         placeholder="0" min="0"
                         class="w-20 px-2 py-1 text-xs rounded-md bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
@@ -243,7 +243,7 @@ const sortOptions = [
 
                 <!-- Clear all -->
                 <button v-if="hasActiveFilters" @click="clearFilters"
-                    class="ml-auto px-2 py-1 text-xs text-gray-400 hover:text-red-500 flex items-center gap-1">
+                    class="ml-auto px-2 py-1 text-xs text-gray-500 dark:text-zinc-400 hover:text-red-500 flex items-center gap-1">
                     <X class="w-3 h-3" /> Clear filters
                 </button>
             </div>
@@ -266,7 +266,7 @@ const sortOptions = [
                     <span class="min-w-0" @click.stop><Link :href="categoryUrl(group.name)" class="block text-base font-bold text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 transition-colors truncate">{{ group.name }}</Link></span>
                     <span v-if="!group.tracked" class="px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 rounded shrink-0">Not followed</span>
                     <span class="flex-1"></span>
-                    <span class="text-sm text-gray-400 dark:text-zinc-500 shrink-0">
+                    <span class="text-sm text-gray-500 dark:text-zinc-400 shrink-0">
                         {{ group.streams.length }} streams &middot; {{ group.streams.reduce((s, x) => s + x.viewer_count, 0).toLocaleString() }} viewers
                     </span>
                     <ChevronDown class="w-4 h-4 text-gray-400 transition-transform duration-200 shrink-0" :class="{ 'rotate-180': collapsed[group.name] }" />

@@ -22,8 +22,23 @@ const freeTags = computed(() => props.availableTags.filter(t => !props.tagFilter
 const root = ref<HTMLElement | null>(null);
 function focusLater(selector: string) { nextTick(() => root.value?.querySelector<HTMLElement>(selector)?.focus()); }
 
+/**
+ * After a create, focus goes back to "New tag filter". When that was the last free tag the button
+ * is gone, so focus goes to the new filter's Edit button (or the heading if it is not listed).
+ */
+function focusAfterCreate(tag: string) {
+    nextTick(() => {
+        const created = props.tagFilters.find(tf => tf.tag === tag);
+        const target = root.value?.querySelector<HTMLElement>('[data-new-button]')
+            ?? (created ? root.value?.querySelector<HTMLElement>(`[data-edit="${created.id}"]`) : null)
+            ?? root.value?.querySelector<HTMLElement>('[data-heading]');
+        target?.focus();
+    });
+}
+
 function submitNew() {
-    newForm.post('/tracking/tag-filters', { preserveScroll: true, onSuccess: () => { newForm.reset(); showNew.value = false; focusLater('[data-new-button]'); } });
+    const tag = newForm.tag;
+    newForm.post('/tracking/tag-filters', { preserveScroll: true, onSuccess: () => { newForm.reset(); showNew.value = false; focusAfterCreate(tag); } });
 }
 function cancelNew() { showNew.value = false; newForm.reset(); newForm.clearErrors(); focusLater('[data-new-button]'); }
 
@@ -61,12 +76,12 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
 <template>
     <div ref="root" data-testid="tag-filters">
         <div class="flex items-center justify-between mb-2">
-            <h4 class="text-sm font-semibold text-gray-900 dark:text-white">Tag filters</h4>
+            <h4 data-heading tabindex="-1" class="text-sm font-semibold text-gray-900 dark:text-white outline-none">Tag filters</h4>
             <button v-if="freeTags.length && !showNew" type="button" data-new-button class="text-xs text-purple-600 dark:text-purple-400 hover:underline inline-flex items-center gap-0.5" @click="showNew = true; focusLater('[data-new-first]')">
                 <Plus class="w-3 h-3" /> New tag filter
             </button>
         </div>
-        <p class="text-xs text-gray-500 dark:text-zinc-500 mb-3">A filter for a tag applies to the categories you follow that carry it, when they use "tag" filters.</p>
+        <p class="text-xs text-gray-500 dark:text-zinc-400 mb-3">A filter for a tag applies to the categories you follow that carry it, when they use "tag" filters.</p>
 
         <form v-if="showNew" class="space-y-2 mb-3 pb-3 border-b border-gray-100 dark:border-zinc-800" @submit.prevent="submitNew" @keydown.esc.prevent.stop="cancelNew">
             <select v-model="newForm.tag" data-new-first aria-label="Tag" :class="field">
@@ -99,7 +114,7 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
                 <div v-if="editingId !== tf.id" class="flex items-center gap-2">
                     <div class="flex-1 min-w-0">
                         <span class="px-1.5 py-0.5 text-xs font-medium accent-soft rounded">{{ tf.tag }}</span>
-                        <p class="text-xs text-gray-500 dark:text-zinc-500 mt-0.5">{{ describeFilters(tf, 'No filters') }}</p>
+                        <p class="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">{{ describeFilters(tf, 'No filters') }}</p>
                     </div>
                     <button type="button" :aria-label="`Edit filter for ${tf.tag}`" :data-edit="tf.id" class="p-1.5 text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800" @click="startEdit(tf)"><Pencil class="w-4 h-4" /></button>
                     <button type="button" :aria-label="`Delete filter for ${tf.tag}`" class="p-1.5 text-gray-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800" @click="deleting = tf"><Trash2 class="w-4 h-4" /></button>
@@ -127,7 +142,7 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
                 </form>
             </li>
         </ul>
-        <p v-else-if="!showNew" class="text-xs text-gray-500 dark:text-zinc-500">No tag filters yet. Follow a category with tags, then create a filter for one of them here.</p>
+        <p v-else-if="!showNew" class="text-xs text-gray-500 dark:text-zinc-400">No tag filters yet. Follow a category with tags, then create a filter for one of them here.</p>
         <ConfirmModal :show="!!deleting" :title="`Delete the tag filter for &quot;${deleting?.tag}&quot;?`" message="Categories using this tag filter fall back to your global filters." confirm-label="Delete" @confirm="confirmRemove" @cancel="deleting = null" />
     </div>
 </template>

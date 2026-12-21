@@ -13,8 +13,8 @@ test('a rate-limited page visit sends the person back with a message, not an err
     $this->actingAs(User::factory()->create());
     Route::middleware(['web', 'auth'])->get('/__limited', fn () => abort(429))->name('limited');
 
-    $this->from('/browse')->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())])->get('/__limited')
-        ->assertRedirect('/browse')
+    $this->from('/following')->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())])->get('/__limited')
+        ->assertRedirect('/following')
         ->assertSessionHas('error', 'Too many requests, try again in a minute.')
         ->assertHeader('Content-Security-Policy');
 });
@@ -38,4 +38,16 @@ test('a rate-limited reload or hop between throttled pages goes to the dashboard
 })->with([
     'same page' => ['/__limited', '/__limited'],
     'another throttled page' => ['/__limited', '/channel/someone'],
+    'browse' => ['/__limited', '/browse'],
 ]);
+
+test('a rate-limited form submission goes back to its page with a message', function () {
+    $this->actingAs(User::factory()->create());
+    Route::middleware(['web', 'auth'])->post('/__limited', fn () => abort(429));
+
+    $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()), 'Referer' => url('/category/just-chatting?view=matches')])
+        ->post('/__limited')
+        ->assertRedirect(url('/category/just-chatting?view=matches'))
+        ->assertSessionHas('error', 'Too many requests, try again in a minute.')
+        ->assertHeader('Content-Security-Policy');
+});

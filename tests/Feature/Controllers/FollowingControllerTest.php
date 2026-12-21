@@ -98,7 +98,8 @@ test('blacklisted tracked channels still appear', function () {
 test('old urls redirect', function () {
     $this->get('/')->assertRedirect('/following');
     $this->get('/tracking')->assertRedirect('/following/categories');
-    $this->get('/tracking?tab=channels')->assertRedirect('/following/categories');
+    $this->get('/tracking?tab=channels')->assertRedirect('/following/channels');
+    $this->get('/tracking?tab=categories')->assertRedirect('/following/categories');
 });
 
 test('signing in lands on following', function () {

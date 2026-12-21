@@ -23,6 +23,7 @@ use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VideoController;
 use App\Http\Controllers\WatchController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -62,10 +63,10 @@ Route::middleware('auth')->group(function () {
     })->name('dashboard');
 
     // Tracking
-    Route::get('/tracking', function () {
+    Route::get('/tracking', function (Request $request) {
         session()->reflash();
 
-        return redirect()->route('following.categories');
+        return redirect()->route($request->query('tab') === 'channels' ? 'following.channels' : 'following.categories');
     })->name('tracking.index');
     Route::get('/tracking/search', [TrackingController::class, 'searchCategories'])->middleware('throttle:twitch-search')->name('tracking.search');
     Route::post('/tracking/categories', [TrackingController::class, 'storeCategory'])->name('tracking.store-category');

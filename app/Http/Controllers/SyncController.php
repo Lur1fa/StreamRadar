@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\HistoryEvent;
 use App\Models\Setting;
-use App\Models\Stream;
 use App\Models\TrackedChannel;
+use App\Services\Radar\KeptStreams;
 use App\Services\SyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -75,7 +75,8 @@ class SyncController extends Controller
             'last_result' => $result,
             'categories_scanned' => Category::ownedBy($account)->where('is_active', true)->count(),
             'channels_scanned' => TrackedChannel::ownedBy($account)->where('is_active', true)->count(),
-            'streams_kept' => Stream::ownedBy($account)->count(),
+            // The same streams the All categories badge counts.
+            'streams_kept' => KeptStreams::query($account)->count(),
         ]);
     }
 }

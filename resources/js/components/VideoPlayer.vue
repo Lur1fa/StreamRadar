@@ -10,17 +10,20 @@ import VideoStats from '@/components/VideoStats.vue';
 import { SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
 import { useLatency } from '@/composables/useLatency';
 import { usePrefs } from '@/composables/usePrefs';
+import { useRewind } from '@/composables/useRewind';
 import { useVodExtras } from '@/composables/useVodExtras';
 import { isTyping, modalOpen } from '@/utils/keyboard';
 import { initialWatch, nextStep } from '@/utils/latencyWatch';
 import { clickAction, wheelStep } from '@/utils/playerInput';
 import { AUTO, isQuality, matchLevel } from '@/utils/quality';
 import type { LevelOption, Quality } from '@/utils/quality';
+import { behindLabel, LIVE_WITHIN, LONG_PAUSE_MS, momentLabel, steady } from '@/utils/rewind';
 import { chapterAt, clock, nextSpeed, spanAt, SPEEDS } from '@/utils/seekBar';
 import type { ClickAction } from '@/types';
 
 const props = withDefaults(defineProps<{
     src: string;
+    /** A live stream, also while it is rewound (`atLive` tells). */
     live: boolean;
     startAt?: number;
     /** `startAt` is where the account stopped last time: say so and offer to start over. */
@@ -53,12 +56,25 @@ const { player: prefs } = usePrefs();
 const stateUrl = () => props.src.replace(/master\.m3u8$/, 'state');
 const { adBreak, source, switching, startPolling, stopPolling } = useLiveState(stateUrl);
 
-const { chapters, mutedParts, previews, loadExtras } = useVodExtras(() => props.src.replace(/master\.m3u8$/, 'extras'));
+/** The live stream plays from its running recording. */
+const rewound = ref(false);
+const atLive = computed(() => props.live && !rewound.value);
+const rewind = useRewind(() => props.src.replace(/master\.m3u8$/, 'rewind'), {
+    rewound: () => rewound.value,
+    onFound: () => loadExtras(true),
+});
+const { videoId: recordingId, length: streamLength } = rewind;
+
+const recordingSrc = () => (props.live ? `/watch/video/${recordingId.value}/master.m3u8` : props.src);
+const { chapters, mutedParts, previews, loadExtras } = useVodExtras(() => recordingSrc().replace(/master\.m3u8$/, 'extras'));
 
 const MAX_REBUILDS = 5;
+/** A jump past the end of a recording lands this far before it. */
+const RECORDING_END_S = 4;
 const REBUILD_DELAY_MS = 3000;
 const RESUME_DELAY_MS = 2000;
 const QUALITY_RETURN_MS = 30_000;
+const AUDIO_ONLY = 'Audio only';
 
 const container = ref<HTMLElement | null>(null);
 const video = ref<HTMLVideoElement | null>(null);
@@ -101,7 +117,11 @@ let unavailable = false; // the last master probe answered 503
 let stableTimer: number | undefined;
 let generation = 0; // bumped on every (re)build and on unmount so stale async work stops
 let timers: number[] = [];
-const scrubbing = ref(false); // the seek thumb is being dragged
+const scrubAt = ref<number | null>(null); // the seek thumb while it is dragged
+/** A paused live stream: since when, and where the bar ended. */
+const pausedAt = ref<{ time: number; length: number } | null>(null);
+/** Where to rewind to, until the recording has loaded and tells where that is in it. */
+let rewindTarget: number | null = null;
 let timeTimer: number | undefined;
 let lastTime = 0; // where a rebuilt VOD player resumes
 let wantsPlay = true; // the viewer's intent; only the viewer changes it, never a rebuild
@@ -117,7 +137,7 @@ function clearTimers() {
 }
 
 function levelLabel(name: string | undefined, height: number | undefined, index: number): string {
-    if (name === 'audio_only') return 'Audio only';
+    if (name === 'audio_only') return AUDIO_ONLY;
     return name || (height ? `${height}p` : `Level ${index + 1}`);
 }
 
@@ -140,20 +160,22 @@ async function start() {
 
     const el = video.value;
     if (!el) return;
-    const url = props.src;
-    const startPosition = props.live ? -1 : lastTime > 0 ? lastTime : (props.startAt ?? -1);
+    pausedAt.value = null;
+    rewind.reset();
+    const url = rewound.value ? recordingSrc() : props.src;
+    const startPosition = atLive.value ? -1 : lastTime > 0 ? lastTime : (props.startAt ?? -1);
     // Resuming after a rebuild is not a viewer seek; opening at `startAt` is.
     userSeekAt = 0;
-    if (!props.live && lastTime <= 0 && startPosition > 0) expectUserSeek();
+    if (!atLive.value && lastTime <= 0 && startPosition > 0) expectUserSeek();
     // Until the player has reached the start position, `time` would report 0 and look like a jump.
-    startPending = !props.live && startPosition > 0 ? { position: startPosition, until: Date.now() + START_PENDING_MS } : null;
+    startPending = !atLive.value && startPosition > 0 ? { position: startPosition, until: Date.now() + START_PENDING_MS } : null;
 
     // A channel that is offline answers 404 (a gone video too); hls.js would only retry forever.
     try {
         const res = await fetch(url, { credentials: 'same-origin' });
         if (mine !== generation) return;
         if (res.status === 404) {
-            if (props.live) emit('offline');
+            if (atLive.value) emit('offline');
             else giveUp('This video is not available', false);
             return;
         }
@@ -162,7 +184,7 @@ async function start() {
             const body = await res.json().catch(() => null);
             if (mine !== generation) return;
             const reason = typeof body?.message === 'string' ? body.message : typeof body?.reason === 'string' ? body.reason : '';
-            giveUp(props.live ? forbiddenLive(reason) : forbiddenVod(reason), false);
+            giveUp(atLive.value ? forbiddenLive(reason) : forbiddenVod(reason), false);
             return;
         }
         if (!res.ok) {
@@ -200,15 +222,31 @@ async function start() {
                 .sort((a, b) => b.bitrate - a.bitrate)
                 .map(({ bitrate: _, ...option }) => option);
             // Set before hls.js loads its first segment, so playback starts in this quality.
-            selectedLevel.value = matchLevel(levels.value, wantedQuality);
+            // A recording has no sound without a picture: its lowest quality comes closest.
+            selectedLevel.value = rewound.value && wantedQuality?.label === AUDIO_ONLY
+                ? (levels.value.at(-1)?.index ?? AUTO)
+                : matchLevel(levels.value, wantedQuality);
             if (selectedLevel.value !== AUTO) instance.loadLevel = selectedLevel.value;
             if (wantsPlay) play();
         });
 
         instance.on(HlsLib.Events.LEVEL_SWITCHED, (_event, data) => { activeLevel.value = data.level; });
 
+        instance.on(HlsLib.Events.LEVEL_LOADED, (_event, data) => {
+            if (mine !== generation || atLive.value || !props.live) return;
+            const { totalduration, live } = data.details;
+            rewind.measure(totalduration, live);
+            if (rewindTarget === null) return;
+            const position = Math.max(0.1, Math.min(rewindTarget - rewind.gap.value, totalduration - RECORDING_END_S));
+            rewindTarget = null;
+            if (Math.abs(position - startPosition) < 1) return;
+            if (startPending) startPending.position = position;
+            lastTime = position;
+            restartLoading(instance);
+        });
+
         instance.on(HlsLib.Events.LEVEL_UPDATED, (_event, data) => {
-            if (props.live && mine === generation && data.details.live === false && wantsPlay) checkEnded();
+            if (atLive.value && mine === generation && data.details.live === false && wantsPlay) checkEnded();
         });
 
         instance.on(HlsLib.Events.ERROR, (_event, data) => {
@@ -377,6 +415,7 @@ function startOver() {
 function onPlaying() {
     loading.value = false;
     playing.value = true;
+    if (atLive.value) rewind.onLive();
     announceResume();
     armStableTimer();
 }
@@ -403,11 +442,23 @@ function togglePlay() {
 function onPause() {
     playing.value = false;
     const el = video.value;
-    if (el && !el.ended && el.readyState > 0) wantsPlay = false;
+    if (!el || el.ended || el.readyState === 0) return;
+    wantsPlay = false;
+    if (atLive.value) pausedAt.value = { time: Date.now(), length: streamLength.value };
 }
 
 function onPlay() {
     wantsPlay = true;
+    const paused = pausedAt.value;
+    pausedAt.value = null;
+    // The live stream has moved on too far: go on in the recording.
+    if (paused && recordingId.value !== null && Date.now() - paused.time > LONG_PAUSE_MS) rewindTo(paused.length);
+}
+
+/** The last picture stands: the recording of a stream that ended, or the live stream itself. */
+function onEnded() {
+    if (rewound.value) goLive('');
+    else if (atLive.value && wantsPlay) checkEnded();
 }
 
 /** A rebuilt stream that stays paused never fires `playing`: stop the spinner once it has data. */
@@ -469,8 +520,16 @@ function openChapter(start: number) {
     seekTo(start);
 }
 
-const chapter = computed(() => chapterAt(chapters.value, currentTime.value));
-const mutedPart = computed(() => (scrubbing.value ? null : spanAt(mutedParts.value, currentTime.value)));
+/** Where the thumb is. */
+const position = computed(() => scrubAt.value ?? (atLive.value ? (pausedAt.value?.length ?? streamLength.value) : currentTime.value));
+const chapter = computed(() => chapterAt(chapters.value, position.value));
+const mutedPart = computed(() => (scrubAt.value !== null || atLive.value ? null : spanAt(mutedParts.value, currentTime.value)));
+
+const behind = ref(0);
+watch(() => streamLength.value - position.value, (seconds) => { behind.value = steady(behind.value, seconds); });
+/** Not at live, or on the way: "Go live" has something to do. */
+const canGoLive = computed(() => rewound.value || behind.value >= LIVE_WITHIN);
+
 const mutedNoticeNew = ref(false);
 let mutedNoticeTimer: number | undefined;
 
@@ -522,10 +581,16 @@ function changeVolume(delta: number) {
     showHint(muted.value ? 'Muted' : `Volume ${percent()}`);
 }
 
+const stepHint = (seconds: number) => showHint(`${seconds > 0 ? '+' : '\u2212'}${Math.abs(seconds)} s`);
+
 function seekBy(seconds: number) {
+    if (props.live) {
+        stepStream(seconds);
+        return;
+    }
     if (!duration.value) return;
     seekTo((video.value?.currentTime ?? 0) + seconds);
-    showHint(`${seconds > 0 ? '+' : '\u2212'}${Math.abs(seconds)} s`);
+    stepHint(seconds);
 }
 
 function onVolumeInput(e: Event) {
@@ -625,6 +690,7 @@ let watchState = initialWatch();
 
 /** Restart a live stream that stays too far behind (when that option is on). */
 function checkLatency(seconds: number | null) {
+    if (seconds !== null && !video.value?.paused) rewind.setDelay(seconds);
     if (!prefs.value?.auto_restart) {
         watchState = initialWatch();
         return;
@@ -633,7 +699,7 @@ function checkLatency(seconds: number | null) {
         latency: seconds,
         now: Date.now(),
         paused: video.value?.paused ?? true,
-        live: props.live,
+        live: atLive.value,
         adBreak: adBreak.value !== null,
         delay: prefs.value.restart_delay,
     });
@@ -647,16 +713,16 @@ function checkLatency(seconds: number | null) {
     }
 }
 
-const latency = useLatency(hls, () => props.live, checkLatency);
+const latency = useLatency(hls, () => atLive.value, checkLatency);
 
 function syncTime() {
     const el = video.value;
     if (!el) return;
-    if (!scrubbing.value) currentTime.value = el.currentTime;
+    currentTime.value = waitsForStart(el) ? startPending!.position : el.currentTime;
     const length = Number.isFinite(el.duration) ? el.duration : 0;
     if (length !== duration.value) {
         duration.value = length;
-        if (!props.live && length > 0) emit('duration', length);
+        if (!atLive.value && length > 0) emit('duration', length);
     }
     if (el.currentTime > 0) lastTime = el.currentTime;
 }
@@ -672,13 +738,19 @@ const START_PENDING_MS = 15_000;
 let startPending: { position: number; until: number } | null = null;
 let userSeekAt = 0;
 
+/** Still on its way to the start position. */
+function waitsForStart(el: HTMLVideoElement): boolean {
+    if (startPending && (el.currentTime >= startPending.position - 2 || Date.now() >= startPending.until)) startPending = null;
+    return startPending !== null;
+}
+
 function expectUserSeek() {
     userSeekAt = Date.now();
 }
 
 function onSeeked() {
     const el = video.value;
-    if (!el || props.live) return;
+    if (!el || atLive.value) return;
     syncTime();
     const expected = userSeekAt > 0 && Date.now() - userSeekAt < USER_SEEK_WINDOW_MS;
     userSeekAt = 0;
@@ -687,6 +759,7 @@ function onSeeked() {
 
 function seekTo(seconds: number) {
     const el = video.value;
+    if (props.live && seekStream(seconds)) return;
     if (!el || !duration.value) return;
     expectUserSeek();
     startPending = null; // a viewer seek ends the wait for the start position
@@ -696,9 +769,61 @@ function seekTo(seconds: number) {
 
 /** While dragging, only the displayed position follows the thumb; the seek (and its `seeked`) happens once, on release. */
 function onScrub(seconds: number | null) {
-    scrubbing.value = seconds !== null;
-    if (seconds !== null) currentTime.value = seconds;
-    else syncTime();
+    scrubAt.value = seconds;
+}
+
+/** Play the running recording from `seconds` into the stream. */
+function rewindTo(seconds: number) {
+    if (!rewound.value) {
+        rewound.value = true;
+        stopPolling();
+        watchState = initialWatch();
+        rebuilds = 0;
+        endChecks = 0;
+    }
+    lastTime = Math.max(0.1, seconds); // 0 would mean that there is no position yet
+    rewindTarget = lastTime + rewind.gap.value;
+    currentTime.value = lastTime;
+    duration.value = 0; // not the live stream's: the next jump may come before the recording has loaded
+    start();
+}
+
+function goLive(message = 'Back to live') {
+    if (!props.live) return;
+    rewound.value = false;
+    rewindTarget = null;
+    lastTime = 0;
+    rebuilds = 0;
+    endChecks = 0;
+    wantsPlay = true;
+    menu.value = null;
+    startPolling();
+    start();
+    if (message) showHint(message);
+}
+
+/** A jump on the bar of a live stream; false when the recording that plays can do it itself. */
+function seekStream(seconds: number): boolean {
+    if (recordingId.value === null) return true;
+    const ended = rewind.ended.value !== null;
+    const end = rewound.value && duration.value ? Math.min(streamLength.value - LIVE_WITHIN, duration.value) : streamLength.value - LIVE_WITHIN;
+    if (!ended && seconds >= end) {
+        if (canGoLive.value) goLive();
+        return true;
+    }
+    if (rewound.value && duration.value) return false;
+    rewindTo(seconds);
+    return true;
+}
+
+function stepStream(seconds: number) {
+    if (recordingId.value === null) {
+        if (seconds < 0 && rewind.refused.value) showHint("This stream can't be rewound");
+        return;
+    }
+    if (atLive.value && seconds > 0) return;
+    stepHint(seconds);
+    seekTo(position.value + seconds);
 }
 
 /** "Auto (720p60)" or the chosen level's label, for the stats panel. */
@@ -742,7 +867,7 @@ defineExpose({
     focus: () => container.value?.focus({ preventScroll: true }),
     announce: () => {
         if (!controlledTheatre.value) emit('theatre', ownTheatre.value);
-        if (!props.live && duration.value > 0) emit('duration', duration.value);
+        if (!atLive.value && duration.value > 0) emit('duration', duration.value);
     },
 });
 
@@ -753,18 +878,14 @@ onMounted(() => {
     // Bubble phase, after the quality menu's capture-phase Escape.
     document.addEventListener('keydown', onTheatreKeydown);
     if (props.live) startPolling();
-    if (!props.live) {
-        timeTimer = window.setInterval(() => {
-            const el = video.value;
-            if (!el || el.paused || el.ended) return;
-            syncTime();
-            if (startPending) {
-                if (el.currentTime < startPending.position - 2 && Date.now() < startPending.until) return;
-                startPending = null;
-            }
-            emit('time', el.currentTime);
-        }, TIME_EMIT_MS);
-    }
+    timeTimer = window.setInterval(() => {
+        rewind.tick();
+        const el = video.value;
+        if (atLive.value || !el || el.paused || el.ended) return;
+        syncTime();
+        if (startPending) return;
+        emit('time', el.currentTime);
+    }, TIME_EMIT_MS);
     start();
 });
 
@@ -802,7 +923,7 @@ onBeforeUnmount(() => {
             @seeked="onSeeked"
             @loadedmetadata="syncTime"
             @durationchange="syncTime"
-            @ended="props.live && wantsPlay && checkEnded()"
+            @ended="onEnded"
             @waiting="loading = true"
         ></video>
 
@@ -830,20 +951,22 @@ onBeforeUnmount(() => {
             <span class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium text-center">{{ adLabel }}</span>
         </div>
 
-        <VideoStats v-if="showStats && !mini" :video="video" :hls="hls" :live="live" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
+        <VideoStats v-if="showStats && !mini" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
 
         <div v-if="failed" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
             <p class="text-sm font-medium">{{ failureMessage }}</p>
             <button v-if="failureRetry && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-purple-600 hover:bg-purple-500 transition-colors" @click="retry">Retry</button>
+            <button v-if="rewound && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-zinc-900 hover:bg-purple-100 transition-colors" @click="goLive()">Go live</button>
         </div>
 
         <div v-if="!mini" class="absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white opacity-0 group-hover/player:opacity-100 focus-within:opacity-100 transition-opacity">
-            <div v-if="!live" class="flex items-center gap-2 text-xs tabular-nums">
+            <div v-if="!live || recordingId !== null" class="flex items-center gap-2 text-xs tabular-nums">
                 <!-- Room for 10:00:00, so the bar stays where it is. -->
-                <span class="w-[8ch] shrink-0 text-right">{{ clock(currentTime) }}</span>
+                <span class="w-[8ch] shrink-0 text-right">{{ clock(position) }}</span>
                 <SeekBar
-                    :position="currentTime"
-                    :duration="duration"
+                    :position="position"
+                    :duration="live ? streamLength : duration"
+                    :format="live ? (at) => momentLabel(at, streamLength) : undefined"
                     :chapters="chapters"
                     :muted="mutedParts"
                     :previews="previews"
@@ -851,7 +974,18 @@ onBeforeUnmount(() => {
                     @seek="seekTo"
                     @scrub="onScrub"
                 />
-                <span class="w-[8ch] shrink-0">{{ clock(duration) }}</span>
+                <span v-if="!live" class="w-[8ch] shrink-0">{{ clock(duration) }}</span>
+                <template v-else>
+                    <span data-behind class="w-[9ch] shrink-0 max-sm:hidden">{{ canGoLive ? behindLabel(behind) : '' }}</span>
+                    <!-- One button for both states: it keeps the focus and its place. -->
+                    <button
+                        type="button"
+                        data-go-live
+                        :aria-disabled="!canGoLive"
+                        :class="['flex h-7 w-20 shrink-0 items-center justify-center gap-1.5 rounded-md font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400', canGoLive ? 'bg-white text-zinc-900 hover:bg-purple-100' : 'cursor-default']"
+                        @click="canGoLive && goLive()"
+                    ><span :class="['h-2 w-2 rounded-full', canGoLive ? 'bg-zinc-500' : 'bg-red-500']" aria-hidden="true"></span>{{ canGoLive ? 'Go live' : 'LIVE' }}</button>
+                </template>
             </div>
             <div class="flex items-center gap-2">
             <PlayerTooltip v-slot="{ describedby }" :text="playing ? 'Pause' : 'Play'" :shortcut="SHORTCUTS.play">
@@ -870,7 +1004,7 @@ onBeforeUnmount(() => {
                 <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" class="w-24 accent-purple-500" @input="onVolumeInput" />
             </PlayerTooltip>
 
-            <PlayerTooltip v-if="live && latency !== null && prefs?.latency_readout" v-slot="{ describedby }" text="Latency to broadcaster">
+            <PlayerTooltip v-if="atLive && latency !== null && prefs?.latency_readout" v-slot="{ describedby }" text="Latency to broadcaster">
                 <button
                     type="button"
                     data-latency

@@ -96,7 +96,7 @@ class VodPlaybackService
      * The recording a live stream can be rewound in; null when the channel keeps
      * none or only for subscribers (Twitch then lists restricted qualities).
      *
-     * @return ?array{video_id: string, started_at: ?string}
+     * @return ?array{video_id: string, started_at: string}
      *
      * @throws TwitchUnavailable
      */

@@ -701,13 +701,14 @@ class TwitchGqlService
         return ['value' => $token['value'], 'signature' => $token['signature']];
     }
 
-    /** @return ?array{video_id: string, started_at: ?string} the running recording of a live stream, null when there is none */
+    /** @return ?array{video_id: string, started_at: string} the running recording of a live stream, null when there is none */
     public function liveRecording(string $login): ?array
     {
         $stream = $this->gql->query(GqlQueries::LIVE_RECORDING, ['login' => strtolower($login)])['user']['stream'] ?? null;
         $id = $stream['archiveVideo']['id'] ?? null;
+        $startedAt = $stream['createdAt'] ?? null;
 
-        return is_string($id) && $id !== '' ? ['video_id' => $id, 'started_at' => $stream['createdAt'] ?? null] : null;
+        return is_string($id) && $id !== '' && is_string($startedAt) ? ['video_id' => $id, 'started_at' => $startedAt] : null;
     }
 
     /** @return ?array<string, mixed> the clip with its playback token and MP4 qualities */

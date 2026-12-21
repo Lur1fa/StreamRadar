@@ -18,8 +18,11 @@ export function useLatency(hls: Ref<Hls | null>, live: () => boolean, onSample?:
     let timer: number | undefined;
 
     onMounted(() => {
-        if (!live()) return;
         timer = window.setInterval(() => {
+            if (!live()) {
+                latency.value = null;
+                return;
+            }
             latency.value = measure(hls.value);
             onSample?.(latency.value);
         }, SAMPLE_MS);

@@ -19,14 +19,15 @@ function rewindFake(?array $stream, array $token = []): void
 }
 
 $stream = ['createdAt' => '2026-12-21T18:57:29Z', 'archiveVideo' => ['id' => '2965142017']];
-$none = ['video_id' => null, 'started_at' => null];
+$none = ['video_id' => null, 'uptime' => null];
 
 test('a live stream is rewound in its running recording', function () use ($stream) {
+    $this->travelTo('2026-12-21T19:00:00Z');
     rewindFake($stream, ['authorization' => ['forbidden' => false], 'chansub' => ['restricted_bitrates' => []]]);
 
     $this->getJson('/watch/live/Shroud/rewind')
         ->assertOk()
-        ->assertExactJson(['video_id' => '2965142017', 'started_at' => '2026-12-21T18:57:29Z']);
+        ->assertExactJson(['video_id' => '2965142017', 'uptime' => 151]);
     $this->getJson('/watch/live/shroud/rewind')->assertOk();
 
     Http::assertSentCount(2);

@@ -17,6 +17,7 @@ use App\Services\Watch\VodPlaylistRenderer;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -75,12 +76,17 @@ class WatchController extends Controller
         });
     }
 
-    /** Where the player can rewind a live stream: its running recording, or a null `video_id`. */
+    /** The running recording a live stream can be rewound in (null: none), and for how many seconds the stream runs. */
     public function rewind(string $login, VodPlaybackService $vod): Response
     {
-        return $this->guard(fn () => response()
-            ->json($vod->liveRecording(strtolower($login)) ?? ['video_id' => null, 'started_at' => null])
-            ->header('Cache-Control', 'no-store'));
+        return $this->guard(function () use ($login, $vod) {
+            $recording = $vod->liveRecording(strtolower($login));
+
+            return response()->json([
+                'video_id' => $recording['video_id'] ?? null,
+                'uptime' => $recording === null ? null : max(0, now()->timestamp - Carbon::parse($recording['started_at'])->timestamp),
+            ])->header('Cache-Control', 'no-store');
+        });
     }
 
     /** Chapters, muted parts and seek previews for the player's bar. */

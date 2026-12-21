@@ -14,7 +14,6 @@ use App\Services\Radar\KeptStreams;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
-use App\Support\SettingValue;
 use App\Support\Twitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -63,6 +62,8 @@ class CategoryController extends Controller
         }
 
         $common = [
+            'defaultLanguages' => UserSetting::defaultFilters($user)['languages'],
+            'trackedLogins' => KeptStreams::followedLogins($user),
             'category' => $header,
             'tab' => $tab,
             'followed' => $tracked === null ? null : $this->followed($tracked),
@@ -82,7 +83,7 @@ class CategoryController extends Controller
             ]);
         }
 
-        // "Your matches" is the radar's list for this category; "All live" is Twitch's own list.
+        // "Your matches" is the radar's list for this category, through the account's filters; "All live" is Twitch's own list.
         $view = $this->view($request, $tracked !== null);
         if ($view === 'matches') {
             return Inertia::render('Category', [
@@ -96,9 +97,8 @@ class CategoryController extends Controller
             ]);
         }
 
-        $languages = $request->has('languages')
-            ? $this->languages($request)
-            : $this->defaultLanguages($user);
+        // Everyone live in the category: a language filter is only what the picker asks for, never the account's defaults.
+        $languages = $this->languages($request);
         $tag = $this->tag($request);
 
         [$streams, $unavailable] = $this->fromTwitch($twitchDown, fn () => $this->streams($header['id'], $languages, $tag, null, Blacklist::for($user)));
@@ -203,7 +203,7 @@ class CategoryController extends Controller
     private function matches(Request $request, Category $category): array
     {
         $user = $request->user();
-        $filters = $request->only(['lang', 'min_viewers', 'hide_mature', 'search', 'sort']);
+        $filters = KeptStreams::filtersFrom($request);
 
         // A paused category keeps nothing; it says so instead of showing a stale list.
         $streams = $category->is_active
@@ -216,13 +216,7 @@ class CategoryController extends Controller
             'trackedLogins' => KeptStreams::followedLogins($user),
             'languages' => Stream::ownedBy($user)->where('category_id', $category->id)->whereNotNull('language')
                 ->distinct()->pluck('language')->sort()->values(),
-            'filters' => [
-                'sort' => (string) $request->string('sort', 'viewers_desc'),
-                'search' => $request->input('search'),
-                'lang' => $request->input('lang'),
-                'min_viewers' => $request->input('min_viewers'),
-                'hide_mature' => $request->input('hide_mature'),
-            ],
+            'filters' => $filters,
         ];
     }
 
@@ -264,7 +258,7 @@ class CategoryController extends Controller
             return Inertia::render('Category', [...$props, 'clips' => $empty, 'clipFilters' => $this->clipFilters($request)]);
         }
 
-        $languages = $request->has('languages') ? $this->languages($request) : $this->defaultLanguages($request->user());
+        $languages = $this->languages($request);
 
         return Inertia::render('Category', [
             ...$props,
@@ -373,17 +367,6 @@ class CategoryController extends Controller
         }
 
         return array_values(array_intersect(array_keys($codes), Twitch::LANGUAGES));
-    }
-
-    /** @return list<string> */
-    private function defaultLanguages(User $user): array
-    {
-        $stored = SettingValue::decodeList(UserSetting::get($user, 'global_languages', '[]'));
-
-        return array_values(array_filter(
-            array_map(fn ($c) => strtolower((string) $c), $stored),
-            fn (string $c) => in_array($c, Twitch::LANGUAGES, true),
-        ));
     }
 
     private function tag(Request $request): ?string

@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import { ref, computed, watch } from 'vue';
-import { Search, List, LayoutGrid as GridIcon, Video, ChevronDown, ChevronsDownUp, ChevronsUpDown, SlidersHorizontal, X } from 'lucide-vue-next';
+import { Video, ChevronDown, ChevronsDownUp, ChevronsUpDown } from 'lucide-vue-next';
 import StreamCard from '@/components/StreamCard.vue';
-import LanguageFlag from '@/components/LanguageFlag.vue';
-import { useNow } from '@/composables/useNow';
-import { useDebouncedFn } from '@/composables/useDebouncedFn';
-import { readStored, sizedImage, categoryUrl, writeStored } from '@/utils';
-import type { Stream } from '@/types';
+import StreamFilterBar from '@/components/StreamFilterBar.vue';
+import { readStored, sizedImage, categoryUrl, writeStored, countLabel } from '@/utils';
+import type { Stream, StreamFilterValues } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
 
 interface StreamGroup {
@@ -27,19 +25,20 @@ const props = withDefaults(defineProps<{
     streams: Stream[];
     trackedLogins: string[];
     languages: string[];
-    filters: { sort: string; search: string | null; lang: string | null; min_viewers: string | null; hide_mature: string | null };
+    filters: { sort: string; search: string | null; languages: string[]; min_viewers: string | null; hide_mature: string | null };
     url: string;
     params?: Record<string, string>;
     allowGroup?: boolean;
-}>(), { params: () => ({}), allowGroup: true });
+    /** The account's default languages, for the language menu's "Use my defaults". */
+    defaultLanguages?: string[];
+    /** Leaves the category line off the cards (one category's own list). */
+    hideCategory?: boolean;
+}>(), { params: () => ({}), allowGroup: true, defaultLanguages: () => [] });
 
-const now = useNow();
 const BATCH = 20;
 const density = ref(localStorage.getItem('sp_density') || 'comfortable');
 const groupMode = ref(localStorage.getItem('sp_group') || 'flat');
-const searchInput = ref(props.filters.search || '');
 const visibleCount = ref(BATCH);
-const showFilters = ref(false);
 
 // Pinned streams and collapsed groups are remembered in this browser.
 const pinnedLogins = ref<string[]>(readStored('sp_pinned', []));
@@ -80,45 +79,48 @@ function isNewStream(stream: Stream): boolean {
     return (Date.now() - new Date(stream.created_at).getTime()) < 10 * 60 * 1000;
 }
 
-// Server-side filters
-function applyFilter(key: string, value: any) {
-    const params: Record<string, any> = { ...props.params, ...props.filters, [key]: value };
-    Object.keys(params).forEach(k => { if (!params[k]) delete params[k]; });
+// Server-side filters: the bar reports a patch, the URL carries the result.
+function applyFilters(patch: StreamFilterValues) {
+    const next: Record<string, unknown> = { ...props.filters };
+    for (const [key, value] of Object.entries(patch)) {
+        next[key] = key === 'hide_mature' ? (value ? '1' : null) : value;
+    }
+    const params: Record<string, unknown> = { ...props.params, ...next };
+    Object.keys(params).forEach(k => {
+        const v = params[k];
+        if (v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0)) delete params[k];
+    });
     visibleCount.value = BATCH;
-    router.get(props.url, params, { preserveState: true, preserveScroll: true });
+    router.get(props.url, params as Record<string, string>, { preserveState: true, preserveScroll: true });
 }
 
-function clearFilters() {
-    const params: Record<string, any> = { ...props.params, ...props.filters, lang: null, min_viewers: null, hide_mature: null };
-    Object.keys(params).forEach(k => { if (!params[k]) delete params[k]; });
-    visibleCount.value = BATCH;
-    router.get(props.url, params, { preserveState: true, preserveScroll: true });
+const barValues = computed<StreamFilterValues>(() => ({
+    search: props.filters.search,
+    languages: props.filters.languages ?? [],
+    min_viewers: props.filters.min_viewers,
+    hide_mature: props.filters.hide_mature === '1',
+    sort: props.filters.sort,
+}));
+
+function setDensity(value: string) {
+    density.value = value;
+    localStorage.setItem('sp_density', value);
 }
 
-function toggleDensity() {
-    density.value = density.value === 'comfortable' ? 'compact' : 'comfortable';
-    localStorage.setItem('sp_density', density.value);
-}
-
-function toggleGroupMode() {
-    groupMode.value = groupMode.value === 'category' ? 'flat' : 'category';
+function setGrouped(value: boolean) {
+    groupMode.value = value ? 'category' : 'flat';
     localStorage.setItem('sp_group', groupMode.value);
-}
-
-const search = useDebouncedFn((value: string) => applyFilter('search', value || null), 300);
-function onSearch(e: Event) {
-    searchInput.value = (e.target as HTMLInputElement).value;
-    search(searchInput.value);
 }
 
 /** The same bindings for every card, in every view. */
 function cardProps(stream: Stream) {
     return {
         stream,
-        now: now.value,
         isNew: isNewStream(stream),
         isTrackedChannel: props.trackedLogins.includes(stream.user_login),
         isPinned: pinnedLogins.value.includes(stream.user_login),
+        pinnable: true,
+        hideCategory: props.hideCategory,
     };
 }
 
@@ -156,98 +158,40 @@ const groupedStreams = computed<StreamGroup[]>(() => {
     return groups;
 });
 
-const hasActiveFilters = computed(() => !!(props.filters.lang || props.filters.min_viewers || props.filters.hide_mature));
+const summary = computed(() => countLabel(props.streams.length, 'stream'));
 
 const sortOptions = [
-    { value: 'viewers_desc', label: 'Viewers (high)' },
-    { value: 'viewers_asc', label: 'Viewers (low)' },
-    { value: 'name', label: 'Name (A-Z)' },
+    { value: 'viewers_desc', label: 'Most viewers' },
+    { value: 'viewers_asc', label: 'Fewest viewers' },
+    { value: 'name', label: 'Name (A–Z)' },
     { value: 'started_at', label: 'Recently started' },
 ];
 </script>
 
 <template>
     <div>
-        <!-- Toolbar -->
-        <div class="flex flex-col sm:flex-row gap-3 mb-4">
-            <div class="relative flex-1">
-                <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input autocomplete="off" type="text" :value="searchInput" @input="onSearch" placeholder="Search streams, tags..."
-                    class="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 focus:ring-2 focus:ring-purple-500 outline-none" />
-            </div>
-            <div class="flex items-center gap-2 flex-wrap">
-                <select :value="filters.sort" @change="applyFilter('sort', ($event.target as HTMLSelectElement).value)"
-                    class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-300 outline-none focus:ring-2 focus:ring-purple-500">
-                    <option v-for="opt in sortOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                </select>
-                <button v-if="allowGroup" @click="toggleGroupMode"
-                    :class="['px-3 py-2 text-sm rounded-lg transition-colors', groupMode === 'category' ? 'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300' : 'bg-white dark:bg-zinc-900 text-gray-600 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800']">
-                    Group
-                </button>
-                <button v-if="isGrouped" @click="toggleAll" :aria-label="allCollapsed ? 'Expand all' : 'Collapse all'"
-                    class="p-2 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg bg-white dark:bg-zinc-900 transition-colors"
+        <StreamFilterBar
+            :controls="{ search: true, languages: true, minViewers: true, hideMature: true, sort: true, group: allowGroup }"
+            :values="barValues"
+            :available-languages="languages"
+            :default-languages="defaultLanguages"
+            :sort-options="sortOptions"
+            :summary="summary"
+            :density="density"
+            :grouped="isGrouped"
+            @change="applyFilters"
+            @update:density="setDensity"
+            @update:grouped="setGrouped"
+        >
+            <template #actions>
+                <button v-if="isGrouped" type="button" @click="toggleAll" :aria-label="allCollapsed ? 'Expand all' : 'Collapse all'"
+                    class="w-9 h-9 flex items-center justify-center rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                     v-tooltip="allCollapsed ? 'Expand all' : 'Collapse all'">
                     <ChevronsUpDown v-if="allCollapsed" class="w-4 h-4" />
                     <ChevronsDownUp v-else class="w-4 h-4" />
                 </button>
-                <button @click="toggleDensity" :aria-label="density === 'comfortable' ? 'Compact view' : 'Card view'" class="p-2 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg bg-white dark:bg-zinc-900 transition-colors"
-                    v-tooltip="density === 'comfortable' ? 'Compact view' : 'Card view'">
-                    <List v-if="density === 'comfortable'" class="w-4 h-4" />
-                    <GridIcon v-else class="w-4 h-4" />
-                </button>
-                <button @click="showFilters = !showFilters" aria-label="Quick filters" :aria-expanded="showFilters"
-                    :class="['p-2 rounded-lg transition-colors', showFilters || hasActiveFilters ? 'bg-purple-50 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400' : 'bg-white dark:bg-zinc-900 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']">
-                    <SlidersHorizontal class="w-4 h-4" />
-                </button>
-            </div>
-        </div>
-
-        <!-- Quick Filters -->
-        <Transition enter-active-class="transition ease-out duration-200" enter-from-class="opacity-0 -translate-y-2" enter-to-class="opacity-100 translate-y-0"
-            leave-active-class="transition ease-in duration-100" leave-from-class="opacity-100" leave-to-class="opacity-0 -translate-y-2">
-            <div v-if="showFilters" class="flex flex-wrap items-center gap-3 mb-4 p-3 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
-                <!-- Language -->
-                <div class="flex items-center gap-2">
-                    <span class="text-xs text-gray-500 dark:text-zinc-400">Language:</span>
-                    <div class="flex gap-1 flex-wrap">
-                        <button @click="applyFilter('lang', null)"
-                            :class="['px-2 py-1 text-xs rounded-md transition-colors', !filters.lang ? 'accent-soft' : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']">
-                            All
-                        </button>
-                        <button v-for="lang in languages" :key="lang" @click="applyFilter('lang', filters.lang === lang ? null : lang)"
-                            :class="['px-2 py-1 text-xs rounded-md transition-colors flex items-center gap-1', filters.lang === lang ? 'accent-soft' : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']">
-                            <LanguageFlag :code="lang" :size="12" />
-                            {{ lang }}
-                        </button>
-                    </div>
-                </div>
-
-                <div class="w-px h-6 bg-gray-200 dark:bg-zinc-800 hidden sm:block"></div>
-
-                <!-- Min viewers -->
-                <div class="flex items-center gap-2">
-                    <span class="text-xs text-gray-500 dark:text-zinc-400">Min viewers:</span>
-                    <input autocomplete="off" type="number" :value="filters.min_viewers || ''" @change="applyFilter('min_viewers', ($event.target as HTMLInputElement).value || null)"
-                        placeholder="0" min="0"
-                        class="w-20 px-2 py-1 text-xs rounded-md bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                </div>
-
-                <div class="w-px h-6 bg-gray-200 dark:bg-zinc-800 hidden sm:block"></div>
-
-                <!-- Hide mature -->
-                <label class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-zinc-400">
-                    <input type="checkbox" :checked="filters.hide_mature === '1'" @change="applyFilter('hide_mature', ($event.target as HTMLInputElement).checked ? '1' : null)"
-                        class="rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800 w-3.5 h-3.5" />
-                    Hide mature
-                </label>
-
-                <!-- Clear all -->
-                <button v-if="hasActiveFilters" @click="clearFilters"
-                    class="ml-auto px-2 py-1 text-xs text-gray-500 dark:text-zinc-400 hover:text-red-500 flex items-center gap-1">
-                    <X class="w-3 h-3" /> Clear filters
-                </button>
-            </div>
-        </Transition>
+            </template>
+        </StreamFilterBar>
 
         <!-- Empty -->
         <slot v-if="isEmpty" name="empty">
@@ -267,7 +211,7 @@ const sortOptions = [
                     <span v-if="!group.tracked" class="px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 rounded shrink-0">Not followed</span>
                     <span class="flex-1"></span>
                     <span class="text-sm text-gray-500 dark:text-zinc-400 shrink-0">
-                        {{ group.streams.length }} streams &middot; {{ group.streams.reduce((s, x) => s + x.viewer_count, 0).toLocaleString() }} viewers
+                        {{ countLabel(group.streams.length, 'stream') }} &middot; {{ countLabel(group.streams.reduce((s, x) => s + x.viewer_count, 0), 'viewer') }}
                     </span>
                     <ChevronDown class="w-4 h-4 text-gray-400 transition-transform duration-200 shrink-0" :class="{ 'rotate-180': collapsed[group.name] }" />
                 </div>

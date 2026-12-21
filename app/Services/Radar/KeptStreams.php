@@ -6,14 +6,16 @@ use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TrackedChannel;
 use App\Models\User;
+use App\Services\Blacklist;
 use App\Support\Twitch;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 
 /** The streams the radar keeps for one account: its active categories plus its followed channels. */
 class KeptStreams
 {
     /**
-     * @param  array{lang?: mixed, min_viewers?: mixed, hide_mature?: mixed, search?: mixed, sort?: mixed, category_id?: mixed}  $filters
+     * @param  array{languages?: mixed, lang?: mixed, min_viewers?: mixed, hide_mature?: mixed, search?: mixed, sort?: mixed, category_id?: mixed}  $filters
      * @return Builder<Stream>
      */
     public static function query(User $user, array $filters = []): Builder
@@ -35,8 +37,9 @@ class KeptStreams
         if (filled($filters['category_id'] ?? null)) {
             $query->where('category_id', (int) $filters['category_id']);
         }
-        if (filled($filters['lang'] ?? null)) {
-            $query->where('language', $filters['lang']);
+        $languages = array_values(array_filter((array) ($filters['languages'] ?? $filters['lang'] ?? []), 'filled'));
+        if ($languages !== []) {
+            $query->whereIn('language', $languages);
         }
         if (filled($filters['min_viewers'] ?? null)) {
             $query->where('viewer_count', '>=', (int) $filters['min_viewers']);
@@ -64,6 +67,32 @@ class KeptStreams
     }
 
     /**
+     * A radar list's filter bar from the query string: what query() takes and the page shows back. `lang` is the
+     * single-language parameter older links carry.
+     *
+     * @return array{sort: string, search: ?string, languages: list<string>, min_viewers: ?string, hide_mature: ?string}
+     */
+    public static function filtersFrom(Request $request): array
+    {
+        $languages = [];
+        foreach ((array) $request->query('languages', $request->query('lang', [])) as $code) {
+            if (is_string($code) && preg_match('/^[a-z]{2,3}$/i', trim($code))) {
+                $languages[strtolower(trim($code))] = true;
+            }
+        }
+        $search = $request->query('search');
+        $min = $request->query('min_viewers');
+
+        return [
+            'sort' => is_string($request->query('sort')) ? $request->query('sort') : 'viewers_desc',
+            'search' => is_string($search) && trim($search) !== '' ? mb_substr(trim($search), 0, 100) : null,
+            'languages' => array_keys($languages),
+            'min_viewers' => is_numeric($min) && (int) $min > 0 ? (string) (int) $min : null,
+            'hide_mature' => $request->query('hide_mature') === '1' ? '1' : null,
+        ];
+    }
+
+    /**
      * Kept streams and their summed viewers per active category, for the match badges.
      *
      * @return array<int, array{count: int, viewers: int}> category id => totals
@@ -79,6 +108,44 @@ class KeptStreams
             ->get()
             ->mapWithKeys(fn ($row) => [(int) $row->category_id => ['count' => (int) $row->total, 'viewers' => (int) $row->viewers]])
             ->all();
+    }
+
+    /**
+     * Drop the account's kept category streams that its current filters, pauses and blacklist no longer let through,
+     * so an edit shows at once instead of after the next sync. Needs no Twitch: it judges the stored rows. A followed
+     * channel's stream stays, as the sync keeps it whatever its category's filters say.
+     *
+     * @return int streams removed
+     */
+    public static function prune(User $user): int
+    {
+        $followed = array_flip(array_map('strtolower', self::followedLogins($user)));
+        $blacklist = Blacklist::for($user);
+        $filters = [];
+        $removed = 0;
+
+        $streams = Stream::with('category')->ownedBy($user)->whereNotNull('category_id')->get();
+        foreach ($streams as $stream) {
+            if (isset($followed[strtolower($stream->user_login)])) {
+                continue;
+            }
+
+            $category = $stream->category;
+            $row = $stream->only(['user_login', 'title', 'viewer_count', 'language']) + ['tags' => $stream->tags ?? []];
+            $avg = $stream->avg_viewers !== null ? [strtolower($stream->user_login) => (int) $stream->avg_viewers] : [];
+
+            $keep = $category !== null
+                && $category->is_active
+                && ! $blacklist->blocks($row)
+                && StreamFilters::passes($row, $filters[$category->id] ??= $category->effectiveFilters(), $avg);
+
+            if (! $keep) {
+                $stream->delete();
+                $removed++;
+            }
+        }
+
+        return $removed;
     }
 
     /** @return list<string> */

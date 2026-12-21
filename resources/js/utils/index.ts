@@ -30,10 +30,20 @@ export function categoryUrl(name: string, slug?: string): string {
     return `/category/${encodeURIComponent(slug || routeSlug(name))}?name=${encodeURIComponent(name)}`;
 }
 
-/** Fill a Twitch `{width}` / `{height}` image template; '' when there is none. */
+/**
+ * Fill a Twitch `{width}` / `{height}` image template; '' when there is none. An already sized URL
+ * (`…-52x72.jpg`) is resized too, since the relay and Twitch's CDN serve any size of the same image.
+ */
 export function sizedImage(template: string | null | undefined, width: number, height: number): string {
     if (!template) return '';
-    return template.replace('{width}', String(width)).replace('{height}', String(height));
+    const size = `${width}x${height}`;
+    if (template.includes('{width}')) return template.replace('{width}', String(width)).replace('{height}', String(height));
+    return template.replace(/-\d+x\d+(\.[A-Za-z0-9]+)$/, `-${size}$1`);
+}
+
+/** "1 viewer", "1,234 viewers": a count with its noun, singular for one. */
+export function countLabel(count: number, noun: string, plural = `${noun}s`): string {
+    return `${count.toLocaleString()} ${count === 1 ? noun : plural}`;
 }
 
 /** Seconds as "H:MM:SS", or "M:SS" under an hour. */

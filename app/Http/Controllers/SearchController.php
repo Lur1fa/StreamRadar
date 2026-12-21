@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\Blacklist;
 use App\Services\Browse\FilteredPager;
 use App\Services\Browse\StreamCardData;
+use App\Services\Radar\KeptStreams;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
@@ -35,7 +36,7 @@ class SearchController extends Controller
         $q = $this->query($request);
         $blacklist = Blacklist::for($request->user());
 
-        $props = ['q' => $q, 'exactChannel' => $q === '' ? null : $this->exactChannel($q)];
+        $props = ['q' => $q, 'exactChannel' => $q === '' ? null : $this->exactChannel($q), 'trackedLogins' => KeptStreams::followedLogins($request->user())];
         foreach (self::SECTIONS as $section) {
             try {
                 $props[$section] = [...$this->section($section, $q, null, $blacklist), 'unavailable' => false];

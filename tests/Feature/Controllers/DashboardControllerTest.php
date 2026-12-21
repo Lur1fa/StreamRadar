@@ -110,3 +110,15 @@ test('returns available languages', function () {
             ->has('languages')
         );
 });
+
+test('filters by several languages at once', function () {
+    $cat = Category::factory()->create();
+    Stream::factory()->forCategory($cat)->create(['language' => 'en', 'user_login' => 'english']);
+    Stream::factory()->forCategory($cat)->create(['language' => 'de', 'user_login' => 'german']);
+    Stream::factory()->forCategory($cat)->create(['language' => 'pl', 'user_login' => 'polish']);
+
+    $response = $this->get('/following/categories/all?languages[]=en&languages[]=DE&languages[]=not-a-code')
+        ->assertInertia(fn ($page) => $page->where('filters.languages', ['en', 'de']));
+
+    expect(collect($response->inertiaProps('streams'))->pluck('user_login')->sort()->values()->all())->toBe(['english', 'german']);
+});

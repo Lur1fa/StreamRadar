@@ -76,6 +76,7 @@ class UpdateSettingsRequest extends FormRequest
             'global_keywords' => ['nullable', 'json', 'max:5000'],
             'theme' => ['nullable', 'in:light,dark,system'],
             'history_retention_days' => ['nullable', 'integer', 'in:0,7,30,90,365'],
+            'language_display' => ['nullable', 'in:code,flag'],
             'chat_prefs' => self::preferencesRule('chat'),
             'player_prefs' => self::preferencesRule('player'),
             'smtp_host' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9.\-]+$/'],

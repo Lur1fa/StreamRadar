@@ -339,3 +339,16 @@ test('settings page sends the default player types', function () {
     $this->get('/settings')->assertInertia(fn ($page) => $page
         ->where('twitchDefaults.player_types', PlayerTypes::DEFAULT));
 });
+
+test('the language display is an account setting every page receives', function () {
+    $this->get('/following')->assertInertia(fn ($page) => $page->where('display.language', 'code'));
+
+    $this->put('/settings', ['language_display' => 'flag'])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(getAccountSetting('language_display'))->toBe('flag');
+    $this->get('/following')->assertInertia(fn ($page) => $page->where('display.language', 'flag'));
+});
+
+test('the language display only takes code or flag', function () {
+    $this->from('/settings')->put('/settings', ['language_display' => 'emoji'])->assertSessionHasErrors('language_display');
+});

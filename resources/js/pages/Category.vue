@@ -2,16 +2,16 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import type { RequestPayload } from '@inertiajs/core';
-import { Eye, Users, ExternalLink, Plus, Check, X, ChevronDown, SlidersHorizontal, Pause, Video } from 'lucide-vue-next';
+import { Eye, Users, ExternalLink, Plus, Check, SlidersHorizontal, Pause, Video } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
-import LanguageFlag from '@/components/LanguageFlag.vue';
-import LiveStreamCard from '@/components/LiveStreamCard.vue';
+import StreamCard from '@/components/StreamCard.vue';
+import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import { usePagedList } from '@/composables/usePagedList';
-import { describeFilters, sizedImage, withItem, withoutItem } from '@/utils';
+import { countLabel, describeFilters, sizedImage } from '@/utils';
 import { getJson } from '@/utils/getJson';
-import type { CategoryDetail, ClipItem, GlobalFilters, LiveStream, Paged, Stream, TagFilter } from '@/types';
+import type { CategoryDetail, ClipItem, GlobalFilters, LiveStream, Paged, Stream, StreamFilterValues, TagFilter } from '@/types';
 import CategoryFilters, { type CategorySettings } from '@/components/CategoryFilters.vue';
 import KeptStreamList from '@/components/KeptStreamList.vue';
 import SmartImage from '@/components/SmartImage.vue';
@@ -41,11 +41,15 @@ const props = defineProps<{
         paused: boolean;
         trackedLogins: string[];
         languages: string[];
-        filters: { sort: string; search: string | null; lang: string | null; min_viewers: string | null; hide_mature: string | null };
+        filters: { sort: string; search: string | null; languages: string[]; min_viewers: string | null; hide_mature: string | null };
     } | null;
     tagFilters?: TagFilter[];
     availableTags?: string[];
     globalFilters?: GlobalFilters | null;
+    /** The account's default languages, for the language menu's "Use my defaults". */
+    defaultLanguages?: string[];
+    /** Followed channels: their cards offer Unfollow. */
+    trackedLogins?: string[];
     unavailable: boolean;
 }>();
 
@@ -107,29 +111,23 @@ function setPeriod(period: string) {
     router.get(base.value, query, { replace: true, preserveScroll: true, preserveState: true });
 }
 
-const tagInput = ref(tag.value ?? '');
-const pickerOpen = ref(false);
-watch(tag, (value) => { tagInput.value = value ?? ''; });
-
-const toggling = ref(false);
-
+// All live: Twitch filters its list by languages and tag only.
 function applyFilters(languages: string[], tag: string | null) {
     router.get(base.value, filterQuery(languages, tag) as RequestPayload, { replace: true, preserveScroll: true, preserveState: true });
 }
 
-function toggleLanguage(code: string) {
-    const selected = languages.value;
-    applyFilters(selected.includes(code) ? withoutItem(selected, code) : withItem(selected, code), tag.value);
+function applyLiveFilters(patch: StreamFilterValues) {
+    applyFilters(patch.languages ?? languages.value, patch.tag !== undefined ? patch.tag : tag.value);
 }
 
-function submitTag() {
-    applyFilters(languages.value, tagInput.value.trim() || null);
+const liveValues = computed<StreamFilterValues>(() => ({ languages: languages.value, tag: tag.value }));
+const density = ref(localStorage.getItem('sp_density') || 'comfortable');
+function setDensity(value: string) {
+    density.value = value;
+    localStorage.setItem('sp_density', value);
 }
 
-function clearTag() {
-    tagInput.value = '';
-    applyFilters(languages.value, null);
-}
+const toggling = ref(false);
 
 const confirmingUnfollow = ref(false);
 
@@ -170,7 +168,7 @@ const matchParams = computed(() => {
     return params;
 });
 
-/** "Filters: Global (≥100 viewers · en)": what the radar applies to this category. */
+/** "Radar filters: Global (≥100 viewers · en)": what the radar applies to this category. */
 const filterSummary = computed(() => {
     const followed = props.followed;
     if (!followed) return '';
@@ -180,11 +178,11 @@ const filterSummary = computed(() => {
         const tag = source.slice(4);
         const tagFilter = props.tagFilters?.find(tf => tf.tag === tag);
         return tagFilter
-            ? `Filters: Tag: ${tag} (${describeFilters(tagFilter, 'no filters')})`
-            : `Filters: Tag: ${tag} (no tag filter yet, uses Global: ${global})`;
+            ? `Radar filters: Tag: ${tag} (${describeFilters(tagFilter, 'no filters')})`
+            : `Radar filters: Tag: ${tag} (no tag filter yet, uses Global: ${global})`;
     }
-    if (source === 'custom') return `Filters: Custom (${describeFilters(followed, 'no filters')})`;
-    return `Filters: Global (${global})`;
+    if (source === 'custom') return `Radar filters: Custom (${describeFilters(followed, 'no filters')})`;
+    return `Radar filters: Global (${global})`;
 });
 
 const filtersOpen = ref(false);
@@ -224,8 +222,8 @@ function retry() {
             <div class="min-w-0 flex-1">
                 <h1 class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{ category.name }}</h1>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-zinc-400">
-                    <span v-if="category.viewers !== null" class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ category.viewers.toLocaleString() }} viewers</span>
-                    <span v-if="category.followers !== null" class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ category.followers.toLocaleString() }} followers</span>
+                    <span v-if="category.viewers !== null" class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ countLabel(category.viewers, 'viewer') }}</span>
+                    <span v-if="category.followers !== null" class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ countLabel(category.followers, 'follower') }}</span>
                     <a :href="`https://www.twitch.tv/directory/category/${category.slug}`" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 hover:underline">
                         <ExternalLink class="w-3.5 h-3.5" />Open on Twitch
                     </a>
@@ -294,7 +292,7 @@ function retry() {
             >{{ v[1] }}</Link>
         </div>
 
-        <p v-if="followed && inMatches" class="flex flex-wrap items-center gap-x-2 text-xs text-gray-600 dark:text-zinc-400">
+        <p v-if="followed && inMatches" class="flex flex-wrap items-center gap-x-2 text-sm text-gray-600 dark:text-zinc-400">
             <span>{{ filterSummary }}</span>
             <button type="button" class="font-medium text-purple-700 dark:text-purple-300 hover:underline" aria-label="Edit filters" @click="openFilters">Edit</button>
         </p>
@@ -309,41 +307,17 @@ function retry() {
             </select>
         </div>
 
-        <div v-else-if="!inMatches" class="flex flex-wrap items-start gap-3">
-            <div class="relative">
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none"
-                    :aria-expanded="pickerOpen"
-                    @click="pickerOpen = !pickerOpen"
-                >
-                    <template v-if="languages.length">
-                        <LanguageFlag v-for="code in languages" :key="code" :code="code" />
-                    </template>
-                    <span v-else>All languages</span>
-                    <ChevronDown class="w-4 h-4" />
-                </button>
-                <div v-if="pickerOpen" class="absolute z-20 mt-1 w-56 max-h-72 overflow-y-auto p-1 rounded-lg bg-white dark:bg-zinc-900 shadow-lg ring-1 ring-black/5 dark:ring-white/10">
-                    <label v-for="code in availableLanguages" :key="code" class="flex items-center gap-2 px-2 py-1.5 text-sm rounded cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800 text-gray-700 dark:text-zinc-200">
-                        <input type="checkbox" :checked="languages.includes(code)" @change="toggleLanguage(code)" />
-                        <LanguageFlag :code="code" />
-                        <span class="uppercase">{{ code }}</span>
-                    </label>
-                </div>
-            </div>
-
-            <form class="flex items-center gap-1" @submit.prevent="submitTag">
-                <input
-                    v-model="tagInput"
-                    type="text"
-                    maxlength="50"
-                    placeholder="Filter by tag..."
-                    class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white shadow-sm dark:shadow-none"
-                />
-                <button v-if="tag" type="button" class="p-2 text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:hover:text-zinc-200" aria-label="Clear tag" @click="clearTag"><X class="w-4 h-4" /></button>
-                <button type="submit" class="px-3 py-2 text-sm font-medium rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-gray-700 dark:text-zinc-200">Apply</button>
-            </form>
-        </div>
+        <StreamFilterBar
+            v-else-if="!inMatches"
+            :controls="{ tag: true, languages: true }"
+            :values="liveValues"
+            :available-languages="availableLanguages ?? []"
+            :default-languages="defaultLanguages ?? []"
+            sort-note="Sorted by viewers, as on Twitch"
+            :density="density"
+            @change="applyLiveFilters"
+            @update:density="setDensity"
+        />
 
         <div v-if="unavailable" class="p-4 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400">
             Twitch is not answering right now.
@@ -365,9 +339,11 @@ function retry() {
             :tracked-logins="matches.trackedLogins"
             :languages="matches.languages"
             :filters="matches.filters"
+            :default-languages="defaultLanguages ?? []"
             :url="base"
             :params="matchParams"
             :allow-group="false"
+            hide-category
         >
             <template #empty>
                 <div v-if="matches.paused" class="text-center py-16">
@@ -390,8 +366,11 @@ function retry() {
 
         <template v-else>
             <p v-if="!items.length" class="py-8 text-center text-sm text-gray-500 dark:text-zinc-400">No streams match your filters.</p>
+            <div v-else-if="density === 'compact'" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none divide-y divide-gray-100/60 dark:divide-zinc-800/60">
+                <StreamCard v-for="stream in items" :key="stream.id" :stream="stream" compact hide-category :is-tracked-channel="trackedLogins?.includes(stream.login)" />
+            </div>
             <div v-else class="grid grid-cards gap-4">
-                <LiveStreamCard v-for="stream in items" :key="stream.id" :stream="stream" />
+                <StreamCard v-for="stream in items" :key="stream.id" :stream="stream" hide-category :is-tracked-channel="trackedLogins?.includes(stream.login)" />
             </div>
             <p v-if="failed" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
             <LoadMore :loading="loading" :done="done" @more="loadMore" />

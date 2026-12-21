@@ -177,7 +177,9 @@ const itemClass = 'flex w-full items-center gap-2.5 px-3 py-2 text-sm text-left 
             </div>
 
             <p class="px-3 py-2 border-t border-gray-100 text-xs text-gray-600 dark:border-zinc-800 dark:text-zinc-400">
-                StreamRadar {{ app?.version }} ·
+                StreamRadar
+                <a v-if="app?.version_url" :href="app.version_url" role="menuitem" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-900 dark:hover:text-zinc-200">{{ app.version }}</a>
+                <template v-else>{{ app?.version }}</template> ·
                 <a :href="app?.repository" role="menuitem" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-900 dark:hover:text-zinc-200">Repository</a>
             </p>
         </div>

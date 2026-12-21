@@ -151,3 +151,14 @@ test('switching from the live tab back to categories renders the categories', fu
     $this->get('/browse?tab=categories')->assertInertia(fn ($page) => $page
         ->where('tab', 'categories')->where('categories.items.0.name', 'Just Chatting')->missing('streams'));
 });
+
+test('live tab narrows Twitch\'s list by languages and tag, and drops codes Twitch does not know', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(topStreamsFixture())]);
+
+    $this->get('/browse?tab=live&languages[]=DE&languages[]=xx&tag='.urlencode(' Deutsch '))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('filters', ['languages' => ['de'], 'tag' => 'Deutsch']));
+
+    Http::assertSent(fn ($r) => str_contains($r['query'], 'broadcasterLanguages')
+        && $r['variables']['languages'] === ['DE'] && $r['variables']['tags'] === ['Deutsch']);
+});

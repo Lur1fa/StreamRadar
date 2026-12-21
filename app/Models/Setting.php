@@ -79,6 +79,7 @@ class Setting extends Model
         'global_keywords',
         'theme',
         'history_retention_days',
+        'language_display',
         // 7TV-style chat and player options, one JSON object each (App\Support\Preferences).
         'chat_prefs',
         'player_prefs',
@@ -103,6 +104,8 @@ class Setting extends Model
         'global_keywords' => '[]',
         'theme' => 'system',
         'history_retention_days' => '0',
+        // How stream cards and filters show a language: 'code' (EN) or 'flag' (a country flag).
+        'language_display' => 'code',
     ];
 
     public static function isAccountKey(string $key): bool

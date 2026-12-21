@@ -316,3 +316,13 @@ test('topStreams treats a response without streams as unavailable and does not c
     expect(fn () => app(TwitchGqlService::class)->topStreams())->toThrow(TwitchUnavailable::class);
     expect(Cache::has('twitch:top-streams'))->toBeFalse();
 });
+
+test('topStreams with languages and a tag asks Twitch for that slice and caches it apart', function () {
+    fakeGql(browseFixture('top_streams'), browseFixture('top_streams'));
+
+    app(TwitchGqlService::class)->topStreams(['de', 'xx'], ['Deutsch']);
+    app(TwitchGqlService::class)->topStreams();
+
+    Http::assertSentCount(2);
+    Http::assertSent(fn ($r) => ($r['variables']['languages'] ?? null) === ['DE'] && ($r['variables']['tags'] ?? null) === ['Deutsch'] && str_contains($r['query'], 'broadcasterLanguages'));
+});

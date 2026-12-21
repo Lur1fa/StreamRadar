@@ -11,6 +11,8 @@ import { channelUrl } from '@/utils';
 const props = defineProps<{
     login: string;
     isPinned?: boolean;
+    /** Offers Pin; only the radar's lists keep pins. */
+    pinnable?: boolean;
     isTrackedChannel?: boolean;
     labelled?: boolean;
 }>();
@@ -38,7 +40,7 @@ const neutral = 'text-gray-500 hover:bg-gray-50 dark:text-zinc-400 dark:hover:bg
 const post = (url: string, data: Record<string, string>) => router.post(url, data, { preserveScroll: true });
 
 const actions = computed<Action[]>(() => [
-    {
+    ...(props.pinnable ? [{
         key: 'pin',
         icon: props.isPinned ? PinOff : Pin,
         label: props.isPinned ? 'Unpin' : 'Pin',
@@ -46,7 +48,7 @@ const actions = computed<Action[]>(() => [
         run: () => emit('togglePin', props.login),
         iconClass: 'hover:text-amber-600 dark:hover:text-amber-500',
         labelledClass: props.isPinned ? 'text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/10' : neutral,
-    },
+    }] : []),
     {
         key: 'open',
         icon: ExternalLink,
@@ -88,7 +90,7 @@ const actions = computed<Action[]>(() => [
 </script>
 
 <template>
-    <div :class="['flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity', labelled && 'mt-2 pt-2 border-t border-gray-100/60 dark:border-zinc-800/60']">
+    <div :class="['flex items-center gap-1 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100', labelled && 'mt-2 pt-2 border-t border-gray-100/60 dark:border-zinc-800/60']">
         <component
             :is="action.inApp ? Link : action.href ? 'a' : 'button'"
             v-for="action in actions"

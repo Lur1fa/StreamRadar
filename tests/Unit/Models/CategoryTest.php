@@ -94,3 +94,10 @@ test('effectiveFilters of an empty source uses the legacy flag', function () {
         ->and($custom->effectiveFilters()['languages'])->toBe(['en'])
         ->and($global->effectiveFilters()['min_viewers'])->toBe(100);
 });
+
+test('box art is stored as a size template, also when given a sized URL', function () {
+    $category = Category::factory()->create(['box_art_url' => 'https://static-cdn.jtvnw.net/ttv-boxart/33214-52x72.jpg']);
+
+    expect($category->fresh()->getAttribute('box_art_url'))->toBe('https://static-cdn.jtvnw.net/ttv-boxart/33214-{width}x{height}.jpg')
+        ->and($category->getBoxArtUrlSized(285, 380))->toBe('https://static-cdn.jtvnw.net/ttv-boxart/33214-285x380.jpg');
+});

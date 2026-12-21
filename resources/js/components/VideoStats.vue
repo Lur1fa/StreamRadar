@@ -9,6 +9,8 @@ const props = defineProps<{
     live: boolean;
     source: { playerType: string; platform: string; fallback: boolean } | null;
     levelMode: string;
+    /** Seconds behind the broadcaster (useLatency). */
+    latency: number | null;
 }>();
 
 defineEmits<{ close: [] }>();
@@ -45,10 +47,7 @@ function refresh() {
     out.push({ label: 'Codecs', value: codecs || NONE });
     out.push({ label: 'Buffer', value: video ? bufferAhead(video) : NONE });
     if (props.live) {
-        let latency: number | null = null;
-        if (hls?.playingDate) latency = (Date.now() - hls.playingDate.getTime()) / 1000;
-        else if (hls && typeof hls.latency === 'number' && hls.latency > 0) latency = hls.latency;
-        out.push({ label: 'Latency', value: latency !== null && latency >= 0 ? `${latency.toFixed(1)} s` : NONE });
+        out.push({ label: 'Latency', value: props.latency !== null ? `${props.latency.toFixed(1)} s` : NONE });
     }
     const quality = video?.getVideoPlaybackQuality?.();
     out.push({ label: 'Dropped frames', value: quality ? `${quality.droppedVideoFrames} / ${quality.totalVideoFrames}` : NONE });

@@ -7,7 +7,12 @@ import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
 import VideoStats from '@/components/VideoStats.vue';
 import { SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
+import { useLatency } from '@/composables/useLatency';
+import { usePrefs } from '@/composables/usePrefs';
 import { isTyping, modalOpen } from '@/utils/keyboard';
+import { initialWatch, nextStep } from '@/utils/latencyWatch';
+import { clickAction, wheelStep } from '@/utils/playerInput';
+import type { ClickAction } from '@/types';
 
 const props = withDefaults(defineProps<{
     src: string;
@@ -27,6 +32,10 @@ const emit = defineEmits<{
 
 const TIME_EMIT_MS = 250;
 const HINT_MS = 1000;
+/** A trackpad sends many wheel events for one gesture: take one volume step per gap. */
+const WHEEL_GAP_MS = 40;
+
+const { player: prefs } = usePrefs();
 
 /** The live ad-break state sits next to the master playlist: .../master.m3u8 -> .../state. */
 const stateUrl = () => props.src.replace(/master\.m3u8$/, 'state');
@@ -463,6 +472,66 @@ function onFullscreenChange() {
     fullscreen.value = document.fullscreenElement === container.value;
 }
 
+/** What the mouse button does per the player options; without options a left click plays or pauses. */
+function mouseAction(button: number): ClickAction {
+    return prefs.value ? clickAction(button, prefs.value) : button === 0 ? 'play' : 'none';
+}
+
+/** An unassigned button keeps the browser's own behaviour (the context menu, middle-click scrolling). */
+function onMouse(e: MouseEvent, button: number) {
+    const action = mouseAction(button);
+    if (action === 'none') return;
+    e.preventDefault();
+    if (action === 'play') togglePlay();
+    else if (action === 'mute') toggleMute();
+    else if (action === 'theatre') toggleTheatre();
+    else toggleFullscreen();
+}
+
+/** Middle-click scrolling starts on press, before the click arrives. */
+function onMiddleDown(e: MouseEvent) {
+    if (mouseAction(1) !== 'none') e.preventDefault();
+}
+
+let lastWheel = 0;
+
+function onWheel(e: WheelEvent) {
+    const step = prefs.value ? wheelStep(e, prefs.value.wheel_volume, prefs.value.volume_step) : 0;
+    if (step === 0) return;
+    e.preventDefault();
+    if (e.timeStamp - lastWheel < WHEEL_GAP_MS) return;
+    lastWheel = e.timeStamp;
+    changeVolume(step);
+}
+
+let watchState = initialWatch();
+
+/** Restart a live stream that stays too far behind (when that option is on). */
+function checkLatency(seconds: number | null) {
+    if (!prefs.value?.auto_restart) {
+        watchState = initialWatch();
+        return;
+    }
+    const { state, action } = nextStep(watchState, {
+        latency: seconds,
+        now: Date.now(),
+        paused: video.value?.paused ?? true,
+        live: props.live,
+        adBreak: adBreak.value !== null,
+        delay: prefs.value.restart_delay,
+    });
+    watchState = state;
+    if (action === 'jump') {
+        const target = hls.value?.liveSyncPosition;
+        if (video.value && target) video.value.currentTime = target;
+        showHint('Back to live');
+    } else if (action === 'reload') {
+        retry();
+    }
+}
+
+const latency = useLatency(hls, () => props.live, checkLatency);
+
 function syncTime() {
     const el = video.value;
     if (!el) return;
@@ -592,7 +661,11 @@ onBeforeUnmount(() => {
             ref="video"
             class="w-full h-full"
             playsinline
-            @click="togglePlay"
+            @click="onMouse($event, 0)"
+            @auxclick="$event.button === 1 && onMouse($event, 1)"
+            @mousedown.middle="onMiddleDown"
+            @contextmenu="onMouse($event, 2)"
+            @wheel="onWheel"
             @playing="onPlaying"
             @play="onPlay"
             @pause="onPause"
@@ -617,7 +690,7 @@ onBeforeUnmount(() => {
             <span class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium">{{ adLabel }}</span>
         </div>
 
-        <VideoStats v-if="showStats" :video="video" :hls="hls" :live="live" :source="source" :level-mode="levelMode" @close="closeStats" />
+        <VideoStats v-if="showStats" :video="video" :hls="hls" :live="live" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
 
         <div v-if="failed" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
             <p class="text-sm font-medium">{{ failureMessage }}</p>
@@ -645,6 +718,18 @@ onBeforeUnmount(() => {
             </PlayerTooltip>
             <PlayerTooltip v-slot="{ describedby }" text="Volume">
                 <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" class="w-24 accent-purple-500" @input="onVolumeInput" />
+            </PlayerTooltip>
+
+            <PlayerTooltip v-if="live && latency !== null && prefs?.latency_readout" v-slot="{ describedby }" text="Latency to broadcaster">
+                <button
+                    type="button"
+                    data-latency
+                    class="px-1 py-0.5 rounded text-xs tabular-nums whitespace-nowrap hover:text-purple-300"
+                    :aria-label="`Latency ${latency.toFixed(1)} s, show video stats`"
+                    :aria-describedby="describedby"
+                    :aria-pressed="showStats"
+                    @click="toggleStats"
+                >{{ latency.toFixed(1) }} s</button>
             </PlayerTooltip>
 
             <span class="ml-auto"></span>

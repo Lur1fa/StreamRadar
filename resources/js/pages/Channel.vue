@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch, type Ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ChevronsLeft, ChevronsRight, Eye, Clock, ExternalLink, UserMinus, UserPlus, Users } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
+import PlayerTooltip from '@/components/PlayerTooltip.vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import ChatPanel from '@/components/ChatPanel.vue';
 import VideoTile from '@/components/VideoTile.vue';
@@ -13,7 +14,9 @@ import ChannelSchedule from '@/components/ChannelSchedule.vue';
 import { useTheatre } from '@/composables/useTheatre';
 import { usePagedList } from '@/composables/usePagedList';
 import { useNow } from '@/composables/useNow';
+import { usePrefs } from '@/composables/usePrefs';
 import { relativeTime, categoryUrl, channelUrl, readStored, writeStored } from '@/utils';
+import { formatTimestamp } from '@/utils/chatFormat';
 import { getJson } from '@/utils/getJson';
 import type { RequestPayload } from '@inertiajs/core';
 import type { Channel, ChannelAboutData, ClipItem, Paged, VideoItem } from '@/types';
@@ -40,6 +43,7 @@ const props = defineProps<{
 }>();
 
 const now = useNow(1000);
+const { chat: chatPrefs, player: playerPrefs } = usePrefs();
 // The player found the channel offline although the page was rendered live.
 const wentOffline = ref(false);
 
@@ -49,6 +53,7 @@ const stream = computed(() => (wentOffline.value ? null : props.channel.stream))
 const { theatre, toggle: toggleTheatre } = useTheatre({
     available: () => stream.value !== null,
     focusFallback: () => document.querySelector<HTMLElement>('[data-theatre-toggle]'),
+    forceOn: () => playerPrefs.value?.always_theatre === true,
 });
 
 const chatCollapsed = ref(readStored<boolean>('sr.chat.collapsed', false) === true);
@@ -100,6 +105,16 @@ const uptime = computed(() => {
     const m = Math.floor((diff % 3600) / 60);
     const s = diff % 60;
     return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(s).padStart(2, '0')}s`;
+});
+
+/** The start time for the uptime's tooltip, with the date when it was not today; empty when the option is off. */
+const startedLabel = computed(() => {
+    const started = stream.value?.started_at;
+    if (!started || playerPrefs.value?.start_time_tooltip === false) return '';
+    const date = new Date(started);
+    const time = formatTimestamp(date.getTime(), chatPrefs.value?.timestamp_format ?? 'locale', false);
+    const today = date.toDateString() === new Date(now.value).toDateString();
+    return `Started at ${time}${today ? '' : `, ${date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}`}`;
 });
 
 // Schedule shows once About says there is one (or when it was opened directly).
@@ -285,7 +300,14 @@ function toggleTrack() {
                     </div>
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 dark:text-zinc-400">
                         <span v-if="stream" class="inline-flex items-center gap-1 font-semibold text-red-700 dark:text-red-400"><Eye class="w-3.5 h-3.5" />{{ stream.viewers.toLocaleString() }}</span>
-                        <span v-if="stream" class="inline-flex items-center gap-1 tabular-nums"><Clock class="w-3.5 h-3.5" />{{ uptime }}</span>
+                        <PlayerTooltip v-if="stream" v-slot="{ describedby }" :text="startedLabel" :disabled="!startedLabel">
+                            <span
+                                data-uptime
+                                class="inline-flex items-center gap-1 rounded tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                                :tabindex="startedLabel ? 0 : undefined"
+                                :aria-describedby="startedLabel ? describedby : undefined"
+                            ><Clock class="w-3.5 h-3.5" />{{ uptime }}</span>
+                        </PlayerTooltip>
                         <span class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ channel.followers.toLocaleString() }} followers</span>
                     </div>
                 </div>

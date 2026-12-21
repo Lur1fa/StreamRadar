@@ -28,6 +28,7 @@ interface EmoteRange {
     start: number;
     end: number;
     url: string | null;
+    url2?: string | null;
 }
 
 function pushText(out: ChatToken[], value: string) {
@@ -78,7 +79,7 @@ export function tokenize(text: string, twitchEmotes: EmoteRange[], thirdParty: M
         words(out, chars.slice(cursor, r.start).join(''), thirdParty, opts);
         const name = chars.slice(r.start, end + 1).join('');
         if (r.gif) out.push({ kind: 'gif', name, url: r.url });
-        else out.push({ kind: 'emote', name, url: r.url, url2: null, overlays: [], unlisted: false });
+        else out.push({ kind: 'emote', name, url: r.url, url2: r.url2 ?? null, overlays: [], unlisted: false });
         cursor = end + 1;
     }
     words(out, chars.slice(cursor).join(''), thirdParty, opts);

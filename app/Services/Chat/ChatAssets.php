@@ -24,6 +24,14 @@ class ChatAssets
 
     public function __construct(private TwitchGqlService $twitch, private ImageRelay $images) {}
 
+    /** @return array{url: ?string, url2: ?string} a Twitch emote's relayed images, 1x and 2x */
+    public static function twitchEmote(ImageRelay $images, string $id): array
+    {
+        $base = "https://static-cdn.jtvnw.net/emoticons/v2/{$id}/default/dark";
+
+        return ['url' => $images->url("{$base}/1.0"), 'url2' => $images->url("{$base}/2.0")];
+    }
+
     /** @return array<string, string> "{set}/{version}" => relayed url */
     public function badges(string $channelId): array
     {

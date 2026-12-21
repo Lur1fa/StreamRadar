@@ -58,3 +58,8 @@ test('gif ranges become gif tokens', () => {
     assert.deepEqual(tokens.slice(0, 2), [{ kind: 'text', value: 'hi ' }, { kind: 'gif', name: '[Wow GIF]', url: 'g' }]);
     assert.deepEqual(short(tokenize('hi [Wow GIF]', [], emotes, options)), ['hi [Wow GIF]']);
 });
+
+test('a Twitch emote keeps its 2x image', () => {
+    const [token] = tokenize('Kappa', [{ start: 0, end: 4, url: 'k1', url2: 'k2' }], new Map(), { effects: true, unlisted: 'show' });
+    assert.deepEqual(token, { kind: 'emote', name: 'Kappa', url: 'k1', url2: 'k2', overlays: [], unlisted: false });
+});

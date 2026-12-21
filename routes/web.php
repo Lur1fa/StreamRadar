@@ -85,6 +85,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/alerts', [AlertController::class, 'index'])->name('alerts.index');
     Route::post('/alerts', [AlertController::class, 'store'])->name('alerts.store');
     Route::put('/alerts/{alert}', [AlertController::class, 'update'])->name('alerts.update');
+    Route::post('/alerts/{alert}/duplicate', [AlertController::class, 'duplicate'])->name('alerts.duplicate');
     Route::delete('/alerts/{alert}', [AlertController::class, 'destroy'])->name('alerts.destroy');
 
     // Blacklist

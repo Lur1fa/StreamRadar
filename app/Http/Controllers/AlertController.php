@@ -16,6 +16,7 @@ use App\Services\Notifications\SampleAlerts;
 use App\Services\TwitchUserLookup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -92,6 +93,17 @@ class AlertController extends Controller
         $alert->update($this->prepare($request, $request->validate($this->rules($request, creating: false)), $lookup));
 
         return back()->with('success', 'Alert rule updated.');
+    }
+
+    /** A copy of the rule, which like a new one stays quiet about streams that are already live. */
+    public function duplicate(AlertRule $alert, AlertService $alertService): RedirectResponse
+    {
+        $copy = $alert->replicate();
+        $copy->name = Str::limit($alert->name, 248, '').' (copy)';
+        $copy->save();
+        $alertService->seedTrackingForRule($copy);
+
+        return back()->with('success', 'Alert rule duplicated.');
     }
 
     public function destroy(AlertRule $alert): RedirectResponse

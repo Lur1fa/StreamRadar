@@ -1,0 +1,38 @@
+import type { AlertRule, Category } from '@/types';
+
+/** Sentences for the list of alert rules. Only type imports: tested with Node. */
+
+type When = Pick<AlertRule, 'notify_on_stream_start' | 'notify_on_category_change' | 'category_tags' | 'category_ids'> & { category_id?: number | null };
+type OnlyIf = Pick<AlertRule, 'min_viewers' | 'min_avg_viewers' | 'language' | 'keywords'>;
+
+export function quoteAll(words: readonly string[]): string {
+    return words.map((w) => `“${w}”`).join(', ');
+}
+
+/** The ids a rule is limited to; rules from before several categories were possible have a single `category_id`. */
+export function ruleCategoryIds(rule: Pick<When, 'category_ids' | 'category_id'>): number[] {
+    if (rule.category_ids?.length) return [...rule.category_ids];
+    return rule.category_id ? [rule.category_id] : [];
+}
+
+/** "goes live or changes category" */
+export function describeTrigger(rule: When): string {
+    return [rule.notify_on_stream_start && 'goes live', rule.notify_on_category_change && 'changes category'].filter(Boolean).join(' or ');
+}
+
+/** "Chess, Retro", "speedrun categories" or "any followed category" */
+export function describeWhere(rule: When, categories: readonly Pick<Category, 'id' | 'name'>[]): string {
+    if (rule.category_tags?.length) return `${rule.category_tags.join(', ')} categories`;
+    const names = ruleCategoryIds(rule).map((id) => categories.find((c) => c.id === id)?.name).filter(Boolean);
+    return names.length ? names.join(', ') : 'any followed category';
+}
+
+/** "100+ viewers · en · title has “any%”"; '' when there is no condition. */
+export function describeOnlyIf(rule: OnlyIf): string {
+    return [
+        rule.min_viewers && `${rule.min_viewers.toLocaleString()}+ viewers`,
+        rule.min_avg_viewers && `${rule.min_avg_viewers.toLocaleString()}+ on average`,
+        rule.language,
+        rule.keywords?.length && `title has ${quoteAll(rule.keywords)}`,
+    ].filter(Boolean).join(' · ');
+}

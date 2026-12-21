@@ -5,6 +5,7 @@ use App\Models\Category;
 use App\Models\Stream;
 use App\Models\StreamAlertTracking;
 use App\Models\TrackedChannel;
+use App\Models\User;
 use App\Services\Notifications\DestinationType;
 use App\Services\Twitch\TwitchGqlService;
 
@@ -193,4 +194,25 @@ test('spaces and line breaks around template text are kept', function () {
     ]);
 
     expect(AlertRule::where('name', 'Spacing')->first()->notification_template['message'][1]['value'])->toBe(" is live\n ");
+});
+
+test('POST /alerts/{id}/duplicate copies the rule and stays quiet about live streams', function () {
+    $rule = AlertRule::factory()->withNtfy()->create(['name' => 'Speedruns', 'keywords' => ['any%'], 'min_viewers' => 100]);
+    $stream = Stream::factory()->create(['title' => 'Any% runs', 'viewer_count' => 500]);
+
+    $this->post("/alerts/{$rule->id}/duplicate")->assertRedirect()->assertSessionHasNoErrors();
+
+    $copy = AlertRule::where('name', 'Speedruns (copy)')->firstOrFail();
+    expect($copy)
+        ->keywords->toBe(['any%'])
+        ->min_viewers->toBe(100)
+        ->notify_ntfy->toBeTrue()
+        ->owner_id->toBe($rule->owner_id);
+    expect(StreamAlertTracking::where('alert_rule_id', $copy->id)->value('stream_twitch_id'))->toBe($stream->twitch_id);
+});
+
+test('POST /alerts/{id}/duplicate answers 404 for another account\'s rule', function () {
+    $rule = AlertRule::factory()->for(User::factory()->create(), 'owner')->create();
+
+    $this->post("/alerts/{$rule->id}/duplicate")->assertNotFound();
 });

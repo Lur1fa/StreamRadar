@@ -4,6 +4,7 @@ namespace App\Services\Watch;
 
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 /**
  * The ordered list of Twitch player types tried for live streams (ad
@@ -23,6 +24,8 @@ final class PlayerTypes
     public const SKIP_SECONDS = 3600;
 
     private const GENERATION_KEY = 'watch:player-types:gen';
+
+    private const FINAL_WARNED_KEY = 'watch:player-types:final-warned';
 
     /**
      * Entries of a raw list: trimmed, lower-cased, empty ones dropped. Null or
@@ -54,13 +57,29 @@ final class PlayerTypes
     }
 
     /**
-     * The saved list, with the final fallback appended when missing.
+     * An entry's player type and platform.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function split(string $entry): array
+    {
+        [$playerType, $platform] = explode('/', $entry, 2) + [1 => ''];
+
+        return [$playerType, $platform];
+    }
+
+    /**
+     * The saved list, without malformed entries (the default when none is
+     * left), with the final fallback appended when missing.
      *
      * @return list<string>
      */
     public function list(): array
     {
-        $list = self::normalise((string) Setting::get('twitch_player_types', ''));
+        $list = array_values(array_filter(
+            self::normalise((string) Setting::get('twitch_player_types', '')),
+            fn (string $entry) => self::validEntry($entry),
+        )) ?: self::normalise(self::DEFAULT);
 
         if (! in_array(self::FINAL, $list, true)) {
             $list[] = self::FINAL;
@@ -94,6 +113,27 @@ final class PlayerTypes
         if ($this->active($login) === self::FINAL) {
             Cache::put($this->cascadeKey($login), true, self::SKIP_SECONDS);
         }
+    }
+
+    /**
+     * Skip a type that failed for the channel and log the switch. When the
+     * channel lands on the final fallback, warn (at most once an hour) that the
+     * list may need updating.
+     *
+     * @param  string  $why  e.g. "showed an ad"; nothing from Twitch unredacted
+     * @return string the channel's new active type
+     */
+    public function switchFrom(string $login, string $from, string $why): string
+    {
+        $this->skip($login, $from);
+        $to = $this->active($login);
+        Log::info("Player type {$from} {$why} on {$login}; switching to {$to}");
+
+        if ($to === self::FINAL && Cache::add(self::FINAL_WARNED_KEY, true, self::SKIP_SECONDS)) {
+            Log::warning("Channel {$login} fell back to player type ".self::FINAL.', which shows ads (they are removed and the picture freezes). The player-type list in Settings may need updating.');
+        }
+
+        return $to;
     }
 
     /** Unix seconds of the channel's last switch, if any. */

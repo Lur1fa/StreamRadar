@@ -4,6 +4,7 @@ namespace App\Services\Watch;
 
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
+use App\Support\Redactor;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -32,16 +33,58 @@ class PlaybackService
      */
     public function liveVariants(string $login, bool $refresh = false): array
     {
+        return $this->liveMaster($login, $refresh)['variants'];
+    }
+
+    /**
+     * The channel's master and the player type it was fetched as.
+     *
+     * While the channel switches type (its cached master is of another type),
+     * a type whose token or usher request fails is skipped and the next one is
+     * tried. Outside a switch, and on the final fallback, the failure is thrown
+     * as before, so a transient error never skips the type in use.
+     *
+     * @return array{source: string, variants: list<Variant>}
+     *
+     * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable
+     */
+    public function liveMaster(string $login, bool $refresh = false): array
+    {
         $key = $this->masterKey($login);
-        $source = $this->playerTypes->active($login);
+        $previous = $this->liveSource($login);
+        $tried = [];
 
-        // A master fetched as another player type is stale: the channel has switched.
-        $cached = $refresh ? null : Cache::get($key);
-        if (is_array($cached) && is_array($cached['variants'] ?? null) && ($cached['source'] ?? null) === $source) {
-            return array_map(fn (array $v) => new Variant(...$v), $cached['variants']);
+        while (true) {
+            $source = $this->playerTypes->active($login);
+
+            // A master fetched as another player type is stale: the channel has switched.
+            $cached = $refresh ? null : Cache::get($key);
+            if (is_array($cached) && is_array($cached['variants'] ?? null) && ($cached['source'] ?? null) === $source) {
+                return ['source' => $source, 'variants' => array_map(fn (array $v) => new Variant(...$v), $cached['variants'])];
+            }
+
+            try {
+                return ['source' => $source, 'variants' => $this->fetchMaster($login, $source)];
+            } catch (TwitchUnavailable $e) {
+                $switching = $previous !== null && $previous !== $source;
+                if ($source === PlayerTypes::FINAL || ! $switching || isset($tried[$source])) {
+                    throw $e;
+                }
+                $tried[$source] = true;
+                $this->playerTypes->switchFrom($login, $source, 'could not be fetched ('.Redactor::message($e->getMessage()).')');
+            }
         }
+    }
 
-        [$playerType, $platform] = explode('/', $source, 2) + [1 => ''];
+    /**
+     * @return list<Variant>
+     *
+     * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable
+     */
+    private function fetchMaster(string $login, string $source): array
+    {
+        $key = $this->masterKey($login);
+        [$playerType, $platform] = PlayerTypes::split($source);
         $token = $this->twitch->streamPlaybackToken($login, bin2hex(random_bytes(16)), $playerType, $platform);
         $value = json_decode($token['value'], true);
         if (! is_array($value)) {

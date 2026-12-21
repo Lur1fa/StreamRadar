@@ -229,7 +229,7 @@ test('variant ends with ENDLIST when the channel goes offline', function () {
         ->and(usherRequests())->toBe(2);
 });
 
-test('variant returns 404 for a variant the channel does not have', function () {
+test('variant returns 404 for a variant of no kind the channel has', function () {
     watchSignIn();
     Http::fake([
         '*gql.twitch.tv/*' => Http::response(watchToken()),
@@ -237,8 +237,21 @@ test('variant returns 404 for a variant the channel does not have', function () 
         '*.playlist.ttvnw.net/*' => Http::response(watchFixture('hls/media_live.m3u8')),
     ]);
 
-    $this->get('/watch/live/tumblurr/4320p60.m3u8')->assertNotFound()->assertExactJson(['error' => 'offline']);
+    $this->get('/watch/live/tumblurr/chunked.m3u8')->assertNotFound()->assertExactJson(['error' => 'offline']);
     expect(mediaRequests())->toBe(0);
+});
+
+test('a missing video variant is served from the closest lower one', function () {
+    watchSignIn();
+    Http::fake([
+        '*gql.twitch.tv/*' => Http::response(watchToken()),
+        '*usher.ttvnw.net/*' => Http::response(watchFixture('hls/master.m3u8')),
+        '*.playlist.ttvnw.net/*' => Http::response(watchFixture('hls/media_live.m3u8')),
+    ]);
+
+    // After a player-type switch, a viewer's quality may be missing from the new master.
+    $this->get('/watch/live/tumblurr/4320p60.m3u8')->assertOk();
+    Http::assertSent(fn (ClientRequest $r) => str_ends_with($r->url(), '/REDACTED-1.m3u8'));
 });
 
 test('an invalid upstream playlist is not a server error', function () {

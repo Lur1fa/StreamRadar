@@ -86,7 +86,7 @@ class LivePlaylistService
         $ad = Cache::get("watch:live:{$login}:ad");
         $source = $this->playback->liveSource($login);
         if ($source !== null) {
-            [$playerType, $platform] = explode('/', $source, 2) + [1 => ''];
+            [$playerType, $platform] = PlayerTypes::split($source);
             $source = ['player_type' => $playerType, 'platform' => $platform, 'fallback' => $source === PlayerTypes::FINAL];
         }
 
@@ -119,7 +119,7 @@ class LivePlaylistService
         }
 
         try {
-            $upstream = $this->fetch($login, $variant);
+            [$upstream, $source] = $this->fetch($login, $variant);
         } catch (TwitchUnavailable $e) {
             // Fail open: keep playing what we have; the player retries.
             $this->putState($login, $key, [
@@ -140,6 +140,7 @@ class LivePlaylistService
             $state['ad'] = null;
             $timeline = LiveTimeline::fromState($state);
         } else {
+            $this->followAds($login, (string) $source, $upstream);
             try {
                 $this->ingest($login, $timeline, $upstream);
             } catch (LockTimeoutException) {
@@ -157,6 +158,38 @@ class LivePlaylistService
         Cache::put("watch:live:{$login}:ad", $timeline->adBreak(), self::AD_TTL);
 
         return $timeline;
+    }
+
+    /**
+     * Switch the channel's player type when its playlist shows an ad: skip the
+     * type the playlist came from, so the next fetch reads the next type's
+     * master. The final fallback is never skipped; a clean playlist on it ends
+     * a cascade (a break that skipped every type), so the next break starts
+     * from the top of the list again. Ad chunks are still removed on ingest.
+     */
+    private function followAds(string $login, string $source, MediaPlaylist $upstream): void
+    {
+        $trusted = AdDetector::titlesTrusted($upstream);
+        $hasAd = false;
+        foreach ($upstream->segments as $s) {
+            if (AdDetector::isAd($s, $upstream->dateRanges, $trusted)) {
+                $hasAd = true;
+                break;
+            }
+        }
+
+        if ($source === PlayerTypes::FINAL) {
+            if (! $hasAd && $this->playerTypes->inCascade($login)) {
+                $this->playerTypes->clearChannel($login);
+            }
+
+            return;
+        }
+
+        // Another quality may already have switched away from this type.
+        if ($hasAd && $source === $this->playerTypes->active($login)) {
+            $this->playerTypes->switchFrom($login, $source, 'showed an ad');
+        }
     }
 
     /**
@@ -190,28 +223,31 @@ class LivePlaylistService
     }
 
     /**
-     * The upstream media playlist, or null when the channel has gone offline.
+     * The upstream media playlist and the player type of the master it came
+     * from, or [null, null] when the channel has gone offline.
      *
-     * @throws ChannelOffline when the channel never had this variant
+     * @return array{0: ?MediaPlaylist, 1: ?string}
+     *
+     * @throws ChannelOffline when the channel has no variant of this kind
      * @throws TwitchUnavailable when the playlist cannot be fetched or read
      */
-    private function fetch(string $login, string $variant): ?MediaPlaylist
+    private function fetch(string $login, string $variant): array
     {
         try {
-            $variants = $this->playback->liveVariants($login);
+            $master = $this->playback->liveMaster($login);
         } catch (ChannelOffline) {
-            return null;
+            return [null, null];
         }
-        $response = $this->playback->get($this->variantUrl($variants, $variant));
+        $response = $this->playback->get($this->variantUrl($master['variants'], $variant));
 
         if (in_array($response->status(), [403, 404, 410], true)) {
             // The token behind the variant URL has expired or the stream restarted.
             try {
-                $variants = $this->playback->liveVariants($login, refresh: true);
+                $master = $this->playback->liveMaster($login, refresh: true);
             } catch (ChannelOffline) {
-                return null;
+                return [null, null];
             }
-            $response = $this->playback->get($this->variantUrl($variants, $variant));
+            $response = $this->playback->get($this->variantUrl($master['variants'], $variant));
         }
 
         if (! $response->successful()) {
@@ -219,13 +255,22 @@ class LivePlaylistService
         }
 
         try {
-            return MediaPlaylist::parse($response->body());
+            return [MediaPlaylist::parse($response->body()), $master['source']];
         } catch (InvalidArgumentException $e) {
             throw new TwitchUnavailable('Media playlist unreadable', 0, $e);
         }
     }
 
-    /** @param  list<Variant>  $variants */
+    /**
+     * The URL of the named variant. When the master lacks it (a player type
+     * switch to a type without that quality), the closest lower variant of the
+     * same kind stands in (the closest higher when none is lower), so a viewer
+     * is never told "offline" because of a switch.
+     *
+     * @param  list<Variant>  $variants
+     *
+     * @throws ChannelOffline when the master has no variant of that kind
+     */
     private function variantUrl(array $variants, string $name): string
     {
         foreach ($variants as $v) {
@@ -234,7 +279,37 @@ class LivePlaylistService
             }
         }
 
-        throw new ChannelOffline("No variant {$name}");
+        if ($name === 'audio_only') {
+            foreach ($variants as $v) {
+                if ($v->resolution === null) {
+                    return $v->url;
+                }
+            }
+
+            throw new ChannelOffline("No variant {$name}");
+        }
+
+        // Video: rank by [height, frame rate], from the name (e.g. 720p60) for the one asked for.
+        if (preg_match('/^(\d+)p(\d+)?$/', $name, $m) !== 1) {
+            throw new ChannelOffline("No variant {$name}");
+        }
+        $wanted = [(int) $m[1], (int) ($m[2] ?? 30)];
+        $lower = $higher = null;
+        foreach ($variants as $v) {
+            if ($v->resolution === null || preg_match('/^\d+x(\d+)$/', $v->resolution, $r) !== 1) {
+                continue;
+            }
+            $rank = [(int) $r[1], (int) round($v->frameRate ?? 30)];
+            if ($rank <= $wanted) {
+                if ($lower === null || $rank > $lower[0]) {
+                    $lower = [$rank, $v];
+                }
+            } elseif ($higher === null || $rank < $higher[0]) {
+                $higher = [$rank, $v];
+            }
+        }
+
+        return ($lower ?? $higher ?? throw new ChannelOffline("No variant {$name}"))[1]->url;
     }
 
     private function numberingKey(string $login): string

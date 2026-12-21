@@ -88,3 +88,18 @@ test('switchedAt records the last switch time', function () {
 
     expect($types->switchedAt('a'))->toBe(now()->getTimestamp());
 });
+
+test('list drops malformed saved entries', function () {
+    Setting::set('twitch_player_types', 'popout/web,popout,frontpage/xbox');
+
+    expect((new PlayerTypes)->list())->toBe(['popout/web', 'site/web']);
+
+    Setting::set('twitch_player_types', 'popout,frontpage/xbox');
+
+    expect((new PlayerTypes)->list())->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web']);
+});
+
+test('split gives the player type and the platform', function () {
+    expect(PlayerTypes::split('picture-by-picture/ios'))->toBe(['picture-by-picture', 'ios'])
+        ->and(PlayerTypes::split('popout'))->toBe(['popout', '']);
+});

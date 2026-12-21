@@ -15,7 +15,7 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.5'
+          php-version: '8.6'
           extensions: pdo_sqlite, bcmath
           coverage: none
 
@@ -24,8 +24,9 @@ jobs:
           node-version: 22
           cache: npm
 
+      # php+: Pest 4's ParaTest is capped at PHP 8.5
       - name: Install PHP dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+        run: composer install --no-interaction --prefer-dist --no-progress --ignore-platform-req=php+
 
       - name: Install and build frontend
         run: |

@@ -11,7 +11,7 @@ test('names what a rule watches', () => {
 });
 
 test('names where a rule watches', () => {
-    assert.equal(describeWhere(when, categories), 'any followed category');
+    assert.equal(describeWhere(when, categories), 'any category');
     assert.equal(describeWhere({ ...when, category_ids: [2, 1] }, categories), 'Retro, Chess');
     assert.equal(describeWhere({ ...when, category_tags: ['cozy'] }, categories), 'cozy categories');
 });

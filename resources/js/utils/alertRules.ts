@@ -20,11 +20,11 @@ export function describeTrigger(rule: When): string {
     return [rule.notify_on_stream_start && 'goes live', rule.notify_on_category_change && 'changes category'].filter(Boolean).join(' or ');
 }
 
-/** "Chess, Retro", "speedrun categories" or "any followed category" */
+/** "Chess, Retro", "speedrun categories" or "any category" */
 export function describeWhere(rule: When, categories: readonly Pick<Category, 'id' | 'name'>[]): string {
     if (rule.category_tags?.length) return `${rule.category_tags.join(', ')} categories`;
     const names = ruleCategoryIds(rule).map((id) => categories.find((c) => c.id === id)?.name).filter(Boolean);
-    return names.length ? names.join(', ') : 'any followed category';
+    return names.length ? names.join(', ') : 'any category';
 }
 
 /** "100+ viewers · en · title has “any%”"; '' when there is no condition. */

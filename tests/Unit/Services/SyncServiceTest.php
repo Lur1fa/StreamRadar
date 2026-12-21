@@ -1,6 +1,7 @@
 <?php
 
 use App\DTOs\SyncResult;
+use App\Models\AlertRule;
 use App\Models\BlacklistRule;
 use App\Models\Category;
 use App\Models\Setting;
@@ -329,6 +330,22 @@ test('syncTrackedChannels creates streams for tracked channels', function () {
 
     expect($result['new'])->toBe(1)
         ->and(Stream::count())->toBe(1);
+});
+
+test('a rule for any category fires for a followed channel in a category that is not followed', function () {
+    $this->mock(TwitchTrackerService::class);
+    $twitch = $this->mock(TwitchGqlService::class);
+    $followed = Category::factory()->create(['twitch_id' => '1']);
+    TrackedChannel::factory()->create(['user_login' => 'trackeduser']);
+    $any = AlertRule::factory()->create();
+    AlertRule::factory()->create(['category_ids' => [$followed->id]]);
+
+    $twitch->shouldReceive('getStreamsByUsers')->andReturn([makeTwitchStream(['user_login' => 'trackeduser', 'game_id' => '999'])]);
+    $twitch->shouldReceive('getUsersByIds')->andReturn([]);
+
+    $result = app(SyncService::class)->syncTrackedChannels(testOwner());
+
+    expect(array_map(fn (array $a) => $a['rule']->id, $result['triggered_alerts']))->toBe([$any->id]);
 });
 
 // Streams that drop below the scanned depth of a category listing

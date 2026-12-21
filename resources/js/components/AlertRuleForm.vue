@@ -150,7 +150,7 @@ function submit() {
                     <div class="flex flex-wrap items-center gap-2">
                         <span :class="note">in</span>
                         <select v-model="categoryMode" aria-label="Categories" :class="select">
-                            <option value="any">any followed category</option>
+                            <option value="any">any category</option>
                             <option value="specific">specific categories</option>
                             <option v-if="availableTags.length || categoryMode === 'tagged'" value="tagged">tagged categories</option>
                         </select>

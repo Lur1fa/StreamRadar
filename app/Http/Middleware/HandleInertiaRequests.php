@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Setting;
 use App\Models\UserSetting;
 use App\Support\GitVersion;
+use App\Support\LanguageFlags;
 use App\Support\Preferences;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -53,6 +54,7 @@ class HandleInertiaRequests extends Middleware
             // Display preferences every page reads (Settings → Display).
             'display' => $user ? fn () => [
                 'language' => UserSetting::get($user, 'language_display', Setting::DEFAULTS['language_display']) === 'flag' ? 'flag' : 'code',
+                'flags' => (object) LanguageFlags::resolve(UserSetting::get($user, 'language_flags')),
             ] : null,
             'flash' => [
                 'success' => $request->session()->get('success'),

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\UserSetting;
 use App\Services\Blacklist;
 use App\Services\Browse\FilteredPager;
 use App\Services\Browse\StreamCardData;
@@ -36,10 +37,19 @@ class SearchController extends Controller
         $q = $this->query($request);
         $blacklist = Blacklist::for($request->user());
 
-        $props = ['q' => $q, 'exactChannel' => $q === '' ? null : $this->exactChannel($q), 'trackedLogins' => KeptStreams::followedLogins($request->user())];
+        $filters = $this->streamFilters($request);
+
+        $props = [
+            'q' => $q,
+            'exactChannel' => $q === '' ? null : $this->exactChannel($q),
+            'trackedLogins' => KeptStreams::followedLogins($request->user()),
+            'filters' => $filters,
+            'availableLanguages' => Twitch::LANGUAGES,
+            'defaultLanguages' => UserSetting::defaultFilters($request->user())['languages'],
+        ];
         foreach (self::SECTIONS as $section) {
             try {
-                $props[$section] = [...$this->section($section, $q, null, $blacklist), 'unavailable' => false];
+                $props[$section] = [...$this->section($section, $q, null, $blacklist, $filters), 'unavailable' => false];
             } catch (TwitchUnavailable) {
                 $props[$section] = ['items' => [], 'cursor' => null, 'unavailable' => true];
             }
@@ -56,7 +66,7 @@ class SearchController extends Controller
         ]);
 
         try {
-            $page = $this->section($input['section'], $this->query($request), $input['cursor'], Blacklist::for($request->user()));
+            $page = $this->section($input['section'], $this->query($request), $input['cursor'], Blacklist::for($request->user()), $this->streamFilters($request));
         } catch (TwitchUnavailable) {
             return response()->json(['error' => 'unavailable'], 503);
         }
@@ -72,13 +82,29 @@ class SearchController extends Controller
     }
 
     /**
+     * Stream filters, applied to Twitch's results like the blacklist.
+     *
+     * @return array{languages: list<string>, min_viewers: ?string, hide_mature: ?string}
+     */
+    private function streamFilters(Request $request): array
+    {
+        $filters = KeptStreams::filtersFrom($request);
+
+        return [
+            'languages' => array_values(array_intersect($filters['languages'], Twitch::LANGUAGES)),
+            'min_viewers' => $filters['min_viewers'],
+            'hide_mature' => $filters['hide_mature'],
+        ];
+    }
+
+    /**
      * One section's page. Raw Twitch pages are cached and shared by all accounts;
      * the blacklist is applied after the cache. Channels go through FilteredPager
      * too, so a page of mostly blocked channels is still filled.
      *
      * @return array{items: list<array<string, mixed>>, cursor: ?string}
      */
-    private function section(string $section, string $q, ?string $cursor, Blacklist $blacklist): array
+    private function section(string $section, string $q, ?string $cursor, Blacklist $blacklist, array $filters): array
     {
         if ($q === '') {
             return ['items' => [], 'cursor' => null];
@@ -100,8 +126,24 @@ class SearchController extends Controller
                 'profile_image_url',
             ),
             'categories' => $this->relayed($fetch($cursor), 'box_art_url'),
-            'streams' => $this->streams($this->pager->page($fetch, fn (array $s) => ! $blacklist->blocks($s), $cursor, self::PAGE_SIZE['streams'])),
+            'streams' => $this->streams($this->pager->page($fetch, fn (array $s) => ! $blacklist->blocks($s) && $this->matchesFilters($s, $filters), $cursor, self::PAGE_SIZE['streams'])),
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $stream  a Helix-shaped stream card
+     * @param  array{languages: list<string>, min_viewers: ?string, hide_mature: ?string}  $filters
+     */
+    private function matchesFilters(array $stream, array $filters): bool
+    {
+        if ($filters['languages'] !== [] && ! in_array(strtolower((string) ($stream['language'] ?? '')), $filters['languages'], true)) {
+            return false;
+        }
+        if ($filters['min_viewers'] !== null && (int) ($stream['viewer_count'] ?? 0) < (int) $filters['min_viewers']) {
+            return false;
+        }
+
+        return $filters['hide_mature'] === null || ! ($stream['is_mature'] ?? false);
     }
 
     /**

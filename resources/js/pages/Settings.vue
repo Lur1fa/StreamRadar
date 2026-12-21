@@ -28,6 +28,8 @@ const props = defineProps<{
     twitchDefaults: { client_id: string; playback_hash: string; player_types: string } | null;
     /** Installation settings: administrators only (Setting::SERVER_KEYS). */
     serverKeys: string[];
+    /** Flags to pick from per language; the first is the default. */
+    flagChoices: Record<string, string[]>;
 }>();
 const { isAdmin } = useAuth();
 
@@ -50,6 +52,7 @@ const form = useForm({
     global_languages: value('global_languages'),
     global_keywords: value('global_keywords'),
     language_display: value('language_display') === 'flag' ? 'flag' : 'code',
+    language_flags: value('language_flags') || '{}',
     smtp_host: value('smtp_host'),
     smtp_port: value('smtp_port'),
     smtp_username: value('smtp_username'),
@@ -76,6 +79,21 @@ function undoClear(key: SecretKey) { form.clear_secrets = form.clear_secrets.fil
 
 // Languages and keywords are stored as JSON strings and edited as chips.
 const globalLangs = ref<string[]>(parseJson(form.global_languages, []));
+
+// Display: chosen flags, default ones left out.
+const flagMap = ref<Record<string, string>>(parseJson(form.language_flags, {}));
+function chooseFlag(language: string, country: string) {
+    const next = { ...flagMap.value };
+    if (props.flagChoices[language]?.[0] === country) delete next[language];
+    else next[language] = country;
+    flagMap.value = next;
+    form.language_flags = JSON.stringify(next);
+}
+let languageNames: Intl.DisplayNames | null = null;
+try { languageNames = new Intl.DisplayNames(undefined, { type: 'language' }); } catch { languageNames = null; }
+let regionNames: Intl.DisplayNames | null = null;
+try { regionNames = new Intl.DisplayNames(undefined, { type: 'region' }); } catch { regionNames = null; }
+const nameOf = (names: Intl.DisplayNames | null, code: string) => { try { return names?.of(code) ?? code.toUpperCase(); } catch { return code.toUpperCase(); } };
 const globalKws = ref<string[]>(parseJson(form.global_keywords, []));
 const { input: langInput, add: addLang, remove: removeLang } = useChipInput(() => globalLangs.value, v => (globalLangs.value = v), { lowercase: true });
 const { input: kwInput, add: addKw, remove: removeKw } = useChipInput(() => globalKws.value, v => (globalKws.value = v));
@@ -97,6 +115,7 @@ const FIELD_LABELS: Record<string, string> = {
     auto_sync_enabled: 'Background sync', sync_frequency_minutes: 'Background sync frequency',
     global_min_viewers: 'Min viewers', global_min_avg_viewers: 'Min avg viewers',
     global_languages: 'Languages', global_keywords: 'Keywords',
+    language_display: 'Language display', language_flags: 'Flags',
     smtp_host: 'SMTP host', smtp_port: 'SMTP port',
     smtp_username: 'SMTP username', smtp_password: 'SMTP password', smtp_encryption: 'SMTP encryption',
     mail_from_address: 'From address', mail_from_name: 'From name',
@@ -490,11 +509,24 @@ onMounted(() => {
                             :class="['flex items-center gap-2 px-3 py-2 text-sm rounded-lg cursor-pointer ring-1 transition-colors', form.language_display === option[0] ? 'ring-purple-500 bg-purple-50 text-purple-800 dark:bg-purple-500/10 dark:text-purple-200' : 'ring-gray-200 text-gray-700 hover:bg-gray-50 dark:ring-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800']">
                             <input v-model="form.language_display" type="radio" name="language_display" :value="option[0]" class="text-purple-600 focus:ring-purple-500" />
                             {{ option[1] }}
-                            <span class="inline-flex items-center gap-1" aria-hidden="true"><LanguageBadge code="en" :display="option[0]" /><LanguageBadge code="de" :display="option[0]" /></span>
+                            <span class="inline-flex items-center gap-1" aria-hidden="true"><LanguageBadge code="en" :display="option[0]" :country="flagMap.en ?? flagChoices.en?.[0]" /><LanguageBadge code="de" :display="option[0]" :country="flagMap.de ?? flagChoices.de?.[0]" /></span>
                         </label>
                     </div>
                     <p class="mt-2 text-xs text-gray-500 dark:text-zinc-400">A flag stands for a country, not a language, so codes are the default. Hover either to see the language's name.</p>
                 </fieldset>
+                <div v-if="form.language_display === 'flag'" class="mt-5">
+                    <p class="text-xs font-medium text-gray-600 dark:text-zinc-400">Flag for languages spoken in several countries</p>
+                    <div class="mt-2 divide-y divide-gray-100 dark:divide-zinc-800">
+                        <fieldset v-for="(countries, language) in flagChoices" :key="language" class="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
+                            <legend class="float-left w-28 text-sm text-gray-800 dark:text-zinc-200">{{ nameOf(languageNames, String(language)) }}</legend>
+                            <label v-for="country in countries" :key="country" v-tooltip="nameOf(regionNames, country.toUpperCase())"
+                                :class="['flex items-center p-1.5 rounded-md cursor-pointer ring-1 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-500', (flagMap[language] ?? countries[0]) === country ? 'ring-purple-500 bg-purple-50 dark:bg-purple-500/10' : 'ring-transparent hover:bg-gray-50 dark:hover:bg-zinc-800']">
+                                <input type="radio" class="sr-only" :name="`flag-${language}`" :value="country" :checked="(flagMap[language] ?? countries[0]) === country" :aria-label="nameOf(regionNames, country.toUpperCase())" @change="chooseFlag(String(language), country)" />
+                                <LanguageBadge :code="String(language)" display="flag" :country="country" :size="20" />
+                            </label>
+                        </fieldset>
+                    </div>
+                </div>
             </div>
 
             <!-- Chat: the account's chat options, saved on change -->

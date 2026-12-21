@@ -1,11 +1,13 @@
 import { computed, readonly, ref, watch, type Ref } from 'vue';
 import { usePage } from '@inertiajs/vue3';
+import { notify } from '@/composables/useNotice';
 import { xsrfToken } from '@/csrf';
 import type { ChatPrefs, PlayerPrefs, Prefs } from '@/types';
 
 type Kind = keyof Prefs;
 
 const SAVE_DELAY_MS = 400;
+const LABELS: Record<Kind, string> = { chat: 'Chat', player: 'Player' };
 
 // One copy for every component, so a change in Settings is seen by a chat open in the same tab.
 const state = ref<Prefs | null>(null);
@@ -17,6 +19,12 @@ let watching = false;
 
 // Page props are reactive proxies, which structuredClone refuses; the values are plain JSON.
 const copy = (prefs: Prefs): Prefs => JSON.parse(JSON.stringify(prefs));
+
+function saveFailed() {
+    const message = 'Could not save. Check your connection and try again.';
+    errors.value = { _: message };
+    notify('error', message);
+}
 
 async function flush() {
     timer = undefined;
@@ -44,13 +52,15 @@ async function flush() {
             errors.value = {};
             // A newer change made while this one was in flight stays on screen; the next save sends it.
             if (!timer) state.value = data as Prefs;
+            notify('success', `${Object.keys(body).map((kind) => LABELS[kind as Kind]).join(' and ')} settings saved.`);
         } else if (res.status === 422 && data?.errors) {
             errors.value = Object.fromEntries(Object.entries(data.errors as Record<string, string[]>).map(([k, v]) => [k, v[0]]));
+            notify('error', `Not saved: ${Object.values(errors.value)[0]}`);
         } else {
-            errors.value = { _: 'Could not save. Check your connection and try again.' };
+            saveFailed();
         }
     } catch {
-        errors.value = { _: 'Could not save. Check your connection and try again.' };
+        saveFailed();
     } finally {
         saving--;
     }

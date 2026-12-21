@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { CheckCircle, AlertCircle, X } from 'lucide-vue-next';
+import { notice } from '@/composables/useNotice';
 import { bottomBar, miniHeight } from '@/composables/usePlayerHost';
 import type { Flash } from '@/types';
 
@@ -9,17 +10,13 @@ const visible = ref(false);
 const message = ref('');
 const type = ref<'success' | 'error'>('success');
 
-watch(() => props.flash, (newFlash) => {
-    if (newFlash.success) {
-        message.value = newFlash.success;
-        type.value = 'success';
-        show();
-    } else if (newFlash.error) {
-        message.value = newFlash.error;
-        type.value = 'error';
-        show();
-    }
-}, { immediate: true, deep: true });
+function present(flash: Flash) {
+    const text = flash.success || flash.error;
+    if (!text) return;
+    message.value = text;
+    type.value = flash.success ? 'success' : 'error';
+    show();
+}
 
 let timeout: ReturnType<typeof setTimeout>;
 function show() {
@@ -27,6 +24,9 @@ function show() {
     clearTimeout(timeout);
     timeout = setTimeout(() => { visible.value = false; }, 5000);
 }
+
+watch(() => props.flash, present, { immediate: true, deep: true });
+watch(notice, present);
 </script>
 
 <template>
@@ -38,13 +38,14 @@ function show() {
         leave-from-class="translate-y-0 opacity-100"
         leave-to-class="translate-y-2 opacity-0"
     >
-        <div v-if="visible" class="fixed bottom-6 right-6 z-50 max-w-sm" :style="miniHeight ? { bottom: `${miniHeight + bottomBar + 32}px` } : undefined">
+        <!-- Above the save bar and the miniplayer. -->
+        <div v-if="visible" :role="type === 'success' ? 'status' : 'alert'" class="fixed right-6 z-50 max-w-sm" :style="{ bottom: `${bottomBar + (miniHeight ? miniHeight + 32 : 24)}px` }">
             <div
                 :class="[
                     'rounded-xl px-4 py-3 shadow-lg text-sm font-medium flex items-center gap-2',
                     type === 'success'
-                        ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300'
-                        : 'bg-red-50 text-red-800 dark:bg-red-500/10 dark:text-red-300'
+                        ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                        : 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300'
                 ]"
             >
                 <CheckCircle v-if="type === 'success'" class="w-5 h-5 shrink-0" />

@@ -242,3 +242,27 @@ test('latestTracking returns most recent triggered tracking', function () {
 
     expect($rule->latestTracking->id)->toBe($latest->id);
 });
+
+// exclude
+
+test('stays quiet for an excluded title, tag or channel', function (array $exclude, array $stream, bool $matches) {
+    $rule = AlertRule::factory()->create(['exclude' => $exclude]);
+
+    expect($rule->matchesStream(Stream::factory()->create($stream)))->toBe($matches);
+})->with([
+    'title' => [['titles' => [['text' => 'rerun', 'whole_word' => true, 'case' => false]]], ['title' => '[RERUN] finals'], false],
+    'longer word' => [['titles' => [['text' => 'rerun', 'whole_word' => true, 'case' => false]]], ['title' => 'prerunning tips'], true],
+    'blank word' => [['titles' => [['text' => ' ', 'whole_word' => false, 'case' => false]]], ['title' => 'finals'], true],
+    'tag' => [['tags' => ['Rerun']], ['tags' => ['English', 'RERUN']], false],
+    'part of a tag' => [['tags' => ['Rerun']], ['tags' => ['NoReruns']], true],
+    'stream without tags' => [['tags' => ['Rerun']], ['tags' => null], true],
+    'channel' => [['channels' => ['replays']], ['user_login' => 'Replays'], false],
+]);
+
+test('a title word can ask for the same capitals and for the whole word', function () {
+    $rule = AlertRule::factory()->create(['keywords' => ['speedrun', ['text' => 'WR', 'whole_word' => true, 'case' => true]]]);
+
+    expect($rule->matchesStream(Stream::factory()->create(['title' => 'WR attempts'])))->toBeTrue()
+        ->and($rule->matchesStream(Stream::factory()->create(['title' => 'wr attempts'])))->toBeFalse()
+        ->and($rule->matchesStream(Stream::factory()->create(['title' => 'SPEEDRUNNING'])))->toBeTrue();
+});

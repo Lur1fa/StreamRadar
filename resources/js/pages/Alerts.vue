@@ -1,19 +1,28 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, nextTick } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Plus, Bell, Trash2, CheckCircle, XCircle, X, Pencil } from 'lucide-vue-next';
+import { Plus, Bell, Bookmark } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import AlertRuleForm from '@/components/AlertRuleForm.vue';
+import AlertRuleCard from '@/components/alerts/AlertRuleCard.vue';
+import ApplyPresetDialog from '@/components/alerts/ApplyPresetDialog.vue';
+import PresetCard from '@/components/alerts/PresetCard.vue';
+import SavePresetDialog from '@/components/alerts/SavePresetDialog.vue';
+import { pillButton } from '@/components/alerts/styles';
 import { useNow } from '@/composables/useNow';
-import { destinationChannels, relativeTime } from '@/utils';
+import { destinationChannels } from '@/utils';
+import { ALL_PARTS, applyPreset, partsFrom, RERUN_WORDS } from '@/utils/alertPresets';
+import { ruleCategoryIds } from '@/utils/alertRules';
 import { fromState, toState } from '@/utils/alertTemplate';
-import type { AlertRule, AlertRuleFields, AlertTemplateBlock, AlertTemplateFields, Category, DestinationType, DestinationTypeInfo, NotifyKey } from '@/types';
+import { toPhrase } from '@/utils/titleMatch';
+import type { AlertPreset, AlertPresetPart, AlertRule, AlertRuleFields, AlertTemplateBlock, AlertTemplateFields, Category, DestinationType, DestinationTypeInfo, NotifyKey } from '@/types';
 
 defineOptions({ layout: AppLayout });
 
 const props = defineProps<{
     alertRules: AlertRule[];
+    alertPresets: AlertPreset[];
     categories: Category[];
     /** Types the account has a working destination for. */
     readyTypes: DestinationType[];
@@ -37,24 +46,65 @@ function flags(on: (type: DestinationTypeInfo) => boolean): Record<NotifyKey, bo
 function blankRule(): AlertRuleFields {
     return {
         name: '', streamer_login: '', category_id: null, category_ids: [], category_tags: [],
-        min_viewers: null, min_avg_viewers: null, language: '', keywords: [],
+        min_viewers: null, min_avg_viewers: null, language: '', keywords: [], exclude: { titles: [], tags: [], channels: [] },
         ...flags(t => props.readyTypes.includes(t.value)),
         notify_on_category_change: false, notify_on_stream_start: true, notification_template: null,
     };
+}
+
+/** A rule as the form edits it. A copy, so the list only changes once it is saved. */
+function fieldsOf(rule: AlertRule): AlertRuleFields {
+    return {
+        name: rule.name,
+        streamer_login: rule.streamer_login || '',
+        category_id: null,
+        category_ids: ruleCategoryIds(rule),
+        category_tags: [...(rule.category_tags ?? [])],
+        min_viewers: rule.min_viewers,
+        min_avg_viewers: rule.min_avg_viewers,
+        language: rule.language || '',
+        keywords: (rule.keywords ?? []).map(toPhrase),
+        exclude: { titles: (rule.exclude?.titles ?? []).map(toPhrase), tags: [...(rule.exclude?.tags ?? [])], channels: [...(rule.exclude?.channels ?? [])] },
+        ...flags(t => !!rule[t.flag]),
+        notify_on_category_change: rule.notify_on_category_change,
+        notify_on_stream_start: rule.notify_on_stream_start,
+        // In the current format (older rules may still have a version 1 template).
+        notification_template: fromState(toState(rule.notification_template, props.templateDefaultMessage), props.templateDefaultMessage),
+    };
+}
+
+const categoryIds = computed(() => props.categories.map(c => c.id));
+
+// ── Tabs ────────────────────────────────────────────────────────────
+const tab = ref<'rules' | 'presets'>('rules');
+const tabs = computed(() => [
+    { key: 'rules', label: 'Rules', count: props.alertRules.length },
+    { key: 'presets', label: 'Presets', count: props.alertPresets.length },
+] as const);
+
+async function otherTab(event: KeyboardEvent) {
+    const list = event.currentTarget as HTMLElement;
+    tab.value = tab.value === 'rules' ? 'presets' : 'rules';
+    await nextTick();
+    list.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
 }
 
 // ── New alert ───────────────────────────────────────────────────────
 const showForm = ref(false);
 const form = useForm(blankRule());
 
-function toggleForm() {
-    showForm.value = !showForm.value;
-    if (!showForm.value) form.reset();
+function openForm(preset?: AlertPreset) {
+    if (showForm.value && !preset) return;
+    Object.assign(form, blankRule());
+    if (preset) applyPreset(form, preset, categoryIds.value);
+    form.clearErrors();
+    tab.value = 'rules';
     editingId.value = null;
+    showForm.value = true;
 }
 
 function submit() {
-    form.post('/alerts', { preserveScroll: true, onSuccess: () => { form.reset(); showForm.value = false; } });
+    form.post('/alerts', { preserveScroll: true, onSuccess: () => { showForm.value = false; } });
 }
 
 // ── Edit ────────────────────────────────────────────────────────────
@@ -62,24 +112,9 @@ const editingId = ref<number | null>(null);
 const editForm = useForm(blankRule());
 
 function startEdit(rule: AlertRule) {
-    // Copies, so editing never changes the rule shown in the list until it is saved.
-    Object.assign(editForm, {
-        name: rule.name,
-        streamer_login: rule.streamer_login || '',
-        category_id: rule.category_id,
-        category_ids: [...(rule.category_ids ?? [])],
-        category_tags: [...(rule.category_tags ?? [])],
-        min_viewers: rule.min_viewers,
-        min_avg_viewers: rule.min_avg_viewers,
-        language: rule.language || '',
-        keywords: [...(rule.keywords ?? [])],
-        ...flags(t => !!rule[t.flag]),
-        notify_on_category_change: rule.notify_on_category_change,
-        notify_on_stream_start: rule.notify_on_stream_start,
-        // A copy in the current format (older rules may still have a version 1 template).
-        notification_template: fromState(toState(rule.notification_template, props.templateDefaultMessage), props.templateDefaultMessage),
-    });
+    Object.assign(editForm, fieldsOf(rule));
     editForm.clearErrors();
+    showForm.value = false;
     editingId.value = rule.id;
 }
 
@@ -92,98 +127,115 @@ function toggleActive(rule: AlertRule) { router.put(`/alerts/${rule.id}`, { is_a
 const deletingRule = ref<AlertRule | null>(null);
 function deleteRule() { if (!deletingRule.value) return; router.delete(`/alerts/${deletingRule.value.id}`, { preserveScroll: true, onSuccess: () => { deletingRule.value = null; } }); }
 
-const now = useNow();
-function formatTime(dateStr: string): string {
-    return relativeTime(dateStr, now.value, { month: 'short', day: 'numeric' });
+function duplicateRule(rule: AlertRule) { router.post(`/alerts/${rule.id}/duplicate`, {}, { preserveScroll: true }); }
+
+// ── Presets ─────────────────────────────────────────────────────────
+const presetForm = useForm({ ...blankRule(), parts: [] as AlertPresetPart[] });
+/** The preset being edited, or a new one. */
+const editingPreset = ref<number | 'new' | null>(null);
+
+function editPreset(preset: AlertPreset | null) {
+    Object.assign(presetForm, blankRule(), { parts: preset ? ALL_PARTS.filter(p => preset.parts[p]) : [] });
+    if (preset) applyPreset(presetForm, preset, categoryIds.value);
+    presetForm.name = preset?.name ?? '';
+    presetForm.clearErrors();
+    editingPreset.value = preset?.id ?? 'new';
 }
+
+function savePreset() {
+    const id = editingPreset.value;
+    presetForm.transform(data => ({ name: data.name, parts: partsFrom(data, data.parts) }) as any)
+        .submit(id === 'new' ? 'post' : 'put', id === 'new' ? '/alerts/presets' : `/alerts/presets/${id}`, { preserveScroll: true, onSuccess: () => { editingPreset.value = null; } });
+}
+
+function addRerunPreset() {
+    const titles = RERUN_WORDS.map(text => ({ text, whole_word: true, case: false }));
+    router.post('/alerts/presets', { name: 'No reruns', parts: { dont_alert: { exclude: { titles, tags: ['Rerun'], channels: [] } } } }, { preserveScroll: true });
+}
+
+/** The settings to keep as a preset. */
+const presetSource = ref<AlertRuleFields | null>(null);
+const applying = ref<AlertPreset | null>(null);
+/** A rule that is still being edited gets the preset too, or saving it would undo it. */
+function presetApplied(preset: AlertPreset, ruleIds: number[]) {
+    if (editingId.value !== null && ruleIds.includes(editingId.value)) applyPreset(editForm, preset, categoryIds.value);
+}
+const deletingPreset = ref<AlertPreset | null>(null);
+function deletePreset() { if (!deletingPreset.value) return; router.delete(`/alerts/presets/${deletingPreset.value.id}`, { preserveScroll: true, onSuccess: () => { deletingPreset.value = null; } }); }
+
+const now = useNow();
+const formProps = computed(() => ({
+    categories: props.categories, types: props.destinationTypes, readyTypes: props.readyTypes,
+    templateFields: props.templateFields, templateDefaultMessage: props.templateDefaultMessage,
+}));
 </script>
 
 <template>
     <Head title="Alerts" />
 
-    <div class="flex items-center justify-between mb-6">
-        <h2 class="text-xl font-bold text-gray-900 dark:text-white">Alert Rules</h2>
-        <button @click="toggleForm"
-            class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5">
-            <Plus v-if="!showForm" class="w-4 h-4" />
-            <X v-else class="w-4 h-4" />
-            {{ showForm ? 'Cancel' : 'New Alert' }}
+    <div class="flex items-center justify-between gap-3">
+        <h2 class="text-xl font-bold text-gray-900 dark:text-white">Alerts</h2>
+        <button type="button" class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5" @click="tab === 'rules' ? openForm() : editingPreset !== 'new' && editPreset(null)">
+            <Plus class="w-4 h-4" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
+        </button>
+    </div>
+    <div role="tablist" aria-label="Alerts" class="mt-3 mb-5 flex gap-1 border-b border-gray-200 dark:border-zinc-800" @keydown.left.prevent="otherTab" @keydown.right.prevent="otherTab">
+        <button v-for="t in tabs" :id="`alerts-tab-${t.key}`" :key="t.key" type="button" role="tab" :aria-selected="tab === t.key" aria-controls="alerts-panel" :tabindex="tab === t.key ? 0 : -1"
+            :class="['px-4 py-2 -mb-px text-sm font-medium border-b-2 transition-colors', tab === t.key
+                ? 'border-purple-600 text-purple-700 dark:border-purple-400 dark:text-purple-300'
+                : 'border-transparent text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white']" @click="tab = t.key">
+            {{ t.label }} <span class="ml-1 text-xs opacity-80">{{ t.count }}</span>
         </button>
     </div>
 
-    <!-- ── New Alert: Sentence Builder ─────────────────────────── -->
-    <Transition enter-active-class="transition ease-out duration-200" enter-from-class="opacity-0 -translate-y-2" enter-to-class="opacity-100 translate-y-0"
-        leave-active-class="transition ease-in duration-150" leave-from-class="opacity-100" leave-to-class="opacity-0 -translate-y-2">
-        <div v-if="showForm" class="mb-6 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden p-5">
-            <AlertRuleForm :form="form" variant="create" :categories="categories" :types="destinationTypes" :ready-types="readyTypes" :template-fields="templateFields" :template-default-message="templateDefaultMessage" @submit="submit" />
-        </div>
-    </Transition>
+    <div id="alerts-panel" role="tabpanel" :aria-labelledby="`alerts-tab-${tab}`">
+        <template v-if="tab === 'rules'">
+            <div v-if="showForm" class="mb-4 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
+                <h3 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New alert</h3>
+                <AlertRuleForm :form="form" variant="create" v-bind="formProps" :presets="alertPresets" @submit="submit" @cancel="showForm = false" @save-preset="presetSource = $event" />
+            </div>
 
-    <!-- ── Empty state ─────────────────────────────────────────── -->
-    <div v-if="alertRules.length === 0 && !showForm" class="text-center py-16">
-        <Bell class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-        <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No alert rules</h3>
-        <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">Create a rule to get notified when streams match your criteria.</p>
+            <div v-if="alertRules.length === 0 && !showForm" class="text-center py-16">
+                <Bell class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
+                <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No alert rules</h3>
+                <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">Create a rule to get notified when streams match your criteria.</p>
+            </div>
+
+            <TransitionGroup v-else name="list" tag="div" class="space-y-3">
+                <AlertRuleCard v-for="rule in alertRules" :key="rule.id" :rule="rule" :categories="categories" :channels="channels" :now="now" :editing="editingId === rule.id"
+                    @edit="editingId === rule.id ? editingId = null : startEdit(rule)" @toggle="toggleActive(rule)" @duplicate="duplicateRule(rule)" @delete="deletingRule = rule">
+                    <template #menu="{ item, pick }">
+                        <button type="button" role="menuitem" :class="item" @click="pick(() => { presetSource = fieldsOf(rule); })"><Bookmark class="w-4 h-4" />Save as preset</button>
+                    </template>
+                    <AlertRuleForm :form="editForm" variant="edit" v-bind="formProps" :presets="alertPresets" @submit="saveEdit(rule)" @cancel="editingId = null" @save-preset="presetSource = $event" />
+                </AlertRuleCard>
+            </TransitionGroup>
+        </template>
+
+        <template v-else>
+            <div v-if="editingPreset === 'new'" class="mb-4 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
+                <h3 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New preset</h3>
+                <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" @submit="savePreset" @cancel="editingPreset = null" />
+            </div>
+
+            <div v-if="alertPresets.length === 0 && editingPreset !== 'new'" class="text-center py-16">
+                <Bookmark class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
+                <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No presets</h3>
+                <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">A preset fills in part of a rule. Create one here, or from any rule.</p>
+                <button type="button" :class="[pillButton, 'mt-4']" @click="addRerunPreset"><Plus class="h-3.5 w-3.5" />Add “No reruns”</button>
+            </div>
+
+            <TransitionGroup v-else name="list" tag="div" class="space-y-3">
+                <PresetCard v-for="preset in alertPresets" :key="preset.id" :preset="preset" :categories="categories" :channels="channels" :editing="editingPreset === preset.id" :can-apply="alertRules.length > 0"
+                    @use="openForm(preset)" @apply="applying = preset" @edit="editingPreset === preset.id ? editingPreset = null : editPreset(preset)" @delete="deletingPreset = preset">
+                    <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" @submit="savePreset" @cancel="editingPreset = null" />
+                </PresetCard>
+            </TransitionGroup>
+        </template>
     </div>
 
-    <!-- ── Rules List ──────────────────────────────────────────── -->
-    <TransitionGroup v-else name="list" tag="div" class="space-y-3">
-        <div v-for="rule in alertRules" :key="rule.id"
-            :class="['bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none transition-all overflow-hidden', !rule.is_active && 'opacity-50']">
-            <div class="flex items-start justify-between gap-4 p-4">
-                <div class="flex-1">
-                    <div class="flex items-center gap-2">
-                        <h3 class="font-semibold text-gray-900 dark:text-white">{{ rule.name }}</h3>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-xs text-gray-500 dark:text-zinc-400">
-                        <span v-if="rule.streamer_login" class="px-2 py-0.5 accent-soft rounded-full font-medium">@{{ rule.streamer_login }}</span>
-                        <span v-else class="px-2 py-0.5 bg-gray-50 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 rounded-full">Anyone</span>
-                        <span class="text-gray-300 dark:text-zinc-700">&middot;</span>
-                        <span v-if="rule.category_tags?.length" class="text-purple-600 dark:text-purple-400">{{ rule.category_tags.join(', ') }}</span>
-                        <span v-else-if="rule.category_ids?.length">{{ rule.category_ids.map(id => categories.find(c => c.id === id)?.name).filter(Boolean).join(', ') }}</span>
-                        <span v-else>{{ rule.category?.name || 'Any category' }}</span>
-                        <template v-if="rule.notify_on_category_change">
-                            <span class="text-gray-300 dark:text-zinc-700">&middot;</span>
-                            <span class="text-amber-700 dark:text-amber-400">game changes</span>
-                        </template>
-                        <template v-if="rule.min_viewers">
-                            <span class="text-gray-300 dark:text-zinc-700">&middot;</span>
-                            <span>&ge;{{ rule.min_viewers }} viewers</span>
-                        </template>
-                        <template v-if="rule.language">
-                            <span class="text-gray-300 dark:text-zinc-700">&middot;</span>
-                            <span>{{ rule.language }}</span>
-                        </template>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                        <template v-for="c in channels" :key="c.flag">
-                            <span v-if="rule[c.flag]" :class="['text-[10px] font-medium', c.text]">{{ c.label }}</span>
-                        </template>
-                        <span v-if="rule.latest_tracking" class="text-[10px] text-gray-500 dark:text-zinc-400 ml-1">Last: {{ formatTime(rule.latest_tracking.triggered_at) }}</span>
-                    </div>
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
-                    <button @click="editingId === rule.id ? editingId = null : startEdit(rule)"
-                        class="p-2 text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
-                        <Pencil class="w-4 h-4" />
-                    </button>
-                    <button @click="toggleActive(rule)" :class="['p-2 rounded-lg transition-colors', rule.is_active ? 'text-green-600 dark:text-green-500 hover:bg-green-50 dark:hover:bg-green-500/10' : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800']">
-                        <CheckCircle v-if="rule.is_active" class="w-4 h-4" />
-                        <XCircle v-else class="w-4 h-4" />
-                    </button>
-                    <button @click="deletingRule = rule" class="p-2 text-gray-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
-                        <Trash2 class="w-4 h-4" />
-                    </button>
-                </div>
-            </div>
-
-            <!-- ── Edit Panel (sentence style) ─────────────────── -->
-            <div v-if="editingId === rule.id" class="p-5 bg-gray-50 dark:bg-zinc-950/50 border-t border-gray-100 dark:border-zinc-800">
-                <AlertRuleForm :form="editForm" variant="edit" :categories="categories" :types="destinationTypes" :ready-types="readyTypes" :template-fields="templateFields" :template-default-message="templateDefaultMessage"
-                    @submit="saveEdit(rule)" @cancel="editingId = null" />
-            </div>
-        </div>
-    </TransitionGroup>
-
+    <SavePresetDialog :source="presetSource" :blank="blankRule()" @close="presetSource = null" />
+    <ApplyPresetDialog :preset="applying" :rules="alertRules" @applied="presetApplied" @close="applying = null" />
     <ConfirmModal :show="!!deletingRule" :title="`Delete &quot;${deletingRule?.name}&quot;?`" message="This alert rule and its trigger history will be permanently deleted." confirm-label="Delete" @confirm="deleteRule" @cancel="deletingRule = null" />
+    <ConfirmModal :show="!!deletingPreset" :title="`Delete &quot;${deletingPreset?.name}&quot;?`" message="Rules that used this preset keep their settings." confirm-label="Delete" @confirm="deletePreset" @cancel="deletingPreset = null" />
 </template>

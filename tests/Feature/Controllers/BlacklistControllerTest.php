@@ -69,6 +69,16 @@ test('POST /blacklist deletes matching streams for keyword in title', function (
     expect(Stream::count())->toBe(1);
 });
 
+test('POST /blacklist deletes streams whose title writes the keyword another way', function () {
+    Stream::factory()->create(['title' => '𝗚𝗔𝗠𝗕𝗟𝗜𝗡𝗚 night']);
+    Stream::factory()->create(['title' => '100 days challenge']);
+
+    $this->post('/blacklist', ['type' => 'keyword', 'value' => 'gambling']);
+    $this->post('/blacklist', ['type' => 'keyword', 'value' => '100%']);
+
+    expect(Stream::pluck('title')->all())->toBe(['100 days challenge']);
+});
+
 test('POST /blacklist validates required type and value', function () {
     $this->post('/blacklist', [])->assertSessionHasErrors(['type', 'value']);
 });

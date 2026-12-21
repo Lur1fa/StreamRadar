@@ -5,6 +5,7 @@ use App\Models\Category;
 use App\Models\Stream;
 use App\Models\StreamAlertTracking;
 use App\Models\TrackedChannel;
+use App\Models\User;
 use App\Services\Notifications\DestinationType;
 use App\Services\Twitch\TwitchGqlService;
 
@@ -194,3 +195,60 @@ test('spaces and line breaks around template text are kept', function () {
 
     expect(AlertRule::where('name', 'Spacing')->first()->notification_template['message'][1]['value'])->toBe(" is live\n ");
 });
+
+test('POST /alerts/{id}/duplicate copies the rule and stays quiet about live streams', function () {
+    $rule = AlertRule::factory()->withNtfy()->create(['name' => 'Speedruns', 'keywords' => ['any%'], 'min_viewers' => 100]);
+    $stream = Stream::factory()->create(['title' => 'Any% runs', 'viewer_count' => 500]);
+
+    $this->post("/alerts/{$rule->id}/duplicate")->assertRedirect()->assertSessionHasNoErrors();
+
+    $copy = AlertRule::where('name', 'Speedruns (copy)')->firstOrFail();
+    expect($copy)
+        ->keywords->toBe(['any%'])
+        ->min_viewers->toBe(100)
+        ->notify_ntfy->toBeTrue()
+        ->owner_id->toBe($rule->owner_id);
+    expect(StreamAlertTracking::where('alert_rule_id', $copy->id)->value('stream_twitch_id'))->toBe($stream->twitch_id);
+});
+
+test('POST /alerts/{id}/duplicate answers 404 for another account\'s rule', function () {
+    $rule = AlertRule::factory()->for(User::factory()->create(), 'owner')->create();
+
+    $this->post("/alerts/{$rule->id}/duplicate")->assertNotFound();
+});
+
+test('POST /alerts stores tidy "don\'t alert if" lists', function () {
+    $this->postJson('/alerts', [
+        'name' => 'No reruns',
+        'keywords' => ['any%', ['text' => 'WR', 'whole_word' => true, 'case' => true], ['text' => 'pb', 'whole_word' => false, 'case' => false]],
+        'exclude' => ['titles' => ['rerun', ['text' => 'RERUN'], '', "\u{200B}", ['text' => 'Replay', 'whole_word' => false]], 'tags' => ['Rerun', 'rerun'], 'channels' => ['Some_Channel']],
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(AlertRule::firstWhere('name', 'No reruns'))
+        ->keywords->toBe(['any%', ['text' => 'WR', 'whole_word' => true, 'case' => true], 'pb'])
+        ->exclude->toBe([
+            'titles' => [['text' => 'rerun', 'whole_word' => true, 'case' => false], ['text' => 'Replay', 'whole_word' => false, 'case' => false]],
+            'tags' => ['Rerun'],
+            'channels' => ['some_channel'],
+        ]);
+});
+
+test('empty "don\'t alert if" lists are stored as nothing, and lists that are not sent stay', function () {
+    $rule = AlertRule::factory()->create(['exclude' => ['titles' => [], 'tags' => ['Rerun'], 'channels' => []]]);
+
+    $this->putJson("/alerts/{$rule->id}", ['is_active' => false])->assertRedirect();
+    expect($rule->fresh()->exclude['tags'])->toBe(['Rerun']);
+
+    $this->putJson("/alerts/{$rule->id}", ['exclude' => ['titles' => [' '], 'tags' => [], 'channels' => []]])->assertRedirect();
+    expect($rule->fresh()->exclude)->toBeNull();
+});
+
+test('POST /alerts rejects unusable "don\'t alert if" entries', function (array $exclude, string $key) {
+    $this->postJson('/alerts', ['name' => 'Bad', 'exclude' => $exclude])->assertJsonValidationErrors($key);
+})->with([
+    'a login with spaces' => [['channels' => ['not a login']], 'exclude.channels.0'],
+    'a word that is a list' => [['titles' => [['text' => ['x']]]], 'exclude.titles.0'],
+    'a very long word' => [['titles' => [str_repeat('x', 201)]], 'exclude.titles.0'],
+    'an option that is no switch' => [['titles' => [['text' => 'x', 'case' => 'maybe']]], 'exclude.titles.0'],
+    'an unknown list' => [['games' => ['x']], 'exclude'],
+]);

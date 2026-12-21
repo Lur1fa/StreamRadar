@@ -146,6 +146,8 @@ You can also open a category from **Browse** or search and click **Follow** on i
 
 Add the destinations under **Settings → Notifications** first. A rule sends to every enabled destination of each type it has switched on.
 
+Settings you use often can be kept as a preset (**Alerts → Presets**) and added to any rule, such as "No reruns".
+
 Followed channels and alerts work as before. Alerts can include a `{watch_url}` field that links to the channel page inside StreamRadar.
 
 ---
@@ -268,7 +270,7 @@ Run them inside the container: `docker compose exec streamradar php artisan <com
 | `php artisan user:password <email>` | Reset an account's password (recovery) |
 | `php artisan user:role <email> <role>` | Change an account's role |
 | `php artisan user:list` | List accounts |
-| `php artisan user:move-data <from> <to>` | Move one account's followed categories and channels, alerts, blacklist, history and alert destinations to another account |
+| `php artisan user:move-data <from> <to>` | Move one account's followed categories and channels, alerts, blacklist, history, alert presets and alert destinations to another account |
 | `php artisan user:delete <email>` | Delete an account |
 
 ## License

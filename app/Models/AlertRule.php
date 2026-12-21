@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToOwner;
 use App\Services\Notifications\DestinationType;
-use App\Support\Text;
+use App\Support\AlertConditions;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +26,7 @@ class AlertRule extends Model
         'min_avg_viewers',
         'language',
         'keywords',
+        'exclude',
         'notify_email',
         'notify_discord',
         'notify_telegram',
@@ -46,7 +47,7 @@ class AlertRule extends Model
     public static function exportColumns(): array
     {
         return [
-            'name', 'streamer_login', 'category_tags', 'match_mode', 'min_viewers', 'min_avg_viewers', 'language', 'keywords',
+            'name', 'streamer_login', 'category_tags', 'match_mode', 'min_viewers', 'min_avg_viewers', 'language', 'keywords', 'exclude',
             ...DestinationType::ruleFlags(),
             'notify_on_category_change', 'notify_on_stream_start', 'notification_template', 'is_active',
         ];
@@ -58,6 +59,7 @@ class AlertRule extends Model
             'min_viewers' => 'integer',
             'min_avg_viewers' => 'integer',
             'keywords' => 'array',
+            'exclude' => 'array',
             'category_ids' => 'array',
             'category_tags' => 'array',
             ...array_fill_keys(DestinationType::ruleFlags(), 'boolean'),
@@ -128,10 +130,16 @@ class AlertRule extends Model
             return false;
         }
 
-        if (! empty($this->keywords) && ! Text::containsAny((string) $stream->title, $this->keywords)) {
+        if (! empty($this->keywords) && ! AlertConditions::titleContainsAny((string) $stream->title, $this->keywords)) {
             return false;
         }
 
-        return true;
+        return ! $this->excludes($stream);
+    }
+
+    /** Whether one of the rule's "don't alert if" entries fits the stream. */
+    public function excludes(Stream $stream): bool
+    {
+        return AlertConditions::excludes($this->exclude, (string) $stream->title, $stream->tags ?? [], (string) $stream->user_login);
     }
 }

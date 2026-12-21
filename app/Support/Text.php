@@ -31,20 +31,20 @@ final class Text
     }
 
     /**
-     * Whether $haystack contains at least one of $needles, ignoring ASCII case.
-     *
-     * Same semantics as the loops it replaces (AlertRule::matchesStream,
-     * SyncService::passesFilters / isBlacklisted): strtolower(), and an empty
-     * needle matches.
+     * Whether $haystack contains at least one of $needles, however they are written (TitleMatch::clean()).
+     * An empty needle matches.
      *
      * @param  iterable<string>  $needles
      */
     public static function containsAny(string $haystack, iterable $needles): bool
     {
-        $haystack = strtolower($haystack);
+        $haystack = TitleMatch::clean($haystack);
 
         foreach ($needles as $needle) {
-            if (str_contains($haystack, strtolower((string) $needle))) {
+            $needle = (string) $needle;
+            $clean = TitleMatch::clean($needle);
+
+            if (str_contains($haystack, $clean) && ($clean !== '' || $needle === '')) {
                 return true;
             }
         }

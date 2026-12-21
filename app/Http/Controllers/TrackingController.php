@@ -168,7 +168,7 @@ class TrackingController extends Controller
         $category->streams()->delete();
         $category->delete();
 
-        return back()->with('success', "Category \"{$name}\" removed.");
+        return back()->with('success', "Unfollowed \"{$name}\".");
     }
 
     public function syncCategory(Category $category, SyncService $sync): RedirectResponse

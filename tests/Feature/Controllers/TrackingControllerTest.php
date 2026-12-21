@@ -152,4 +152,7 @@ test('flash messages use follow wording', function () {
 
     $this->from('/tracking')->post('/tracking/categories', ['twitch_id' => '12345', 'name' => 'Again'])
         ->assertSessionHasErrors(['twitch_id' => 'You already follow this category.']);
+
+    $this->delete('/tracking/categories/'.Category::where('name', 'Just Chatting')->value('id'))
+        ->assertSessionHas('success', 'Unfollowed "Just Chatting".');
 });

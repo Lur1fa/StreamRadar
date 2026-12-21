@@ -6,7 +6,7 @@ import type { PlayerSession } from '@/utils/playerSession';
 /** The player's place on a page. The player itself lives in AppPlayer and moves in here. */
 const props = withDefaults(defineProps<{
     session: PlayerSession;
-    /** Set by a page that owns theatre mode (the channel page). */
+    /** Set by a page that owns theatre mode (channel and video pages). */
     theatre?: boolean;
 }>(), { theatre: undefined });
 

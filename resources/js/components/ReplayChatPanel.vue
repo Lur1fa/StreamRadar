@@ -46,8 +46,6 @@ const props = defineProps<{
     length?: number | null;
     /** The recording is still being made. */
     running?: boolean;
-    /** Take the height of the parent instead of a fixed one. */
-    fill?: boolean;
 }>();
 
 const messages = shallowRef<ReplayMessage[]>([]);
@@ -257,7 +255,8 @@ watch(
 
 onMounted(() => {
     loadAssets();
-    restart(props.seekTarget ?? props.time);
+    // Not `seekTarget`: a panel that is opened again starts where the player is now.
+    restart(props.time);
 });
 onBeforeUnmount(() => {
     disposed = true;
@@ -268,7 +267,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div :class="['flex flex-col bg-white dark:bg-zinc-900 overflow-hidden', fill ? 'h-full' : 'h-[420px] lg:h-[600px] rounded-xl shadow-sm dark:shadow-none']">
+    <div class="flex flex-col h-full bg-white dark:bg-zinc-900 overflow-hidden">
         <div class="flex items-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400 border-b border-gray-200 dark:border-zinc-800">
             <span class="flex-1 tabular-nums"><slot name="title">Chat replay</slot></span>
             <slot name="actions" />

@@ -18,8 +18,8 @@ const narrow = computed(() => {
     return narrowPrefixes.some((p) => path === p || path.startsWith(p + '/'));
 });
 
-// The channel page lays out its own edges: the player and chat sit flush, like on Twitch.
-const flush = computed(() => page.url.startsWith('/channel/'));
+// These pages lay out their own edges: the player and chat sit flush, like on Twitch.
+const flush = computed(() => ['/channel/', '/videos/'].some((p) => page.url.startsWith(p)));
 </script>
 
 <template>

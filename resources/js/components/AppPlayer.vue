@@ -103,7 +103,7 @@ const buttonClass = 'grid h-10 w-10 shrink-0 place-items-center rounded-lg text-
             :live="session.live"
             :start-at="session.startAt || session.resumeAt"
             :resumed="!session.startAt && !!session.resumeAt"
-            :theatre="session.live ? theatre === true : undefined"
+            :theatre="theatre === true"
             :mini="mini"
             @offline="playerOffline"
             @theatre="emitToPage('theatre', $event)"

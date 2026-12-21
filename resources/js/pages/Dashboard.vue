@@ -12,6 +12,8 @@ import { readStored, sizedImage, categoryUrl, writeStored } from '@/utils';
 import type { Stream } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
 
+defineOptions({ layout: AppLayout });
+
 interface StreamGroup {
     name: string;
     boxArtUrl: string | null;
@@ -153,7 +155,7 @@ const sortOptions = [
 </script>
 
 <template>
-    <AppLayout>
+    <div>
         <Head title="All categories" />
         <div class="space-y-4 mb-4">
             <h1 class="text-lg font-semibold text-gray-900 dark:text-white">All categories</h1>
@@ -291,5 +293,5 @@ const sortOptions = [
                 </button>
             </div>
         </template>
-    </AppLayout>
+    </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, onUnmounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { Search, Loader2, Plus, Check, X } from 'lucide-vue-next';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
@@ -24,6 +24,30 @@ const searchError = ref('');
 const highlightedIndex = ref(-1);
 const following = ref<string | null>(null);
 const input = ref<HTMLInputElement | null>(null);
+const panel = ref<HTMLElement | null>(null);
+let opener: HTMLElement | null = null;
+let previousOverflow = '';
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+
+/** Keeps Tab and Shift+Tab inside the dialog. */
+function trapTab(e: KeyboardEvent) {
+    if (e.key !== 'Tab' || !panel.value) return;
+    const items = Array.from(panel.value.querySelectorAll<HTMLElement>(FOCUSABLE));
+    if (items.length === 0) { e.preventDefault(); return; }
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (!panel.value.contains(active)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+}
+
+function release() {
+    document.body.style.overflow = previousOverflow;
+    if (opener && opener.isConnected) opener.focus();
+    opener = null;
+}
 
 const runSearch = useDebouncedFn(async () => {
     searching.value = true;
@@ -68,10 +92,17 @@ function follow(cat: SearchResult) {
 
 useDocumentKeydown(() => props.show, (e) => {
     if (e.key === 'Escape') emit('close');
+    else trapTab(e);
 });
 
-watch(() => props.show, async (on) => {
-    if (!on) return;
+watch(() => props.show, async (on, was) => {
+    if (!on) {
+        if (was) release();
+        return;
+    }
+    opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     searchQuery.value = '';
     searchResults.value = [];
     searchError.value = '';
@@ -79,13 +110,15 @@ watch(() => props.show, async (on) => {
     await nextTick();
     input.value?.focus();
 });
+
+onUnmounted(() => { if (props.show) document.body.style.overflow = previousOverflow; });
 </script>
 
 <template>
     <Teleport to="body">
         <div v-if="show" class="fixed inset-0 z-50 flex items-start justify-center p-4 pt-24">
             <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" @click="emit('close')" />
-            <div role="dialog" aria-modal="true" aria-labelledby="follow-category-title"
+            <div ref="panel" role="dialog" aria-modal="true" aria-labelledby="follow-category-title"
                 class="relative w-full max-w-md bg-white dark:bg-zinc-900 rounded-2xl shadow-xl dark:shadow-none p-5">
                 <div class="flex items-center justify-between mb-4">
                     <h2 id="follow-category-title" class="text-lg font-bold text-gray-900 dark:text-white">Follow a category</h2>

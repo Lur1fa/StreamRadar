@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
-import { Search, Pencil, Trash2, X, Package, Loader2, Plus, Check, ArrowUpDown, RefreshCw, LayoutGrid, User } from 'lucide-vue-next';
+import { Search, Pencil, Trash2, X, Package, Loader2, Plus, ArrowUpDown, RefreshCw, LayoutGrid, User } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import { useChipInput } from '@/composables/useChipInput';
-import { useDebouncedFn } from '@/composables/useDebouncedFn';
-import { distinctTags, requestErrorMessage, sizedImage, categoryUrl, channelUrl } from '@/utils';
+import { distinctTags, sizedImage, categoryUrl, channelUrl } from '@/utils';
 import type { Category, GlobalFilters, StreamFilterSet, TagFilter, TrackedChannel } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
 import FollowCategoryDialog from '@/components/FollowCategoryDialog.vue';

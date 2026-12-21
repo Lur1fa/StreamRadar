@@ -7,8 +7,8 @@
 // (the player's live duration, since an unfinished VOD keeps growing). A 429 pauses requests for
 // Retry-After (at least 5 s, doubling), other failures are retried a few times, then reported.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { ArrowDown, ArrowUp } from 'lucide-vue-next';
 import ChatLine from '@/components/ChatLine.vue';
+import ChatPausedButton from '@/components/ChatPausedButton.vue';
 import UserCard from '@/components/UserCard.vue';
 import { useChatLook } from '@/composables/useChatLook';
 import { useChatScroll } from '@/composables/useChatScroll';
@@ -20,6 +20,8 @@ import type { ChatBootstrap, ChatMessage, EmoteEntry } from '@/types';
 type ReplayMessage = Omit<ChatMessage, 'type' | 'channel'> & { offset: number };
 
 const MAX_VISIBLE = 300;
+/** While paused, older messages are kept longer so the ones being read stay. */
+const MAX_PAUSED_VISIBLE = 1000;
 const MAX_CARD_MESSAGES = 50;
 /** Fetch the next window when the player is this close to the furthest fetched offset. */
 const PREFETCH_SECONDS = 20;
@@ -57,7 +59,7 @@ const { attrs: lookAttrs, reverse, alternating } = useChatLook();
 const { chat } = usePrefs();
 const hideFilter = computed(() => (chat.value ? makeHideFilter(chat.value) : () => false));
 const highlighter = computed(() => (chat.value ? makeHighlighter(chat.value) : () => null));
-const { unread, onScroll, toEdge, onAdded, reset: resetScroll } = useChatScroll(scroller, () => reverse.value);
+const { paused, unread, onScroll, onWheel, toEdge, onAdded, reset: resetScroll } = useChatScroll(scroller, () => reverse.value);
 
 const { card, openCard, closeCard, onNameKeydown, isCardUser } = useUserCard(scroller);
 /** The card's user up to the player's position, newest first. */
@@ -81,11 +83,16 @@ let rateLimited = 0;
 let wakeTimer: ReturnType<typeof setTimeout> | null = null;
 let disposed = false;
 
+/** While paused: the id of the oldest message shown when the pause began. */
+const keepFrom = ref<string | null>(null);
+
 const visible = computed(() => {
     const hide = hideFilter.value;
     const out = messages.value.filter((m) => m.offset <= props.time && !hide(m.text));
-    return out.length > MAX_VISIBLE ? out.slice(out.length - MAX_VISIBLE) : out;
+    const kept = keepFrom.value === null ? -1 : out.findIndex((m) => m.id === keepFrom.value);
+    return out.slice(kept === -1 ? -MAX_VISIBLE : Math.max(kept, out.length - MAX_PAUSED_VISIBLE));
 });
+watch(paused, (on) => (keepFrom.value = on ? (visible.value[0]?.id ?? null) : null));
 
 const newestId = computed(() => visible.value[visible.value.length - 1]?.id);
 
@@ -93,10 +100,11 @@ const newestId = computed(() => visible.value[visible.value.length - 1]?.id);
 const shown = computed(() => (reverse.value ? [...visible.value].reverse() : visible.value));
 
 watch(
-    () => visible.value[visible.value.length - 1]?.id,
-    (id, old) => {
-        if (id === undefined || id === old) return;
-        onAdded();
+    () => visible.value[visible.value.length - 1],
+    (newest, old) => {
+        if (newest === undefined || newest.id === old?.id) return;
+        const seen = old ? visible.value.findLastIndex((m) => m.id === old.id || m.offset < old.offset) : -1;
+        onAdded(visible.value.length - 1 - seen);
     },
 );
 
@@ -276,18 +284,10 @@ onBeforeUnmount(() => {
         <div v-if="unavailable" class="px-3 py-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">Chat replay unavailable</div>
 
         <div class="relative flex-1 min-h-0">
-            <div ref="scroller" v-bind="lookAttrs" data-replay-scroller class="h-full overflow-y-auto py-1" @scroll.passive="onScroll" @keydown="onNameKeydown">
+            <div ref="scroller" v-bind="lookAttrs" data-replay-scroller class="h-full overflow-y-auto py-1" @scroll.passive="onScroll" @wheel.passive="onWheel" @keydown="onNameKeydown">
                 <ChatLine v-for="(m, i) in shown" :key="m.id" :message="m" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :highlight="isCardUser(m.login) ? CARD_HIGHLIGHT : highlighter(m)" :clickable="chat?.user_card" :tabbable="m.id === newestId" @open-user="openCard(m, $event)" />
             </div>
-            <button
-                v-if="unread"
-                type="button"
-                :class="['absolute left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-3 py-1 whitespace-nowrap text-xs font-medium rounded-full text-white bg-purple-600 hover:bg-purple-500 shadow', reverse ? 'top-2' : 'bottom-2']"
-                @click="toEdge"
-            >
-                <template v-if="reverse"><ArrowUp class="w-3.5 h-3.5" />More messages above</template>
-                <template v-else><ArrowDown class="w-3.5 h-3.5" />More messages below</template>
-            </button>
+            <ChatPausedButton v-if="paused" :unread="unread" :reverse="reverse" @resume="toEdge" />
             <UserCard v-if="card" :key="card.message.login" :message="card.message" :badges="card.badges" :messages="cardMessages" :actions="[]" replay @close="closeCard" />
         </div>
     </div>

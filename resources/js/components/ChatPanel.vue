@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
-import { ArrowDown, ArrowUp, ShieldCheck } from 'lucide-vue-next';
+import { ShieldCheck } from 'lucide-vue-next';
 import ChatLine from '@/components/ChatLine.vue';
+import ChatPausedButton from '@/components/ChatPausedButton.vue';
 import ModLogPanel from '@/components/ModLogPanel.vue';
 import UserCard from '@/components/UserCard.vue';
 import { useChatLook } from '@/composables/useChatLook';
@@ -17,6 +18,8 @@ import { getEcho } from '@/echo';
 import type { ChatBootstrap, ChatEvent, ChatRoom, EmoteEntry } from '@/types';
 
 const MAX_MESSAGES = 300;
+/** While paused, older messages are kept longer so the ones being read stay. */
+const MAX_PAUSED_MESSAGES = 1000;
 
 /** `fill`: take the height of the parent (the channel page's chat column) instead of a fixed one. */
 const props = defineProps<{ login: string; fill?: boolean }>();
@@ -38,7 +41,7 @@ const { attrs: lookAttrs, reverse, alternating } = useChatLook();
 const { chat } = usePrefs();
 const hideFilter = computed(() => (chat.value ? makeHideFilter(chat.value) : () => false));
 const highlighter = computed(() => (chat.value ? makeHighlighter(chat.value) : () => null));
-const { unread, onScroll, toEdge, onAdded, reset: resetScroll } = useChatScroll(scroller, () => reverse.value);
+const { paused, unread, onScroll, onWheel, toEdge, onAdded, reset: resetScroll } = useChatScroll(scroller, () => reverse.value);
 /** Newest last, or newest first with "Newest messages on top". */
 const shown = computed(() => (reverse.value ? [...items.value].reverse() : items.value));
 const connected = ref(false);
@@ -83,13 +86,13 @@ function apply(events: ChatEvent[]) {
         historyVersion.value++;
     }
     const { items: next, added } = reduceChat(items.value, events, {
-        max: MAX_MESSAGES,
+        max: paused.value ? MAX_PAUSED_MESSAGES : MAX_MESSAGES,
         hide: hideFilter.value,
         deletedStyle: chat.value?.deleted_style ?? 'delete',
         hideShared: chat.value?.hide_shared ?? false,
     });
     items.value = next;
-    if (added) onAdded();
+    if (added > 0) onAdded(added);
     loadRooms(events);
 }
 
@@ -267,7 +270,7 @@ onBeforeUnmount(() => {
             <div v-if="page.props.realtime && !connected && (everConnected || firstAttemptFailed)" class="absolute top-0 inset-x-0 z-10 px-2 py-1 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">
                 Live chat disconnected — reconnecting…
             </div>
-            <div ref="scroller" v-bind="lookAttrs" class="h-full overflow-y-auto py-1" @scroll.passive="onScroll" @keydown="onNameKeydown">
+            <div ref="scroller" v-bind="lookAttrs" class="h-full overflow-y-auto py-1" @scroll.passive="onScroll" @wheel.passive="onWheel" @keydown="onNameKeydown">
                 <template v-for="(item, i) in shown" :key="item.id || undefined">
                     <ChatLine v-if="item.type === 'message'" :message="item" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :deleted="item.deleted" :highlight="highlightOf(item)" :source="roomOf(item.source_room_id)" :clickable="chat?.user_card" :tabbable="item.id === newestId" @open-user="openCard(item, $event)" />
                     <template v-else>
@@ -276,15 +279,7 @@ onBeforeUnmount(() => {
                     </template>
                 </template>
             </div>
-            <button
-                v-if="unread"
-                type="button"
-                :class="['absolute left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-3 py-1 whitespace-nowrap text-xs font-medium rounded-full text-white bg-purple-600 hover:bg-purple-500 shadow', reverse ? 'top-2' : 'bottom-2']"
-                @click="toEdge"
-            >
-                <template v-if="reverse"><ArrowUp class="w-3.5 h-3.5" />More messages above</template>
-                <template v-else><ArrowDown class="w-3.5 h-3.5" />More messages below</template>
-            </button>
+            <ChatPausedButton v-if="paused" :unread="unread" :reverse="reverse" @resume="toEdge" />
             <ModLogPanel v-if="showModLog" :entries="modEntries" />
             <UserCard v-if="card" :key="card.message.login" :message="card.message" :badges="card.badges" :messages="cardMessages" :actions="cardActions" @close="closeCard" />
         </div>

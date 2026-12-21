@@ -731,7 +731,10 @@ class TwitchGqlService
             }
         }
 
-        return $this->clipItem($c) + [
+        $clip = $this->clipItem($c);
+        $clip['broadcaster']['profile_image_url'] = $c['broadcaster']['profileImageURL'] ?? null;
+
+        return $clip + [
             'token' => ['value' => (string) ($token['value'] ?? ''), 'signature' => (string) ($token['signature'] ?? '')],
             'qualities' => $qualities,
         ];

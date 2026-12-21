@@ -22,8 +22,8 @@ export interface PlayerShortcutActions {
 
 /**
  * Twitch's player shortcuts on the document: Space/K play, M mute, F fullscreen, up/down volume,
- * left/right seek and < > speed (not while live). Alt+T and Escape belong to useTheatre (or the player's own theatre on
- * a VOD). Nothing acts while typing, with a modal dialog open, with Ctrl/Meta/Alt held, or for an
+ * left/right seek and < > speed (not while live). Alt+T and Escape belong to useTheatre.
+ * Nothing acts while typing, with a modal dialog open, with Ctrl/Meta/Alt held, or for an
  * event another handler already took. A held toggle key acts once; held arrows repeat.
  */
 export function usePlayerShortcuts(actions: PlayerShortcutActions): void {

@@ -26,6 +26,7 @@ class ClipController extends Controller
         // Metadata only: the playback token and Twitch source URLs never reach the page.
         $clip = collect($clip)->except(['token', 'qualities'])->all();
         $clip['thumbnail_url'] = $images->url($clip['thumbnail_url']);
+        $clip['broadcaster']['profile_image_url'] = $images->url($clip['broadcaster']['profile_image_url'] ?? null);
 
         return Inertia::render('Clip', ['clip' => $clip, 'twitchUrl' => $twitchUrl, 'unavailable' => false]);
     }

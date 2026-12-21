@@ -439,6 +439,11 @@ export interface VideoDetail extends VideoItem {
     owner: { id: string; login: string; display_name: string; profile_image_url: string | null };
 }
 
+/** A clip on its own page. */
+export interface ClipDetail extends ClipItem {
+    broadcaster: ClipItem['broadcaster'] & { profile_image_url: string | null };
+}
+
 /** A clip (thumbnail already behind the relay, still a `{width}x{height}` template). */
 export interface ClipItem {
     id: string;

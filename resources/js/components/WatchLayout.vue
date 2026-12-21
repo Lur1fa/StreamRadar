@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { nextTick, ref, useSlots } from 'vue';
 import { ChevronsLeft } from 'lucide-vue-next';
 import { useTheatre } from '@/composables/useTheatre';
 import { readStored, writeStored } from '@/utils';
@@ -19,7 +19,10 @@ const { theatre, toggle: toggleTheatre } = useTheatre({
 });
 
 const collapsed = ref(readStored<boolean>('sr.chat.collapsed', false) === true);
-const showChat = computed(() => props.active && !collapsed.value);
+const slots = useSlots();
+// Functions: slots are not reactive, but the template reads them anew on every render.
+const hasChat = () => props.active && slots.chat !== undefined;
+const showChat = () => hasChat() && !collapsed.value;
 
 async function setCollapsed(value: boolean) {
     collapsed.value = value;
@@ -41,7 +44,7 @@ const collapseChat = () => setCollapsed(true);
     <div
         :class="[
             'grid grid-cols-1',
-            showChat ? 'lg:grid-cols-[minmax(0,1fr)_340px]' : '',
+            showChat() ? 'lg:grid-cols-[minmax(0,1fr)_340px]' : '',
             theatre ? 'h-dvh bg-black grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]' : 'lg:grid-rows-[auto_1fr]',
         ]"
     >
@@ -51,7 +54,7 @@ const collapseChat = () => setCollapsed(true);
             </div>
 
             <button
-                v-if="active && collapsed"
+                v-if="hasChat() && collapsed"
                 type="button"
                 data-chat-expand
                 aria-label="Show chat"
@@ -62,7 +65,7 @@ const collapseChat = () => setCollapsed(true);
             </button>
         </section>
 
-        <aside v-if="showChat" data-chat-slot :class="['lg:col-start-2 lg:row-start-1', theatre ? 'min-h-0' : 'lg:row-span-2']">
+        <aside v-if="showChat()" data-chat-slot :class="['lg:col-start-2 lg:row-start-1', theatre ? 'min-h-0' : 'lg:row-span-2']">
             <div :class="['relative border-gray-200 dark:border-zinc-800 lg:border-l', theatre ? 'h-full' : 'h-[420px] lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)]']">
                 <slot name="chat" :collapse="collapseChat" />
             </div>

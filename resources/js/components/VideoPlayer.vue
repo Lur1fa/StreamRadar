@@ -13,11 +13,10 @@ import type { RewindState } from '@/composables/usePlayerHost';
 import { usePrefs } from '@/composables/usePrefs';
 import { useRewind } from '@/composables/useRewind';
 import { useVodExtras } from '@/composables/useVodExtras';
-import { isTyping, modalOpen } from '@/utils/keyboard';
 import { initialWatch, nextStep } from '@/utils/latencyWatch';
 import { clickAction, wheelStep } from '@/utils/playerInput';
-import { AUTO, isQuality, matchLevel } from '@/utils/quality';
-import type { LevelOption, Quality } from '@/utils/quality';
+import { AUTO, clipLevel, isQuality, matchLevel } from '@/utils/quality';
+import type { ClipFile, LevelOption, Quality } from '@/utils/quality';
 import { behindLabel, LIVE_WITHIN, LONG_PAUSE_MS, momentLabel, steady } from '@/utils/rewind';
 import { chapterAt, clock, nextSpeed, spanAt, SPEEDS } from '@/utils/seekBar';
 import type { ClickAction } from '@/types';
@@ -29,15 +28,18 @@ const props = withDefaults(defineProps<{
     startAt?: number;
     /** `startAt` is where the account stopped last time: say so and offer to start over. */
     resumed?: boolean;
-    /** Set by a page that owns theatre mode (the channel page): the button then only emits `theatre`. */
+    /** The page is in theatre mode; the button only emits `theatre`. */
     theatre?: boolean;
+    /** `src` answers with a clip's MP4 files instead of a playlist. */
+    clip?: boolean;
     /** In the miniplayer: only the picture; the miniplayer has its own controls. */
     mini?: boolean;
-}>(), { startAt: undefined, resumed: false, theatre: undefined, mini: false });
+}>(), { startAt: undefined, resumed: false, theatre: false, clip: false, mini: false });
 
 const emit = defineEmits<{
     offline: [];
-    theatre: [on: boolean];
+    theatre: [];
+    play: [];
     time: [seconds: number];
     seeked: [seconds: number];
     duration: [seconds: number];
@@ -98,7 +100,6 @@ const menuButton = ref<HTMLButtonElement | null>(null); // the quality button
 const chaptersButton = ref<HTMLButtonElement | null>(null);
 const speedButton = ref<HTMLButtonElement | null>(null);
 const speed = ref(1);
-const theatreButton = ref<HTMLButtonElement | null>(null);
 const fullscreen = ref(false);
 const hint = ref('');
 const showStats = ref(readStored<boolean>('sr.videoStats', false) === true);
@@ -108,10 +109,8 @@ const volume = ref(typeof saved.volume === 'number' ? Math.min(1, Math.max(0, sa
 const muted = ref(saved.muted === true);
 const savedQuality = readStored<unknown>('player.quality', null);
 let wantedQuality: Quality | null = isQuality(savedQuality) ? savedQuality : null; // null is Auto
-const ownTheatre = ref(readStored<boolean>('player.theatre', false) === true);
-const controlledTheatre = computed(() => props.theatre !== undefined);
-const theatre = computed(() => props.theatre ?? ownTheatre.value);
 
+let clipUrls: string[] = []; // by level index
 let rebuilds = 0;
 let endChecks = 0; // rebuilds caused by an ended playlist while the master stayed up
 let checkingEnd = false;
@@ -171,6 +170,11 @@ async function start() {
     if (!atLive.value && lastTime <= 0 && startPosition > 0) expectUserSeek();
     // Until the player has reached the start position, `time` would report 0 and look like a jump.
     startPending = !atLive.value && startPosition > 0 ? { position: startPosition, until: Date.now() + START_PENDING_MS } : null;
+
+    if (props.clip) {
+        await startClip(mine, startPosition);
+        return;
+    }
 
     // A channel that is offline answers 404 (a gone video too); hls.js would only retry forever.
     try {
@@ -283,6 +287,44 @@ async function start() {
     }
 }
 
+/** Its answer also renews the relay cookie, so starting again recovers a clip that was paused for hours. */
+async function startClip(mine: number, position: number) {
+    let files: ClipFile[];
+    try {
+        const res = await fetch(props.src, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        if (mine !== generation) return;
+        if (res.status === 404) {
+            giveUp('This clip is not available', false);
+            return;
+        }
+        unavailable = res.status === 503;
+        if (!res.ok) throw new Error(`clip ${res.status}`);
+        files = (await res.json()).qualities;
+    } catch {
+        if (mine === generation) scheduleRebuild();
+        return;
+    }
+    if (mine !== generation) return;
+    clipUrls = files.map((file) => file.url);
+    levels.value = files.map(clipLevel);
+    selectedLevel.value = Math.max(0, matchLevel(levels.value, wantedQuality)); // no Auto: the best comes first
+    playClip(position);
+}
+
+function playClip(position: number) {
+    const el = video.value;
+    if (!el) return;
+    startPending = position > 0 ? { position, until: Date.now() + START_PENDING_MS } : null;
+    if (position > 0) el.addEventListener('loadedmetadata', () => { el.currentTime = position; }, { once: true });
+    el.src = clipUrls[selectedLevel.value];
+    if (wantsPlay) play();
+}
+
+/** hls.js handles its own errors. */
+function onVideoError() {
+    if (props.clip && !failed.value) scheduleRebuild();
+}
+
 /**
  * hls.js 1.7.5: a seek while a quality's init segment still loads makes every further load abort
  * the one before, forever (video-dev/hls.js#8151). Stopping and starting the loader ends it.
@@ -388,7 +430,8 @@ function retry() {
 function play() {
     const el = video.value;
     if (!el) return;
-    el.play().catch(() => {
+    el.play().catch((error) => {
+        if (error.name !== 'NotAllowedError') return; // the source changed or failed: that starts again by itself
         // Browsers refuse sound before a click: start muted instead.
         el.muted = true;
         muted.value = true;
@@ -451,6 +494,7 @@ function onPause() {
 
 function onPlay() {
     wantsPlay = true;
+    emit('play');
     const paused = pausedAt.value;
     pausedAt.value = null;
     // The live stream has moved on too far: go on in the recording.
@@ -486,6 +530,13 @@ async function closeStats() {
 
 function setQuality(index: number) {
     selectedLevel.value = index;
+    if (props.clip) {
+        // For this clip only: streams keep their Auto.
+        menu.value = null;
+        loading.value = true;
+        playClip(video.value?.currentTime ?? 0);
+        return;
+    }
     if (hls.value) hls.value.currentLevel = index;
     const level = levels.value.find((l) => l.index === index);
     wantedQuality = level ? { label: level.label, height: level.height, fps: level.fps } : null;
@@ -612,46 +663,6 @@ function toggleMute() {
     showHint(muted.value ? 'Muted' : `Volume ${percent()}`);
 }
 
-/** An element that was removed or hidden (v-show, display:none) no longer shows its focus. */
-function hiddenOrRemoved(el: HTMLElement): boolean {
-    return !el.isConnected || el.getClientRects().length === 0;
-}
-
-function toggleTheatre() {
-    if (controlledTheatre.value) {
-        emit('theatre', !theatre.value);
-        return;
-    }
-    ownTheatre.value = !ownTheatre.value;
-    writeStored('player.theatre', ownTheatre.value);
-    emit('theatre', ownTheatre.value);
-    // The page hides its chat in theatre: if that held focus, move it to the player.
-    const focused = document.activeElement;
-    if (!(focused instanceof HTMLElement) || focused === document.body) return;
-    nextTick(() => {
-        if (!hiddenOrRemoved(focused)) return;
-        const button = theatreButton.value;
-        (button && !hiddenOrRemoved(button) ? button : container.value)?.focus();
-    });
-}
-
-/**
- * The player's own theatre (a page that does not own theatre, i.e. a VOD): Alt+T toggles it and
- * Escape leaves it, with useTheatre's rules: not for a key already handled (the quality menu's
- * Escape), not while typing or with a modal dialog open, not in full screen (the browser's Escape).
- */
-function onTheatreKeydown(e: KeyboardEvent) {
-    if (props.mini || controlledTheatre.value || e.defaultPrevented || isTyping(e.target) || modalOpen() || document.fullscreenElement) return;
-
-    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyT') {
-        e.preventDefault();
-        if (!e.repeat) toggleTheatre();
-    } else if (e.key === 'Escape' && ownTheatre.value) {
-        e.preventDefault();
-        toggleTheatre();
-    }
-}
-
 function toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
     else container.value?.requestFullscreen?.();
@@ -673,7 +684,7 @@ function onMouse(e: MouseEvent, button: number) {
     e.preventDefault();
     if (action === 'play') togglePlay();
     else if (action === 'mute') toggleMute();
-    else if (action === 'theatre') toggleTheatre();
+    else if (action === 'theatre') emit('theatre');
     else toggleFullscreen();
 }
 
@@ -874,7 +885,6 @@ defineExpose({
     seekTo,
     focus: () => container.value?.focus({ preventScroll: true }),
     announce: () => {
-        if (!controlledTheatre.value) emit('theatre', ownTheatre.value);
         if (!atLive.value && duration.value > 0) emit('duration', duration.value);
         if (rewound.value) emit('time', currentTime.value);
         emit('rewind', rewindState());
@@ -883,10 +893,7 @@ defineExpose({
 
 onMounted(() => {
     applyVolume();
-    if (!controlledTheatre.value) emit('theatre', ownTheatre.value);
     document.addEventListener('fullscreenchange', onFullscreenChange);
-    // Bubble phase, after the quality menu's capture-phase Escape.
-    document.addEventListener('keydown', onTheatreKeydown);
     if (props.live) startPolling();
     timeTimer = window.setInterval(() => {
         rewind.tick();
@@ -910,7 +917,6 @@ onBeforeUnmount(() => {
     clearTimeout(mutedNoticeTimer);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     document.removeEventListener('keydown', onMenuKeydown, true);
-    document.removeEventListener('keydown', onTheatreKeydown);
     destroyHls();
 });
 </script>
@@ -935,6 +941,7 @@ onBeforeUnmount(() => {
             @durationchange="syncTime"
             @ended="onEnded"
             @waiting="loading = true"
+            @error="onVideoError"
         ></video>
 
         <div v-if="loading && !failed" class="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -1073,7 +1080,7 @@ onBeforeUnmount(() => {
                     </button>
                 </PlayerTooltip>
                 <ul v-if="menu === 'quality'" class="absolute bottom-full right-0 mb-2 min-w-28 py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10" role="menu">
-                    <li v-for="option in [{ index: AUTO, label: 'Auto' }, ...levels]" :key="option.index">
+                    <li v-for="option in clip ? levels : [{ index: AUTO, label: 'Auto' }, ...levels]" :key="option.index">
                         <button
                             type="button"
                             role="menuitemradio"
@@ -1093,7 +1100,7 @@ onBeforeUnmount(() => {
                     </li>
                 </ul>
             </div>
-            <PlayerTooltip v-if="controlledTheatre" v-slot="{ describedby }" :text="theatre ? 'Exit theatre mode' : 'Theatre mode'" :shortcut="SHORTCUTS.theatre">
+            <PlayerTooltip v-slot="{ describedby }" :text="theatre ? 'Exit theatre mode' : 'Theatre mode'" :shortcut="SHORTCUTS.theatre">
                 <button
                     type="button"
                     data-theatre-toggle
@@ -1101,13 +1108,8 @@ onBeforeUnmount(() => {
                     aria-label="Theatre mode (Alt+T)"
                     :aria-describedby="describedby"
                     :aria-pressed="theatre"
-                    @click="toggleTheatre"
+                    @click="$emit('theatre')"
                 >
-                    <PanelTop class="w-5 h-5" />
-                </button>
-            </PlayerTooltip>
-            <PlayerTooltip v-else v-slot="{ describedby }" class="max-lg:hidden" :text="theatre ? 'Exit theatre mode' : 'Theatre mode'" :shortcut="SHORTCUTS.theatre">
-                <button ref="theatreButton" type="button" class="p-1 hover:text-purple-300" :aria-label="theatre ? 'Exit theatre mode' : 'Theatre mode'" :aria-describedby="describedby" @click="toggleTheatre">
                     <PanelTop class="w-5 h-5" />
                 </button>
             </PlayerTooltip>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AUTO, isQuality, matchLevel, type LevelOption } from './quality.ts';
+import { AUTO, clipLevel, isQuality, matchLevel, type LevelOption } from './quality.ts';
 
 const level = (index: number, label: string, height: number, fps: number): LevelOption => ({ index, label, height, fps });
 // Highest bitrate first, with hls.js indexes in another order.
@@ -42,4 +42,10 @@ test('audio only matches itself, and never a video quality', () => {
 test('stored data of another shape is not a choice', () => {
     assert.equal(isQuality({ label: '720p60', height: 720, fps: 60 }), true);
     for (const value of [null, 3, '720p60', {}, { label: '720p60' }, { label: 1, height: 720, fps: 60 }]) assert.equal(isQuality(value), false);
+});
+
+test('clip files become levels', () => {
+    assert.deepEqual(clipLevel({ quality: '1080', frame_rate: 60.03, url: '' }, 0), level(0, '1080p60', 1080, 60));
+    assert.deepEqual(clipLevel({ quality: '480', frame_rate: 30.04, url: '' }, 1), level(1, '480p', 480, 30));
+    assert.deepEqual(clipLevel({ quality: 'source', frame_rate: 0, url: '' }, 2), level(2, 'source', 0, 0));
 });

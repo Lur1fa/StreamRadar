@@ -10,7 +10,8 @@
             "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/3e48bfde-9752-49df-867d-6c48398603ab/landscape/thumb/thumb-0000000000-1920x1080.jpg",
             "broadcaster": {
                 "login": "shroud",
-                "displayName": "shroud"
+                "displayName": "shroud",
+                "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/7ed5e0c6-0191-4eef-8328-4af6e4ea5318-profile_image-300x300.png"
             },
             "curator": {
                 "login": "sirstyx98",

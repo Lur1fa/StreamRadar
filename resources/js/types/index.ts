@@ -199,7 +199,36 @@ export type PageProps = {
     errors: Record<string, string>;
     /** Signed-in users only (shown in the account menu). */
     app?: { version: string; repository: string };
+    /** Signed-in users only: the account's chat and player options (App/Support/Preferences.php). */
+    prefs?: Prefs;
 };
+
+/** Chat options; the server always sends every key, merged over its defaults. */
+export interface ChatPrefs {
+    font_size: number;
+    line_spacing: 'compact' | 'default' | 'comfortable';
+    separators: boolean;
+    separator_color: string;
+    alternating: boolean;
+    alternating_color: string;
+    hide_scrollbar: boolean;
+    reverse: boolean;
+    timestamps: 'hide' | 'show';
+    timestamp_seconds: boolean;
+    timestamp_format: 'locale' | '12' | '24';
+    me_style: 'colored' | 'italic' | 'plain';
+    localized_names: 'display' | 'both' | 'login';
+    emote_spacing: number;
+    emote_scale: number;
+}
+
+/** Player options; filled in by the Player section of Settings. */
+export type PlayerPrefs = Record<string, never>;
+
+export interface Prefs {
+    chat: ChatPrefs;
+    player: PlayerPrefs;
+}
 
 export interface PaginatedData<T> {
     data: T[];

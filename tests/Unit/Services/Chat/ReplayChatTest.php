@@ -45,7 +45,8 @@ test('maps fragments to text and emote ranges', function () {
         'extra_badges' => [['key' => 'ffz:3', 'title' => 'FFZ Supporter', 'url' => '/relay/x']],
     ]);
     expect(array_map(fn ($e) => [$e['id'], $e['start'], $e['end']], $m['emotes']))->toBe([['25', 6, 10], ['1902', 16, 20]])
-        ->and($m['emotes'][0]['url'])->toBe('/relay/test?u=https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0');
+        ->and($m['emotes'][0]['url'])->toBe('/relay/test?u=https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0')
+        ->and($m['emotes'][0]['url2'])->toBe('/relay/test?u=https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/2.0');
 });
 
 test('emote ranges count code points, not bytes or UTF-16 units', function () {

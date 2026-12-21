@@ -2,9 +2,11 @@
 
 namespace App\Services\Watch;
 
+use App\Services\Twitch\GqlCircuitOpen;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
 use App\Support\Redactor;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -24,6 +26,14 @@ class PlaybackService
 
     private const EXPIRY_MARGIN_SECONDS = 60;
 
+    /** Long enough for one pass through the player-type list. */
+    private const MASTER_LOCK_SECONDS = 30;
+
+    private const MASTER_LOCK_WAIT_SECONDS = 5;
+
+    /** After every type failed, how long the cached master is served before trying again. */
+    private const HOLD_SECONDS = 30;
+
     public function __construct(private TwitchGqlService $twitch, private PlayerTypes $playerTypes) {}
 
     /**
@@ -39,10 +49,13 @@ class PlaybackService
     /**
      * The channel's master and the player type it was fetched as.
      *
-     * While the channel switches type (its cached master is of another type),
-     * a type whose token or usher request fails is skipped and the next one is
-     * tried. Outside a switch, and on the final fallback, the failure is thrown
-     * as before, so a transient error never skips the type in use.
+     * A master is fetched as the channel's active type. When that type's token
+     * or usher request fails, the type is skipped and the next one is tried; a
+     * type-specific refusal (PlaybackForbidden) counts too while switching away
+     * from a cached master. When every type fails, or the GraphQL breaker is
+     * open (never a type failure), the cached master keeps being served with
+     * its own source, as before ad avoidance; with none, the failure is thrown.
+     * One request per channel refetches at a time (the master lock).
      *
      * @return array{source: string, variants: list<Variant>}
      *
@@ -50,30 +63,97 @@ class PlaybackService
      */
     public function liveMaster(string $login, bool $refresh = false): array
     {
-        $key = $this->masterKey($login);
-        $previous = $this->liveSource($login);
+        $seen = $this->cachedMaster($login);
+        if (! $refresh && $seen !== null
+            && ($seen['source'] === $this->playerTypes->active($login) || Cache::has($this->holdKey($login)))) {
+            return $seen;
+        }
+
+        try {
+            return Cache::lock($this->masterKey($login).':lock', self::MASTER_LOCK_SECONDS)
+                ->block(self::MASTER_LOCK_WAIT_SECONDS, fn () => $this->refetchMaster($login, $refresh, $seen));
+        } catch (LockTimeoutException) {
+            throw new TwitchUnavailable('Live master is being fetched by another request');
+        }
+    }
+
+    /**
+     * Under the master lock: the master as the first type that answers.
+     *
+     * @param  array{source: string, variants: list<Variant>}|null  $seen  the cached master before the lock
+     * @return array{source: string, variants: list<Variant>}
+     *
+     * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable
+     */
+    private function refetchMaster(string $login, bool $refresh, ?array $seen): array
+    {
+        $previous = $this->cachedMaster($login);
+        // Another request refetched while this one waited for the lock.
+        if ($previous !== null && $previous['source'] === $this->playerTypes->active($login) && (! $refresh || $previous != $seen)) {
+            return $previous;
+        }
+        // A refresh means the cached master's token is spent: it cannot stand in.
+        $standIn = $refresh ? null : $previous;
         $tried = [];
 
         while (true) {
             $source = $this->playerTypes->active($login);
-
-            // A master fetched as another player type is stale: the channel has switched.
-            $cached = $refresh ? null : Cache::get($key);
-            if (is_array($cached) && is_array($cached['variants'] ?? null) && ($cached['source'] ?? null) === $source) {
-                return ['source' => $source, 'variants' => array_map(fn (array $v) => new Variant(...$v), $cached['variants'])];
+            if ($standIn !== null && $standIn['source'] === $source) {
+                return $standIn;
             }
 
             try {
-                return ['source' => $source, 'variants' => $this->fetchMaster($login, $source)];
-            } catch (TwitchUnavailable $e) {
-                $switching = $previous !== null && $previous !== $source;
-                if ($source === PlayerTypes::FINAL || ! $switching || isset($tried[$source])) {
-                    throw $e;
+                $variants = $this->fetchMaster($login, $source);
+                Cache::forget($this->holdKey($login));
+
+                return ['source' => $source, 'variants' => $variants];
+            } catch (GqlCircuitOpen $e) {
+                return $this->standIn($login, $standIn, $e);
+            } catch (TwitchUnavailable|PlaybackForbidden $e) {
+                $switchingAway = $previous !== null && $previous['source'] !== $source;
+                if ($e instanceof PlaybackForbidden && ! $switchingAway) {
+                    throw $e; // the channel itself is refused, as today
+                }
+                if ($source === PlayerTypes::FINAL || isset($tried[$source])) {
+                    return $this->standIn($login, $standIn, $e);
                 }
                 $tried[$source] = true;
                 $this->playerTypes->switchFrom($login, $source, 'could not be fetched ('.Redactor::message($e->getMessage()).')');
             }
         }
+    }
+
+    /**
+     * Every type failed: keep serving the cached master, and leave the list
+     * alone for a while, so polls do not ask Twitch for tokens every second.
+     *
+     * @param  array{source: string, variants: list<Variant>}|null  $standIn
+     * @return array{source: string, variants: list<Variant>}
+     */
+    private function standIn(string $login, ?array $standIn, TwitchUnavailable|PlaybackForbidden $e): array
+    {
+        if ($standIn === null) {
+            throw $e;
+        }
+        Cache::put($this->holdKey($login), true, self::HOLD_SECONDS);
+
+        return $standIn;
+    }
+
+    /** @return array{source: string, variants: list<Variant>}|null */
+    private function cachedMaster(string $login): ?array
+    {
+        $cached = Cache::get($this->masterKey($login));
+        if (! is_array($cached) || ! is_array($cached['variants'] ?? null) || ! is_string($cached['source'] ?? null)) {
+            return null;
+        }
+
+        return ['source' => $cached['source'], 'variants' => array_map(fn (array $v) => new Variant(...$v), $cached['variants'])];
+    }
+
+    private function holdKey(string $login): string
+    {
+        return $this->masterKey($login).':hold';
     }
 
     /**

@@ -9,6 +9,7 @@ use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 
 /*
  * Live streams are requested from Twitch as the channel's active player type
@@ -379,27 +380,140 @@ test('a failed token for the next type skips to the one after', function () {
         && str_ends_with($m, 'on chan; switching to popout/ios'))->once();
 });
 
-test('a failed token outside a switch does not skip the type', function () {
+test('a failed token with no cached master moves on to the next type', function () {
+    Log::spy();
     $this->tokenStatus['popout/web'] = 500;
 
-    $this->get('/watch/live/chan/720p60.m3u8')->assertStatus(503);
+    $this->get('/watch/live/chan/720p60.m3u8')->assertOk();
+
+    expect(ptfLastPlaylist())->toBe('frontpage-web-2')
+        ->and(app(PlayerTypes::class)->active('chan'))->toBe('frontpage/web')
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/web')
+        ->and(app(PlayerTypes::class)->switchedAt('chan'))->toBe(1797364980);
+    Log::shouldHaveReceived('info')->withArgs(fn (string $m) => str_starts_with($m, 'Player type popout/web could not be fetched'))->once();
+
+    // Even after the master expires, popout stays skipped: no 503 loop.
+    $this->travel(11)->minutes();
+    $this->get('/watch/live/chan/720p60.m3u8')->assertOk();
+    expect(ptfLastPlaylist())->toBe('frontpage-web-2');
+});
+
+test('a type forbidden at usher with no cached master stays channel-wide', function () {
+    $this->usherStatusFor['popout/web'] = 403;
+
+    $this->get('/watch/live/chan/master.m3u8')->assertForbidden();
 
     expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/web')
         ->and(app(PlayerTypes::class)->switchedAt('chan'))->toBeNull();
 });
 
-test('a failed token on site/web propagates as today', function () {
+test('a type forbidden at usher while switching is skipped', function () {
+    $this->adsOn['popout/web'] = true;
+    $this->usherStatusFor['frontpage/web'] = 403;
+
+    ptfFetch();
+    $this->travel(1100)->milliseconds();
+    ptfFetch();
+
+    expect(ptfLastPlaylist())->toBe('popout-ios-2')
+        ->and(app(PlayerTypes::class)->active('chan'))->toBe('popout/ios');
+});
+
+test('an open GraphQL circuit breaker skips nothing', function () {
+    Cache::put('twitch_gql_circuit_open', true, 60);
+
+    // No cached master: today's 503, no type skipped, no token asked for.
+    $this->get('/watch/live/chan/720p60.m3u8')->assertStatus(503);
+    expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/web')
+        ->and(app(PlayerTypes::class)->switchedAt('chan'))->toBeNull()
+        ->and($this->tokenRequests)->toBe([]);
+
+    // During a switch: the loop stops at once and the cached master keeps playing.
+    Cache::forget('twitch_gql_circuit_open');
+    $this->travel(4)->seconds();
+    ptfFetch();
+    $this->adsOn['popout/web'] = true;
+    $this->travel(1100)->milliseconds();
+    ptfFetch(); // ad: popout skipped
+    Cache::put('twitch_gql_circuit_open', true, 60);
+    $requests = ptfPlaylistRequests();
+    $this->travel(1100)->milliseconds();
+    ptfFetch();
+
+    expect(app(PlayerTypes::class)->active('chan'))->toBe('frontpage/web')
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web')
+        ->and(ptfPlaylistRequests())->toBe($requests + 1)
+        ->and(ptfLastPlaylist())->toBe('popout-web-2')
+        ->and($this->tokenRequests)->toHaveCount(1);
+});
+
+test('a failed token on site/web keeps the previous master playing', function () {
     Setting::set('twitch_player_types', 'popout/web');
     $this->adsOn['popout/web'] = true;
     $this->tokenStatus['site/web'] = 500;
 
     ptfFetch();
-    $this->travel(1100)->milliseconds();
-    $body = ptfFetch(); // the token fails; what we have is served
+    foreach (range(1, 10) as $i) {
+        $this->travel(2)->seconds();
+        $this->upstream = ['from' => $i, 'useq' => 500 + $i];
+        $requests = ptfPlaylistRequests();
+        $body = ptfFetch();
 
+        // Upstream fetches carry on from the previous (popout) master.
+        expect(ptfPlaylistRequests())->toBe($requests + 1)
+            ->and(ptfLastPlaylist())->toBe('popout-web-2');
+    }
+
+    // Today's freeze: the break goes on, its chunks are left out.
     expect(substr_count($body, '#EXTINF'))->toBe(6)
         ->and(app(PlayerTypes::class)->active('chan'))->toBe('site/web')
-        ->and(ptfLastPlaylist())->toBe('popout-web-2');
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
+    // site/web is retried now and then, not on every poll.
+    $siteTokens = array_filter($this->tokenRequests, fn ($t) => $t['player_type'] === 'site');
+    expect(count($siteTokens))->toBeLessThanOrEqual(2);
+});
+
+test('when every type fails during a switch the previous master keeps playing', function () {
+    $this->adsOn['popout/web'] = true;
+    foreach (['frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'] as $entry) {
+        $this->tokenStatus[$entry] = 500;
+    }
+
+    ptfFetch();
+    foreach (range(1, 10) as $i) {
+        $this->travel(2)->seconds();
+        $this->upstream = ['from' => $i, 'useq' => 500 + $i];
+        $requests = ptfPlaylistRequests();
+        ptfFetch();
+        expect(ptfPlaylistRequests())->toBe($requests + 1)
+            ->and(ptfLastPlaylist())->toBe('popout-web-2');
+    }
+
+    // One pass through the list, not one per poll: the app-wide breaker stays shut.
+    expect(array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests))
+        ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'])
+        ->and(Cache::has('twitch_gql_circuit_open'))->toBeFalse();
+});
+
+test('a request waiting on the master lock uses the master fetched meanwhile', function () {
+    ptfFetch();
+    app(PlayerTypes::class)->skip('chan', 'popout/web');
+
+    // Another quality holds the lock and is fetching frontpage's master.
+    $holder = Cache::lock('watch:live:chan:master:lock', 30);
+    expect($holder->get())->toBeTrue();
+    $cached = Cache::get('watch:live:chan:master');
+    Sleep::fake();
+    Sleep::whenFakingSleep(function () use ($holder, $cached) {
+        Cache::put('watch:live:chan:master', ['source' => 'frontpage/web', 'variants' => $cached['variants']], 600);
+        $holder->release();
+    });
+
+    $master = app(PlaybackService::class)->liveMaster('chan');
+
+    expect($master['source'])->toBe('frontpage/web')
+        ->and($this->tokenRequests)->toHaveCount(1);
+    Sleep::assertSleptTimes(1);
 });
 
 test('a break on every type ends on site/web with today\'s freeze, then returns to popout', function () {

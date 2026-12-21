@@ -248,7 +248,7 @@ test('videoComments maps messages around an offset', function () {
     $list = app(TwitchGqlService::class)->videoComments('2958742009', 600);
 
     expect($list)->toHaveCount(count($nodes))
-        ->and(vodKeys($list[0]))->toBe(['badges', 'color', 'fragments', 'id', 'login', 'name', 'offset'])
+        ->and(vodKeys($list[0]))->toBe(['badges', 'color', 'fragments', 'id', 'login', 'name', 'offset', 'user_id'])
         ->and($list[0]['offset'])->toBeInt()
         ->and($list[0]['fragments'])->toBe([
             ['text' => 'prob abused one of those gold farming spots ', 'emote_id' => null],

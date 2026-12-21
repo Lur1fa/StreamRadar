@@ -12,7 +12,7 @@ beforeEach(function () {
         {
             return $url === null ? null : '/relay/test?u='.$url;
         }
-    });
+    }, userBadges(['1001' => [['key' => 'ffz:3', 'title' => 'FFZ Supporter', 'url' => '/relay/x']]]));
     $this->map = fn (string $line) => $this->mapper->map(IrcMessage::parse($line));
 });
 
@@ -51,7 +51,7 @@ test('maps reply info unescaped', function () {
 
 test('maps USERNOTICE with and without a message', function () {
     $e = ($this->map)('@id=n1;system-msg=5\sraiders\sfrom\sViewerX :tmi.twitch.tv USERNOTICE #chan');
-    expect($e)->toBe(['type' => 'notice', 'channel' => 'chan', 'id' => 'n1', 'text' => '5 raiders from ViewerX', 'message' => null]);
+    expect($e)->toBe(['type' => 'notice', 'channel' => 'chan', 'id' => 'n1', 'text' => '5 raiders from ViewerX', 'source_room_id' => null, 'message' => null]);
 
     $e = ($this->map)('@id=n2;system-msg=Sub;display-name=Viewer1 :tmi.twitch.tv USERNOTICE #chan :great stream');
     expect($e['message'])->toMatchArray(['id' => 'n2', 'text' => 'great stream', 'name' => 'Viewer1'])
@@ -93,3 +93,34 @@ test('USERNOTICE message name falls back to the login tag', function () {
     $e = ($this->map)('@display-name=;id=n4;login=Viewer2;msg-id=resub;system-msg=x :tmi.twitch.tv USERNOTICE #chan :hi');
     expect($e['message'])->toMatchArray(['login' => 'viewer2', 'name' => 'viewer2']);
 });
+
+test('the mapper adds user_id and extra_badges', function () {
+    $e = ($this->map)('@id=m1;user-id=1001 :viewer1!viewer1@viewer1.tmi.twitch.tv PRIVMSG #chan :hi');
+    expect($e['user_id'])->toBe('1001')->and(array_column($e['extra_badges'], 'key'))->toBe(['ffz:3']);
+
+    $e = ($this->map)('@id=m2 :viewer1!viewer1@viewer1.tmi.twitch.tv PRIVMSG #chan :hi');
+    expect($e['user_id'])->toBe('')->and($e['extra_badges'])->toBe([]);
+});
+
+test('shared chat messages carry the source room, own messages none', function () {
+    $line = fn (string $source) => "@id=m1;room-id=1000{$source} :viewer1!viewer1@viewer1.tmi.twitch.tv PRIVMSG #chan :hi";
+
+    expect(($this->map)($line(';source-room-id=2000'))['source_room_id'])->toBe('2000')
+        ->and(($this->map)($line(';source-room-id=1000'))['source_room_id'])->toBeNull()
+        ->and(($this->map)($line(''))['source_room_id'])->toBeNull()
+        ->and(($this->map)('@id=n1;room-id=1000;source-room-id=2000;msg-id=sharedchatnotice;system-msg=x :tmi.twitch.tv USERNOTICE #chan')['source_room_id'])->toBe('2000');
+});
+
+test('gifs are parsed and asked for by id, without the tracking query', function () {
+    $e = ($this->map)(trim(file_get_contents(base_path('tests/Fixtures/chat/gif_lines.txt'))));
+
+    expect($e['text'])->toBe('[No Way What GIF by Freeform]')
+        ->and($e['gifs'])->toBe([[
+            'id' => 'JhSL4vfyXR1HVgYm3s', 'start' => 0, 'end' => 28,
+            'url' => '/relay/test?u=https://media.giphy.com/media/JhSL4vfyXR1HVgYm3s/200.webp',
+        ]]);
+});
+
+test('a malformed gifs tag is ignored', function (string $tag) {
+    expect(($this->map)("@id=m1;gifs={$tag} :viewer1!viewer1@viewer1.tmi.twitch.tv PRIVMSG #chan :hi")['gifs'])->toBe([]);
+})->with(['x', '0-4', '0-4|../x|https://media1.giphy.com/a', '0-4|abc|https://evil.example/media1.giphy.com/', '0-4|abc|']);

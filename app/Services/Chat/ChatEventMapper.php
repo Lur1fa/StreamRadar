@@ -6,7 +6,7 @@ use App\Services\Relay\ImageRelay;
 
 final class ChatEventMapper
 {
-    public function __construct(private ImageRelay $images) {}
+    public function __construct(private ImageRelay $images, private ThirdPartyBadges $userBadges) {}
 
     /** @return array<string, mixed>|null */
     public function map(IrcMessage $m): ?array
@@ -20,6 +20,7 @@ final class ChatEventMapper
                 'channel' => $channel,
                 'id' => $m->tags['id'] ?? '',
                 'text' => $m->tags['system-msg'] ?? '',
+                'source_room_id' => $this->sourceRoom($m),
                 'message' => ($m->trailing !== null && $m->trailing !== '') ? $this->message($m) : null,
             ],
             'CLEARMSG' => $channel === null ? null : [
@@ -58,16 +59,46 @@ final class ChatEventMapper
 
         return [
             'id' => $m->tags['id'] ?? '',
+            'user_id' => $m->tags['user-id'] ?? '',
             'login' => $login,
             'name' => $name,
             'color' => ($m->tags['color'] ?? '') !== '' ? $m->tags['color'] : null,
             'badges' => $this->badges($m->tags['badges'] ?? ''),
+            'extra_badges' => $this->userBadges->for($m->tags['user-id'] ?? ''),
             'text' => $text,
             'action' => $action,
             'emotes' => $this->emotes($m->tags['emotes'] ?? ''),
+            'gifs' => $this->gifs($m->tags['gifs'] ?? ''),
+            'source_room_id' => $this->sourceRoom($m),
             'reply' => $replyLogin !== '' ? ['login' => $replyLogin, 'text' => $m->tags['reply-parent-msg-body'] ?? ''] : null,
             'ts' => (int) ($m->tags['tmi-sent-ts'] ?? 0),
         ];
+    }
+
+    /** The channel a Shared Chat message was written in, when that is not this one. */
+    private function sourceRoom(IrcMessage $m): ?string
+    {
+        $source = $m->tags['source-room-id'] ?? '';
+
+        return $source === '' || $source === ($m->tags['room-id'] ?? '') ? null : $source;
+    }
+
+    /**
+     * `start-end|id|url`. The tag's own URL carries a tracking query and a full-size file, so the
+     * image is asked for by its GIPHY id instead, 200 px high.
+     *
+     * @return list<array{id: string, start: int, end: int, url: ?string}>
+     */
+    private function gifs(string $raw): array
+    {
+        preg_match_all('#(?<![^,/])(\d{1,4})-(\d{1,4})\|([A-Za-z0-9]{1,64})\|https://[a-z0-9]+\.giphy\.com/#', $raw, $found, PREG_SET_ORDER);
+
+        return array_map(fn (array $g) => [
+            'id' => $g[3],
+            'start' => (int) $g[1],
+            'end' => (int) $g[2],
+            'url' => $this->images->url("https://media.giphy.com/media/{$g[3]}/200.webp"),
+        ], array_slice($found, 0, 10));
     }
 
     /** @return list<array{set: string, version: string}> */

@@ -1,4 +1,28 @@
-export type ChatToken = { kind: 'text'; value: string } | { kind: 'emote'; name: string; url: string };
+import type { EmoteEntry } from '@/types';
+
+/** Chat text to tokens. Only type imports: tested with Node. */
+
+export interface EmoteImage {
+    name: string;
+    url: string;
+    url2: string | null;
+}
+
+export type EmoteToken = EmoteImage & {
+    kind: 'emote';
+    /** Zero-width emotes drawn over this one. */
+    overlays: EmoteImage[];
+    /** It (or an overlay) is not on 7TV's public list. */
+    unlisted: boolean;
+};
+
+export type ChatToken = { kind: 'text'; value: string } | { kind: 'gif'; name: string; url: string } | EmoteToken;
+
+export interface TokenOptions {
+    /** Stack zero-width emotes on the emote before them. */
+    effects: boolean;
+    unlisted: 'show' | 'blur' | 'hide';
+}
 
 interface EmoteRange {
     start: number;
@@ -13,23 +37,37 @@ function pushText(out: ChatToken[], value: string) {
     else out.push({ kind: 'text', value });
 }
 
+/** Put a zero-width emote on the emote before it (only whitespace between); false when there is none. */
+function stack(out: ChatToken[], name: string, entry: EmoteEntry): boolean {
+    const last = out[out.length - 1];
+    const spaced = last?.kind === 'text' && /^\s+$/.test(last.value);
+    const base = spaced ? out[out.length - 2] : last;
+    if (base?.kind !== 'emote') return false;
+    if (spaced) out.pop();
+    base.overlays.push({ name, url: entry.u, url2: entry.u2 });
+    if (entry.h) base.unlisted = true;
+    return true;
+}
+
 /** Split a text part into words and whitespace, replacing third-party emote words. */
-function words(out: ChatToken[], text: string, thirdParty: Map<string, string>) {
+function words(out: ChatToken[], text: string, thirdParty: Map<string, EmoteEntry>, opts: TokenOptions) {
     for (const piece of text.split(/(\s+)/)) {
-        const url = piece !== '' && !/^\s+$/.test(piece) ? thirdParty.get(piece) : undefined;
-        if (url) out.push({ kind: 'emote', name: piece, url });
-        else pushText(out, piece);
+        const entry = piece !== '' && !/^\s+$/.test(piece) ? thirdParty.get(piece) : undefined;
+        if (!entry || (entry.h && opts.unlisted === 'hide')) pushText(out, piece);
+        else if (!(entry.z && opts.effects && stack(out, piece, entry))) {
+            out.push({ kind: 'emote', name: piece, url: entry.u, url2: entry.u2, overlays: [], unlisted: entry.h === true });
+        }
     }
 }
 
 /**
- * Tokenize chat text. Twitch emote positions are inclusive code-point indices and
+ * Tokenize chat text. Twitch emote and GIF positions are inclusive code-point indices and
  * are untrusted: they are clamped, and invalid or overlapping ranges are ignored.
  */
-export function tokenize(text: string, twitchEmotes: EmoteRange[], thirdParty: Map<string, string>): ChatToken[] {
+export function tokenize(text: string, twitchEmotes: EmoteRange[], thirdParty: Map<string, EmoteEntry>, opts: TokenOptions, gifs: EmoteRange[] = []): ChatToken[] {
     const chars = Array.from(text);
     const out: ChatToken[] = [];
-    const ranges = [...twitchEmotes].sort((a, b) => a.start - b.start);
+    const ranges = [...twitchEmotes.map((r) => ({ ...r, gif: false })), ...gifs.map((r) => ({ ...r, gif: true }))].sort((a, b) => a.start - b.start);
 
     let cursor = 0;
     for (const r of ranges) {
@@ -37,11 +75,13 @@ export function tokenize(text: string, twitchEmotes: EmoteRange[], thirdParty: M
         if (r.start > r.end || r.start < cursor || r.start >= chars.length) continue;
         const end = Math.min(r.end, chars.length - 1);
         if (!r.url) continue;
-        words(out, chars.slice(cursor, r.start).join(''), thirdParty);
-        out.push({ kind: 'emote', name: chars.slice(r.start, end + 1).join(''), url: r.url });
+        words(out, chars.slice(cursor, r.start).join(''), thirdParty, opts);
+        const name = chars.slice(r.start, end + 1).join('');
+        if (r.gif) out.push({ kind: 'gif', name, url: r.url });
+        else out.push({ kind: 'emote', name, url: r.url, url2: null, overlays: [], unlisted: false });
         cursor = end + 1;
     }
-    words(out, chars.slice(cursor).join(''), thirdParty);
+    words(out, chars.slice(cursor).join(''), thirdParty, opts);
 
     return out;
 }

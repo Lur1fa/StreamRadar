@@ -121,6 +121,45 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <input id="chat-emote-scale" type="range" min="0.5" max="3" step="0.25" :value="chat.emote_scale" :class="rangeClass" @input="set('emote_scale', num($event))" />
                 <span :class="valueClass">{{ chat.emote_scale }}×</span>
             </SettingRow>
+            <SettingRow label="Emote effects" description="Stack zero-width emotes on the emote before them." for="chat-emote-effects">
+                <ToggleSwitch id="chat-emote-effects" :model-value="chat.emote_effects" @update:model-value="set('emote_effects', $event)" />
+            </SettingRow>
+            <SettingRow label="Emote image format" description="Used for 7TV emotes in chats you open from now on." for="chat-emote-format">
+                <select id="chat-emote-format" :class="selectClass" :value="chat.emote_format" @change="set('emote_format', str($event))">
+                    <option value="webp">WEBP</option>
+                    <option value="avif">AVIF (smaller, newer browsers)</option>
+                </select>
+            </SettingRow>
+            <SettingRow label="Unlisted 7TV emotes" description="Emotes that 7TV has not approved for its public list." for="chat-unlisted-emotes">
+                <select id="chat-unlisted-emotes" :class="selectClass" :value="chat.unlisted_emotes" @change="set('unlisted_emotes', str($event))">
+                    <option value="show">Show</option>
+                    <option value="blur">Blur until hovered</option>
+                    <option value="hide">Show as text</option>
+                </select>
+            </SettingRow>
+            <SettingRow label="Twitch GIFs" description="GIFs that viewers send from Twitch's GIF picker." for="chat-gif-mode">
+                <select id="chat-gif-mode" :class="selectClass" :value="chat.gif_mode" @change="set('gif_mode', str($event))">
+                    <option value="emote">Emote-sized</option>
+                    <option value="full">Full size</option>
+                    <option value="hidden">Hidden</option>
+                </select>
+            </SettingRow>
+
+            <h4 :class="subheadClass">Shared Chat</h4>
+            <SettingRow label="Hide shared chat messages" description="Hide messages that come from other channels during a Shared Chat." for="chat-hide-shared">
+                <ToggleSwitch id="chat-hide-shared" :model-value="chat.hide_shared" @update:model-value="set('hide_shared', $event)" />
+            </SettingRow>
+            <SettingRow label="Shared chat indicator" description="Show the source channel's avatar on those messages." for="chat-shared-indicator" :disabled="chat.hide_shared">
+                <ToggleSwitch id="chat-shared-indicator" :model-value="chat.shared_indicator" :disabled="chat.hide_shared" @update:model-value="set('shared_indicator', $event)" />
+            </SettingRow>
+
+            <h4 :class="subheadClass">Badges</h4>
+            <SettingRow label="FrankerFaceZ badges" description="Shown after the Twitch badges." for="chat-badges-ffz">
+                <ToggleSwitch id="chat-badges-ffz" :model-value="chat.badges_ffz" @update:model-value="set('badges_ffz', $event)" />
+            </SettingRow>
+            <SettingRow label="Chatterino badges" for="chat-badges-chatterino">
+                <ToggleSwitch id="chat-badges-chatterino" :model-value="chat.badges_chatterino" @update:model-value="set('badges_chatterino', $event)" />
+            </SettingRow>
 
             <h4 :class="subheadClass">Filtering</h4>
             <SettingRow label="Hide phrases" description="Hide messages that match your rules or an enabled preset." for="chat-phrase-hiding">

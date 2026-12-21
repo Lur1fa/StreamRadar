@@ -15,7 +15,7 @@ class ReplayChat
 {
     private const TTL = 300;
 
-    public function __construct(private TwitchGqlService $twitch, private ImageRelay $images) {}
+    public function __construct(private TwitchGqlService $twitch, private ImageRelay $images, private ThirdPartyBadges $userBadges) {}
 
     /**
      * About 60 messages around the exact offset (Twitch's window is centred on it).
@@ -62,13 +62,17 @@ class ReplayChat
 
         return [
             'id' => $c['id'],
+            'user_id' => $c['user_id'] ?? '',
             'login' => $c['login'],
             'name' => $c['name'] !== '' ? $c['name'] : $c['login'],
             'color' => ($c['color'] ?? '') !== '' ? $c['color'] : null,
             'badges' => $c['badges'],
+            'extra_badges' => $this->userBadges->for($c['user_id'] ?? ''),
             'text' => $text,
             'action' => false,
             'emotes' => $emotes,
+            'gifs' => [],
+            'source_room_id' => null,
             'reply' => null,
             'ts' => 0,
             'offset' => $c['offset'],

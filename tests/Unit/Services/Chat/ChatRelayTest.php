@@ -16,7 +16,7 @@ function chatRelay(): ChatRelay
         {
             return $url === null ? null : '/relay/test?u='.$url;
         }
-    }));
+    }, userBadges()));
 }
 
 function privmsg(string $channel, string $text, string $id = 'm1'): string

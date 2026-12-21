@@ -9,6 +9,8 @@ export interface ReduceOptions {
     /** True for a message text that must not be shown. */
     hide: (text: string) => boolean;
     deletedStyle: ChatPrefs['deleted_style'];
+    /** Leave out Shared Chat messages from other channels. */
+    hideShared?: boolean;
 }
 
 const loginOf = (i: Item) => (i.type === 'message' ? i.login : i.message?.login);
@@ -25,6 +27,7 @@ export function reduceChat(items: Item[], events: ChatEvent[], opts: ReduceOptio
             case 'message':
             case 'notice': {
                 if (e.id && next.some((i) => i.id === e.id)) break;
+                if (opts.hideShared && e.source_room_id) break;
                 const text = e.type === 'message' ? e.text : e.message?.text;
                 if (text !== undefined && opts.hide(text)) break;
                 next = [...next, e];

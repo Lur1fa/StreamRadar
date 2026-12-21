@@ -6,6 +6,7 @@ use App\Services\Chat\ChatAssets;
 use App\Services\Chat\ChatDemand;
 use App\Services\Chat\RecentMessages;
 use App\Services\Chat\ReplayChat;
+use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
 use Illuminate\Http\JsonResponse;
@@ -15,9 +16,11 @@ use Illuminate\Support\Facades\Cache;
 
 class ChatController extends Controller
 {
-    public function bootstrap(string $login, TwitchGqlService $twitch, ChatAssets $assets, RecentMessages $recent): JsonResponse
+    public function bootstrap(string $login, Request $request, TwitchGqlService $twitch, ChatAssets $assets, RecentMessages $recent): JsonResponse
     {
         $login = strtolower($login);
+        // The person's emote format; the 7TV files differ per format.
+        $format = in_array($request->query('format'), ChatAssets::FORMATS, true) ? $request->query('format') : 'webp';
 
         try {
             $channelId = Cache::get("chat:channel-id:{$login}");
@@ -33,12 +36,48 @@ class ChatController extends Controller
             return response()->json([
                 'channel_id' => $channelId,
                 'badges' => (object) $assets->badges($channelId),
-                'emotes' => (object) $assets->emotes($channelId),
+                'emotes' => (object) $assets->emotes($channelId, $format),
                 'recent' => $recent->for($login),
             ]);
         } catch (TwitchUnavailable) {
             return response()->json(['error' => 'unavailable'], 503);
         }
+    }
+
+    /** Name and avatar of the channels in a Shared Chat, by id. */
+    public function rooms(Request $request, TwitchGqlService $twitch, ImageRelay $images): JsonResponse
+    {
+        $request->validate(['ids' => ['required', 'string', 'regex:/^\d{1,20}(,\d{1,20}){0,19}$/']]);
+        $ids = array_values(array_unique(explode(',', $request->query('ids'))));
+
+        $rooms = [];
+        $missing = [];
+        foreach ($ids as $id) {
+            $cached = Cache::get("chat:room:{$id}");
+            if ($cached === null) {
+                $missing[] = $id;
+            } else {
+                $rooms[$id] = $cached;
+            }
+        }
+
+        try {
+            $found = $missing === [] ? [] : array_column($twitch->getUsersByIds($missing), null, 'id');
+        } catch (TwitchUnavailable) {
+            return response()->json(['error' => 'unavailable'], 503);
+        }
+        foreach ($missing as $id) {
+            $user = $found[$id] ?? null;
+            // An unknown id is cached as false: null would read as a miss.
+            $rooms[$id] = $user === null ? false : [
+                'login' => $user['login'],
+                'display_name' => $user['display_name'],
+                'avatar' => $images->url($user['profile_image_url']),
+            ];
+            Cache::put("chat:room:{$id}", $rooms[$id], 3600);
+        }
+
+        return response()->json((object) array_filter($rooms));
     }
 
     public function presence(string $login, ChatDemand $demand): Response

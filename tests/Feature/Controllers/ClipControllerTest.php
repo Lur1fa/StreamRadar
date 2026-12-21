@@ -31,6 +31,7 @@ test('the clip page has relayed images, no tokens and the Twitch link', function
             ->missing('clip.qualities'));
 
     expect($response->inertiaProps('clip.thumbnail_url'))->toStartWith('/relay/img/');
+    expect($response->inertiaProps('clip.broadcaster.profile_image_url'))->toStartWith('/relay/img/');
     assertNoThirdPartyImageUrls($response->inertiaProps());
     expect(json_encode($response->inertiaProps()))->not->toContain('cloudfront')->not->toContain('sourceURL');
 });

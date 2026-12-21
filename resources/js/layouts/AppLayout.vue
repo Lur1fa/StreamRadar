@@ -19,7 +19,7 @@ const narrow = computed(() => {
 });
 
 // These pages lay out their own edges: the player and chat sit flush, like on Twitch.
-const flush = computed(() => ['/channel/', '/videos/'].some((p) => page.url.startsWith(p)));
+const flush = computed(() => ['/channel/', '/videos/', '/clip/'].some((p) => page.url.startsWith(p)));
 </script>
 
 <template>

@@ -14,6 +14,20 @@ export interface LevelOption extends Quality {
     index: number;
 }
 
+/** An MP4 file of a clip, as /watch/clip lists them. */
+export interface ClipFile {
+    /** The height as text, or a name. */
+    quality: string;
+    frame_rate: number;
+    url: string;
+}
+
+export function clipLevel(file: ClipFile, index: number): LevelOption {
+    const height = /^\d+$/.test(file.quality) ? Number(file.quality) : 0;
+    const fps = Math.round(file.frame_rate);
+    return { index, label: height ? `${height}p${fps > 30 ? fps : ''}` : file.quality, height, fps };
+}
+
 export function isQuality(value: unknown): value is Quality {
     const q = value as Partial<Quality> | null;
     return typeof q?.label === 'string' && typeof q.height === 'number' && typeof q.fps === 'number';

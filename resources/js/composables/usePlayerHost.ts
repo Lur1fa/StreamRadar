@@ -23,7 +23,7 @@ export interface RewindState {
 
 export interface SlotEvents {
     offline: () => void;
-    theatre: (on: boolean) => void;
+    theatre: () => void;
     time: (seconds: number) => void;
     seeked: (seconds: number) => void;
     duration: (seconds: number) => void;
@@ -54,8 +54,8 @@ const session = shallowRef<PlayerSession | null>(null);
 const sessionId = ref(0);
 const place = ref<'page' | 'mini' | null>(null);
 const wentOffline = ref(false);
-/** Set by a page that owns theatre mode. */
-const theatre = ref<boolean | undefined>(undefined);
+/** The page that shows the player is in theatre mode. */
+const theatre = ref(false);
 const player = shallowRef<PlayerHandle | null>(null);
 
 /** Height of the open miniplayer, else 0: the page keeps this much room at the bottom. */
@@ -122,7 +122,7 @@ export function leaveSlot(el: HTMLElement) {
     };
     slot = null;
     events = null;
-    theatre.value = undefined;
+    theatre.value = false;
     dock?.appendChild(hostElement());
 
     // The next page is in place after this flush: it may have taken the player already.
@@ -135,7 +135,7 @@ export function leaveSlot(el: HTMLElement) {
 }
 
 /** Keep the name, title and theatre state of the page that shows the player up to date. */
-export function updateSlot(el: HTMLElement, next: PlayerSession, pageTheatre: boolean | undefined) {
+export function updateSlot(el: HTMLElement, next: PlayerSession, pageTheatre: boolean) {
     if (slot !== el || session.value?.key !== next.key) return;
     session.value = { ...next, startAt: session.value.startAt, resumeAt: session.value.resumeAt };
     theatre.value = pageTheatre;

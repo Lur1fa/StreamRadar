@@ -4,15 +4,15 @@ import { enterSlot, leaveSlot, updateSlot, type RewindState, type SlotEvents } f
 import type { PlayerSession } from '@/utils/playerSession';
 
 /** The player's place on a page. The player itself lives in AppPlayer and moves in here. */
-const props = withDefaults(defineProps<{
+const props = defineProps<{
     session: PlayerSession;
-    /** Set by a page that owns theatre mode (channel and video pages). */
-    theatre?: boolean;
-}>(), { theatre: undefined });
+    /** The page is in theatre mode. */
+    theatre: boolean;
+}>();
 
 const emit = defineEmits<{
     offline: [];
-    theatre: [on: boolean];
+    theatre: [];
     time: [seconds: number];
     seeked: [seconds: number];
     duration: [seconds: number];
@@ -21,7 +21,7 @@ const emit = defineEmits<{
 
 const events: SlotEvents = {
     offline: () => emit('offline'),
-    theatre: (on) => emit('theatre', on),
+    theatre: () => emit('theatre'),
     time: (seconds) => emit('time', seconds),
     seeked: (seconds) => emit('seeked', seconds),
     duration: (seconds) => emit('duration', seconds),

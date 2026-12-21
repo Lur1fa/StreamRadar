@@ -1,6 +1,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComputedRef } from 'vue';
 import { readStored, writeStored } from '@/utils';
-import { isTyping } from '@/utils/keyboard';
+import { isTyping, modalOpen } from '@/utils/keyboard';
 
 const STORAGE_KEY = 'sr.theatre';
 
@@ -12,7 +12,7 @@ const visit = ref<boolean | null>(null);
 
 const wanted = computed(() => visit.value ?? preferred.value);
 
-/** How many mounted pages can show theatre mode right now (the channel page while its player is up). */
+/** How many mounted pages can show theatre mode right now (a channel or video page while its player is up). */
 const hosts = ref(0);
 
 /**
@@ -27,7 +27,7 @@ function hiddenOrRemoved(el: HTMLElement): boolean {
 }
 
 interface TheatreOptions {
-    /** Whether theatre can apply now (the channel is live and its player is shown). */
+    /** Whether theatre can apply now (the page shows its player). */
     available: () => boolean;
     /** Where focus goes when the focused element was hidden by the switch (the player's theatre button). */
     focusFallback?: () => HTMLElement | null | undefined;
@@ -37,7 +37,7 @@ interface TheatreOptions {
 
 /**
  * Theatre mode for the page that calls it: Alt+T toggles it and Escape leaves it, unless the
- * Escape was already handled (a menu or dialog calls preventDefault) or focus is in a text field.
+ * Escape was already handled (a menu calls preventDefault), a dialog is open or focus is in a text field.
  */
 export function useTheatre(options: TheatreOptions): { theatre: ComputedRef<boolean>; toggle(): void } {
     const mounted = ref(false);
@@ -75,13 +75,13 @@ export function useTheatre(options: TheatreOptions): { theatre: ComputedRef<bool
     }
 
     function onKeydown(event: KeyboardEvent) {
-        if (!active.value || event.defaultPrevented || isTyping(event.target)) return;
+        if (!active.value || event.defaultPrevented || isTyping(event.target) || modalOpen()) return;
         // In full screen the browser owns Escape, and the layout behind it should not move.
         if (document.fullscreenElement) return;
 
         if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.code === 'KeyT') {
             event.preventDefault();
-            toggle();
+            if (!event.repeat) toggle();
         } else if (event.key === 'Escape' && theatre.value) {
             event.preventDefault();
             set(false);

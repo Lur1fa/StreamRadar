@@ -1,10 +1,12 @@
 <?php
 
+use App\DTOs\SyncResult;
 use App\Models\Category;
 use App\Models\HistoryEvent;
 use App\Models\Setting;
 use App\Models\Stream;
 use App\Models\TrackedChannel;
+use App\Models\User;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
 use Illuminate\Support\Carbon;
@@ -123,4 +125,12 @@ test('POST /sync says what Twitch did not answer for', function () {
 
     $this->postJson('/sync')->assertOk()->assertExactJson(['ok' => false, 'message' => $message]);
     $this->post('/sync')->assertRedirect()->assertSessionHas('error', $message)->assertSessionMissing('success');
+});
+
+test('every account can sync its own streams and see how that went', function () {
+    $this->actingAs(User::factory()->create());
+    $this->mock(SyncService::class)->shouldReceive('syncAccount')->once()->andReturn(new SyncResult(1, 0, 0, 0, 0.1));
+
+    $this->postJson('/sync')->assertOk()->assertJson(['ok' => true]);
+    $this->getJson('/sync/status')->assertOk()->assertJsonPath('auto_sync_enabled', true);
 });

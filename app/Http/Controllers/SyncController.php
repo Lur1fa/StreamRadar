@@ -72,6 +72,7 @@ class SyncController extends Controller
 
         return response()->json([
             'last_sync_at' => $lastSyncAt,
+            'auto_sync_enabled' => $autoSync,
             'sync_frequency_minutes' => $frequency,
             'next_sync_at' => $next,
             'last_result' => $result,

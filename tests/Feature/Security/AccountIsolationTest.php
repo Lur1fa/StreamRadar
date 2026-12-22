@@ -434,6 +434,7 @@ test('a regular account can neither read nor change the installation settings', 
         ->missing('settings.sync_frequency_minutes')
         ->where('emailAvailable', true));
     expect($response->getContent())->not->toContain('installationclientid')->not->toContain('smtp.internal.example');
+    $this->get('/settings/admin')->assertForbidden();
 
     $this->put('/settings', [
         'twitch_gql_client_id' => str_repeat('b2', 15),
@@ -468,9 +469,8 @@ test('an administrator saves installation settings and their own settings in one
         ->and(UserSetting::get($admin, 'global_min_viewers'))->toBe('25')
         ->and(Setting::get('global_min_viewers'))->toBeNull();
 
-    $this->get('/settings')->assertInertia(fn ($page) => $page
-        ->where('settings.smtp_host', 'smtp.example.com')
-        ->where('settings.global_min_viewers', '25'));
+    $this->get('/settings/admin')->assertInertia(fn ($page) => $page->where('settings.smtp_host', 'smtp.example.com'));
+    $this->get('/settings')->assertInertia(fn ($page) => $page->where('settings.global_min_viewers', '25'));
 });
 
 test('a regular account\'s webhook is still held to the outbound URL rules', function () {

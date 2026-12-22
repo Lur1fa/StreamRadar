@@ -172,7 +172,7 @@ Click a live stream to open `/channel/<login>`: the player and the chat run insi
 
 - **Channel page.** **Home** shows recent broadcasts, popular clips of the week and the About section; **About** shows the channel's description, panels and social links; **Schedule** (only for channels that publish one) lists upcoming streams by day in your local time. About and the Home rows load after the player, so a slow Twitch never holds up the stream. Panel images are relayed like every other image, and links open in a new tab. Theatre mode and the collapsed chat are remembered per browser, for channels, past broadcasts and clips together; leaving the page brings the top bar back.
 - **Unofficial API.** StreamRadar reads Twitch's public website API (anonymously, without developer keys). That API is unofficial, using it is against Twitch's terms, and it can break whenever Twitch changes it.
-- **Ads.** Ads are avoided by asking Twitch for the stream as other player types, popout first, and moving to the next type when one shows an ad or cannot be fetched (a skipped type is retried after an hour). The order is configurable in Settings. Ad chunks are always removed, so the picture freezes for the second or so a switch takes, and for the whole break if every type shows ads. This is best effort: an unrecognised playlist plays as Twitch sends it, ads included.
+- **Ads.** Ads are avoided by asking Twitch for the stream as other player types, popout first, and moving to the next type when one shows an ad or cannot be fetched (a skipped type is retried after an hour). The order is configurable under **Settings → Admin settings → Twitch connection**. Ad chunks are always removed, so the picture freezes for the second or so a switch takes, and for the whole break if every type shows ads. This is best effort: an unrecognised playlist plays as Twitch sends it, ads included.
 - **Rewinding.** While Twitch records a broadcast, its live stream has a seek bar back to the start of the recording. Chat then shows the messages of that moment, and **Go live** takes you back. Channels that don't keep past broadcasts can't be rewound.
 - **Average viewers.** Filters and alert rules by average viewers ask twitchtracker.com about each channel, at most once a day. If it doesn't answer, the current viewer count is used.
 - **Player shortcuts.** Space or K play/pause, M mute, F fullscreen, Up/Down volume, Left/Right seek 10 s (videos, and live streams that can be rewound), < > playback speed (videos only), Alt+T theatre mode, Esc closes the menu, then leaves theatre mode. Hover a control to see its shortcut. The single keys (K, M, F, < and >) can be turned off under Settings, Player. The quality menu also has a **Video stats** panel (resolution, bitrate, buffer, latency, dropped frames, source) that is remembered per browser.
@@ -182,7 +182,7 @@ Click a live stream to open `/channel/<login>`: the player and the chat run insi
 - **Captions.** A captions button appears when the broadcaster sends captions. Your browser remembers whether you turned them on.
 - **Bandwidth for VODs and clips.** Their video passes through the server too, in from Twitch's CDN and out to the viewer. A VOD can be watched at full source quality (several Mbit/s, like a live stream), and seeking or scrubbing fetches more data, so VODs can be heavy on a small server or a metered connection. Clips are short MP4 files and cost much less.
 - **Browsing.** Browse, category (Live and Clips) and search pages read the same unofficial API, anonymously and from your server. Images (box art, thumbnails, avatars) are relayed too. Lists show up to 100 items, the most Twitch serves without its website's integrity check. "Load more" reveals 30 at a time from that one page, after your block list is applied.
-- **Connection test.** **Settings → Twitch connection** (admins) checks the whole chain: GraphQL, playback token, playlist, video chunk and chat. `php artisan twitch:check` runs the same checks.
+- **Connection test.** **Settings → Admin settings → Twitch connection** checks the whole chain: GraphQL, playback token, playlist, video chunk and chat. `php artisan twitch:check` runs the same checks.
 
 ---
 
@@ -194,7 +194,7 @@ Each account keeps a list of destinations under **Settings → Notifications**: 
 |------|--------|
 | **ntfy** | Server URL and topic. For a protected topic, an access token (sent as `Authorization: Bearer`) or a username and password (Basic). Optional title prefix. |
 | **Webhook** | Method (POST, PUT, PATCH), URL, query parameters, headers, and authentication (none, Basic or Bearer token). Each batch of alerts is sent as JSON (`{"event": "stream.alerts.batch", "count": …, "alerts": […]}`). Works with Zapier, Make or your own endpoint. |
-| **E-mail** | One or more recipient addresses and an optional subject prefix. Sent through the mail server an admin sets up under **Settings → Mail server**. |
+| **E-mail** | One or more recipient addresses and an optional subject prefix. Sent through the mail server an admin sets up under **Settings → Admin settings → Mail server**. |
 | **Telegram** | Bot token from [@BotFather](https://t.me/BotFather) and your chat ID (send `/start` to the bot; [@userinfobot](https://t.me/userinfobot) tells you the ID). |
 | **Discord** | A [webhook URL](https://support.discord.com/hc/en-us/articles/228383668) from your server. |
 
@@ -204,7 +204,7 @@ Credentials never go in a URL: use the access token or username/password fields 
 
 ## Automatic syncing
 
-StreamRadar automatically refreshes stream data. The sync frequency is configurable in **Settings** (default: every 5 minutes).
+StreamRadar automatically refreshes stream data. An admin sets the sync frequency under **Settings → Admin settings → Background sync** (default: every 5 minutes).
 
 Syncing runs inside the container; there is nothing to set up.
 

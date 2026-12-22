@@ -21,6 +21,7 @@ dataset('protected pages', [
     ['get', '/users'],
     ['get', '/account'],
     ['get', '/sync/status'],
+    ['get', '/settings/admin'],
     ['get', '/settings/export'],
 ]);
 
@@ -30,6 +31,7 @@ test('guests are redirected to login from every protected page', function (strin
 
 // The installation and its accounts: administrators only.
 dataset('admin only', [
+    ['get', '/settings/admin'],
     ['get', '/settings/export'],
     ['post', '/settings/import'],
     ['post', '/settings/test-twitch'],
@@ -85,7 +87,7 @@ test('a regular user can open every page of their own data', function () {
 test('an admin can reach admin pages', function () {
     $this->actingAs(User::factory()->admin()->create());
 
-    $this->get('/settings')->assertOk();
+    $this->get('/settings/admin')->assertOk();
     $this->get('/users')->assertOk();
 });
 

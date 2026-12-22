@@ -22,10 +22,39 @@ test('GET /settings returns 200 with settings', function () {
         );
 });
 
-test('GET /settings exposes only a mask and a flag for secrets', function () {
+test('GET /settings has only the settings of the account, also for an administrator', function () {
+    $this->get('/settings')->assertInertia(fn ($page) => $page
+        ->has('settings.global_min_viewers')
+        ->missing('settings.sync_frequency_minutes')
+        ->missing('settings.smtp_host')
+        ->missing('settings.smtp_password_set')
+        ->missing('twitchDefaults')
+        ->missing('webhookAllowedHosts'));
+});
+
+test('GET /settings/admin has only the settings all accounts share', function () {
+    config(['security.webhook.allowed_hosts' => ['ntfy.internal']]);
+
+    $this->get('/settings/admin')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('AdminSettings')
+        ->has('settings.sync_frequency_minutes')
+        ->has('settings.smtp_host')
+        ->missing('settings.global_min_viewers')
+        ->where('webhookAllowedHosts', ['ntfy.internal']));
+});
+
+test('saving from a settings tab comes back to that tab', function () {
+    $this->from('/settings/admin')->put('/settings', ['sync_frequency_minutes' => 10])->assertRedirect('/settings/admin');
+    $this->from('/settings')->put('/settings', ['global_min_viewers' => 5])->assertRedirect('/settings');
+
+    expect(Setting::get('sync_frequency_minutes'))->toBe('10')
+        ->and(getAccountSetting('global_min_viewers'))->toBe('5');
+});
+
+test('GET /settings/admin exposes only a mask and a flag for secrets', function () {
     Setting::set('smtp_password', 'my_super_secret_key_123');
 
-    $this->get('/settings')
+    $this->get('/settings/admin')
         ->assertInertia(fn ($page) => $page
             ->where('settings.smtp_password_set', true)
             ->where('settings.smtp_password_masked', fn ($val) => str_ends_with($val, '_123') && ! str_contains($val, 'super'))
@@ -355,8 +384,8 @@ test('non-admins cannot change the player-type list', function () {
     expect(Setting::get('twitch_player_types'))->toBeNull();
 });
 
-test('settings page sends the default player types', function () {
-    $this->get('/settings')->assertInertia(fn ($page) => $page
+test('the admin settings page sends the default player types', function () {
+    $this->get('/settings/admin')->assertInertia(fn ($page) => $page
         ->where('twitchDefaults.player_types', PlayerTypes::DEFAULT));
 });
 

@@ -20,19 +20,22 @@ $secretValues = [
     'secret-topic-xyz',
 ];
 
-test('the settings page never ships raw secret values', function () use ($secretValues) {
-    $response = $this->get('/settings');
-    $content = $response->getContent();
+test('the settings pages never ship raw secret values', function () use ($secretValues) {
+    $account = $this->get('/settings');
+    $admin = $this->get('/settings/admin');
 
     foreach ($secretValues as $secret) {
-        expect($content)->not->toContain($secret);
+        expect($account->getContent())->not->toContain($secret)
+            ->and($admin->getContent())->not->toContain($secret);
     }
 
-    $response->assertInertia(fn ($page) => $page
-        ->where('settings.smtp_password_set', true)
-        ->missing('settings.smtp_password')
+    $account->assertInertia(fn ($page) => $page
         ->missing('settings.telegram_bot_token')
         ->missing('settings.webhook_url')
+    );
+    $admin->assertInertia(fn ($page) => $page
+        ->where('settings.smtp_password_set', true)
+        ->missing('settings.smtp_password')
     );
 });
 

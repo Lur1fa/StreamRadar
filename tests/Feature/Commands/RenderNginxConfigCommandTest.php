@@ -124,6 +124,28 @@ test('proxies only the Reverb WebSocket path, never the publish API', function (
         ->and($template)->not->toContain('location /apps');
 });
 
+test('the WebSocket only accepts pages of this site', function (string $origin, string $host, bool $refused) {
+    config(['app.url' => 'https://radar.example.test:8443']);
+    $out = nginxRenderDir().'/out.conf';
+    $this->artisan('relay:render-nginx', ['template' => base_path('docker/nginx.conf.template'), 'output' => $out, '--resolver' => '127.0.0.11'])->assertSuccessful();
+    $config = file_get_contents($out);
+
+    expect($config)->toMatch('#location /app/ \{[^}]*if \(\$ws_foreign_origin\) \{ return 403; \}#');
+    preg_match('#map "\$http_origin \$host" \$ws_foreign_origin \{\s*(.*?)^\}#ms', $config, $map);
+    preg_match_all('#"~\*?([^"]+)" 0;#', $map[1], $allowed);
+    $accepted = array_filter($allowed[1], fn (string $regex) => preg_match('#'.$regex.'#i', "{$origin} {$host}") === 1);
+
+    expect($allowed[1])->toHaveCount(2)->and($accepted === [])->toBe($refused);
+})->with([
+    'same host' => ['http://192.168.1.5:8080', '192.168.1.5', false],
+    'same IPv6 host' => ['http://[fd00::5]:8080', '[fd00::5]', false],
+    'proxy that drops the host' => ['https://radar.example.test:8443', '127.0.0.1', false],
+    'other site' => ['https://evil.example', '192.168.1.5', true],
+    'name that starts the same' => ['https://radar.example.test.evil.example', 'radar.example.test', true],
+    'name that ends the same' => ['https://evil-radar.example.test', 'radar.example.test', true],
+    'no origin' => ['', '192.168.1.5', true],
+]);
+
 test('every relay location marks responses nosniff and sandboxed, keeping its own headers', function () {
     $template = file_get_contents(base_path('docker/nginx.conf.template'));
     preg_match_all('#^    location ~ "\^/relay/[^\n]*\{\n(.*?)^    \}#ms', $template, $blocks);

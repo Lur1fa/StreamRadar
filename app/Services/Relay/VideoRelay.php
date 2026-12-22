@@ -24,18 +24,12 @@ class VideoRelay
 
     public function chunkUrl(string $upstreamUrl, string $sessionToken, int $expires): string
     {
+        if (! self::isVideoUrl($upstreamUrl)) {
+            throw new InvalidArgumentException('Not an https URL on a Twitch video host.');
+        }
+
         $parts = parse_url($upstreamUrl);
-
-        if ($parts === false || ($parts['scheme'] ?? null) !== 'https'
-            || isset($parts['user']) || isset($parts['pass']) || isset($parts['port']) || isset($parts['fragment'])) {
-            throw new InvalidArgumentException('Not an https video URL.');
-        }
-
-        $host = strtolower($parts['host'] ?? '');
-        if (! $this->allowedHost($host) || ! preg_match(self::HOST, $host)) {
-            throw new InvalidArgumentException('Not a Twitch video host.');
-        }
-
+        $host = strtolower($parts['host']);
         $path = substr($parts['path'] ?? '', 1);
         if (! preg_match(self::PATH, $path) || preg_match('#(^|/)\.\.?(/|$)#', $path)) {
             throw new InvalidArgumentException('Unsupported video path.');
@@ -51,7 +45,22 @@ class VideoRelay
         return hash_equals($this->sign($expires, $hostPathQuery, $sessionToken), $sig);
     }
 
-    private function allowedHost(string $host): bool
+    /** Whether this is a plain https URL on one of Twitch's video hosts. */
+    public static function isVideoUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+
+        if ($parts === false || ($parts['scheme'] ?? null) !== 'https'
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['port']) || isset($parts['fragment'])) {
+            return false;
+        }
+
+        $host = strtolower($parts['host'] ?? '');
+
+        return self::allowedHost($host) && preg_match(self::HOST, $host) === 1;
+    }
+
+    private static function allowedHost(string $host): bool
     {
         foreach (config('relay.video_host_suffixes') as $suffix) {
             if (str_ends_with($host, $suffix)) {

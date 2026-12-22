@@ -9,11 +9,11 @@ use App\Services\Auth\OidcService;
 use App\Services\Auth\SessionLogin;
 use App\Services\Auth\SetupTokenService;
 use App\Services\Relay\RelaySession;
+use App\Support\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -66,7 +66,7 @@ class LoginController extends Controller
         $ip = (string) $request->ip();
 
         if (($wait = $this->limiter->secondsUntilAllowed($email, $ip)) > 0) {
-            Log::notice('Login blocked by rate limiter', ['ip' => $ip]);
+            SecurityLog::event('Login blocked by rate limiter');
 
             return back()->withErrors([
                 'email' => 'Too many sign-in attempts. Please try again in '.$this->humanSeconds($wait).'.',
@@ -84,7 +84,7 @@ class LoginController extends Controller
 
         if (! $valid) {
             $this->limiter->recordFailure($email, $ip);
-            Log::notice('Failed login attempt', ['user_id' => $user?->id, 'ip' => $ip]);
+            SecurityLog::event('Failed login attempt', ['user_id' => $user?->id]);
 
             return back()->withErrors(['email' => self::GENERIC_ERROR])->onlyInput('email');
         }

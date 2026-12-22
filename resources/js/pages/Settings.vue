@@ -263,8 +263,8 @@ async function syncNow() {
     syncing.value = true;
     syncMessage.value = null;
     try {
-        const { data } = await window.axios.post<{ message?: string }>('/sync', {}, { headers: { Accept: 'application/json' } });
-        syncMessage.value = { ok: true, text: data.message ?? 'Sync complete.' };
+        const { data } = await window.axios.post<{ ok: boolean; message: string }>('/sync', {}, { headers: { Accept: 'application/json' } });
+        syncMessage.value = { ok: data.ok, text: data.message };
     } catch (e) {
         syncMessage.value = { ok: false, text: requestErrorMessage(e, 'Sync failed.') };
     } finally {

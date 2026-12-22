@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Category;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\Twitch\TwitchGqlService;
 use Illuminate\Console\Scheduling\Schedule;
 
@@ -64,4 +66,17 @@ test('a killed sync blocks the schedule for at most half an hour', function () {
 
     expect($sync->withoutOverlapping)->toBeTrue()
         ->and($sync->expiresAt)->toBe(30);
+});
+
+test('fails when Twitch did not answer, so a script can tell', function () {
+    Category::factory()->create(['is_active' => true, 'owner_id' => User::factory()->create()->id]);
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andThrow(new RuntimeException('down'));
+        $mock->shouldReceive('getStreamsByUsers')->andReturn([]);
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+
+    $this->artisan('streams:sync --force')
+        ->expectsOutputToContain('Not fetched: 1 category')
+        ->assertFailed();
 });

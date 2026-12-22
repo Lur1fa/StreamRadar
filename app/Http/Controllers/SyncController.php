@@ -22,13 +22,15 @@ class SyncController extends Controller
     public function trigger(Request $request, SyncService $sync): RedirectResponse|JsonResponse
     {
         $result = $sync->syncAccount($request->user());
-        $message = "Sync complete: {$result->newStreams} new, {$result->updatedStreams} updated, {$result->endedStreams} ended.";
+        $ok = $result->failures === [];
+        $message = ($ok ? 'Sync complete' : 'Twitch did not answer for '.implode(', ', $result->failures).'. The rest is synced')
+            .": {$result->newStreams} new, {$result->updatedStreams} updated, {$result->endedStreams} ended.";
 
         if ($request->expectsJson()) {
-            return response()->json(['message' => $message]);
+            return response()->json(['ok' => $ok, 'message' => $message]);
         }
 
-        return back()->with('success', $message);
+        return back()->with($ok ? 'success' : 'error', $message);
     }
 
     /**

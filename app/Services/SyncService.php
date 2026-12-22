@@ -72,6 +72,7 @@ class SyncService
         $start = microtime(true);
         $startedAt = now();
         $runs = [];
+        $failures = [];
 
         $this->sharing = true;
         $this->sharedCategoryStreams = [];
@@ -88,6 +89,7 @@ class SyncService
                     $runs[] = $this->collect($account);
                 } catch (Throwable $e) {
                     static::recordFailure($account, $e);
+                    $failures[] = 'account '.$account->id;
                     // One account's data must never stop the others from syncing.
                     Log::error('Sync failed for an account', [
                         'account' => $account->id,
@@ -105,7 +107,7 @@ class SyncService
         }
 
         try {
-            return $this->finish($runs, $start);
+            return $this->finish($runs, $start, $failures);
         } finally {
             Setting::set('last_sync_at', $startedAt->toIso8601String());
         }
@@ -225,7 +227,7 @@ class SyncService
      * Bring one account's streams up to date and queue the alerts that fired.
      * Sends nothing yet.
      *
-     * @return array{account: User, new: int, updated: int, ended: int, alerts: int}
+     * @return array{account: User, new: int, updated: int, ended: int, alerts: int, failure: ?string}
      */
     private function collect(User $account): array
     {
@@ -245,6 +247,7 @@ class SyncService
         }
 
         $result = self::merge($results);
+        $failure = null;
 
         // Fetch errors are tolerated (the run goes on with what Twitch gave), but the status shows them.
         if (isset($this->softFailures[$account->id])) {
@@ -253,7 +256,8 @@ class SyncService
                 $soft['categories'] ? $soft['categories'].' '.($soft['categories'] === 1 ? 'category' : 'categories') : null,
                 $soft['channels'] ? ($soft['channels'] > 1 ? $soft['channels'].' channel lookups' : 'the channel lookup') : null,
             ]);
-            static::writeStatus($account, 'partial', implode(' and ', $what).' could not be fetched: '.$soft['first']);
+            $failure = implode(' and ', $what);
+            static::writeStatus($account, 'partial', $failure.' could not be fetched: '.$soft['first']);
         } else {
             static::clearFailure($account);
         }
@@ -264,6 +268,7 @@ class SyncService
             'updated' => $result['updated'],
             'ended' => $pruned + $this->endMissingStreams($account, $result['stream_ids'], $result['all_api_ids']),
             'alerts' => $result['alerts'],
+            'failure' => $failure,
         ];
     }
 
@@ -412,9 +417,10 @@ class SyncService
     /**
      * Deliver the alerts of each account and record the sync in its history.
      *
-     * @param  array<int, array{account: User, new: int, updated: int, ended: int, alerts: int}>  $runs
+     * @param  array<int, array{account: User, new: int, updated: int, ended: int, alerts: int, failure: ?string}>  $runs
+     * @param  list<string>  $failures  accounts whose sync threw
      */
-    private function finish(array $runs, float $start): SyncResult
+    private function finish(array $runs, float $start, array $failures = []): SyncResult
     {
         $this->fetchMissingAvatars();
 
@@ -447,6 +453,7 @@ class SyncService
             endedStreams: $totals['ended'],
             alertsTriggered: $totals['alerts'],
             durationSeconds: $duration,
+            failures: [...$failures, ...array_values(array_filter(array_column($runs, 'failure')))],
         );
     }
 
@@ -508,7 +515,7 @@ class SyncService
             Log::error('Failed to fetch tracked channel streams: '.Redactor::message($e->getMessage()));
             $this->noteSoftFailure($ownerId, 'channels', $e);
 
-            return self::EMPTY_RESULT;
+            return [...self::EMPTY_RESULT, 'failed' => true];
         }
 
         // Link to the account's existing categories (never created here).

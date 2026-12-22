@@ -280,3 +280,13 @@ test('filter lists that are not texts are refused everywhere they can be saved',
     $this->put("/tracking/tag-filters/{$tagFilter->id}", ['keywords' => $bad])->assertSessionHasErrors('keywords');
     $this->put('/settings', ['global_keywords' => json_encode($bad)])->assertSessionHasErrors('global_keywords');
 });
+
+test('following a channel while Twitch is unreachable says its stream comes with the next sync', function () {
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getUsers')->andThrow(new RuntimeException('down'));
+        $mock->shouldReceive('getStreamsByUsers')->andThrow(new RuntimeException('down'));
+    });
+
+    $this->post('/tracking/channels', ['user_login' => 'shroud'])
+        ->assertSessionHas('success', 'Following "shroud". Twitch couldn\'t be reached, so its stream will appear after the next sync if it is live.');
+});

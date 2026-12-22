@@ -264,7 +264,11 @@ class TrackingController extends Controller
         ]);
 
         // Show its stream right away; the scheduled sync catches up if this fails.
-        rescue(fn () => $sync->syncTrackedChannels($user, silentAlerts: true), report: false);
+        $result = rescue(fn () => $sync->syncTrackedChannels($user, silentAlerts: true), null, report: false);
+
+        if ($result === null || ($result['failed'] ?? false)) {
+            return back()->with('success', "Following \"{$userName}\". Twitch couldn't be reached, so its stream will appear after the next sync if it is live.");
+        }
 
         return back()->with('success', "Following \"{$userName}\".");
     }

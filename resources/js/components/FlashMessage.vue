@@ -21,7 +21,8 @@ let timeout: ReturnType<typeof setTimeout>;
 function show() {
     visible.value = true;
     clearTimeout(timeout);
-    timeout = setTimeout(() => { visible.value = false; }, 5000);
+    // An error stays until it is closed.
+    if (type.value === 'success') timeout = setTimeout(() => { visible.value = false; }, 5000);
 }
 
 watch(() => props.flash, present, { immediate: true, deep: true });

@@ -225,7 +225,7 @@ class TrackingController extends Controller
         $request->validate(['user_login' => 'required|string|max:255']);
 
         $user = $request->user();
-        $login = strtolower($request->input('user_login'));
+        $login = Twitch::loginFrom($request->input('user_login'));
 
         if (TrackedChannel::ownedBy($user)->where('user_login', $login)->exists()) {
             return back()->with('error', "You already follow \"{$login}\".");

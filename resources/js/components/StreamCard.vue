@@ -69,7 +69,7 @@ const spokenBadges = computed(() => [
     </div>
 
     <!-- Card view -->
-    <article v-else class="group relative min-w-0 flex flex-col gap-2 rounded-xl -m-2 p-2 transition-colors hover:bg-white focus-within:bg-white hover:shadow-md focus-within:shadow-md dark:hover:bg-zinc-900 dark:focus-within:bg-zinc-900 dark:hover:shadow-none dark:focus-within:shadow-none">
+    <article v-else class="group relative min-w-0 flex flex-col gap-2 rounded-xl -m-2 p-2 transition-colors hover:bg-white has-focus-visible:bg-white hover:shadow-md has-focus-visible:shadow-md dark:hover:bg-zinc-900 dark:has-focus-visible:bg-zinc-900 dark:hover:shadow-none dark:has-focus-visible:shadow-none">
         <!-- The title links to the same page. -->
         <Link :href="href" tabindex="-1" aria-hidden="true" :class="['relative block aspect-video overflow-hidden rounded-lg bg-gray-100 dark:bg-zinc-800', isPinned && 'ring-2 ring-amber-400']">
             <SmartImage :src="sizedImage(stream.thumbnail_url, 440, 248)" kind="thumbnail" alt="" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />

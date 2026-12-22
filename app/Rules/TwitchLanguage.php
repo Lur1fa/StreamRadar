@@ -11,7 +11,7 @@ class TwitchLanguage implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (TwitchLanguageList::unknown([$value]) !== []) {
-            $fail('Twitch does not accept: '.(is_scalar($value) ? $value : 'invalid'));
+            $fail('Twitch has no language "'.(is_scalar($value) ? $value : 'invalid').'". Use a code such as en or de.');
         }
     }
 }

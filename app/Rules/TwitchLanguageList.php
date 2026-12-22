@@ -21,7 +21,7 @@ class TwitchLanguageList implements ValidationRule
 
         $unknown = self::unknown($codes);
         if ($unknown !== []) {
-            $fail('Twitch does not accept: '.implode(', ', array_map(fn ($code) => is_scalar($code) ? (string) $code : 'invalid', $unknown)));
+            $fail('Twitch has no language '.implode(', ', array_map(fn ($code) => '"'.(is_scalar($code) ? (string) $code : 'invalid').'"', $unknown)).'. Use codes such as en or de.');
         }
     }
 

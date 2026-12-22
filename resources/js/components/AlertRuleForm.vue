@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { AlertTriangle, BellOff, BellRing, Bookmark, Check, ListFilter, MessageSquare, Pencil, Plus, Send, Type } from 'lucide-vue-next';
 import { Link } from '@inertiajs/vue3';
 import AlertTemplateBuilder from '@/components/AlertTemplateBuilder.vue';
+import LanguageSelect from '@/components/LanguageSelect.vue';
 import ChipField from '@/components/alerts/ChipField.vue';
 import PhraseField from '@/components/alerts/PhraseField.vue';
 import RuleLine from '@/components/alerts/RuleLine.vue';
@@ -194,7 +195,7 @@ function submit() {
                         <span :class="note">on average</span>
                     </RuleLine>
                     <RuleLine label="Language">
-                        <input v-model="form.language" type="text" maxlength="10" placeholder="any" autocomplete="off" aria-label="Language" :class="[field, 'w-24']" />
+                        <LanguageSelect v-model="form.language" none="any" aria-label="Language" :class="select" />
                     </RuleLine>
                     <RuleLine label="Title contains">
                         <PhraseField v-model="form.keywords" :whole-word="false" tone="amber" label="Title contains" placeholder="any title" />

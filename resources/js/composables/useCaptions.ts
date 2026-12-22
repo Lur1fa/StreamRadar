@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
-import { readStored, writeStored } from '@/utils';
+import { readStored, writeStored } from '@/utils/storage';
 import { captionRow } from '@/utils/captions';
 
 const isCaptions = (track: TextTrack) => track.kind === 'captions' || track.kind === 'subtitles';
@@ -12,7 +12,7 @@ const isCaptions = (track: TextTrack) => track.kind === 'captions' || track.kind
  */
 export function useCaptions(video: Ref<HTMLVideoElement | null>, covered: () => number) {
     const available = ref(false);
-    const shown = ref(readStored<boolean>('player.captions', false) === true);
+    const shown = ref(readStored<boolean>('sr.player.captions', false) === true);
     const rows = new WeakMap<VTTCue, number>();
     let tracks: TextTrackList | null = null;
 
@@ -43,7 +43,7 @@ export function useCaptions(video: Ref<HTMLVideoElement | null>, covered: () => 
 
     function toggle() {
         shown.value = !shown.value;
-        writeStored('player.captions', shown.value);
+        writeStored('sr.player.captions', shown.value);
         apply();
     }
 

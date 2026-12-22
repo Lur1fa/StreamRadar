@@ -8,6 +8,7 @@ import FollowingTabs from '@/components/FollowingTabs.vue';
 import CategoryTile from '@/components/CategoryTile.vue';
 import FollowCategoryDialog from '@/components/FollowCategoryDialog.vue';
 import { categoryUrl } from '@/utils';
+import { readStored, writeStored } from '@/utils/storage';
 
 defineOptions({ layout: AppLayout });
 
@@ -31,7 +32,7 @@ const showDialog = ref(false);
 
 // Client-side sort, remembered under the retired Tracking page's key ("streams" was its match sort).
 type SortKey = 'name' | 'matches' | 'viewers';
-const SORT_KEY = 'sr_tracking_sort';
+const SORT_KEY = 'sr.categorySort';
 const sortOptions: { value: SortKey; label: string }[] = [
     { value: 'name', label: 'Name' },
     { value: 'matches', label: 'Matches' },
@@ -39,13 +40,13 @@ const sortOptions: { value: SortKey; label: string }[] = [
 ];
 
 function storedSort(): SortKey {
-    const stored = localStorage.getItem(SORT_KEY);
+    const stored = readStored<string>(SORT_KEY, 'name');
     if (stored === 'streams') return 'matches';
     return sortOptions.some(o => o.value === stored) ? (stored as SortKey) : 'name';
 }
 
 const sort = ref<SortKey>(storedSort());
-watch(sort, value => localStorage.setItem(SORT_KEY, value));
+watch(sort, value => writeStored(SORT_KEY, value));
 
 /** The server sends active categories first, then by name; other sorts keep that order for ties. */
 const sortedCategories = computed(() => {

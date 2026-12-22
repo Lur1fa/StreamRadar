@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import type Hls from 'hls.js';
 import { Captions, CaptionsOff, List, Loader2, Maximize, Minimize, Pause, PanelTop, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
-import { readStored, writeStored } from '@/utils';
+import { readStored, writeStored } from '@/utils/storage';
 import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
 import SeekBar from '@/components/SeekBar.vue';
@@ -109,10 +109,10 @@ const fullscreen = ref(false);
 const hint = ref('');
 const showStats = ref(readStored<boolean>('sr.videoStats', false) === true);
 
-const saved = readStored<{ volume?: number; muted?: boolean }>('player.volume', {});
+const saved = readStored<{ volume?: number; muted?: boolean }>('sr.player.volume', {});
 const volume = ref(typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1);
 const muted = ref(saved.muted === true);
-const savedQuality = readStored<unknown>('player.quality', null);
+const savedQuality = readStored<unknown>('sr.player.quality', null);
 let wantedQuality: Quality | null = isQuality(savedQuality) ? savedQuality : null; // null is Auto
 
 let clipUrls: string[] = []; // by level index
@@ -476,7 +476,7 @@ function setQuality(index: number) {
     if (hls.value) hls.value.currentLevel = index;
     const level = levels.value.find((l) => l.index === index);
     wantedQuality = level ? { label: level.label, height: level.height, fps: level.fps } : null;
-    writeStored('player.quality', wantedQuality);
+    writeStored('sr.player.quality', wantedQuality);
     closeMenu();
 }
 
@@ -553,7 +553,7 @@ function applyVolume() {
         video.value.volume = volume.value;
         video.value.muted = muted.value;
     }
-    writeStored('player.volume', { volume: volume.value, muted: muted.value });
+    writeStored('sr.player.volume', { volume: volume.value, muted: muted.value });
 }
 
 let hintTimer: number | undefined;

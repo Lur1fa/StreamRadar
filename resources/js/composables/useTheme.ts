@@ -1,8 +1,9 @@
 import { ref, onMounted, watch } from 'vue';
+import { readStored, writeStored } from '@/utils/storage';
 
 type Theme = 'light' | 'dark' | 'system';
 
-const theme = ref<Theme>((localStorage.getItem('theme') as Theme) || 'system');
+const theme = ref<Theme>(readStored<Theme>('sr.theme', 'system'));
 
 /** Whether the page is dark right now, with "system" resolved. */
 export const isDark = ref(document.documentElement.classList.contains('dark'));
@@ -17,7 +18,7 @@ function applyTheme(value: Theme) {
 export function useTheme() {
     function setTheme(value: Theme) {
         theme.value = value;
-        localStorage.setItem('theme', value);
+        writeStored('sr.theme', value);
         applyTheme(value);
     }
 

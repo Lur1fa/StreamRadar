@@ -5,7 +5,9 @@ import { Video, ChevronDown, ChevronsDownUp, ChevronsUpDown } from 'lucide-vue-n
 import EmptyState from '@/components/EmptyState.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import StreamFilterBar from '@/components/StreamFilterBar.vue';
-import { readStored, sizedImage, categoryUrl, writeStored, countLabel } from '@/utils';
+import { sizedImage, categoryUrl, countLabel } from '@/utils';
+import { useDensity } from '@/composables/useDensity';
+import { readStored, writeStored } from '@/utils/storage';
 import type { Stream, StreamFilterValues } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
 
@@ -37,15 +39,15 @@ const props = withDefaults(defineProps<{
 }>(), { params: () => ({}), allowGroup: true, defaultLanguages: () => [] });
 
 const BATCH = 20;
-const density = ref(localStorage.getItem('sp_density') || 'comfortable');
-const groupMode = ref(localStorage.getItem('sp_group') || 'flat');
+const density = useDensity();
+const groupMode = ref(readStored('sr.group', 'flat'));
 const visibleCount = ref(BATCH);
 
 // Pinned streams and collapsed groups are remembered in this browser.
-const pinnedLogins = ref<string[]>(readStored('sp_pinned', []));
-const collapsed = ref<Record<string, boolean>>(readStored('sp_collapsed', {}));
-watch(pinnedLogins, (value) => writeStored('sp_pinned', value), { deep: true });
-watch(collapsed, (value) => writeStored('sp_collapsed', value), { deep: true });
+const pinnedLogins = ref<string[]>(readStored('sr.pinned', []));
+const collapsed = ref<Record<string, boolean>>(readStored('sr.collapsedGroups', {}));
+watch(pinnedLogins, (value) => writeStored('sr.pinned', value), { deep: true });
+watch(collapsed, (value) => writeStored('sr.collapsedGroups', value), { deep: true });
 
 function togglePin(login: string) {
     const idx = pinnedLogins.value.indexOf(login);
@@ -103,14 +105,9 @@ const barValues = computed<StreamFilterValues>(() => ({
     sort: props.filters.sort,
 }));
 
-function setDensity(value: string) {
-    density.value = value;
-    localStorage.setItem('sp_density', value);
-}
-
 function setGrouped(value: boolean) {
     groupMode.value = value ? 'category' : 'flat';
-    localStorage.setItem('sp_group', groupMode.value);
+    writeStored('sr.group', groupMode.value);
 }
 
 /** The same bindings for every card, in every view. */
@@ -179,10 +176,9 @@ const sortOptions = [
             :default-languages="defaultLanguages"
             :sort-options="sortOptions"
             :summary="summary"
-            :density="density"
+            v-model:density="density"
             :grouped="isGrouped"
             @change="applyFilters"
-            @update:density="setDensity"
             @update:grouped="setGrouped"
         >
             <template #actions>

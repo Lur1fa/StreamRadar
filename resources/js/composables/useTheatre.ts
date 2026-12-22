@@ -1,5 +1,5 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComputedRef } from 'vue';
-import { readStored, writeStored } from '@/utils';
+import { readStored, writeStored } from '@/utils/storage';
 import { isTyping, modalOpen } from '@/utils/keyboard';
 
 const STORAGE_KEY = 'sr.theatre';

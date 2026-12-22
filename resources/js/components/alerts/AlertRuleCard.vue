@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import { BellOff, Copy, EllipsisVertical, Pencil, Trash2 } from 'lucide-vue-next';
+import { BellOff, CirclePause, Copy, EllipsisVertical, Pencil, Trash2 } from 'lucide-vue-next';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import { iconButton } from '@/components/alerts/styles';
 import { destinationChannels, relativeTime } from '@/utils';
@@ -14,6 +14,8 @@ const emit = defineEmits<{ edit: []; toggle: []; duplicate: []; delete: [] }>();
 const sentTo = computed(() => props.channels.filter((c) => props.rule[c.flag]));
 const onlyIf = computed(() => describeOnlyIf(props.rule));
 const notIf = computed(() => describeExclude(props.rule.exclude));
+
+const lost = computed(() => typeof props.rule.lost_category === 'string');
 
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
@@ -60,10 +62,11 @@ const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gr
 <template>
     <article class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
         <div class="flex items-start gap-4 p-4">
-            <ToggleSwitch :model-value="rule.is_active" :aria-label="`${rule.name}: on`" class="mt-0.5" @update:model-value="emit('toggle')" />
+            <ToggleSwitch :model-value="rule.is_active && !lost" :disabled="lost" :aria-label="`${rule.name}: on`" class="mt-0.5" @update:model-value="emit('toggle')" />
             <div :class="['min-w-0 flex-1 space-y-1 text-sm text-gray-600 dark:text-zinc-400 break-words', !rule.is_active && 'opacity-60']">
                 <h3 class="font-semibold text-gray-900 dark:text-white">{{ rule.name }}</h3>
                 <p><span :class="strong">{{ rule.streamer_login ? `@${rule.streamer_login}` : 'Anyone' }}</span> {{ describeTrigger(rule) }} in <span :class="strong">{{ describeWhere(rule, categories) }}</span></p>
+                <p v-if="lost" class="flex items-start gap-1.5 text-amber-700 dark:text-amber-400"><CirclePause aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" /><span class="min-w-0">Paused: you don’t follow its only category anymore. <button type="button" class="font-medium underline" @click="emit('edit')">Choose where it applies</button></span></p>
                 <p v-if="onlyIf">Only if {{ onlyIf }}</p>
                 <p v-if="notIf" class="flex items-start gap-1.5 text-red-700 dark:text-red-400"><BellOff aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" /><span class="min-w-0">Not if {{ notIf }}</span></p>
                 <p class="flex flex-wrap gap-x-3 pt-0.5 text-xs text-gray-500 dark:text-zinc-400">

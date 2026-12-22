@@ -109,6 +109,11 @@ class ConfigImportService
                     $data['category_ids'] = ! empty($alert['category_twitch_ids'])
                         ? array_values(array_filter(array_map(fn ($tid) => $twitchToId[$tid] ?? null, $alert['category_twitch_ids'])))
                         : null;
+                    // None of them is known here: paused, as no category would mean any.
+                    if (! $data['category_id'] && ! $data['category_ids'] && (! empty($alert['category_twitch_id']) || ! empty($alert['category_twitch_ids']))) {
+                        $data['lost_category'] ??= '';
+                    }
+                    $data['lost_category'] ??= null;
                     $data['match_mode'] = $alert['match_mode'] ?? 'always';
                     $data['notification_template'] = $this->templates->validate($alert['notification_template'] ?? null);
                     if (! empty($data['streamer_login'])) {
@@ -124,7 +129,12 @@ class ConfigImportService
             foreach ($validated['alert_presets'] ?? [] as $i => $preset) {
                 if (is_array($preset['parts']['when'] ?? null)) {
                     $wanted = array_filter((array) ($preset['parts']['when']['category_twitch_ids'] ?? []), is_scalar(...));
-                    $preset['parts']['when']['category_ids'] = array_values(array_filter(array_map(fn ($tid) => $twitchToId[$tid] ?? null, $wanted)));
+                    $found = array_values(array_filter(array_map(fn ($tid) => $twitchToId[$tid] ?? null, $wanted)));
+                    if ($wanted && ! $found) {
+                        unset($preset['parts']['when']['category_tags']);
+                    } elseif (array_key_exists('category_twitch_ids', $preset['parts']['when'])) {
+                        $preset['parts']['when']['category_ids'] = $found;
+                    }
                 }
                 try {
                     $preset = $this->presets->validate($owner, $preset);
@@ -215,6 +225,7 @@ class ConfigImportService
             'alerts.*.category_twitch_id' => ['nullable', 'string', 'max:64'],
             'alerts.*.category_twitch_ids' => ['nullable', 'array', 'max:200'],
             'alerts.*.category_twitch_ids.*' => ['string', 'max:64'],
+            'alerts.*.lost_category' => ['nullable', 'string', 'max:255'],
             'alerts.*.category_tags' => $stringList,
             'alerts.*.category_tags.*' => ['string', 'max:100'],
             'alerts.*.match_mode' => ['nullable', 'in:always,first_time'],

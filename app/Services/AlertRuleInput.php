@@ -44,10 +44,13 @@ class AlertRuleInput
      */
     public function prepare(User $owner, array $validated): array
     {
-        // Ids of categories removed since the rule was written are dropped
-        // instead of rejected, so an old rule stays editable.
+        // Ids of categories removed since the rule was written are dropped, so an old rule
+        // stays editable. Without any left, the rule would be for any category.
         if (! empty($validated['category_ids'])) {
             $validated['category_ids'] = Category::ownIds($owner, $validated['category_ids']);
+            if ($validated['category_ids'] === []) {
+                throw ValidationException::withMessages(['category_ids' => 'You no longer follow these categories. Choose others.']);
+            }
         }
 
         if (array_key_exists('notification_template', $validated)) {

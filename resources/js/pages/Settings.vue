@@ -14,6 +14,7 @@ import ChatSettings from '@/components/settings/ChatSettings.vue';
 import PlayerSettings from '@/components/settings/PlayerSettings.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useElementHeight } from '@/composables/useElementHeight';
+import { scrollBehavior } from '@/utils/motion';
 import { bottomBar } from '@/composables/usePlayerHost';
 import { describeBackup } from '@/utils/backup';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
@@ -177,7 +178,7 @@ function scrollToFirstError() {
     const el = document.querySelector<HTMLElement>(`[data-field="${first.key}"]`)
         ?? document.getElementById(`${kind}-${key?.replaceAll('_', '-')}`)
         ?? document.getElementById(`section-${kind}`);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
     el?.focus({ preventScroll: true });
 }
 
@@ -316,7 +317,7 @@ const sections = [
 
 function scrollTo(id: string) {
     activeSection.value = id;
-    document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 }
 
 onMounted(() => {

@@ -188,4 +188,14 @@ summary {
     [data-chat-lines] :is([data-emote], [data-emote-stack]) {
         animation: none !important;
     }
+    /* A spinner fades instead of turning, so it still says that something is going on. */
+    .animate-spin {
+        animation: pulse 2s ease-in-out infinite;
+    }
+    .animate-pulse {
+        animation: none;
+    }
+    .transition-transform {
+        transition: none;
+    }
 }

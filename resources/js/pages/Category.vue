@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import type { RequestPayload } from '@inertiajs/core';
-import { Eye, Users, ExternalLink, Plus, Check, SlidersHorizontal, Pause, Video } from 'lucide-vue-next';
+import { Eye, Users, ExternalLink, SlidersHorizontal, Pause, Video } from 'lucide-vue-next';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowButton from '@/components/FollowButton.vue';
@@ -17,6 +17,7 @@ import type { CategoryDetail, ClipItem, GlobalFilters, LiveStream, Paged, Stream
 import CategoryFilters, { type CategorySettings } from '@/components/CategoryFilters.vue';
 import KeptStreamList from '@/components/KeptStreamList.vue';
 import SmartImage from '@/components/SmartImage.vue';
+import TabRow from '@/components/TabRow.vue';
 import UnavailableNotice from '@/components/UnavailableNotice.vue';
 
 defineOptions({ layout: AppLayout });
@@ -73,10 +74,10 @@ const EMPTY = { items: [], cursor: null } as Paged<never>;
 const languages = computed(() => props.filters?.languages ?? []);
 const tag = computed(() => props.filters?.tag ?? null);
 
-const tabs = [
-    { key: 'streams', label: 'Live' },
-    { key: 'clips', label: 'Clips' },
-] as const;
+const tabs = computed(() => [
+    { label: 'Live', href: tabHref('streams'), active: props.tab === 'streams' },
+    { label: 'Clips', href: tabHref('clips'), active: props.tab === 'clips' },
+]);
 
 function tabHref(key: string) {
     const params = new URLSearchParams({ tab: key });
@@ -222,22 +223,7 @@ function retry() {
             />
         </section>
 
-        <nav class="flex gap-1 border-b border-gray-200 dark:border-zinc-800" aria-label="Category sections">
-            <Link
-                v-for="t in tabs"
-                :key="t.key"
-                :href="tabHref(t.key)"
-                preserve-state
-                preserve-scroll
-                :aria-current="tab === t.key ? 'page' : undefined"
-                :class="['px-4 py-2 text-sm font-medium -mb-px border-b-2 transition-colors',
-                    tab === t.key
-                        ? 'border-purple-600 text-purple-600 dark:border-purple-400 dark:text-purple-400'
-                        : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white']"
-            >
-                {{ t.label }}
-            </Link>
-        </nav>
+        <TabRow label="Category sections" :tabs="tabs" same-page />
 
         <div v-if="followed && tab === 'streams'" role="group" aria-label="Streams to show" class="inline-flex p-0.5 rounded-lg bg-gray-100 dark:bg-zinc-800">
             <Link

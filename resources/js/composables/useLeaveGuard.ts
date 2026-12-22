@@ -12,7 +12,7 @@ export function installLeaveGuard() {
 
 /** Asks before the page is left while `unsaved` is true. Reloading or closing the tab gets the browser's own dialog. */
 export function useLeaveGuard(unsaved: Ref<boolean>) {
-    const url = window.location.href;
+    let url = window.location.href;
     const path = window.location.pathname;
     let entry: unknown = window.history.state;
     let leaving = false;
@@ -40,7 +40,12 @@ export function useLeaveGuard(unsaved: Ref<boolean>) {
         ask(() => window.history.back());
     };
     onPopstate = putBack;
-    const keepEntry = () => { if (window.location.href === url) entry = window.history.state; };
+    // The page's address changes with its tabs and searches.
+    const keepEntry = () => {
+        if (window.location.pathname !== path) return;
+        url = window.location.href;
+        entry = window.history.state;
+    };
     const offFinish = router.on('finish', keepEntry);
 
     const onUnload = (event: BeforeUnloadEvent) => { if (guards()) event.preventDefault(); };

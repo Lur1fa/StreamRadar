@@ -28,3 +28,14 @@ test('a tag longer than Twitch allows is left out', function () {
     $this->get('/browse?tab=live&languages[]=DE&languages[]=xx&tag='.str_repeat('a', 51))
         ->assertInertia(fn ($page) => $page->where('filters', ['languages' => ['de'], 'tag' => null]));
 });
+
+test('alerts and blocked open the tab in the address', function (string $uri, string $tab) {
+    $this->get($uri)->assertInertia(fn ($page) => $page->where('tab', $tab));
+})->with([
+    ['/alerts', 'rules'],
+    ['/alerts?tab=presets', 'presets'],
+    ['/alerts?tab[]=x', 'rules'],
+    ['/blacklist', 'channels'],
+    ['/blacklist?tab=tags', 'tags'],
+    ['/blacklist?tab=nonsense', 'channels'],
+]);

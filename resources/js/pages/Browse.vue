@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import CategoryTile from '@/components/CategoryTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
+import TabRow from '@/components/TabRow.vue';
 import UnavailableNotice from '@/components/UnavailableNotice.vue';
 import { usePagedList } from '@/composables/usePagedList';
 import type { CategoryItem, LiveStream, Paged, StreamFilterValues } from '@/types';
@@ -27,10 +28,10 @@ const props = defineProps<{
 
 const EMPTY = { items: [], cursor: null } as Paged<never>;
 
-const tabs = [
-    { key: 'categories', label: 'Categories', href: '/browse' },
-    { key: 'live', label: 'Live Channels', href: '/browse?tab=live' },
-] as const;
+const tabs = computed(() => [
+    { label: 'Categories', href: '/browse', active: props.tab === 'categories' },
+    { label: 'Live Channels', href: '/browse?tab=live', active: props.tab === 'live' },
+]);
 
 const { items, loading, failed, done, loadMore } = usePagedList<CategoryItem>(
     () => props.categories ?? EMPTY,
@@ -64,18 +65,7 @@ function setDensity(value: string) {
     <div class="space-y-4">
         <h1 class="text-lg font-semibold text-gray-900 dark:text-white">Browse</h1>
 
-        <nav aria-label="Browse" class="flex gap-1 border-b border-gray-200 dark:border-zinc-800">
-            <Link
-                v-for="t in tabs"
-                :key="t.key"
-                :href="t.href"
-                :aria-current="tab === t.key ? 'page' : undefined"
-                :class="['px-4 py-2 text-sm font-medium -mb-px border-b-2 transition-colors',
-                    tab === t.key
-                        ? 'border-purple-600 text-purple-600 dark:border-purple-400 dark:text-purple-400'
-                        : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white']"
-            >{{ t.label }}</Link>
-        </nav>
+        <TabRow label="Browse" :tabs="tabs" />
 
         <UnavailableNotice v-if="unavailable" @retry="retry" />
 

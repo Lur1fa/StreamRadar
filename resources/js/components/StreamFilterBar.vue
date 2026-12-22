@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { ChevronDown, LayoutGrid, List, Search, Tag, X, Layers } from 'lucide-vue-next';
 import LanguageBadge from '@/components/LanguageBadge.vue';
+import { useMenu } from '@/composables/useMenu';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
 import { byLanguageName, languageName } from '@/utils/languages';
 import type { StreamFilterValues } from '@/types';
@@ -39,12 +40,12 @@ const debouncedSearch = useDebouncedFn((value: string) => emit('change', { searc
 function onInput() { if (!props.controls.tag) debouncedSearch(text.value.trim()); }
 function onEnter() { if (props.controls.tag) emit('change', { tag: text.value.trim() || null }); }
 
-// ── Menus ──
-const open = ref<'languages' | 'viewers' | 'sort' | null>(null);
+// ── Panels under a button ──
+const open = ref<'languages' | 'viewers' | null>(null);
 const root = ref<HTMLElement | null>(null);
-function toggle(menu: 'languages' | 'viewers' | 'sort') { open.value = open.value === menu ? null : menu; }
+function toggle(menu: 'languages' | 'viewers') { open.value = open.value === menu ? null : menu; }
 function onDocumentClick(e: MouseEvent) { if (open.value && root.value && !root.value.contains(e.target as Node)) open.value = null; }
-/** The focused item goes away with its menu: focus goes back to the button that opened it. */
+/** The focused field goes away with its panel: focus goes back to the button that opened it. */
 function close() {
     root.value?.querySelector<HTMLElement>('button[aria-expanded="true"]')?.focus();
     open.value = null;
@@ -72,6 +73,7 @@ function applyViewers() {
     close();
 }
 
+const { open: sortOpen, root: sortRoot, button: sortButton, panel: sortPanel, toggle: toggleSort, pick: pickSort, onButtonKey: onSortButtonKey, onPanelKey: onSortKey } = useMenu();
 const sortLabel = computed(() => props.sortOptions.find((o) => o.value === props.values.sort)?.label ?? props.sortOptions[0]?.label ?? '');
 
 // ── Chips ──
@@ -131,7 +133,7 @@ const menu = 'absolute z-30 mt-1 p-1.5 rounded-xl bg-white dark:bg-zinc-900 shad
             </label>
 
             <div v-if="controls.languages" class="relative">
-                <button type="button" :class="[control, languages.length ? active : idle]" aria-haspopup="true" :aria-expanded="open === 'languages'" @click.stop="toggle('languages')">
+                <button type="button" :class="[control, languages.length ? active : idle]" :aria-expanded="open === 'languages'" @click.stop="toggle('languages')">
                     <template v-if="languages.length">Languages · {{ languages.length }}</template>
                     <template v-else>Languages: any</template>
                     <ChevronDown class="w-4 h-4" aria-hidden="true" />
@@ -153,7 +155,7 @@ const menu = 'absolute z-30 mt-1 p-1.5 rounded-xl bg-white dark:bg-zinc-900 shad
             </div>
 
             <div v-if="controls.minViewers" class="relative">
-                <button type="button" :class="[control, values.min_viewers ? active : idle]" aria-haspopup="true" :aria-expanded="open === 'viewers'" @click.stop="toggle('viewers')">
+                <button type="button" :class="[control, values.min_viewers ? active : idle]" :aria-expanded="open === 'viewers'" @click.stop="toggle('viewers')">
                     <template v-if="values.min_viewers">Viewers ≥ {{ Number(values.min_viewers).toLocaleString() }}</template>
                     <template v-else>Viewers: any</template>
                     <ChevronDown class="w-4 h-4" aria-hidden="true" />
@@ -173,14 +175,14 @@ const menu = 'absolute z-30 mt-1 p-1.5 rounded-xl bg-white dark:bg-zinc-900 shad
 
             <span class="flex-1"></span>
 
-            <div v-if="controls.sort && sortOptions.length" class="relative">
-                <button type="button" :class="[control, idle]" aria-haspopup="true" :aria-expanded="open === 'sort'" @click.stop="toggle('sort')">
+            <div v-if="controls.sort && sortOptions.length" ref="sortRoot" class="relative">
+                <button ref="sortButton" type="button" :class="[control, idle]" aria-haspopup="menu" :aria-expanded="sortOpen" @click="open = null; toggleSort()" @keydown="onSortButtonKey">
                     Sort: {{ sortLabel }} <ChevronDown class="w-4 h-4" aria-hidden="true" />
                 </button>
-                <div v-if="open === 'sort'" :class="[menu, 'right-0 w-52']" role="menu">
+                <div v-if="sortOpen" ref="sortPanel" :class="[menu, 'right-0 w-52']" role="menu" aria-label="Sort" @keydown="onSortKey">
                     <button v-for="o in sortOptions" :key="o.value" type="button" role="menuitemradio" :aria-checked="values.sort === o.value"
-                        :class="['w-full text-left px-2 py-1.5 text-sm rounded-md', values.sort === o.value ? 'bg-purple-50 text-purple-800 dark:bg-purple-500/15 dark:text-purple-200' : 'text-gray-800 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800']"
-                        @click="emit('change', { sort: o.value }); close()">{{ o.label }}</button>
+                        :class="['w-full text-left px-2 py-1.5 text-sm rounded-md outline-none focus-visible:ring-2 focus-visible:ring-purple-500', values.sort === o.value ? 'bg-purple-50 text-purple-800 dark:bg-purple-500/15 dark:text-purple-200' : 'text-gray-800 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800']"
+                        @click="pickSort(() => emit('change', { sort: o.value }))">{{ o.label }}</button>
                 </div>
             </div>
             <span v-else-if="sortNote" class="text-sm text-gray-600 dark:text-zinc-400">{{ sortNote }}</span>

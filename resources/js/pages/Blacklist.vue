@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue';
+import { computed, ref, watch, onMounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ShieldBan, User, Type, Tag, Trash2, Plus } from 'lucide-vue-next';
+import { ShieldBan, Type, Tag, Trash2, Plus } from 'lucide-vue-next';
+import TabRow from '@/components/TabRow.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate, channelUrl } from '@/utils';
@@ -18,7 +19,6 @@ const props = defineProps<{
     tab: string;
 }>();
 
-const activeTab = ref(props.tab || 'channels');
 const inputValue = ref('');
 const error = ref('');
 const inputEl = ref<HTMLInputElement | null>(null);
@@ -27,7 +27,7 @@ const inputEl = ref<HTMLInputElement | null>(null);
 function focusInput() {
     if (window.matchMedia('(pointer: fine)').matches) inputEl.value?.focus();
 }
-watch(activeTab, () => {
+watch(() => props.tab, () => {
     inputValue.value = '';
     error.value = '';
     setTimeout(focusInput, 50);
@@ -35,18 +35,20 @@ watch(activeTab, () => {
 onMounted(() => setTimeout(focusInput, 100));
 
 const tabConfig = [
-    { key: 'channels', label: 'Channels', icon: User, placeholder: 'Channel name or twitch.tv link', type: 'channel' },
-    { key: 'keywords', label: 'Keywords', icon: Type, placeholder: 'Keyword to block...', type: 'keyword' },
-    { key: 'tags', label: 'Tags', icon: Tag, placeholder: 'Tag to block...', type: 'tag' },
+    { key: 'channels', label: 'Channels', placeholder: 'Channel name or twitch.tv link', type: 'channel' },
+    { key: 'keywords', label: 'Keywords', placeholder: 'Keyword to block...', type: 'keyword' },
+    { key: 'tags', label: 'Tags', placeholder: 'Tag to block...', type: 'tag' },
 ];
 
 function currentType(): string {
-    return tabConfig.find(t => t.key === activeTab.value)?.type || 'channel';
+    return tabConfig.find(t => t.key === props.tab)?.type || 'channel';
 }
 
 function currentPlaceholder(): string {
-    return tabConfig.find(t => t.key === activeTab.value)?.placeholder || '';
+    return tabConfig.find(t => t.key === props.tab)?.placeholder || '';
 }
+
+const tabs = computed(() => tabConfig.map(({ key, label }) => ({ label, href: `/blacklist?tab=${key}`, active: props.tab === key, count: itemsFor(key).length })));
 
 function itemsFor(key: string): BlacklistRule[] {
     if (key === 'channels') return props.channels;
@@ -74,28 +76,9 @@ function removeRule(rule: BlacklistRule) {
 <template>
     <Head title="Blocked" />
 
-    <h1 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">Blocked</h1>
+    <h1 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">Blocked</h1>
 
-    <!-- Tabs -->
-    <div class="flex flex-wrap gap-2 mb-6">
-        <button
-            v-for="t in tabConfig" :key="t.key"
-            type="button"
-            :aria-pressed="activeTab === t.key"
-            @click="activeTab = t.key"
-            :class="['flex items-center gap-2 px-3 sm:px-4 py-2 text-sm font-medium rounded-lg transition-colors',
-                activeTab === t.key
-                    ? 'accent-soft ring-1 ring-inset ring-current'
-                    : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']"
-        >
-            <component :is="t.icon" class="w-4 h-4" />
-            {{ t.label }}
-            <span v-if="itemsFor(t.key).length > 0"
-                class="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400">
-                {{ itemsFor(t.key).length }}
-            </span>
-        </button>
-    </div>
+    <TabRow label="Blocked" :tabs="tabs" same-page class="mb-6" />
 
     <!-- Single form, changes placeholder per tab -->
     <form @submit.prevent="addRule" class="mb-6" autocomplete="off" data-bwignore>
@@ -124,15 +107,15 @@ function removeRule(rule: BlacklistRule) {
         <FieldError id="blocked-entry-error" :message="error" />
     </form>
 
-    <EmptyState v-if="itemsFor(activeTab).length === 0" :icon="ShieldBan" :title="`No ${activeTab} blocked`">
-        {{ activeTab === 'channels' ? 'Blocked channels won\'t appear in stream results.' :
-           activeTab === 'keywords' ? 'Streams with blocked keywords in title will be hidden.' :
+    <EmptyState v-if="itemsFor(tab).length === 0" :icon="ShieldBan" :title="`No ${tab} blocked`">
+        {{ tab === 'channels' ? 'Blocked channels won\'t appear in stream results.' :
+           tab === 'keywords' ? 'Streams with blocked keywords in title will be hidden.' :
            'Streams with blocked tags will be hidden.' }}
     </EmptyState>
 
     <!-- Items list -->
     <TransitionGroup v-else name="list" tag="div" class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden divide-y divide-gray-100/60 dark:divide-zinc-800/60">
-        <div v-for="item in itemsFor(activeTab)" :key="item.id"
+        <div v-for="item in itemsFor(tab)" :key="item.id"
             class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors">
             <SmartImage v-if="item.type === 'channel'" :src="item.profile_image_url" kind="avatar" alt="" :label="item.value" class="w-8 h-8 rounded-full shrink-0" />
             <div v-else class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">

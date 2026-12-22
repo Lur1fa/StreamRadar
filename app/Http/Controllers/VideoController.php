@@ -51,8 +51,8 @@ class VideoController extends Controller
 
         return Inertia::render('Video', [
             'video' => $video,
-            'startAt' => min($startAt, $video['length_seconds']),
-            'resumeAt' => $startAt > 0 ? null : $position?->position,
+            'startAt' => $startAt === null ? null : min($startAt, $video['length_seconds']),
+            'resumeAt' => $startAt === null ? $position?->position : null,
             'tracked' => TrackedChannel::follows($request->user(), $video['owner']['login']),
             'twitchUrl' => $twitchUrl,
             'unavailable' => false,
@@ -114,11 +114,14 @@ class VideoController extends Controller
         return Cache::remember('video:'.$id, 60, fn () => $twitch->video($id));
     }
 
-    /** `?t=` in whole seconds; anything else is 0. The upper bound is applied once the length is known. */
-    private function startAt(Request $request): int
+    /** `?t=` as seconds or like Twitch's `1h2m3s`; null for anything else. The upper bound is applied once the length is known. */
+    private function startAt(Request $request): ?int
     {
         $t = $request->query('t');
+        if (! is_string($t) || preg_match('/^(?=\d)(?:(\d{1,4})h)?(?:(\d{1,6})m)?(?:(\d{1,9})s?)?$/D', $t, $m) !== 1) {
+            return null;
+        }
 
-        return is_string($t) && preg_match('/^[0-9]{1,9}$/', $t) === 1 ? (int) $t : 0;
+        return (int) ($m[1] ?? 0) * 3600 + (int) ($m[2] ?? 0) * 60 + (int) ($m[3] ?? 0);
     }
 }

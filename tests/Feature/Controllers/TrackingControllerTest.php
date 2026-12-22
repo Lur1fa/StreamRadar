@@ -84,6 +84,32 @@ test('DELETE /tracking/categories/{id} deletes category and streams', function (
     expect(Stream::where('category_id', $category->id)->count())->toBe(0);
 });
 
+test('unfollowing a category keeps the streams of followed channels', function () {
+    $category = Category::factory()->create();
+    TrackedChannel::factory()->create(['user_login' => 'followed']);
+    Stream::factory()->forCategory($category)->create(['user_login' => 'followed']);
+    Stream::factory()->forCategory($category)->create(['user_login' => 'other']);
+
+    $this->delete("/tracking/categories/{$category->id}")->assertRedirect();
+
+    expect(Stream::pluck('category_id', 'user_login')->all())->toBe(['followed' => null]);
+});
+
+test('POST /tracking/categories/{id}/sync keeps a followed channel that does not pass the filters', function () {
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+    $this->mock(TwitchTrackerService::class);
+    $category = Category::factory()->create();
+    TrackedChannel::factory()->create(['user_login' => 'followed']);
+    Stream::factory()->forCategory($category)->create(['user_login' => 'followed']);
+
+    $this->post("/tracking/categories/{$category->id}/sync")->assertRedirect();
+
+    $this->assertDatabaseHas('streams', ['user_login' => 'followed']);
+});
+
 test('POST /tracking/categories/{id}/sync syncs category', function () {
     $this->mock(TwitchGqlService::class, function ($mock) {
         $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);

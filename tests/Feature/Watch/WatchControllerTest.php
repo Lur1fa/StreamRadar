@@ -229,6 +229,23 @@ test('variant ends with ENDLIST when the channel goes offline', function () {
         ->and(usherRequests())->toBe(2);
 });
 
+test('master answers offline as soon as a stream has ended', function (string $media, int $status) {
+    watchSignIn();
+    Http::fake([
+        '*gql.twitch.tv/*' => Http::response(watchToken()),
+        '*usher.ttvnw.net/*' => Http::sequence()->push(watchFixture('hls/master.m3u8'))->whenEmpty(Http::response('[]', 404)),
+        '*.playlist.ttvnw.net/*' => Http::response($media, $status),
+    ]);
+    $this->get('/watch/live/tumblurr/master.m3u8')->assertOk();
+
+    $this->get('/watch/live/tumblurr/720p60.m3u8');
+
+    $this->get('/watch/live/tumblurr/master.m3u8')->assertNotFound()->assertExactJson(['error' => 'offline']);
+})->with([
+    'the playlist is gone' => ['', 404],
+    'the playlist is closed' => [fn () => watchFixture('hls/media_live.m3u8')."#EXT-X-ENDLIST\n", 200],
+]);
+
 test('variant returns 404 for a variant of no kind the channel has', function () {
     watchSignIn();
     Http::fake([

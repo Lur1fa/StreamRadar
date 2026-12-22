@@ -25,7 +25,7 @@ class TrackedChannel extends Model
     ];
 
     /** Whether the account follows the channel. $login is lowercase, as Twitch keeps it. */
-    public static function follows(User $user, string $login): bool
+    public static function follows(User|int $user, string $login): bool
     {
         return self::ownedBy($user)->where('user_login', $login)->exists();
     }

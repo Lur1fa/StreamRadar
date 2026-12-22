@@ -18,7 +18,8 @@ defineOptions({ layout: AppLayout });
 
 const props = defineProps<{
     video: VideoDetail | null;
-    startAt: number;
+    /** Null when the address has no start time. */
+    startAt: number | null;
     resumeAt: number | null;
     /** Missing when Twitch did not answer. */
     tracked?: boolean;
@@ -31,14 +32,14 @@ const session = computed(() => props.video && {
     key: `video:${props.video.id}`,
     src: `/watch/video/${encodeURIComponent(props.video.id)}/master.m3u8`,
     live: false,
-    startAt: props.startAt,
+    startAt: props.startAt ?? undefined,
     resumeAt: props.resumeAt ?? undefined,
     href: `/videos/${props.video.id}`,
     name: props.video.owner.display_name,
     title: props.video.title,
 });
 // Coming back from the miniplayer, the video goes on where it is.
-const openAt = (session.value && positionOf(session.value)) ?? (props.startAt || (props.resumeAt ?? 0));
+const openAt = (session.value && positionOf(session.value)) ?? (props.startAt ?? props.resumeAt ?? 0);
 // Player position in seconds, for the chat replay.
 const time = ref(openAt > 0 ? openAt : 0);
 // Last position the viewer jumped to; the replay restarts there.

@@ -176,16 +176,16 @@ class TrackingController extends Controller
         return back()->with('success', "Tag filter \"{$tag}\" removed.");
     }
 
-    public function destroyCategory(Category $category): RedirectResponse
+    public function destroyCategory(Request $request, Category $category): RedirectResponse
     {
         $name = $category->name;
-        $category->streams()->delete();
+        $category->streams()->whereNotIn('user_login', KeptStreams::followedLogins($request->user()))->delete();
         $category->delete();
 
         return back()->with('success', "Unfollowed \"{$name}\".");
     }
 
-    public function syncCategory(Category $category, SyncService $sync): RedirectResponse
+    public function syncCategory(Request $request, Category $category, SyncService $sync): RedirectResponse
     {
         $result = $sync->syncCategory($category);
 
@@ -194,8 +194,9 @@ class TrackingController extends Controller
             return back()->with('error', "Could not reach Twitch to sync \"{$category->name}\". Your matches are unchanged.");
         }
 
-        // Remove streams from this category that didn't pass filters
-        $staleQuery = Stream::ownedBy((int) $category->owner_id)->where('category_id', $category->id);
+        // Remove streams from this category that didn't pass filters. Followed channels' streams stay.
+        $staleQuery = Stream::ownedBy((int) $category->owner_id)->where('category_id', $category->id)
+            ->whereNotIn('user_login', KeptStreams::followedLogins($request->user()));
         if (! empty($result['stream_ids'])) {
             $staleQuery->whereNotIn('twitch_id', $result['stream_ids']);
         }

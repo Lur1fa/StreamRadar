@@ -20,6 +20,7 @@ function segmentAt(index: number): Buffer {
 /** Answers the player's requests as StreamRadar does for a channel that has been live for a while. */
 export class FakeChannel {
     online = true;
+    signedIn = true;
     /** What a quality's playlist answers. */
     playlistStatus = 200;
     /** Whether the video files can be decoded. */
@@ -50,6 +51,7 @@ export class FakeChannel {
         switch (route.request().url().split('/').pop()) {
             case 'master.m3u8':
                 this.masterRequests++;
+                if (!this.signedIn) return this.signInPage(route);
                 return this.online ? this.master(route) : route.fulfill({ status: 404 });
             case '720p30.m3u8':
                 return this.playlistStatus === 200
@@ -62,6 +64,12 @@ export class FakeChannel {
             default:
                 return route.fulfill({ status: 404 });
         }
+    }
+
+    private signInPage(route: Route) {
+        return route.request().headers()['accept'] === 'application/json'
+            ? route.fulfill({ status: 401 })
+            : route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Sign in</title>' });
     }
 
     /** The running recording: everything since the start. */

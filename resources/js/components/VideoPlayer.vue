@@ -15,6 +15,7 @@ import { useCaptions } from '@/composables/useCaptions';
 import { usePrefs } from '@/composables/usePrefs';
 import { useRewind } from '@/composables/useRewind';
 import { useVodExtras } from '@/composables/useVodExtras';
+import { appFetch, SignedOutError } from '@/utils/getJson';
 import { initialWatch, nextStep } from '@/utils/latencyWatch';
 import { clickAction, wheelStep } from '@/utils/playerInput';
 import { startPosition as startPositionOf } from '@/utils/playerSession';
@@ -182,7 +183,7 @@ async function start() {
 
     // A channel that is offline answers 404 (a gone video too); hls.js would only retry forever.
     try {
-        const res = await fetch(url, { credentials: 'same-origin' });
+        const res = await appFetch(url);
         if (mine !== generation) return;
         if (res.status === 404) {
             if (atLive.value) emit('offline');
@@ -203,8 +204,8 @@ async function start() {
         }
         unavailable = false;
         if (!props.live) loadExtras();
-    } catch {
-        if (mine === generation) scheduleRebuild();
+    } catch (error) {
+        if (mine === generation && !(error instanceof SignedOutError)) scheduleRebuild();
         return;
     }
 
@@ -296,7 +297,7 @@ async function start() {
 async function startClip(mine: number, position: number) {
     let files: ClipFile[];
     try {
-        const res = await fetch(props.src, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        const res = await appFetch(props.src);
         if (mine !== generation) return;
         if (res.status === 404) {
             giveUp('This clip is not available', false);
@@ -305,8 +306,8 @@ async function startClip(mine: number, position: number) {
         unavailable = res.status === 503;
         if (!res.ok) throw new Error(`clip ${res.status}`);
         files = (await res.json()).qualities;
-    } catch {
-        if (mine === generation) scheduleRebuild();
+    } catch (error) {
+        if (mine === generation && !(error instanceof SignedOutError)) scheduleRebuild();
         return;
     }
     if (mine !== generation) return;
@@ -393,15 +394,15 @@ async function checkEnded() {
 
 async function probeEnded(mine: number) {
     try {
-        const res = await fetch(props.src, { credentials: 'same-origin' });
+        const res = await appFetch(props.src);
         if (mine !== generation) return;
         if (res.status === 404) {
             destroyHls();
             emit('offline');
             return;
         }
-    } catch {
-        if (mine !== generation) return;
+    } catch (error) {
+        if (mine !== generation || error instanceof SignedOutError) return;
     }
     // Still live: rebuild once; if it ends again, fall back to the bounded retry path.
     if (endChecks >= 1) {

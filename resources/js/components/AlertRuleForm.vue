@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { AlertTriangle, BellOff, BellRing, Bookmark, Check, ListFilter, MessageSquare, Pencil, Plus, Send, Type } from 'lucide-vue-next';
 import { Link } from '@inertiajs/vue3';
 import AlertTemplateBuilder from '@/components/AlertTemplateBuilder.vue';
+import LanguageSelect from '@/components/LanguageSelect.vue';
 import ChipField from '@/components/alerts/ChipField.vue';
 import PhraseField from '@/components/alerts/PhraseField.vue';
 import RuleLine from '@/components/alerts/RuleLine.vue';
@@ -92,6 +93,8 @@ const autoName = computed(() => {
 });
 
 const missing = computed(() => channels.value.filter(c => props.form[c.flag] && !props.readyTypes.includes(c.value)));
+/** A rule that is sent nowhere can be saved, but it never alerts. */
+const nowhere = computed(() => !isPreset && !channels.value.some(c => props.form[c.flag]));
 const incomplete = ref<string[]>([]);
 /** The parts a rule or preset uses. */
 const uses = (part: AlertPresetPart) => included(part) !== false;
@@ -194,7 +197,7 @@ function submit() {
                         <span :class="note">on average</span>
                     </RuleLine>
                     <RuleLine label="Language">
-                        <input v-model="form.language" type="text" maxlength="10" placeholder="any" autocomplete="off" aria-label="Language" :class="[field, 'w-24']" />
+                        <LanguageSelect v-model="form.language" none="any" aria-label="Language" :class="select" />
                     </RuleLine>
                     <RuleLine label="Title contains">
                         <PhraseField v-model="form.keywords" :whole-word="false" tone="amber" label="Title contains" placeholder="any title" />
@@ -228,6 +231,11 @@ function submit() {
                             <input v-model="form[c.flag]" type="checkbox" class="sr-only" />{{ c.label }}
                         </label>
                     </div>
+                    <p v-if="nowhere" role="status" class="flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-400">
+                        <AlertTriangle class="w-3.5 h-3.5 shrink-0" />
+                        <span v-if="readyTypes.length">Nothing is chosen, so this alert won’t reach you.</span>
+                        <span v-else>You have no destination yet, so this alert won’t reach you. <Link href="/settings#section-notifications" class="underline">Add a destination</Link></span>
+                    </p>
                     <p v-for="c in missing" :key="c.flag" class="flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-400">
                         <AlertTriangle class="w-3.5 h-3.5 shrink-0" />
                         <span>{{ c.value === 'email' ? 'No enabled Email destination, or no mail server yet.' : `No enabled ${c.label} destination.` }} <Link href="/settings#section-notifications" class="underline">Open Settings</Link></span>

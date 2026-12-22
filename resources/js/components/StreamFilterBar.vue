@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ChevronDown, LayoutGrid, List, Search, Tag, X, Layers } from 'lucide-vue-next';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
+import { byLanguageName, languageName } from '@/utils/languages';
 import type { StreamFilterValues } from '@/types';
 
 /**
@@ -31,12 +32,6 @@ const emit = defineEmits<{
     'update:grouped': [value: boolean];
 }>();
 
-let names: Intl.DisplayNames | null = null;
-try { names = new Intl.DisplayNames(undefined, { type: 'language' }); } catch { names = null; }
-function languageName(code: string): string {
-    try { return names?.of(code) ?? code.toUpperCase(); } catch { return code.toUpperCase(); }
-}
-
 // ── Text field: search (as you type) or tag (on Enter) ──
 const text = ref(props.controls.tag ? props.values.tag ?? '' : props.values.search ?? '');
 watch(() => (props.controls.tag ? props.values.tag : props.values.search), (v) => { text.value = v ?? ''; });
@@ -61,7 +56,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocumentClick); 
 const languages = computed(() => props.values.languages ?? []);
 const languageChoices = computed(() => {
     const all = new Set([...languages.value, ...props.availableLanguages]);
-    return [...all].sort((a, b) => languageName(a).localeCompare(languageName(b)));
+    return [...all].sort(byLanguageName);
 });
 function toggleLanguage(code: string) {
     const next = languages.value.includes(code) ? languages.value.filter((c) => c !== code) : [...languages.value, code];

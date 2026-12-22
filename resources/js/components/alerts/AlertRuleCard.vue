@@ -76,7 +76,7 @@ const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gr
                 </p>
             </div>
             <div ref="root" class="relative flex shrink-0">
-                <button type="button" :class="iconButton" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="w-4 h-4" /></button>
+                <button type="button" :class="iconButton" :data-edit="rule.id" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="w-4 h-4" /></button>
                 <button ref="button" type="button" :class="iconButton" :aria-label="`More actions for ${rule.name}`" aria-haspopup="menu" :aria-expanded="open" @click="toggleMenu"><EllipsisVertical class="w-4 h-4" /></button>
                 <div v-if="open" ref="panel" role="menu" class="absolute right-0 top-10 z-20 w-44 overflow-hidden rounded-xl bg-white dark:bg-zinc-900 py-1 shadow-lg ring-1 ring-black/5 dark:ring-white/10" @keydown="onMenuKey" @keydown.tab="open = false">
                     <button type="button" role="menuitem" :class="item" @click="pick(() => emit('duplicate'))"><Copy class="w-4 h-4" />Duplicate</button>

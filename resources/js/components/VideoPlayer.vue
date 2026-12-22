@@ -522,7 +522,7 @@ function onLoadedData() {
 function toggleStats() {
     showStats.value = !showStats.value;
     writeStored('sr.videoStats', showStats.value);
-    menu.value = null;
+    if (menu.value) closeMenu();
 }
 
 /** The panel's close button goes away with it: give focus back to the menu that opened the panel. */
@@ -536,7 +536,7 @@ function setQuality(index: number) {
     selectedLevel.value = index;
     if (props.clip) {
         // For this clip only: streams keep their Auto.
-        menu.value = null;
+        closeMenu();
         loading.value = true;
         playClip(video.value?.currentTime ?? 0);
         return;
@@ -545,7 +545,7 @@ function setQuality(index: number) {
     const level = levels.value.find((l) => l.index === index);
     wantedQuality = level ? { label: level.label, height: level.height, fps: level.fps } : null;
     writeStored('player.quality', wantedQuality);
-    menu.value = null;
+    closeMenu();
 }
 
 function toggleMenu(name: 'quality' | 'chapters' | 'speed') {

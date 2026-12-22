@@ -23,7 +23,7 @@ function go(type: string | null, search: string) {
     const params: Record<string, string> = {};
     if (type) params.type = type;
     if (search) params.search = search;
-    router.get('/history', params, { preserveState: true, preserveScroll: true });
+    router.get('/history', params, { replace: true, preserveState: true, preserveScroll: true });
 }
 
 const search = useDebouncedFn((value: string) => go(props.filters.type, value), 300);

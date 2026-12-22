@@ -34,6 +34,7 @@ const stored = () => ({
     twitch_player_types: value('twitch_player_types'),
     auto_sync_enabled: props.settings.auto_sync_enabled !== '0' && props.settings.auto_sync_enabled !== false,
     sync_frequency_minutes: value('sync_frequency_minutes'),
+    max_categories_per_account: value('max_categories_per_account'),
     smtp_host: value('smtp_host'),
     smtp_port: value('smtp_port'),
     smtp_username: value('smtp_username'),
@@ -63,7 +64,7 @@ function undoClear(key: SecretKey) { form.clear_secrets = form.clear_secrets.fil
 
 const FIELD_LABELS: Record<string, string> = {
     twitch_gql_client_id: 'Twitch client ID', twitch_playback_hash: 'Playback hash', twitch_player_types: 'Player types',
-    auto_sync_enabled: 'Background sync', sync_frequency_minutes: 'Sync frequency',
+    auto_sync_enabled: 'Background sync', sync_frequency_minutes: 'Sync frequency', max_categories_per_account: 'Categories per account',
     smtp_host: 'SMTP host', smtp_port: 'SMTP port',
     smtp_username: 'SMTP username', smtp_password: 'SMTP password', smtp_encryption: 'SMTP encryption',
     mail_from_address: 'From address', mail_from_name: 'From name',
@@ -234,6 +235,13 @@ const sections = [
                     minutes
                 </div>
                 <FieldError id="setting-sync-frequency-minutes-error" :message="form.errors.sync_frequency_minutes" />
+            </div>
+            <div class="mt-4">
+                <label for="setting-max-categories" class="block mb-1 text-xs font-medium text-gray-600 dark:text-zinc-400">Categories per account</label>
+                <input id="setting-max-categories" aria-describedby="setting-max-categories-hint setting-max-categories-error" v-model="form.max_categories_per_account" :data-field="'max_categories_per_account'" :aria-invalid="!!form.errors.max_categories_per_account" type="number" min="1" max="1000" step="1" placeholder="No limit"
+                    class="w-32 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                <p id="setting-max-categories-hint" class="mt-1 text-xs text-gray-500 dark:text-zinc-400">The most categories one account can follow. Every sync asks Twitch for each of them. Accounts that already follow more keep theirs.</p>
+                <FieldError id="setting-max-categories-error" :message="form.errors.max_categories_per_account" />
             </div>
         </div>
 

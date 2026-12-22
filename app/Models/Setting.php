@@ -58,6 +58,7 @@ class Setting extends Model
         'twitch_player_types',
         'auto_sync_enabled',
         'sync_frequency_minutes',
+        'max_categories_per_account',
         'smtp_host',
         'smtp_port',
         'smtp_username',
@@ -198,6 +199,12 @@ class Setting extends Model
     public static function syncFrequencyMinutes(): int
     {
         return max(1, (int) static::effective('sync_frequency_minutes'));
+    }
+
+    /** How many categories one account may follow; null for no limit. */
+    public static function maxCategoriesPerAccount(): ?int
+    {
+        return (int) static::effective('max_categories_per_account') ?: null;
     }
 
     public static function set(string $key, mixed $value): void

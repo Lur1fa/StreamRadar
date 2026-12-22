@@ -247,3 +247,6 @@ if (config('relay.php_fallback')) {
         ->where('host', '[a-z0-9-]+(?:\.[a-z0-9-]+)*(?:'.implode('|', array_map('preg_quote', config('relay.video_host_suffixes'))).')')
         ->name('relay.video');
 }
+
+// Unknown addresses pass through the web middleware too, so the error page knows who is signed in.
+Route::any('{path}', fn () => abort(404))->where('path', '.*')->fallback();

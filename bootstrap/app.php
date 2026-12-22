@@ -4,6 +4,7 @@ use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\EndStaleSessions;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\UseConfiguredOrigin;
+use App\Support\ErrorPage;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -74,7 +75,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return app(ContentSecurityPolicy::class)->apply($request, $redirect->with('error', 'Too many requests, try again in a minute.'));
             }
 
-            // 404s for unknown URLs never pass through the web middleware.
-            return app(ContentSecurityPolicy::class)->apply($request, $response);
+            // A maintenance page never passes through the web middleware.
+            return app(ContentSecurityPolicy::class)->apply($request, ErrorPage::for($request, $response) ?? $response);
         });
     })->create();

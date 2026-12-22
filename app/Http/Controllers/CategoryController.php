@@ -27,8 +27,6 @@ class CategoryController extends Controller
 
     private const TABS = ['streams', 'clips'];
 
-    private const CLIP_PERIODS = ['day', 'week', 'month', 'all'];
-
     public function __construct(
         private readonly TwitchGqlService $twitch,
         private readonly ImageRelay $images,
@@ -338,17 +336,13 @@ class CategoryController extends Controller
 
     private function tab(Request $request): string
     {
-        $tab = $request->query('tab');
-
-        return is_string($tab) && in_array($tab, self::TABS, true) ? $tab : 'streams';
+        return self::option($request, 'tab', self::TABS, 'streams');
     }
 
     /** @return array{period: string} */
     private function clipFilters(Request $request): array
     {
-        $period = $request->query('period');
-
-        return ['period' => is_string($period) && in_array($period, self::CLIP_PERIODS, true) ? $period : 'week'];
+        return ['period' => self::option($request, 'period', array_keys(TwitchGqlService::CLIP_PERIODS), 'week')];
     }
 
     private function name(Request $request): ?string

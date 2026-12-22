@@ -22,12 +22,6 @@ class ChannelController extends Controller
 
     private const HOME_ROW_SIZE = 6;
 
-    private const VIDEO_TYPES = ['archive', 'highlight', 'upload'];
-
-    private const VIDEO_SORTS = ['time', 'views'];
-
-    private const CLIP_PERIODS = ['day', 'week', 'month', 'all'];
-
     private const PAGE_SIZE = 30;
 
     public function show(Request $request, string $login, TwitchGqlService $twitch, ImageRelay $images): Response|RedirectResponse
@@ -162,21 +156,16 @@ class ChannelController extends Controller
     /** @return array{type: string, sort: string} */
     private function videoFilters(Request $request): array
     {
-        $type = $request->query('type');
-        $sort = $request->query('sort');
-
         return [
-            'type' => is_string($type) && in_array($type, self::VIDEO_TYPES, true) ? $type : 'archive',
-            'sort' => is_string($sort) && in_array($sort, self::VIDEO_SORTS, true) ? $sort : 'time',
+            'type' => self::option($request, 'type', array_keys(TwitchGqlService::VIDEO_TYPES), 'archive'),
+            'sort' => self::option($request, 'sort', array_keys(TwitchGqlService::VIDEO_SORTS), 'time'),
         ];
     }
 
     /** @return array{period: string} */
     private function clipFilters(Request $request): array
     {
-        $period = $request->query('period');
-
-        return ['period' => is_string($period) && in_array($period, self::CLIP_PERIODS, true) ? $period : 'week'];
+        return ['period' => self::option($request, 'period', array_keys(TwitchGqlService::CLIP_PERIODS), 'week')];
     }
 
     private function cursor(Request $request): ?string

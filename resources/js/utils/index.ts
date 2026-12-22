@@ -37,6 +37,14 @@ export const videoTypes = [
     { value: 'upload', label: 'Uploads' },
 ];
 
+/** The periods Twitch ranks clips over, as filter options. */
+export const clipPeriods = [
+    { value: 'day', label: 'Last 24 hours' },
+    { value: 'week', label: 'Last 7 days' },
+    { value: 'month', label: 'Last 30 days' },
+    { value: 'all', label: 'All time' },
+];
+
 /**
  * Fill a Twitch `{width}` / `{height}` image template; '' when there is none. An already sized URL
  * (`…-52x72.jpg`) is resized too, since the relay and Twitch's CDN serve any size of the same image.

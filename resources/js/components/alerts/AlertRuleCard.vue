@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import { BellOff, CirclePause, Copy, EllipsisVertical, Pencil, Trash2 } from 'lucide-vue-next';
+import { AlertTriangle, BellOff, CirclePause, Copy, EllipsisVertical, Pencil, Trash2 } from 'lucide-vue-next';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import { iconButton } from '@/components/alerts/styles';
 import { destinationChannels, relativeTime } from '@/utils';
@@ -71,7 +71,7 @@ const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gr
                 <p v-if="notIf" class="flex items-start gap-1.5 text-red-700 dark:text-red-400"><BellOff aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" /><span class="min-w-0">Not if {{ notIf }}</span></p>
                 <p class="flex flex-wrap gap-x-3 pt-0.5 text-xs text-gray-500 dark:text-zinc-400">
                     <span v-for="c in sentTo" :key="c.flag" :class="['font-medium', c.text]">{{ c.label }}</span>
-                    <span v-if="!sentTo.length">Sent nowhere</span>
+                    <span v-if="!sentTo.length" class="inline-flex items-center gap-1 font-medium text-red-700 dark:text-red-400"><AlertTriangle aria-hidden="true" class="h-3.5 w-3.5" />Sent nowhere: choose a destination</span>
                     <span>{{ rule.latest_tracking ? `Last alert ${relativeTime(rule.latest_tracking.triggered_at, now, { month: 'short', day: 'numeric' })}` : 'No alerts yet' }}</span>
                 </p>
             </div>

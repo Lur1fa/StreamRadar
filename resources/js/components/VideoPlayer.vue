@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import type Hls from 'hls.js';
-import { List, Loader2, Maximize, Minimize, Pause, PanelTop, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
+import { Captions, CaptionsOff, List, Loader2, Maximize, Minimize, Pause, PanelTop, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils';
 import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
@@ -9,7 +9,9 @@ import SeekBar from '@/components/SeekBar.vue';
 import VideoStats from '@/components/VideoStats.vue';
 import { SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
 import { useLatency } from '@/composables/useLatency';
+import { usePlayerControls } from '@/composables/usePlayerControls';
 import type { RewindState } from '@/composables/usePlayerHost';
+import { useCaptions } from '@/composables/useCaptions';
 import { usePrefs } from '@/composables/usePrefs';
 import { useRewind } from '@/composables/useRewind';
 import { useVodExtras } from '@/composables/useVodExtras';
@@ -48,7 +50,7 @@ const emit = defineEmits<{
 
 const TIME_EMIT_MS = 250;
 const HINT_MS = 1000;
-const RESUMED_MS = 8000;
+const RESUMED_MS = 20_000;
 /** After this the notice of a muted part shows with the controls only. */
 const MUTED_NOTICE_MS = 8000;
 /** A trackpad sends many wheel events for one gesture: take one volume step per gap. */
@@ -82,6 +84,7 @@ const AUDIO_ONLY = 'Audio only';
 
 const container = ref<HTMLElement | null>(null);
 const video = ref<HTMLVideoElement | null>(null);
+const captions = reactive(useCaptions(video));
 const hls = shallowRef<Hls | null>(null);
 
 const loading = ref(true);
@@ -427,6 +430,9 @@ function retry() {
     start();
 }
 
+/** The browser refused sound: offer it on the picture. */
+const startedMuted = ref(false);
+
 function play() {
     const el = video.value;
     if (!el) return;
@@ -435,11 +441,13 @@ function play() {
         // Browsers refuse sound before a click: start muted instead.
         el.muted = true;
         muted.value = true;
+        startedMuted.value = true;
         el.play().catch(() => {});
     });
 }
 
 let resumedTimer: number | undefined;
+const holdResumed = () => clearTimeout(resumedTimer);
 const showResumed = ref(false);
 let announceResumed = props.resumed;
 
@@ -448,6 +456,12 @@ function announceResume() {
     if (!announceResumed) return;
     announceResumed = false;
     showResumed.value = true;
+    hideResumedLater();
+}
+
+/** Not while the pointer or the focus is on it. */
+function hideResumedLater() {
+    clearTimeout(resumedTimer);
     resumedTimer = window.setTimeout(() => { showResumed.value = false; }, RESUMED_MS);
 }
 
@@ -662,9 +676,17 @@ function toggleMute() {
     showHint(muted.value ? 'Muted' : `Volume ${percent()}`);
 }
 
+function unmute() {
+    if (volume.value === 0) volume.value = 1;
+    if (silent.value) toggleMute();
+    container.value?.focus({ preventScroll: true });
+}
+
 function toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
-    else container.value?.requestFullscreen?.();
+    else if (container.value?.requestFullscreen) container.value.requestFullscreen();
+    // The iPhone shows only a video in fullscreen, with its own controls.
+    else (video.value as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null)?.webkitEnterFullscreen?.();
 }
 
 function onFullscreenChange() {
@@ -676,8 +698,14 @@ function mouseAction(button: number): ClickAction {
     return prefs.value ? clickAction(button, prefs.value) : button === 0 ? 'play' : 'none';
 }
 
+const { tapped, touchOnly, inside, moving, overControls, onPointerDown, onPointerMove, onPointerLeave, takesTap } = usePlayerControls();
+/** The controls show without keyboard focus. */
+const controlsShown = computed(() => tapped.value || moving.value || menu.value !== null
+    || (inside.value && (overControls.value || !playing.value)) || (touchOnly && !playing.value));
+
 /** An unassigned button keeps the browser's own behaviour (the context menu, middle-click scrolling). */
 function onMouse(e: MouseEvent, button: number) {
+    if (button === 0 && !props.mini && takesTap(controlsShown.value)) return;
     const action = mouseAction(button);
     if (action === 'none') return;
     e.preventDefault();
@@ -855,6 +883,7 @@ const adLabel = computed(() => adBreak.value === null
     : switching.value ? 'Ad break, switching to backup stream'
     : adBreak.value.remaining === null ? 'Ad break' : `Ad break, back in about ${adBreak.value.remaining} s`);
 
+const letters = computed(() => prefs.value?.letter_shortcuts ?? true);
 usePlayerShortcuts({
     togglePlay,
     toggleMute,
@@ -863,6 +892,7 @@ usePlayerShortcuts({
     seekBy,
     changeSpeed: (step) => setSpeed(nextSpeed(speed.value, step)),
     live: () => props.live,
+    letters: () => letters.value,
     // Beside another page the keys belong to that page, unless focus is in the miniplayer.
     enabled: () => !props.mini || document.activeElement?.closest('[data-miniplayer]') != null,
 });
@@ -870,6 +900,7 @@ usePlayerShortcuts({
 watch(() => props.mini, (mini) => { if (mini) menu.value = null; });
 
 const silent = computed(() => muted.value || volume.value === 0);
+watch(silent, (off) => { if (!off) startedMuted.value = false; });
 
 defineExpose({
     playing,
@@ -920,7 +951,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="container" data-player-container tabindex="-1" :class="['relative bg-black overflow-hidden aspect-video group/player select-none outline-none', !mini && 'rounded-xl']">
+    <div ref="container" data-player-container tabindex="-1" :class="['relative bg-black overflow-hidden aspect-video group/player select-none outline-none', !mini && 'rounded-xl', !mini && inside && !controlsShown && 'cursor-none']"
+        @pointerdown.passive="onPointerDown" @pointermove.passive="onPointerMove" @pointerleave="onPointerLeave">
         <video
             ref="video"
             class="w-full h-full"
@@ -942,15 +974,24 @@ onBeforeUnmount(() => {
             @error="onVideoError"
         ></video>
 
-        <div v-if="loading && !failed" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <p role="status" class="sr-only">{{ loading && !failed ? 'Loading video' : '' }}</p>
+        <div v-if="loading && !failed" aria-hidden="true" class="absolute inset-0 flex items-center justify-center pointer-events-none">
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
         </div>
 
-        <div v-if="showResumed && !mini && !failed" data-resumed role="status" class="absolute top-3 left-3 z-20 flex items-center gap-1 rounded-lg bg-zinc-900/95 py-1 pl-3 pr-1 text-sm text-white shadow-lg ring-1 ring-white/10">
+        <div v-if="showResumed && !mini && !failed" data-resumed role="status" @pointerenter="holdResumed" @focusin="holdResumed" @pointerleave="hideResumedLater" @focusout="hideResumedLater" class="absolute top-3 left-3 z-20 flex items-center gap-1 rounded-lg bg-zinc-900/95 py-1 pl-3 pr-1 text-sm text-white shadow-lg ring-1 ring-white/10">
             <span>Resumed at <span class="tabular-nums">{{ clock(startAt ?? 0) }}</span></span>
             <button type="button" class="ml-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-purple-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" @click="startOver"><RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />Start over</button>
             <button type="button" class="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" aria-label="Dismiss" @click="showResumed = false"><X class="w-3.5 h-3.5" aria-hidden="true" /></button>
         </div>
+
+        <button
+            v-if="startedMuted && !mini && !failed"
+            type="button"
+            data-unmute
+            :class="['absolute left-3 z-20 flex items-center gap-1.5 rounded-lg bg-zinc-900/95 px-3 py-2 text-sm font-semibold text-white shadow-lg ring-1 ring-white/10 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400', showResumed ? 'top-14' : 'top-3']"
+            @click="unmute"
+        ><VolumeX class="w-4 h-4" aria-hidden="true" />Turn on sound</button>
 
         <!-- In the lower half, clear of the picture's centre and above the control bar. -->
         <div class="absolute inset-x-0 bottom-[22%] flex justify-center pointer-events-none" role="status" aria-live="polite">
@@ -968,13 +1009,13 @@ onBeforeUnmount(() => {
 
         <VideoStats v-if="showStats && !mini" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
 
-        <div v-if="failed" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
+        <div v-if="failed" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
             <p class="text-sm font-medium">{{ failureMessage }}</p>
             <button v-if="failureRetry && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-purple-600 hover:bg-purple-500 transition-colors" @click="retry">Retry</button>
             <button v-if="rewound && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-zinc-900 hover:bg-purple-100 transition-colors" @click="goLive()">Go live</button>
         </div>
 
-        <div v-if="!mini" class="absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white opacity-0 group-hover/player:opacity-100 focus-within:opacity-100 transition-opacity">
+        <div v-if="!mini" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" :class="['absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white has-focus-visible:opacity-100 transition-opacity', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
             <div v-if="!live || recordingId !== null" class="flex items-center gap-2 text-xs tabular-nums">
                 <!-- Room for 10:00:00, so the bar stays where it is. -->
                 <span class="w-[8ch] shrink-0 text-right">{{ clock(position) }}</span>
@@ -1009,7 +1050,7 @@ onBeforeUnmount(() => {
                     <Play v-else class="w-5 h-5" />
                 </button>
             </PlayerTooltip>
-            <PlayerTooltip v-slot="{ describedby }" :text="muted ? 'Unmute' : 'Mute'" :shortcut="SHORTCUTS.mute">
+            <PlayerTooltip v-slot="{ describedby }" :text="muted ? 'Unmute' : 'Mute'" :shortcut="letters ? SHORTCUTS.mute : undefined">
                 <button type="button" class="p-1 hover:text-purple-300" :aria-label="muted ? 'Unmute' : 'Mute'" :aria-describedby="describedby" @click="toggleMute">
                     <VolumeX v-if="silent" class="w-5 h-5" />
                     <Volume2 v-else class="w-5 h-5" />
@@ -1056,7 +1097,7 @@ onBeforeUnmount(() => {
                 </ul>
             </div>
             <div v-if="!live" class="relative flex">
-                <PlayerTooltip v-slot="{ describedby }" text="Playback speed" :shortcut="SHORTCUTS.speed" :disabled="menu === 'speed'">
+                <PlayerTooltip v-slot="{ describedby }" text="Playback speed" :shortcut="letters ? SHORTCUTS.speed : undefined" :disabled="menu === 'speed'">
                     <button ref="speedButton" type="button" :class="['min-w-11 p-1 text-sm font-semibold tabular-nums hover:text-purple-300', speed !== 1 && 'text-purple-300']" :aria-label="`Playback speed, ${speed}×`" :aria-describedby="describedby" :aria-expanded="menu === 'speed'" @click="toggleMenu('speed')">{{ speed }}×</button>
                 </PlayerTooltip>
                 <ul v-if="menu === 'speed'" class="absolute bottom-full right-0 mb-2 max-h-56 w-28 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 max-sm:max-h-28" role="menu" aria-label="Playback speed">
@@ -1071,6 +1112,12 @@ onBeforeUnmount(() => {
                     </li>
                 </ul>
             </div>
+            <PlayerTooltip v-if="captions.available" v-slot="{ describedby }" :text="captions.shown ? 'Hide captions' : 'Show captions'">
+                <button type="button" data-captions class="p-1 hover:text-purple-300" aria-label="Captions" :aria-describedby="describedby" :aria-pressed="captions.shown" @click="captions.toggle">
+                    <Captions v-if="captions.shown" class="w-5 h-5" />
+                    <CaptionsOff v-else class="w-5 h-5" />
+                </button>
+            </PlayerTooltip>
             <div class="relative flex">
                 <PlayerTooltip v-slot="{ describedby }" text="Quality" :disabled="menu === 'quality'">
                     <button ref="menuButton" type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-describedby="describedby" :aria-expanded="menu === 'quality'" @click="toggleMenu('quality')">
@@ -1111,7 +1158,7 @@ onBeforeUnmount(() => {
                     <PanelTop class="w-5 h-5" />
                 </button>
             </PlayerTooltip>
-            <PlayerTooltip v-slot="{ describedby }" :text="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" :shortcut="SHORTCUTS.fullscreen">
+            <PlayerTooltip v-slot="{ describedby }" :text="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" :shortcut="letters ? SHORTCUTS.fullscreen : undefined">
                 <button type="button" class="p-1 hover:text-purple-300" :aria-label="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" :aria-describedby="describedby" @click="toggleFullscreen">
                     <Minimize v-if="fullscreen" class="w-5 h-5" />
                     <Maximize v-else class="w-5 h-5" />

@@ -322,6 +322,8 @@ export interface PlayerPrefs {
     miniplayer: boolean;
     /** Split the playback bar of past broadcasts at their chapters. */
     chapters_on_bar: boolean;
+    /** K, M, F, < and > control the player. */
+    letter_shortcuts: boolean;
 }
 
 export interface Prefs {

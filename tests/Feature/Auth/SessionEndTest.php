@@ -48,6 +48,7 @@ test('0 days means no maximum age', function () {
 });
 
 test('a session from before the maximum age existed starts counting now', function () {
+    $this->freezeTime();
     config(['security.session_max_days' => 2]);
     signIn(User::factory()->create());
     session()->forget(SessionLogin::STARTED_AT);

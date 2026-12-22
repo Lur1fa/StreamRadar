@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted } from 'vue';
+import { ref, computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue';
 import { Head, useForm, usePage, router, Link } from '@inertiajs/vue3';
 import { Key, RefreshCw, Check, ChevronDown, Filter, Mail, MessageSquare, MonitorPlay, X, Plus, Bell, Lock, Download, Upload, Eye } from 'lucide-vue-next';
 import LanguageBadge from '@/components/LanguageBadge.vue';
+import LanguageSelect from '@/components/LanguageSelect.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import NotificationDestinations from '@/components/NotificationDestinations.vue';
@@ -14,9 +15,11 @@ import PlayerSettings from '@/components/settings/PlayerSettings.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useElementHeight } from '@/composables/useElementHeight';
 import { bottomBar } from '@/composables/usePlayerHost';
+import { describeBackup } from '@/utils/backup';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useChipInput } from '@/composables/useChipInput';
 import { parseJson, requestErrorMessage } from '@/utils';
+import { languageName } from '@/utils/languages';
 import type { DestinationTypeInfo, Flash, NotificationDestination, Prefs, TagFilter } from '@/types';
 
 defineOptions({ layout: AppLayout });
@@ -42,6 +45,13 @@ const page = usePage();
 // The miniplayer moves up while the save bar shows.
 const saveBar = ref<HTMLElement | null>(null);
 useElementHeight(saveBar, bottomBar);
+const setScrollRoom = (height: number) => document.documentElement.style.setProperty('--bottom-bar', `${height}px`);
+watch(bottomBar, (height) => {
+    setScrollRoom(height);
+    // The bar appears while someone types: keep their field above it.
+    if (height) document.activeElement?.scrollIntoView({ block: 'nearest' });
+});
+onBeforeUnmount(() => setScrollRoom(0));
 
 // Settings of the installation (Twitch connection, scanning, SMTP server) are shared
 // by all accounts and only an administrator sees or sends them. Everything
@@ -102,11 +112,9 @@ function chooseFlag(language: string, country: string) {
     flagMap.value = next;
     form.language_flags = JSON.stringify(next);
 }
-let languageNames: Intl.DisplayNames | null = null;
-try { languageNames = new Intl.DisplayNames(undefined, { type: 'language' }); } catch { languageNames = null; }
 let regionNames: Intl.DisplayNames | null = null;
 try { regionNames = new Intl.DisplayNames(undefined, { type: 'region' }); } catch { regionNames = null; }
-const nameOf = (names: Intl.DisplayNames | null, code: string) => { try { return names?.of(code) ?? code.toUpperCase(); } catch { return code.toUpperCase(); } };
+const regionName = (code: string) => { try { return regionNames?.of(code) ?? code; } catch { return code; } };
 const globalKws = ref<string[]>(parseJson(form.global_keywords, []));
 const { input: langInput, add: addLang, remove: removeLang } = useChipInput(() => globalLangs.value, v => (globalLangs.value = v), { lowercase: true });
 const { input: kwInput, add: addKw, remove: removeKw } = useChipInput(() => globalKws.value, v => (globalKws.value = v));
@@ -196,8 +204,16 @@ async function testTwitch() {
 }
 
 // Export / Import
+const backupError = ref('');
 async function exportConfig() {
-    const { data } = await window.axios.get('/settings/export');
+    backupError.value = '';
+    let data: unknown;
+    try {
+        ({ data } = await window.axios.get('/settings/export'));
+    } catch (error) {
+        backupError.value = `The backup could not be made. ${requestErrorMessage(error, 'Try again.')}`;
+        return;
+    }
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -209,15 +225,27 @@ async function exportConfig() {
 
 const importFileInput = ref<HTMLInputElement | null>(null);
 function triggerImport() { importFileInput.value?.click(); }
-function handleImport(e: Event) {
-    const file = (e.target as HTMLInputElement).files?.[0];
+const importing = ref<{ file: File; summary: string } | null>(null);
+async function chooseImport(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
     if (!file) return;
+    backupError.value = '';
+    const summary = describeBackup(await file.text().catch(() => ''));
+    input.value = ''; // The same file can be chosen again.
+    if (summary) importing.value = { file, summary };
+    else backupError.value = `“${file.name}” is not a StreamRadar backup. Nothing was changed.`;
+}
+function runImport() {
+    if (!importing.value) return;
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', importing.value.file);
+    importing.value = null;
     router.post('/settings/import', formData as any, {
         preserveScroll: true,
         forceFormData: true,
         onSuccess: ({ props: { flash } }) => { if ((flash as Flash).success) nextTick(reloadForm); },
+        onError: (errors) => { backupError.value = `Nothing was imported. ${Object.values(errors)[0] ?? ''}`; },
     });
 }
 
@@ -348,7 +376,7 @@ onMounted(() => {
             </div>
 
             <!-- Twitch connection (installation) -->
-            <div v-if="isAdmin" id="section-twitch" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div v-if="isAdmin" id="section-twitch" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-4">
                     <Key class="w-5 h-5 text-purple-500" />
                     <h2 class="text-lg font-bold text-gray-900 dark:text-white">Twitch connection</h2>
@@ -411,7 +439,7 @@ onMounted(() => {
             </div>
 
             <!-- Sync (installation) -->
-            <div v-if="isAdmin" id="section-sync" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div v-if="isAdmin" id="section-sync" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center gap-2">
                         <RefreshCw class="w-5 h-5 text-purple-500" />
@@ -485,7 +513,7 @@ onMounted(() => {
             </div>
 
             <!-- Global Filters -->
-            <div id="section-filters" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div id="section-filters" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-1">
                     <Filter class="w-5 h-5 text-purple-500" />
                     <h2 class="text-lg font-bold text-gray-900 dark:text-white">Filters</h2>
@@ -510,11 +538,11 @@ onMounted(() => {
                         <label for="setting-languages" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Languages</label>
                         <div class="flex flex-wrap gap-1 mb-2" v-if="globalLangs.length">
                             <span v-for="l in globalLangs" :key="l" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">
-                                {{ l }} <button type="button" :aria-label="`Remove ${l}`" @click="removeLang(l)" class="hover:text-red-500"><X class="w-3 h-3" /></button>
+                                {{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" @click="removeLang(l)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button>
                             </span>
                         </div>
                         <div class="flex gap-2">
-                            <input id="setting-languages" v-model="langInput" @keydown.enter.prevent="addLang" placeholder="e.g. en"
+                            <LanguageSelect id="setting-languages" v-model="langInput" none="Choose a language" :without="globalLangs" @keydown.enter.prevent="addLang"
                                 class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                             <button @click="addLang" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 flex items-center gap-1"><Plus class="w-3 h-3" /> Add</button>
                         </div>
@@ -523,7 +551,7 @@ onMounted(() => {
                         <label for="setting-keywords" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Keywords</label>
                         <div class="flex flex-wrap gap-1 mb-2" v-if="globalKws.length">
                             <span v-for="k in globalKws" :key="k" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">
-                                {{ k }} <button type="button" :aria-label="`Remove ${k}`" @click="removeKw(k)" class="hover:text-red-500"><X class="w-3 h-3" /></button>
+                                {{ k }} <button type="button" :aria-label="`Remove ${k}`" @click="removeKw(k)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button>
                             </span>
                         </div>
                         <div class="flex gap-2">
@@ -539,7 +567,7 @@ onMounted(() => {
             </div>
 
             <!-- Display -->
-            <div id="section-display" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div id="section-display" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-1">
                     <Eye class="w-5 h-5 text-purple-500" />
                     <h2 class="text-lg font-bold text-gray-900 dark:text-white">Display</h2>
@@ -561,10 +589,10 @@ onMounted(() => {
                     <p class="text-xs font-medium text-gray-600 dark:text-zinc-400">Flag for languages spoken in several countries</p>
                     <div class="mt-2 divide-y divide-gray-100 dark:divide-zinc-800">
                         <fieldset v-for="(countries, language) in flagChoices" :key="language" class="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
-                            <legend class="float-left w-28 text-sm text-gray-800 dark:text-zinc-200">{{ nameOf(languageNames, String(language)) }}</legend>
-                            <label v-for="country in countries" :key="country" v-tooltip="nameOf(regionNames, country.toUpperCase())"
+                            <legend class="float-left w-28 text-sm text-gray-800 dark:text-zinc-200">{{ languageName(String(language)) }}</legend>
+                            <label v-for="country in countries" :key="country" v-tooltip="regionName(country.toUpperCase())"
                                 :class="['flex items-center p-1.5 rounded-md cursor-pointer ring-1 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-500', (flagMap[language] ?? countries[0]) === country ? 'ring-purple-500 bg-purple-50 dark:bg-purple-500/10' : 'ring-transparent hover:bg-gray-50 dark:hover:bg-zinc-800']">
-                                <input type="radio" class="sr-only" :name="`flag-${language}`" :value="country" :checked="(flagMap[language] ?? countries[0]) === country" :aria-label="nameOf(regionNames, country.toUpperCase())" @change="chooseFlag(String(language), country)" />
+                                <input type="radio" class="sr-only" :name="`flag-${language}`" :value="country" :checked="(flagMap[language] ?? countries[0]) === country" :aria-label="regionName(country.toUpperCase())" @change="chooseFlag(String(language), country)" />
                                 <LanguageBadge :code="String(language)" display="flag" :country="country" :size="20" />
                             </label>
                         </fieldset>
@@ -579,12 +607,12 @@ onMounted(() => {
             <PlayerSettings :player="form.player" :errors="(form.errors as Record<string, string>)" @change="changePrefs('player', $event)" />
 
             <!-- Notifications: the account's alert destinations -->
-            <div id="section-notifications" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div id="section-notifications" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <NotificationDestinations :destinations="destinations" :types="destinationTypes" :email-available="emailAvailable" />
             </div>
 
             <!-- Mail server (installation) -->
-            <div v-if="isAdmin" id="section-mail" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div v-if="isAdmin" id="section-mail" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-1">
                     <Mail class="w-5 h-5 text-purple-500" />
                     <h2 class="text-lg font-bold text-gray-900 dark:text-white">Mail Server</h2>
@@ -643,7 +671,7 @@ onMounted(() => {
             </div>
 
             <!-- Access / Auth (installation) -->
-            <div v-if="isAdmin" id="section-auth" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div v-if="isAdmin" id="section-auth" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-4">
                     <Lock class="w-5 h-5 text-purple-500" />
                     <h2 class="text-lg font-bold text-gray-900 dark:text-white">Access Control</h2>
@@ -664,7 +692,7 @@ onMounted(() => {
             </div>
 
             <!-- Backup (administrators) -->
-            <div v-if="isAdmin" id="section-backup" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div v-if="isAdmin" id="section-backup" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-4">
                     <Download class="w-5 h-5 text-purple-500" />
                     <h2 class="text-lg font-bold text-gray-900 dark:text-white">Backup</h2>
@@ -679,8 +707,9 @@ onMounted(() => {
                         class="px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors flex items-center gap-1.5">
                         <Upload class="w-4 h-4" /> Import
                     </button>
-                    <input ref="importFileInput" type="file" accept=".json" class="hidden" @change="handleImport" />
+                    <input ref="importFileInput" type="file" accept=".json" class="hidden" @change="chooseImport" />
                 </div>
+                <p v-if="backupError" role="alert" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ backupError }}</p>
             </div>
 
             <!-- Spacer for sticky bar -->
@@ -689,6 +718,8 @@ onMounted(() => {
     </div>
 
     <ConfirmModal :show="askingToLeave" title="Leave without saving?" message="Your changes to the settings have not been saved." confirm-label="Leave" cancel-label="Stay" @confirm="leave" @cancel="stay" />
+
+    <ConfirmModal :show="!!importing" :title="`Import “${importing?.file.name}”?`" :message="importing?.summary" confirm-label="Import" @confirm="runImport" @cancel="importing = null" />
 
     <!-- Sticky Save Bar -->
     <Transition

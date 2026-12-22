@@ -277,16 +277,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="flex flex-col h-full bg-white dark:bg-zinc-900 overflow-hidden">
+    <div role="region" aria-label="Chat replay" class="flex flex-col h-full bg-white dark:bg-zinc-900 overflow-hidden">
         <div class="flex items-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400 border-b border-gray-200 dark:border-zinc-800">
             <span class="flex-1 tabular-nums"><slot name="title">Chat replay</slot></span>
             <slot name="actions" />
         </div>
 
-        <div v-if="unavailable" class="px-3 py-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">Chat replay unavailable</div>
+        <div v-if="unavailable" role="status" class="px-3 py-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">Chat replay unavailable</div>
 
         <div class="relative flex-1 min-h-0">
-            <div ref="scroller" v-bind="lookAttrs" data-replay-scroller class="h-full overflow-y-auto py-1" @scroll.passive="onScroll" @wheel.passive="onWheel" @keydown="onNameKeydown">
+            <div ref="scroller" v-bind="lookAttrs" role="log" aria-live="off" aria-label="Chat messages" data-replay-scroller class="h-full overflow-y-auto py-1" @scroll.passive="onScroll" @wheel.passive="onWheel" @keydown="onNameKeydown">
                 <ChatLine v-for="(m, i) in shown" :key="m.id" :message="m" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :highlight="isCardUser(m.login) ? CARD_HIGHLIGHT : highlighter(m)" :clickable="chat?.user_card" :tabbable="m.id === newestId" @open-user="openCard(m, $event)" />
             </div>
             <ChatPausedButton v-if="paused" :unread="unread" :reverse="reverse" @resume="toEdge" />

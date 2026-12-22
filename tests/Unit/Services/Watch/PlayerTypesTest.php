@@ -142,3 +142,23 @@ test('split gives the player type and the platform', function () {
     expect(PlayerTypes::split('picture-by-picture/ios'))->toBe(['picture-by-picture', 'ios'])
         ->and(PlayerTypes::split('popout'))->toBe(['popout', '']);
 });
+
+test('a final fallback without ads keeps the channel until the break of the other types is over', function () {
+    $types = app(PlayerTypes::class);
+    $cascade = fn () => collect(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'])->each(fn (string $type) => $types->skip('a', $type, ad: true));
+
+    $cascade();
+    $types->finalAnswered('a', ad: false);
+    expect($types->active('a'))->toBe('site/web');
+
+    $this->travel(3)->minutes();
+    $types->finalAnswered('a', ad: false);
+    expect($types->active('a'))->toBe('popout/web');
+
+    // It shows the break itself: the first playlist without ads is the end of it.
+    $cascade();
+    $types->finalAnswered('a', ad: true);
+    expect($types->active('a'))->toBe('site/web');
+    $types->finalAnswered('a', ad: false);
+    expect($types->active('a'))->toBe('popout/web');
+});

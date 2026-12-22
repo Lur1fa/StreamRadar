@@ -108,5 +108,19 @@ test('POST /sync answers JSON when asked to', function () {
         $mock->shouldReceive('getUsersByIds')->andReturn([]);
     });
 
-    $this->postJson('/sync')->assertOk()->assertJsonStructure(['message']);
+    $this->postJson('/sync')->assertOk()->assertJsonPath('ok', true)->assertJsonPath('message', 'Sync complete: 0 new, 0 updated, 0 ended.');
+});
+
+test('POST /sync says what Twitch did not answer for', function () {
+    Category::factory()->create(['is_active' => true]);
+    TrackedChannel::factory()->create();
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andThrow(new RuntimeException('down'));
+        $mock->shouldReceive('getStreamsByUsers')->andThrow(new RuntimeException('down'));
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+    $message = 'Twitch did not answer for 1 category and the channel lookup. The rest is synced: 0 new, 0 updated, 0 ended.';
+
+    $this->postJson('/sync')->assertOk()->assertExactJson(['ok' => false, 'message' => $message]);
+    $this->post('/sync')->assertRedirect()->assertSessionHas('error', $message)->assertSessionMissing('success');
 });

@@ -41,12 +41,15 @@ class SyncStreamsCommand extends Command
         $this->info('Starting stream sync...');
         $result = $sync->sync();
 
-        $this->info("Sync complete in {$result->durationSeconds}s:");
+        $ok = $result->failures === [];
+        $ok
+            ? $this->info("Sync complete in {$result->durationSeconds}s:")
+            : $this->error("Sync incomplete after {$result->durationSeconds}s. Not fetched: ".implode(', ', $result->failures));
         $this->line("  New streams: {$result->newStreams}");
         $this->line("  Updated: {$result->updatedStreams}");
         $this->line("  Ended: {$result->endedStreams}");
         $this->line("  Alerts triggered: {$result->alertsTriggered}");
 
-        return self::SUCCESS;
+        return $ok ? self::SUCCESS : self::FAILURE;
     }
 }

@@ -99,6 +99,7 @@ class KeptStreams
             ->whereIn('category_id', Category::ownedBy($user)->where('is_active', true)->select('id'))
             ->selectRaw('category_id, count(*) as total, coalesce(sum(viewer_count), 0) as viewers')
             ->groupBy('category_id')
+            ->toBase()
             ->get()
             ->mapWithKeys(fn ($row) => [(int) $row->category_id => ['count' => (int) $row->total, 'viewers' => (int) $row->viewers]])
             ->all();

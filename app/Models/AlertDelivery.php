@@ -23,11 +23,13 @@ class AlertDelivery extends Model
 
     protected $guarded = [];
 
+    /** @return BelongsTo<AlertRule, $this> */
     public function rule(): BelongsTo
     {
         return $this->belongsTo(AlertRule::class, 'alert_rule_id');
     }
 
+    /** @return BelongsTo<Stream, $this> */
     public function stream(): BelongsTo
     {
         return $this->belongsTo(Stream::class);

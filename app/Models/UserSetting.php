@@ -20,6 +20,7 @@ class UserSetting extends Model
 
     protected $fillable = ['user_id', 'key', 'value'];
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

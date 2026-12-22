@@ -11,6 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property array<int, string|array{text: string, whole_word?: bool, case?: bool}>|null $keywords
+ * @property array<string, array>|null $exclude
+ * @property int[]|null $category_ids
+ * @property string[]|null $category_tags
+ * @property array<string, mixed>|null $notification_template
+ */
 class AlertRule extends Model
 {
     use BelongsToOwner, HasFactory;
@@ -71,16 +78,19 @@ class AlertRule extends Model
         ];
     }
 
+    /** @return BelongsTo<Category, $this> */
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
+    /** @return HasMany<StreamAlertTracking, $this> */
     public function trackings(): HasMany
     {
         return $this->hasMany(StreamAlertTracking::class);
     }
 
+    /** @return HasOne<StreamAlertTracking, $this> */
     public function latestTracking(): HasOne
     {
         return $this->hasOne(StreamAlertTracking::class)->whereNotNull('triggered_at')->latestOfMany('triggered_at');

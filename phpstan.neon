@@ -1,0 +1,37 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 5
+    paths:
+        - app
+        - config
+        - database
+        - routes
+    parseModelCastsMethod: true
+    # Descriptions of arrays from Twitch or from forms are what is expected, not what is certain.
+    treatPhpDocTypesAsCertain: false
+    noUnnecessaryCollectionCall: false
+    ignoreErrors:
+        # user:role and user:delete use the trait without newPassword(), which reads the options.
+        -
+            identifier: larastan.console.undefinedOption
+            path: app/Console/Commands/Concerns/ManagesAccounts.php
+        # Only used in config files.
+        -
+            identifier: larastan.noEnvCallsOutsideOfConfig
+            path: app/Support/DerivedSecret.php
+        # Checked before, or part of the table right above.
+        - identifier: match.unhandled
+        # `$a?->b ?? $c` says that $a can be null.
+        - identifier: nullsafe.neverNull
+        # Setting::has() asks for a key, not for a relation.
+        -
+            identifier: larastan.relationExistence
+            path: app/Services/Auth/SetupTokenService.php
+        # $connect and $scheduleReconnect need each other, so one of them is set later.
+        -
+            identifier: callable.nonCallable
+            path: app/Console/Commands/ChatRelayCommand.php
+        # Models are never extended.
+        - identifier: new.static

@@ -846,6 +846,7 @@ class TwitchGqlService
     }
 
     /**
+     * @param  array<string>  $values
      * @param  list<string>  $failed  set to the values whose user or stream Twitch could not look up
      * @return array<int, array<string, mixed>> raw user nodes, BATCH_SIZE per request
      */

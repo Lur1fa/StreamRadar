@@ -118,7 +118,7 @@ enum DestinationType: string
      * Every type as the frontend needs it, so the pages never keep their
      * own copy of the list.
      *
-     * @return array<int, array{value: string, label: string, flag: string, defaultConfig: array<string, mixed>}>
+     * @return array<int, array{value: string, label: string, flag: string, defaultConfig: object}>
      */
     public static function forBrowser(): array
     {

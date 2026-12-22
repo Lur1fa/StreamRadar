@@ -74,46 +74,55 @@ class User extends Authenticatable
 
     // ── Data owned by the account ────────────────────────────────────────
 
+    /** @return HasMany<Category, $this> */
     public function categories(): HasMany
     {
         return $this->hasMany(Category::class, 'owner_id');
     }
 
+    /** @return HasMany<TagFilter, $this> */
     public function tagFilters(): HasMany
     {
         return $this->hasMany(TagFilter::class, 'owner_id');
     }
 
+    /** @return HasMany<TrackedChannel, $this> */
     public function trackedChannels(): HasMany
     {
         return $this->hasMany(TrackedChannel::class, 'owner_id');
     }
 
+    /** @return HasMany<BlacklistRule, $this> */
     public function blacklistRules(): HasMany
     {
         return $this->hasMany(BlacklistRule::class, 'owner_id');
     }
 
+    /** @return HasMany<AlertRule, $this> */
     public function alertRules(): HasMany
     {
         return $this->hasMany(AlertRule::class, 'owner_id');
     }
 
+    /** @return HasMany<HistoryEvent, $this> */
     public function historyEvents(): HasMany
     {
         return $this->hasMany(HistoryEvent::class, 'owner_id');
     }
 
+    /** @return HasMany<Stream, $this> */
     public function streams(): HasMany
     {
         return $this->hasMany(Stream::class, 'owner_id');
     }
 
+    /** @return HasMany<NotificationDestination, $this> */
     public function notificationDestinations(): HasMany
     {
         return $this->hasMany(NotificationDestination::class, 'owner_id');
     }
 
+    /** @return HasMany<UserSetting, $this> */
     public function settings(): HasMany
     {
         return $this->hasMany(UserSetting::class);

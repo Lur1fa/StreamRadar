@@ -18,6 +18,7 @@ class ChatProbe
         $relay = new ChatRelay(app(ChatEventMapper::class));
         $seen = false;
         $error = null;
+        /** @var WebSocket|null $conn */
         $conn = null;
 
         $timer = $loop->addTimer($timeoutSeconds, function () use ($loop, &$conn) {

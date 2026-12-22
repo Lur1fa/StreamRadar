@@ -32,14 +32,4 @@ class TwitchUserLookup
             'profile_image_url' => $user['profile_image_url'] ?? null,
         ];
     }
-
-    /**
-     * Like find(), but also null when Twitch does not answer: for callers that carry on with what the user typed.
-     *
-     * @return array{id: string, login: string, display_name: string, profile_image_url: ?string}|null
-     */
-    public function tryFind(string $login): ?array
-    {
-        return rescue(fn () => $this->find($login), null, report: false);
-    }
 }

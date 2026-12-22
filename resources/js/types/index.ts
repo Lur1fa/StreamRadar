@@ -86,6 +86,8 @@ export interface AlertRule {
     streamer_login: string | null;
     category_id: number | null;
     category_ids: number[] | null;
+    /** The rule's only category, unfollowed since: the rule is paused until its categories are chosen again. '' when its name isn't known. */
+    lost_category: string | null;
     category_tags: string[] | null;
     category?: Category;
     match_mode: 'first_time' | 'always';

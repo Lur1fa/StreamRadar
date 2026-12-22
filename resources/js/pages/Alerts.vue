@@ -207,7 +207,7 @@ const formProps = computed(() => ({
                     <template #menu="{ item, pick }">
                         <button type="button" role="menuitem" :class="item" @click="pick(() => { presetSource = fieldsOf(rule); })"><Bookmark class="w-4 h-4" />Save as preset</button>
                     </template>
-                    <AlertRuleForm :form="editForm" variant="edit" v-bind="formProps" :presets="alertPresets" @submit="saveEdit(rule)" @cancel="editingId = null" @save-preset="presetSource = $event" />
+                    <AlertRuleForm :form="editForm" variant="edit" v-bind="formProps" :lost-categories="rule.lost_category !== null" :presets="alertPresets" @submit="saveEdit(rule)" @cancel="editingId = null" @save-preset="presetSource = $event" />
                 </AlertRuleCard>
             </TransitionGroup>
         </template>
@@ -228,7 +228,7 @@ const formProps = computed(() => ({
             <TransitionGroup v-else name="list" tag="div" class="space-y-3">
                 <PresetCard v-for="preset in alertPresets" :key="preset.id" :preset="preset" :categories="categories" :channels="channels" :editing="editingPreset === preset.id" :can-apply="alertRules.length > 0"
                     @use="openForm(preset)" @apply="applying = preset" @edit="editingPreset === preset.id ? editingPreset = null : editPreset(preset)" @delete="deletingPreset = preset">
-                    <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" @submit="savePreset" @cancel="editingPreset = null" />
+                    <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" :lost-categories="!!preset.parts.when?.category_ids?.length && !preset.parts.when.category_ids.some(id => categoryIds.includes(id))" @submit="savePreset" @cancel="editingPreset = null" />
                 </PresetCard>
             </TransitionGroup>
         </template>

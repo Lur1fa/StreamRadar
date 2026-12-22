@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AlertRule;
 use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TagFilter;
@@ -16,6 +17,7 @@ use App\Support\Twitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
@@ -179,10 +181,19 @@ class TrackingController extends Controller
     public function destroyCategory(Category $category): RedirectResponse
     {
         $name = $category->name;
-        $category->streams()->delete();
-        $category->delete();
+        $paused = DB::transaction(function () use ($category) {
+            $paused = AlertRule::loseCategory($category);
+            $category->streams()->delete();
+            $category->delete();
 
-        return back()->with('success', "Unfollowed \"{$name}\".");
+            return $paused;
+        });
+
+        return back()->with('success', "Unfollowed \"{$name}\".".match ($paused) {
+            0 => '',
+            1 => ' 1 alert rule that only watched it is paused.',
+            default => " {$paused} alert rules that only watched it are paused.",
+        });
     }
 
     public function syncCategory(Category $category, SyncService $sync): RedirectResponse

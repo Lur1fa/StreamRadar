@@ -71,6 +71,45 @@ test('presets in a backup keep their settings and find their categories again', 
         ->and($preset->parts['dont_alert'])->toBe($original->parts['dont_alert']);
 });
 
+test('a rule that lost its category stays paused in a backup', function () {
+    $this->actingAs(adminUser());
+    AlertRule::factory()->create(['name' => 'Lost', 'lost_category' => 'Chess', 'category_ids' => []]);
+
+    $backup = $this->getJson('/settings/export')->assertOk()->json();
+    $other = adminUser();
+    app(ConfigImportService::class)->import($backup, $other);
+
+    expect(AlertRule::ownedBy($other)->sole()->lost_category)->toBe('Chess');
+});
+
+test('a rule whose categories are not in the backup is paused, not widened to any category', function (array $limit) {
+    $owner = adminUser();
+
+    app(ConfigImportService::class)->import(['alerts' => [['name' => 'Rule', ...$limit]]], $owner);
+
+    expect(AlertRule::ownedBy($owner)->sole()->lost_category)->toBe('');
+})->with([
+    'a list' => [['category_twitch_ids' => ['1', '2']]],
+    'one category' => [['category_twitch_id' => '1']],
+]);
+
+test('a preset whose categories are gone does not come back as any category', function () {
+    $this->actingAs(adminUser());
+    $gone = Category::factory()->create();
+    AlertPreset::factory()->create(['parts' => ['when' => ['notify_on_stream_start' => true, 'notify_on_category_change' => false, 'category_ids' => [$gone->id], 'category_tags' => null]]]);
+    $gone->delete();
+
+    $backup = $this->getJson('/settings/export')->assertOk()->json();
+    $backup['alert_presets'][] = ['name' => 'Other', 'parts' => ['when' => ['notify_on_stream_start' => true, 'category_twitch_ids' => ['1'], 'category_tags' => null]]];
+    $other = adminUser();
+    app(ConfigImportService::class)->import($backup, $other);
+
+    foreach (AlertPreset::ownedBy($other)->get() as $preset) {
+        expect($preset->parts['when'])->toHaveKey('notify_on_stream_start')
+            ->not->toHaveKey('category_ids')->not->toHaveKey('category_tags');
+    }
+});
+
 test('a backup with an unusable preset is rejected and nothing is imported', function (array $parts) {
     $import = fn () => app(ConfigImportService::class)->import(['tag_filters' => [['tag' => 'retro']], 'alert_presets' => [['name' => 'Bad', 'parts' => $parts]]], adminUser());
 

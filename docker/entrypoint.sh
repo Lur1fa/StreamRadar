@@ -39,6 +39,10 @@ mkdir -p /app/storage/logs /app/storage/framework/sessions /app/storage/framewor
 # Run migrations
 php /app/artisan migrate --force --no-interaction --realpath --path=/app/migrations
 
+# A sync that was running when the container stopped leaves its lock in the
+# database, and automatic syncing would wait until that lock expires.
+php /app/artisan schedule:clear-cache
+
 # Cache only in production
 if [ "$APP_ENV" = "production" ]; then
     php /app/artisan config:cache

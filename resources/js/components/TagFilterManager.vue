@@ -9,6 +9,7 @@ import { closeForm, confirmed } from '@/composables/useConfirm';
 import { useChipInput } from '@/composables/useChipInput';
 import { useUnsaved } from '@/composables/useUnsaved';
 import { describeFilters } from '@/utils';
+import { errorFor } from '@/utils/errors';
 import type { TagFilter } from '@/types';
 
 const props = defineProps<{
@@ -105,34 +106,34 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
         <p class="text-xs text-gray-500 dark:text-zinc-400 mb-3">A filter for a tag applies to the categories you follow that carry it, when they use "tag" filters. Changes to tag filters are saved right away, without Save Settings.</p>
 
         <form v-if="showNew" class="space-y-2 mb-3 pb-3 border-b border-gray-100 dark:border-zinc-800" @submit.prevent="submitNew" @keydown.esc.prevent.stop="closeForm(unsavedNew, cancelNew)">
-            <select v-model="newForm.tag" data-new-first aria-label="Tag" :class="field">
+            <select v-model="newForm.tag" :aria-invalid="!!newForm.errors.tag" aria-describedby="new-tag-filter-tag-error" data-new-first aria-label="Tag" :class="field">
                 <option value="" disabled>Select tag</option>
                 <option v-for="tag in freeTags" :key="tag" :value="tag">{{ tag }}</option>
             </select>
-            <FieldError :message="newForm.errors.tag" />
-            <input v-model.number="newForm.min_viewers" type="number" min="0" placeholder="Min viewers" aria-label="Min viewers" :class="field" />
-            <FieldError :message="newForm.errors.min_viewers" />
-            <input v-model.number="newForm.min_avg_viewers" type="number" min="0" placeholder="Min avg viewers (TwitchTracker)" aria-label="Min avg viewers" :class="field" />
-            <FieldError :message="newForm.errors.min_avg_viewers" />
+            <FieldError id="new-tag-filter-tag-error" :message="newForm.errors.tag" />
+            <input v-model.number="newForm.min_viewers" :aria-invalid="!!newForm.errors.min_viewers" aria-describedby="new-tag-filter-min-viewers-error" type="number" min="0" placeholder="Min viewers" aria-label="Min viewers" :class="field" />
+            <FieldError id="new-tag-filter-min-viewers-error" :message="newForm.errors.min_viewers" />
+            <input v-model.number="newForm.min_avg_viewers" :aria-invalid="!!newForm.errors.min_avg_viewers" aria-describedby="new-tag-filter-min-avg-viewers-error" type="number" min="0" placeholder="Min avg viewers (TwitchTracker)" aria-label="Min avg viewers" :class="field" />
+            <FieldError id="new-tag-filter-min-avg-viewers-error" :message="newForm.errors.min_avg_viewers" />
             <div>
                 <div v-if="newForm.languages.length" class="flex flex-wrap gap-1 mb-1">
                     <span v-for="l in newForm.languages" :key="l" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">{{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500" @click="removeNewLang(l)"><X class="w-3 h-3" aria-hidden="true" /></button></span>
                 </div>
                 <div class="flex gap-2 [&>:first-child]:min-w-0">
-                    <LanguageSelect v-model="newLangInput" none="Choose a language" :without="newForm.languages" aria-label="Language" class="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" @keydown.enter.prevent="addNewLang" />
+                    <LanguageSelect v-model="newLangInput" :aria-invalid="!!errorFor(newForm.errors, 'languages')" aria-describedby="new-tag-filter-languages-error" none="Choose a language" :without="newForm.languages" aria-label="Language" class="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" @keydown.enter.prevent="addNewLang" />
                     <button type="button" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700" @click="addNewLang">Add</button>
                 </div>
-                <FieldError :message="newForm.errors.languages" />
+                <FieldError id="new-tag-filter-languages-error" :message="errorFor(newForm.errors, 'languages')" />
             </div>
             <div>
                 <div v-if="newForm.keywords.length" class="flex flex-wrap gap-1 mb-1">
                     <span v-for="k in newForm.keywords" :key="k" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">{{ k }} <button type="button" :aria-label="`Remove ${k}`" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500" @click="removeNewKw(k)"><X class="w-3 h-3" aria-hidden="true" /></button></span>
                 </div>
                 <div class="flex gap-2 [&>:first-child]:min-w-0">
-                    <input v-model="newKwInput" placeholder="Keyword in the title" aria-label="Keyword" class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" @keydown.enter.prevent="addNewKw" />
+                    <input v-model="newKwInput" :aria-invalid="!!errorFor(newForm.errors, 'keywords')" aria-describedby="new-tag-filter-keywords-error" placeholder="Keyword in the title" aria-label="Keyword" class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" @keydown.enter.prevent="addNewKw" />
                     <button type="button" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700" @click="addNewKw">Add</button>
                 </div>
-                <FieldError :message="newForm.errors.keywords" />
+                <FieldError id="new-tag-filter-keywords-error" :message="errorFor(newForm.errors, 'keywords')" />
             </div>
             <div class="flex gap-2">
                 <button type="submit" :disabled="!newForm.tag || newForm.processing" class="px-3 py-1.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">Create</button>
@@ -152,29 +153,29 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
                 </div>
                 <form v-else class="space-y-2 p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50" @submit.prevent="saveEdit(tf)" @keydown.esc.prevent.stop="closeForm(unsavedEdit, () => closeEdit(tf))">
                     <span class="px-1.5 py-0.5 text-xs font-medium accent-soft rounded">{{ tf.tag }}</span>
-                    <input data-edit-first v-model.number="editForm.min_viewers" type="number" min="0" placeholder="Min viewers" aria-label="Min viewers" class="w-full px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <FieldError :message="editForm.errors.min_viewers" />
-                    <input v-model.number="editForm.min_avg_viewers" type="number" min="0" placeholder="Min avg viewers (TwitchTracker)" aria-label="Min avg viewers" class="w-full px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <FieldError :message="editForm.errors.min_avg_viewers" />
+                    <input data-edit-first v-model.number="editForm.min_viewers" :aria-invalid="!!editForm.errors.min_viewers" aria-describedby="edit-tag-filter-min-viewers-error" type="number" min="0" placeholder="Min viewers" aria-label="Min viewers" class="w-full px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                    <FieldError id="edit-tag-filter-min-viewers-error" :message="editForm.errors.min_viewers" />
+                    <input v-model.number="editForm.min_avg_viewers" :aria-invalid="!!editForm.errors.min_avg_viewers" aria-describedby="edit-tag-filter-min-avg-viewers-error" type="number" min="0" placeholder="Min avg viewers (TwitchTracker)" aria-label="Min avg viewers" class="w-full px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                    <FieldError id="edit-tag-filter-min-avg-viewers-error" :message="editForm.errors.min_avg_viewers" />
                     <div>
                         <div v-if="editForm.languages.length" class="flex flex-wrap gap-1 mb-1">
                             <span v-for="l in editForm.languages" :key="l" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">{{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500" @click="removeEditLang(l)"><X class="w-3 h-3" aria-hidden="true" /></button></span>
                         </div>
                         <div class="flex gap-2 [&>:first-child]:min-w-0">
-                            <LanguageSelect v-model="editLangInput" none="Choose a language" :without="editForm.languages" aria-label="Language" class="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" @keydown.enter.prevent="addEditLang" />
+                            <LanguageSelect v-model="editLangInput" :aria-invalid="!!errorFor(editForm.errors, 'languages')" aria-describedby="edit-tag-filter-languages-error" none="Choose a language" :without="editForm.languages" aria-label="Language" class="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" @keydown.enter.prevent="addEditLang" />
                             <button type="button" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-700 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-600" @click="addEditLang">Add</button>
                         </div>
-                        <FieldError :message="editForm.errors.languages" />
+                        <FieldError id="edit-tag-filter-languages-error" :message="errorFor(editForm.errors, 'languages')" />
                     </div>
                     <div>
                         <div v-if="editForm.keywords.length" class="flex flex-wrap gap-1 mb-1">
                             <span v-for="k in editForm.keywords" :key="k" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">{{ k }} <button type="button" :aria-label="`Remove ${k}`" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500" @click="removeEditKw(k)"><X class="w-3 h-3" aria-hidden="true" /></button></span>
                         </div>
                         <div class="flex gap-2 [&>:first-child]:min-w-0">
-                            <input v-model="editKwInput" placeholder="Keyword in the title" aria-label="Keyword" class="flex-1 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" @keydown.enter.prevent="addEditKw" />
+                            <input v-model="editKwInput" :aria-invalid="!!errorFor(editForm.errors, 'keywords')" aria-describedby="edit-tag-filter-keywords-error" placeholder="Keyword in the title" aria-label="Keyword" class="flex-1 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" @keydown.enter.prevent="addEditKw" />
                             <button type="button" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-700 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-600" @click="addEditKw">Add</button>
                         </div>
-                        <FieldError :message="editForm.errors.keywords" />
+                        <FieldError id="edit-tag-filter-keywords-error" :message="errorFor(editForm.errors, 'keywords')" />
                     </div>
                     <div class="flex gap-2">
                         <button type="submit" :disabled="editForm.processing" class="px-3 py-1.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">Save</button>

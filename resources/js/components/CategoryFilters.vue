@@ -10,6 +10,7 @@ import { closeForm } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useUnsaved } from '@/composables/useUnsaved';
 import { describeFilters } from '@/utils';
+import { errorFor } from '@/utils/errors';
 import type { GlobalFilters, StreamFilterSet, TagFilter } from '@/types';
 
 /** What the form edits: a followed category's radar settings. */
@@ -57,7 +58,7 @@ useLeaveGuard(unsaved);
 const requestClose = () => closeForm(unsaved.value, () => emit('cancel'));
 defineExpose({ requestClose });
 
-const errors = computed(() => Object.values(editForm.errors as Record<string, string>));
+const err = (key: string) => errorFor(editForm.errors, key);
 
 function save() {
     // Also what was typed but not added yet.
@@ -97,9 +98,10 @@ const filterSourceOptions = computed(() => [
             <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" v-model="editForm.notifications_enabled" class="rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" /><span class="text-xs text-gray-600 dark:text-zinc-400">Send alerts for its streams</span></label>
             <div class="flex items-center gap-1.5">
                 <span class="text-xs text-gray-600 dark:text-zinc-400">Filters:</span>
-                <select aria-label="Filter source" v-model="editForm.filter_source" class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500">
+                <select aria-label="Filter source" :aria-invalid="!!err('filter_source')" :aria-describedby="`${uid}-filter_source-error`" v-model="editForm.filter_source" class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500">
                     <option v-for="opt in filterSourceOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
                 </select>
+                <FieldError :id="`${uid}-filter_source-error`" :message="err('filter_source')" />
             </div>
         </div>
 
@@ -127,11 +129,13 @@ const filterSourceOptions = computed(() => [
         <div v-if="editForm.filter_source === 'custom'" class="grid grid-cols-2 gap-3">
             <div>
                 <label :for="`${uid}-minv`" class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Min Viewers</label>
-                <input :id="`${uid}-minv`" autocomplete="off" type="number" v-model.number="editForm.min_viewers" min="0" placeholder="0" class="mt-0.5 w-full px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                <input :id="`${uid}-minv`" :aria-invalid="!!err('min_viewers')" :aria-describedby="`${uid}-min_viewers-error`" autocomplete="off" type="number" v-model.number="editForm.min_viewers" min="0" placeholder="0" class="mt-0.5 w-full px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                <FieldError :id="`${uid}-min_viewers-error`" :message="err('min_viewers')" />
             </div>
             <div>
                 <label :for="`${uid}-mina`" class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Min Avg <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">TwitchTracker</span></label>
-                <input :id="`${uid}-mina`" autocomplete="off" type="number" v-model.number="editForm.min_avg_viewers" min="0" placeholder="0" class="mt-0.5 w-full px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                <input :id="`${uid}-mina`" :aria-invalid="!!err('min_avg_viewers')" :aria-describedby="`${uid}-min_avg_viewers-error`" autocomplete="off" type="number" v-model.number="editForm.min_avg_viewers" min="0" placeholder="0" class="mt-0.5 w-full px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                <FieldError :id="`${uid}-min_avg_viewers-error`" :message="err('min_avg_viewers')" />
             </div>
             <div>
                 <span class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Languages <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">any if empty</span></span>
@@ -139,9 +143,10 @@ const filterSourceOptions = computed(() => [
                     <span v-for="lang in editForm.languages" :key="lang" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">{{ languageName(lang) }} <button type="button" :aria-label="`Remove ${languageName(lang)}`" @click="removeLang(lang)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button></span>
                 </div>
                 <div class="flex gap-1 mt-0.5">
-                    <LanguageSelect aria-label="Add language" v-model="langInput" none="Choose" :without="editForm.languages" @keydown.enter.prevent="addLang" class="flex-1 min-w-0 px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                    <LanguageSelect aria-label="Add language" :aria-invalid="!!err('languages')" :aria-describedby="`${uid}-languages-error`" v-model="langInput" none="Choose" :without="editForm.languages" @keydown.enter.prevent="addLang" class="flex-1 min-w-0 px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <button type="button" @click="addLang" class="px-2 py-1.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 rounded-lg">Add</button>
                 </div>
+                <FieldError :id="`${uid}-languages-error`" :message="err('languages')" />
             </div>
             <div>
                 <span class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Keywords <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">any if empty</span></span>
@@ -149,9 +154,10 @@ const filterSourceOptions = computed(() => [
                     <span v-for="kw in editForm.keywords" :key="kw" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">{{ kw }} <button type="button" :aria-label="`Remove ${kw}`" @click="removeKw(kw)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button></span>
                 </div>
                 <div class="flex gap-1 mt-0.5">
-                    <input aria-label="Add keyword" v-model="kwInput" @keydown.enter.prevent="addKw" autocomplete="off" placeholder="keyword" class="flex-1 px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                    <input aria-label="Add keyword" :aria-invalid="!!err('keywords')" :aria-describedby="`${uid}-keywords-error`" v-model="kwInput" @keydown.enter.prevent="addKw" autocomplete="off" placeholder="keyword" class="flex-1 px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <button type="button" @click="addKw" class="px-2 py-1.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 rounded-lg">Add</button>
                 </div>
+                <FieldError :id="`${uid}-keywords-error`" :message="err('keywords')" />
             </div>
         </div>
 
@@ -159,10 +165,9 @@ const filterSourceOptions = computed(() => [
         <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-xs text-gray-500 dark:text-zinc-400">Tags:</span>
             <span v-for="tag in editForm.tags" :key="tag" class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[10px] bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 rounded-full">{{ tag }} <button type="button" :aria-label="`Remove ${tag}`" @click="removeTag(tag)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button></span>
-            <input aria-label="Add tag" v-model="tagInput" @keydown.enter.prevent="addTag" autocomplete="off" placeholder="add tag" class="w-20 px-2 py-0.5 text-xs rounded bg-transparent text-gray-600 dark:text-zinc-400 outline-none placeholder:text-gray-500 dark:placeholder:text-zinc-400 ring-1 ring-gray-200 dark:ring-zinc-700 focus:ring-2 focus:ring-purple-500" />
+            <input aria-label="Add tag" :aria-invalid="!!err('tags')" :aria-describedby="`${uid}-tags-error`" v-model="tagInput" @keydown.enter.prevent="addTag" autocomplete="off" placeholder="add tag" class="w-20 px-2 py-0.5 text-xs rounded bg-transparent text-gray-600 dark:text-zinc-400 outline-none placeholder:text-gray-500 dark:placeholder:text-zinc-400 ring-1 ring-gray-200 dark:ring-zinc-700 focus:ring-2 focus:ring-purple-500" />
+            <FieldError :id="`${uid}-tags-error`" :message="err('tags')" />
         </div>
-
-        <FieldError v-for="message in errors" :key="message" :message="message" />
 
         <!-- Row 4: actions -->
         <div class="flex gap-2 pt-1">

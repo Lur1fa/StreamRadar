@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Users as UsersIcon, Plus, Trash2, ShieldCheck, Ban, KeyRound, X } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
+import FieldError from '@/components/FieldError.vue';
 import { useAuth } from '@/composables/useAuth';
 import { closeForm, confirmed } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
@@ -98,12 +99,12 @@ async function remove(u: AuthUser) {
                 <div>
                     <label for="user-name" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Name</label>
                     <input id="user-name" :aria-invalid="!!errors.name" aria-describedby="user-name-error" v-model="form.name" type="text" required class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <p v-if="errors.name" id="user-name-error" role="alert" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.name }}</p>
+                    <FieldError id="user-name-error" :message="errors.name" />
                 </div>
                 <div>
                     <label for="user-email" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">E-mail</label>
                     <input id="user-email" :aria-invalid="!!errors.email" aria-describedby="user-email-error" v-model="form.email" type="email" required autocomplete="off" class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <p v-if="errors.email" id="user-email-error" role="alert" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.email }}</p>
+                    <FieldError id="user-email-error" :message="errors.email" />
                 </div>
                 <div>
                     <label for="user-role" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Role</label>
@@ -114,8 +115,8 @@ async function remove(u: AuthUser) {
                 <div>
                     <label for="user-password" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Initial password ({{ sso.passwordOptional ? 'optional, ' : '' }}min. {{ passwordMinLength }})</label>
                     <input id="user-password" :aria-invalid="!!errors.password" aria-describedby="user-password-error" v-model="form.password" type="password" :required="!sso.passwordOptional" autocomplete="new-password" class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <p v-if="errors.password" id="user-password-error" role="alert" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.password }}</p>
-                    <p v-else-if="sso.passwordOptional" class="text-xs text-gray-500 dark:text-zinc-400 mt-1">Leave empty for an account that can only sign in with SSO. Use the same e-mail as at the provider.</p>
+                    <FieldError id="user-password-error" :message="errors.password" />
+                    <p v-if="sso.passwordOptional && !errors.password" class="text-xs text-gray-500 dark:text-zinc-400 mt-1">Leave empty for an account that can only sign in with SSO. Use the same e-mail as at the provider.</p>
                 </div>
             </div>
             <p class="text-xs text-gray-500 dark:text-zinc-400">Every account has its own followed categories and channels, alerts, block list and history. An <strong>admin</strong> can also change the app settings (Twitch connection, scanning, SMTP server) and manage users.</p>
@@ -167,11 +168,11 @@ async function remove(u: AuthUser) {
                 </div>
 
                 <form v-if="resettingId === u.id" @submit.prevent="submitReset(u)" class="mt-3 flex flex-wrap items-center gap-2">
-                    <input v-model="resetForm.password" :aria-label="`New password for ${u.name}`" type="password" autocomplete="new-password" :placeholder="`New password (min. ${passwordMinLength})`" required
+                    <input v-model="resetForm.password" :aria-invalid="!!errors.password" :aria-describedby="`reset-password-error-${u.id}`" :aria-label="`New password for ${u.name}`" type="password" autocomplete="new-password" :placeholder="`New password (min. ${passwordMinLength})`" required
                         class="flex-1 min-w-[12rem] px-3 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <button type="submit" :disabled="resetForm.processing" class="px-3 py-1.5 text-xs font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50">Set password</button>
                     <button type="button" @click="resettingId = null; resetForm.reset()" class="px-3 py-1.5 text-xs text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg">Cancel</button>
-                    <p v-if="errors.password" role="alert" class="w-full text-xs text-red-600 dark:text-red-400">{{ errors.password }}</p>
+                    <FieldError :id="`reset-password-error-${u.id}`" class="w-full" :message="errors.password" />
                 </form>
             </div>
         </div>

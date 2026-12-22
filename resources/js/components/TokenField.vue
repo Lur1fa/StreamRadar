@@ -28,7 +28,10 @@ const props = withDefaults(defineProps<{
     fieldBg?: string;
     /** Links: no spell checking. */
     spellcheck?: boolean;
-}>(), { multiline: false, placeholder: '', compact: false, fieldBg: 'bg-gray-50', spellcheck: true });
+    invalid?: boolean;
+    /** Id of the error that belongs to it. */
+    describedby?: string;
+}>(), { multiline: false, placeholder: '', compact: false, fieldBg: 'bg-gray-50', spellcheck: true, describedby: undefined });
 
 const emit = defineEmits<{ 'update:modelValue': [value: AlertTemplateBlock[]] }>();
 
@@ -436,7 +439,7 @@ const tokenButton = 'inline-flex items-center gap-1 px-2 py-0.5 text-xs font-med
 <template>
     <div ref="root" class="relative">
         <div :class="['relative flex items-start rounded-lg ring-1 ring-inset ring-field-line focus-within:ring-2 focus-within:ring-purple-500 dark:bg-zinc-800', fieldBg]">
-            <div ref="editor" contenteditable="true" role="textbox" :aria-label="label" :aria-multiline="multiline" :spellcheck="spellcheck"
+            <div ref="editor" contenteditable="true" role="textbox" :aria-label="label" :aria-invalid="invalid" :aria-describedby="describedby" :aria-multiline="multiline" :spellcheck="spellcheck"
                 :class="['flex-1 min-w-0 px-2.5 py-1 text-sm leading-7 text-gray-900 dark:text-white outline-none break-words',
                     multiline ? 'whitespace-pre-wrap min-h-[4.5rem]' : 'whitespace-pre-wrap min-h-9']"
                 @input="sync" @keydown="onKeydown" @beforeinput="onBeforeInput" @paste="onPaste" @copy="onCopy($event)" @cut="onCopy($event, true)"

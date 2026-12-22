@@ -50,7 +50,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
         <div class="divide-y divide-gray-100 dark:divide-zinc-800">
             <h4 :class="subheadClass">Text and lines</h4>
             <SettingRow label="Font size" description="How large chat text is." for="chat-font-size" :error="err('font_size')">
-                <input id="chat-font-size" type="range" min="10" max="24" step="1" :value="chat.font_size" :class="rangeClass" @input="set('font_size', num($event))" />
+                <input id="chat-font-size" :aria-invalid="!!err('font_size')" aria-describedby="chat-font-size-error" type="range" min="10" max="24" step="1" :value="chat.font_size" :class="rangeClass" @input="set('font_size', num($event))" />
                 <span :class="valueClass">{{ chat.font_size }} px</span>
             </SettingRow>
             <SettingRow label="Line spacing" description="Space between chat lines." for="chat-line-spacing">
@@ -64,13 +64,13 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <ToggleSwitch id="chat-separators" :model-value="chat.separators" @update:model-value="set('separators', $event)" />
             </SettingRow>
             <SettingRow label="Separator color" for="chat-separator-color" :disabled="!chat.separators" :error="err('separator_color')">
-                <ColorField id="chat-separator-color" :model-value="chat.separator_color" :disabled="!chat.separators" @update:model-value="set('separator_color', $event)" />
+                <ColorField id="chat-separator-color" :aria-invalid="!!err('separator_color')" aria-describedby="chat-separator-color-error" :model-value="chat.separator_color" :disabled="!chat.separators" @update:model-value="set('separator_color', $event)" />
             </SettingRow>
             <SettingRow label="Alternating backgrounds" description="Every other message gets a background, for easier reading." for="chat-alternating">
                 <ToggleSwitch id="chat-alternating" :model-value="chat.alternating" @update:model-value="set('alternating', $event)" />
             </SettingRow>
             <SettingRow label="Background color" for="chat-alternating-color" :disabled="!chat.alternating" :error="err('alternating_color')">
-                <ColorField id="chat-alternating-color" :model-value="chat.alternating_color" :disabled="!chat.alternating" @update:model-value="set('alternating_color', $event)" />
+                <ColorField id="chat-alternating-color" :aria-invalid="!!err('alternating_color')" aria-describedby="chat-alternating-color-error" :model-value="chat.alternating_color" :disabled="!chat.alternating" @update:model-value="set('alternating_color', $event)" />
             </SettingRow>
             <SettingRow label="Hide scrollbar" description="Chat still scrolls with the wheel or touch." for="chat-hide-scrollbar">
                 <ToggleSwitch id="chat-hide-scrollbar" :model-value="chat.hide_scrollbar" @update:model-value="set('hide_scrollbar', $event)" />
@@ -113,11 +113,11 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
 
             <h4 :class="subheadClass">Emotes</h4>
             <SettingRow label="Emote spacing" description="Space around emotes. Below zero, emotes overlap and lines stay shorter." for="chat-emote-spacing" :error="err('emote_spacing')">
-                <input id="chat-emote-spacing" type="range" min="-0.5" max="0.5" step="0.125" :value="chat.emote_spacing" :class="rangeClass" @input="set('emote_spacing', num($event))" />
+                <input id="chat-emote-spacing" :aria-invalid="!!err('emote_spacing')" aria-describedby="chat-emote-spacing-error" type="range" min="-0.5" max="0.5" step="0.125" :value="chat.emote_spacing" :class="rangeClass" @input="set('emote_spacing', num($event))" />
                 <span :class="valueClass">{{ chat.emote_spacing }} rem</span>
             </SettingRow>
             <SettingRow label="Emote size" description="How large emotes are, as a multiple of their normal size." for="chat-emote-scale" :error="err('emote_scale')">
-                <input id="chat-emote-scale" type="range" min="0.5" max="3" step="0.25" :value="chat.emote_scale" :class="rangeClass" @input="set('emote_scale', num($event))" />
+                <input id="chat-emote-scale" :aria-invalid="!!err('emote_scale')" aria-describedby="chat-emote-scale-error" type="range" min="0.5" max="3" step="0.25" :value="chat.emote_scale" :class="rangeClass" @input="set('emote_scale', num($event))" />
                 <span :class="valueClass">{{ chat.emote_scale }}×</span>
             </SettingRow>
             <SettingRow label="Emote effects" description="Stack zero-width emotes on the emote before them, and apply FrankerFaceZ effects such as ffzSpin." for="chat-emote-effects">

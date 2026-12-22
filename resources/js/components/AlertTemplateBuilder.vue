@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
-import { ChevronDown, Plus, RotateCcw, Trash2, AlertTriangle } from 'lucide-vue-next';
+import { computed, reactive, ref, useId, watch } from 'vue';
+import { ChevronDown, Plus, RotateCcw, Trash2 } from 'lucide-vue-next';
+import FieldError from '@/components/FieldError.vue';
 import TokenField from '@/components/TokenField.vue';
 import type { AlertAttachment, AlertClickAction, AlertNotificationTemplate, AlertTemplateBlock, AlertTemplateFields } from '@/types';
 import { fromState, isLink, MAX_ACTIONS, renderBlocks, sameBlocks, textToBlocks, toState } from '@/utils/alertTemplate';
+import { errorFor } from '@/utils/errors';
 
 /**
  * The notification of an alert rule: its message (text with tokens), what a
@@ -87,10 +89,8 @@ const actionPreviews = computed(() => state.actions.map(a => ({
 })));
 
 // ── Errors ──────────────────────────────────────────────────────────
-function error(key: string): string | undefined {
-    const entry = Object.entries(props.errors).find(([k]) => k === key || k.startsWith(`${key}.`));
-    return entry?.[1];
-}
+const uid = useId();
+const error = (key: string) => errorFor(props.errors, key);
 const generalError = computed(() => props.errors['notification_template'] ?? error('notification_template.attachment') ?? error('notification_template.click'));
 
 const select = 'px-3 py-1.5 text-sm rounded-lg text-gray-900 dark:text-white dark:bg-zinc-800 outline-none focus:ring-2 focus:ring-purple-500 font-medium';
@@ -121,9 +121,9 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                     </button>
                 </div>
 
-                <TokenField v-model="state.message" :fields="fields" multiline label="Notification message" :field-bg="fieldBg"
+                <TokenField v-model="state.message" :fields="fields" multiline label="Notification message" :invalid="!!error('notification_template.message')" :describedby="`${uid}-message`" :field-bg="fieldBg"
                     placeholder="Empty: the built-in message is sent" />
-                <p v-if="error('notification_template.message')" class="text-[11px] text-red-600 dark:text-red-400">{{ error('notification_template.message') }}</p>
+                <FieldError :id="`${uid}-message`" :message="error('notification_template.message')" />
 
                 <div class="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5">
                     <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400">Preview</div>
@@ -142,9 +142,9 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                     <span :class="appliesTo">ntfy · Discord</span>
                 </div>
                 <div v-if="state.click === 'custom'" class="sm:pl-30 space-y-1">
-                    <TokenField v-model="state.click_url" :fields="fields" compact :spellcheck="false" label="Custom click link" :field-bg="fieldBg"
+                    <TokenField v-model="state.click_url" :fields="fields" compact :spellcheck="false" label="Custom click link" :invalid="!!error('notification_template.click_url')" :describedby="`${uid}-click`" :field-bg="fieldBg"
                         placeholder="https://…" />
-                    <p v-if="error('notification_template.click_url')" class="text-[11px] text-red-600 dark:text-red-400">{{ error('notification_template.click_url') }}</p>
+                    <FieldError v-if="error('notification_template.click_url')" :id="`${uid}-click`" :message="error('notification_template.click_url')" />
                     <p v-else-if="state.click_url.length && !isLink(clickPreview)" class="text-[11px] text-amber-700 dark:text-amber-400">Start the link with https:// and leave out spaces.</p>
                     <p v-else-if="clickPreview" class="text-[11px] font-mono text-gray-500 dark:text-zinc-400 break-all">→ {{ clickPreview }}</p>
                 </div>
@@ -169,15 +169,15 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                 <div v-for="(action, i) in state.actions" :key="i" class="space-y-1">
                     <div class="flex items-start gap-2">
                         <div class="grid flex-1 min-w-0 gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                            <TokenField v-model="action.label" :fields="fields" compact :label="`Button ${i + 1} label`" :field-bg="fieldBg" placeholder="Label" />
-                            <TokenField v-model="action.url" :fields="fields" compact :spellcheck="false" :label="`Button ${i + 1} link`" :field-bg="fieldBg" placeholder="https://…" />
+                            <TokenField v-model="action.label" :fields="fields" compact :label="`Button ${i + 1} label`" :invalid="!!error(`notification_template.actions.${i}.label`)" :describedby="`${uid}-action-${i}`" :field-bg="fieldBg" placeholder="Label" />
+                            <TokenField v-model="action.url" :fields="fields" compact :spellcheck="false" :label="`Button ${i + 1} link`" :invalid="!!error(`notification_template.actions.${i}.url`)" :describedby="`${uid}-action-${i}`" :field-bg="fieldBg" placeholder="https://…" />
                         </div>
                         <button type="button" @click="removeAction(i)" :aria-label="`Remove button ${i + 1}`"
                             class="p-2 mt-0.5 text-gray-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
                             <Trash2 class="w-4 h-4" />
                         </button>
                     </div>
-                    <p v-if="error(`notification_template.actions.${i}`)" class="text-[11px] text-red-600 dark:text-red-400">{{ error(`notification_template.actions.${i}`) }}</p>
+                    <FieldError v-if="error(`notification_template.actions.${i}`)" :id="`${uid}-action-${i}`" :message="error(`notification_template.actions.${i}`)" />
                     <p v-else-if="action.url.length && !isLink(actionPreviews[i].url)" class="text-[11px] text-amber-700 dark:text-amber-400">Start the link with https:// and leave out spaces.</p>
                 </div>
 
@@ -193,8 +193,7 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                         </button>
                     </template>
                 </div>
-                <p v-if="error('notification_template.actions') && !state.actions.some((_, i) => error(`notification_template.actions.${i}`))"
-                    class="text-[11px] text-red-600 dark:text-red-400">{{ error('notification_template.actions') }}</p>
+                <FieldError v-if="!state.actions.some((_, i) => error(`notification_template.actions.${i}`))" :message="error('notification_template.actions')" />
 
                 <div v-if="actionPreviews.some(a => a.label)" class="flex flex-wrap gap-1.5 pt-1">
                     <span v-for="(a, i) in actionPreviews" :key="i" v-show="a.label" :title="a.url"
@@ -204,9 +203,7 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                 </div>
             </section>
 
-            <div v-if="generalError" class="flex items-center gap-2 px-3 py-2 text-xs font-medium bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 rounded-lg">
-                <AlertTriangle class="w-3.5 h-3.5 shrink-0" /> {{ generalError }}
-            </div>
+            <FieldError :message="generalError" />
             <p class="text-[11px] text-gray-500 dark:text-zinc-400">Webhook destinations always receive the full JSON payload instead.</p>
         </div>
     </div>

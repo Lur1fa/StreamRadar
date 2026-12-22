@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
+import FieldError from '@/components/FieldError.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import { closeForm } from '@/composables/useConfirm';
 import { useUnsaved } from '@/composables/useUnsaved';
 import { checkbox, field, primaryButton, softButton } from '@/components/alerts/styles';
+import { errorFor } from '@/utils/errors';
 import { filledParts, partsFrom, PRESET_PARTS } from '@/utils/alertPresets';
 import type { AlertPresetPart, AlertRuleFields } from '@/types';
 
@@ -13,7 +15,6 @@ const props = defineProps<{ source: AlertRuleFields | null; blank: AlertRuleFiel
 const emit = defineEmits<{ close: [] }>();
 
 const form = useForm({ name: '', parts: [] as AlertPresetPart[] });
-const errors = computed(() => Object.values(form.errors));
 
 watch(() => props.source, (source) => {
     if (!source) return;
@@ -36,14 +37,17 @@ function save() {
 <template>
     <FormDialog :show="!!source" title="Save as preset" @close="requestClose">
         <form class="space-y-4" @submit.prevent="save">
-            <input v-model="form.name" type="text" maxlength="100" aria-label="Preset name" placeholder="Preset name" autocomplete="off" :class="[field, 'w-full']" />
-            <fieldset class="space-y-2.5">
+            <div>
+                <input v-model="form.name" :aria-invalid="!!form.errors.name" aria-describedby="save-preset-name-error" type="text" maxlength="100" aria-label="Preset name" placeholder="Preset name" autocomplete="off" :class="[field, 'w-full']" />
+                <FieldError id="save-preset-name-error" :message="form.errors.name" />
+            </div>
+            <fieldset aria-describedby="save-preset-parts-error" class="space-y-2.5">
                 <legend class="mb-2.5 text-sm text-gray-600 dark:text-zinc-400">What it fills in</legend>
                 <label v-for="p in PRESET_PARTS" :key="p.key" class="flex cursor-pointer items-center gap-2.5 text-sm text-gray-900 dark:text-zinc-100">
                     <input v-model="form.parts" type="checkbox" :value="p.key" :class="checkbox" />{{ p.label }}
                 </label>
             </fieldset>
-            <ul v-if="errors.length" role="alert" class="text-xs font-medium text-red-700 dark:text-red-400"><li v-for="e in errors" :key="e">{{ e }}</li></ul>
+            <FieldError id="save-preset-parts-error" :message="errorFor(form.errors, 'parts')" />
             <div class="flex justify-end gap-2">
                 <button type="button" :class="softButton" @click="requestClose">Cancel</button>
                 <button type="submit" :disabled="form.processing || !form.name.trim() || !form.parts.length" :class="primaryButton">Save preset</button>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { AlertTriangle, BellOff, BellRing, Bookmark, Check, ListFilter, MessageSquare, Pencil, Plus, Send, Type } from 'lucide-vue-next';
 import { Link } from '@inertiajs/vue3';
 import AlertTemplateBuilder from '@/components/AlertTemplateBuilder.vue';
+import FieldError from '@/components/FieldError.vue';
 import LanguageSelect from '@/components/LanguageSelect.vue';
 import ChipField from '@/components/alerts/ChipField.vue';
 import PhraseField from '@/components/alerts/PhraseField.vue';
@@ -11,6 +12,8 @@ import RuleRow from '@/components/alerts/RuleRow.vue';
 import TitleTester from '@/components/alerts/TitleTester.vue';
 import { checkbox, choice, field, fieldBg, note, pillButton, primaryButton, select, softButton } from '@/components/alerts/styles';
 import { destinationChannels, distinctTags } from '@/utils';
+import { errorFor } from '@/utils/errors';
+import { scrollBehavior } from '@/utils/motion';
 import { ALL_PARTS, applyPreset, partsFrom } from '@/utils/alertPresets';
 import { missingChoices } from '@/utils/alertRules';
 import type { AlertPreset, AlertPresetPart, AlertRuleFields, AlertTemplateBlock, AlertTemplateFields, Category, DestinationType, DestinationTypeInfo } from '@/types';
@@ -95,20 +98,35 @@ const autoName = computed(() => {
 const missing = computed(() => channels.value.filter(c => props.form[c.flag] && !props.readyTypes.includes(c.value)));
 /** A rule that is sent nowhere can be saved, but it never alerts. */
 const nowhere = computed(() => !isPreset && !channels.value.some(c => props.form[c.flag]));
-const incomplete = ref<string[]>([]);
+const incomplete = ref<ReturnType<typeof missingChoices>>({});
 /** The parts a rule or preset uses. */
 const uses = (part: AlertPresetPart) => included(part) !== false;
-const choicesLeft = () => (uses('when') ? missingChoices(props.form, isPreset ? 'anyone' : channelMode.value, categoryMode.value, props.categories.map(c => c.id)) : []);
+const choicesLeft = () => (uses('when') ? missingChoices(props.form, isPreset ? 'anyone' : channelMode.value, categoryMode.value, props.categories.map(c => c.id)) : {});
 // Once a missing choice is made, its message goes.
 watch([channelMode, categoryMode, () => [props.form.streamer_login, props.form.category_ids, props.form.category_tags, props.form.parts]], () => {
-    if (incomplete.value.length) incomplete.value = choicesLeft();
+    if (Object.keys(incomplete.value).length) incomplete.value = choicesLeft();
 }, { deep: true });
 
-// The notification editor shows its own errors.
-const errors = computed(() => [
+// A preset's errors name the part too: `parts.only_if.min_viewers`.
+const errors = computed<Record<string, string>>(() => ({
+    ...Object.fromEntries(Object.entries(props.form.errors as Record<string, string>).map(([key, message]) => [key.replace(/^parts\.\w+\./, ''), message])),
     ...incomplete.value,
-    ...Object.entries(props.form.errors).filter(([key]) => !key.startsWith('notification_template')).map(([, message]) => message),
-]);
+}));
+const err = (field: string) => errorFor(errors.value, field);
+const categoryError = computed(() => err('category_ids') ?? err('category_tags'));
+const FIELDS = ['name', 'streamer_login', 'category_ids', 'category_tags', 'min_viewers', 'min_avg_viewers', 'language', 'keywords', 'exclude.titles', 'exclude.tags', 'exclude.channels', 'notification_template'];
+/** Errors without a field here, such as one about the whole rule. */
+const otherErrors = computed(() => Object.entries(errors.value).filter(([key]) => !FIELDS.some(f => key === f || key.startsWith(`${f}.`))).map(([, message]) => message));
+
+// The form is longer than the screen, and its button is at the end: go to the first field that needs attention.
+const root = ref<HTMLElement | null>(null);
+watch([() => props.form.errors, incomplete], async () => {
+    if (!Object.keys(errors.value).length) return;
+    await nextTick();
+    const field = root.value?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    field?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+    field?.focus({ preventScroll: true });
+});
 
 /** What the choices that are not showing leave behind goes. */
 function tidied(): Pick<AlertRuleFields, 'streamer_login' | 'exclude' | 'category_ids' | 'category_tags'> {
@@ -124,7 +142,7 @@ function tidied(): Pick<AlertRuleFields, 'streamer_login' | 'exclude' | 'categor
 
 function submit() {
     incomplete.value = choicesLeft();
-    if (incomplete.value.length) return;
+    if (Object.keys(incomplete.value).length) return;
     Object.assign(props.form, tidied());
     if (!isPreset && !props.form.name.trim()) props.form.name = autoName.value;
     emit('submit');
@@ -132,10 +150,11 @@ function submit() {
 </script>
 
 <template>
-    <form class="px-5" @submit.prevent="submit">
+    <form ref="root" class="px-5" @submit.prevent="submit">
         <div class="divide-y divide-gray-100 dark:divide-zinc-800">
             <RuleRow v-if="isPreset" label="Preset name" :icon="Bookmark" for="alert-preset-name">
-                <input id="alert-preset-name" v-model="form.name" type="text" maxlength="100" placeholder="No reruns" autocomplete="off" :class="[field, 'w-full max-w-md']" />
+                <input id="alert-preset-name" :aria-invalid="!!err('name')" :aria-describedby="`alert-error-${variant}-name`" v-model="form.name" type="text" maxlength="100" placeholder="No reruns" autocomplete="off" :class="[field, 'w-full max-w-md']" />
+                <FieldError :id="`alert-error-${variant}-name`" :message="err('name')" />
                 <p class="mt-2 text-xs text-gray-500 dark:text-zinc-400">Tick what this preset fills in. The rest of a rule stays as it is.</p>
             </RuleRow>
             <RuleRow v-else label="Presets" :icon="Bookmark">
@@ -158,8 +177,9 @@ function submit() {
                             <option value="anyone">anyone</option>
                             <option value="specific">a specific channel</option>
                         </select>
-                        <input v-if="channelMode === 'specific'" v-model="form.streamer_login" type="text" aria-label="Channel login" placeholder="channel login"
+                        <input v-if="channelMode === 'specific'" :aria-invalid="!!err('streamer_login')" :aria-describedby="`alert-error-${variant}-streamer-login`" v-model="form.streamer_login" type="text" aria-label="Channel login" placeholder="channel login"
                             autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" :class="[field, 'w-44']" />
+                        <FieldError :id="`alert-error-${variant}-streamer-login`" class="w-full" :message="err('streamer_login')" />
                     </div>
                     <!-- One of the two stays on. -->
                     <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-700 dark:text-zinc-300">
@@ -168,7 +188,7 @@ function submit() {
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <span :class="note">in</span>
-                        <select v-model="categoryMode" aria-label="Categories" :class="select">
+                        <select v-model="categoryMode" :aria-invalid="!!categoryError" :aria-describedby="`alert-error-${variant}-categories`" aria-label="Categories" :class="select">
                             <option value="any">any category</option>
                             <option value="specific">specific categories</option>
                             <option v-if="availableTags.length || categoryMode === 'tagged'" value="tagged">tagged categories</option>
@@ -183,6 +203,7 @@ function submit() {
                                 <input v-model="form.category_tags" type="checkbox" :value="tag" class="sr-only" /><Check v-if="form.category_tags.includes(tag)" class="h-3 w-3" aria-hidden="true" />{{ tag }}
                             </label>
                         </template>
+                        <FieldError :id="`alert-error-${variant}-categories`" class="w-full" :message="categoryError" />
                     </div>
                 </div>
             </RuleRow>
@@ -191,16 +212,19 @@ function submit() {
                 <div class="space-y-3">
                     <RuleLine label="Viewers">
                         <span :class="note">at least</span>
-                        <input v-model.number="form.min_viewers" type="number" min="0" placeholder="0" aria-label="Minimum viewers" :class="[field, 'w-24']" />
+                        <input v-model.number="form.min_viewers" :aria-invalid="!!err('min_viewers')" :aria-describedby="`alert-error-${variant}-min-viewers`" type="number" min="0" placeholder="0" aria-label="Minimum viewers" :class="[field, 'w-24']" />
                         <span :class="note">now, and</span>
-                        <input v-model.number="form.min_avg_viewers" type="number" min="0" placeholder="0" aria-label="Minimum average viewers" :class="[field, 'w-24']" />
+                        <input v-model.number="form.min_avg_viewers" :aria-invalid="!!err('min_avg_viewers')" :aria-describedby="`alert-error-${variant}-min-avg-viewers`" type="number" min="0" placeholder="0" aria-label="Minimum average viewers" :class="[field, 'w-24']" />
                         <span :class="note">on average</span>
+                        <FieldError :id="`alert-error-${variant}-min-viewers`" class="w-full" :message="err('min_viewers')" />
+                        <FieldError :id="`alert-error-${variant}-min-avg-viewers`" class="w-full" :message="err('min_avg_viewers')" />
                     </RuleLine>
                     <RuleLine label="Language">
-                        <LanguageSelect v-model="form.language" none="any" aria-label="Language" :class="select" />
+                        <LanguageSelect v-model="form.language" :aria-invalid="!!err('language')" :aria-describedby="`alert-error-${variant}-language`" none="any" aria-label="Language" :class="select" />
+                        <FieldError :id="`alert-error-${variant}-language`" class="w-full" :message="err('language')" />
                     </RuleLine>
                     <RuleLine label="Title contains">
-                        <PhraseField v-model="form.keywords" :whole-word="false" tone="amber" label="Title contains" placeholder="any title" />
+                        <PhraseField v-model="form.keywords" :error="err('keywords')" :whole-word="false" tone="amber" label="Title contains" placeholder="any title" />
                     </RuleLine>
                 </div>
             </RuleRow>
@@ -208,13 +232,13 @@ function submit() {
             <RuleRow label="Don’t alert if" :icon="BellOff" tone="red" :included="included('dont_alert')" @update:included="include('dont_alert', $event)">
                 <div class="space-y-3">
                     <RuleLine label="Title contains">
-                        <PhraseField v-model="form.exclude.titles" whole-word tone="red" label="Don't alert if the title contains" placeholder="rerun, replay" />
+                        <PhraseField v-model="form.exclude.titles" :error="err('exclude.titles')" whole-word tone="red" label="Don't alert if the title contains" placeholder="rerun, replay" />
                     </RuleLine>
                     <RuleLine label="Twitch tag is">
-                        <ChipField v-model="form.exclude.tags" tone="red" label="Don't alert for Twitch tags" placeholder="Rerun" />
+                        <ChipField v-model="form.exclude.tags" :error="err('exclude.tags')" tone="red" label="Don't alert for Twitch tags" placeholder="Rerun" />
                     </RuleLine>
                     <RuleLine v-if="channelMode === 'anyone'" label="Channel is">
-                        <ChipField v-model="form.exclude.channels" login tone="red" label="Don't alert for channels" placeholder="channel login" />
+                        <ChipField v-model="form.exclude.channels" :error="err('exclude.channels')" login tone="red" label="Don't alert for channels" placeholder="channel login" />
                     </RuleLine>
                 </div>
             </RuleRow>
@@ -246,19 +270,18 @@ function submit() {
             <RuleRow label="Notification" :icon="MessageSquare" :included="included('notification')" @update:included="include('notification', $event)">
                 <div class="sm:pt-2">
                     <AlertTemplateBuilder v-model="form.notification_template" :fields="templateFields" :default-message="templateDefaultMessage"
-                        :errors="form.errors as Record<string, string>" :field-bg="fieldBg" />
+                        :errors="errors" :field-bg="fieldBg" />
                 </div>
             </RuleRow>
 
             <RuleRow v-if="!isPreset" label="Name" :icon="Pencil" :for="`alert-name-${variant}`">
-                <input :id="`alert-name-${variant}`" v-model="form.name" type="text" maxlength="255" :placeholder="autoName" :class="[field, 'w-full max-w-md']" />
+                <input :id="`alert-name-${variant}`" :aria-invalid="!!err('name')" :aria-describedby="`alert-error-${variant}-name`" v-model="form.name" type="text" maxlength="255" :placeholder="autoName" :class="[field, 'w-full max-w-md']" />
+                <FieldError :id="`alert-error-${variant}-name`" :message="err('name')" />
             </RuleRow>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 py-4 border-t border-gray-100 dark:border-zinc-800">
-            <ul v-if="errors.length" role="alert" class="w-full text-xs font-medium text-red-700 dark:text-red-400">
-                <li v-for="e in errors" :key="e">{{ e }}</li>
-            </ul>
+            <FieldError v-for="message in otherErrors" :key="message" class="w-full" :message="message" />
             <button type="submit" :disabled="form.processing" :class="primaryButton">{{ { create: 'Create alert', edit: 'Save', preset: 'Save preset' }[variant] }}</button>
             <button type="button" :class="softButton" @click="emit('cancel')">Cancel</button>
             <button v-if="!isPreset" type="button" :class="[softButton, 'inline-flex items-center gap-1.5 sm:ml-auto']" @click="emit('savePreset', { ...form, ...tidied() })"><Bookmark class="h-4 w-4" />Save as preset</button>

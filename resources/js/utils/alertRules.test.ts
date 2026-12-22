@@ -40,11 +40,11 @@ test('names the category a rule lost, never any category', () => {
 
 test('a choice of something specific must name it', () => {
     const fields = { streamer_login: '', category_ids: [] as number[], category_tags: [] as string[] };
-    assert.deepEqual(missingChoices(fields, 'anyone', 'any', [1]), []);
-    assert.equal(missingChoices(fields, 'specific', 'specific', [1]).length, 2);
-    assert.equal(missingChoices({ ...fields, streamer_login: ' ' }, 'specific', 'any', [1]).length, 1);
-    assert.equal(missingChoices(fields, 'anyone', 'tagged', [1]).length, 1);
-    assert.deepEqual(missingChoices({ streamer_login: 'a', category_ids: [1], category_tags: [] }, 'specific', 'specific', [1]), []);
+    assert.deepEqual(missingChoices(fields, 'anyone', 'any', [1]), {});
+    assert.deepEqual(Object.keys(missingChoices(fields, 'specific', 'specific', [1])), ['streamer_login', 'category_ids']);
+    assert.deepEqual(Object.keys(missingChoices({ ...fields, streamer_login: ' ' }, 'specific', 'any', [1])), ['streamer_login']);
+    assert.deepEqual(Object.keys(missingChoices(fields, 'anyone', 'tagged', [1])), ['category_tags']);
+    assert.deepEqual(missingChoices({ streamer_login: 'a', category_ids: [1], category_tags: [] }, 'specific', 'specific', [1]), {});
     // A category that is no longer followed has no checkbox.
-    assert.equal(missingChoices({ ...fields, category_ids: [9] }, 'anyone', 'specific', [1]).length, 1);
+    assert.deepEqual(Object.keys(missingChoices({ ...fields, category_ids: [9] }, 'anyone', 'specific', [1])), ['category_ids']);
 });

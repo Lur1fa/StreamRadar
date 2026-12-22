@@ -14,6 +14,7 @@ import ChatSettings from '@/components/settings/ChatSettings.vue';
 import PlayerSettings from '@/components/settings/PlayerSettings.vue';
 import { useAuth } from '@/composables/useAuth';
 import { scrollBehavior } from '@/utils/motion';
+import { confirmed } from '@/composables/useConfirm';
 import { describeBackup } from '@/utils/backup';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useChipInput } from '@/composables/useChipInput';
@@ -203,7 +204,6 @@ async function exportConfig() {
 
 const importFileInput = ref<HTMLInputElement | null>(null);
 function triggerImport() { importFileInput.value?.click(); }
-const importing = ref<{ file: File; summary: string } | null>(null);
 async function chooseImport(e: Event) {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -211,14 +211,14 @@ async function chooseImport(e: Event) {
     backupError.value = '';
     const summary = describeBackup(await file.text().catch(() => ''));
     input.value = ''; // The same file can be chosen again.
-    if (summary) importing.value = { file, summary };
-    else backupError.value = `“${file.name}” is not a StreamRadar backup. Nothing was changed.`;
-}
-function runImport() {
-    if (!importing.value) return;
+    if (!summary) {
+        backupError.value = `“${file.name}” is not a StreamRadar backup. Nothing was changed.`;
+        return;
+    }
+    if (!await confirmed({ title: `Import “${file.name}”?`, message: summary, confirmLabel: 'Import' })) return;
+
     const formData = new FormData();
-    formData.append('file', importing.value.file);
-    importing.value = null;
+    formData.append('file', file);
     router.post('/settings/import', formData as any, {
         preserveScroll: true,
         forceFormData: true,

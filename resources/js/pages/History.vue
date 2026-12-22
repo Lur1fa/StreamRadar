@@ -173,7 +173,7 @@ const types = Object.keys(typeConfig);
 
     <div v-if="events.last_page > 1" class="flex justify-center gap-1 mt-6">
         <template v-for="link in events.links" :key="link.label">
-            <component :is="link.url ? 'a' : 'span'" :href="link.url || undefined"
+            <component :is="link.url ? 'a' : 'span'" :href="link.url || undefined" :aria-current="link.active ? 'page' : undefined"
                 @click.prevent="link.url && router.get(link.url, {}, { preserveState: true })"
                 :class="['px-3 py-1 text-sm rounded-lg transition-colors cursor-pointer',
                     link.active ? 'bg-purple-600 text-white' : link.url ? 'text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800' : 'text-gray-300 dark:text-zinc-700 cursor-default']"

@@ -166,8 +166,8 @@ test('invalid tab and filter values fall back to the defaults', function () {
         ->assertInertia(fn ($page) => $page->where('tab', 'videos')->where('videoFilters', ['type' => 'archive', 'sort' => 'time']));
     $this->get('/channel/twitch?tab=clips&period=zzz')
         ->assertInertia(fn ($page) => $page->where('clipFilters', ['period' => 'week']));
-    $this->getJson('/channel/twitch/videos?type[]=x&sort=zzz')->assertOk();
-    $this->getJson('/channel/twitch/clips?period=zzz')->assertOk();
+    $this->getJson('/channel/twitch/videos?cursor=0&type[]=x&sort=zzz')->assertOk();
+    $this->getJson('/channel/twitch/clips?cursor=0&period=zzz')->assertOk();
 });
 
 test('the videos more endpoint passes the cursor and relays thumbnails', function () {
@@ -196,8 +196,8 @@ test('the clips more endpoint passes the cursor and relays thumbnails', function
 test('lists are cached raw for a minute', function () {
     fakeChannelTabs();
 
-    $this->getJson('/channel/twitch/videos')->assertOk();
-    $this->getJson('/channel/twitch/videos')->assertOk();
+    $this->getJson('/channel/twitch/videos?cursor=0')->assertOk();
+    $this->getJson('/channel/twitch/videos?cursor=0')->assertOk();
 
     expect(sentVariables('videos('))->toHaveCount(1);
 });
@@ -212,7 +212,7 @@ test('a failing list renders an unavailable tab and a 503 from the endpoint', fu
     $this->get('/channel/twitch?tab=videos')
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('videos.items', [])->where('videos.cursor', null)->where('tabUnavailable', true));
-    $this->getJson('/channel/twitch/videos')->assertStatus(503);
+    $this->getJson('/channel/twitch/videos?cursor=0')->assertStatus(503);
 });
 
 test('the more endpoints reject invalid logins and unknown channels still 404 on the page', function () {
@@ -225,6 +225,6 @@ test('guests are redirected', function () {
     auth()->logout();
 
     $this->get('/channel/twitch?tab=videos')->assertRedirect('/login');
-    $this->getJson('/channel/twitch/videos')->assertUnauthorized();
-    $this->getJson('/channel/twitch/clips')->assertUnauthorized();
+    $this->getJson('/channel/twitch/videos?cursor=0')->assertUnauthorized();
+    $this->getJson('/channel/twitch/clips?cursor=0')->assertUnauthorized();
 });

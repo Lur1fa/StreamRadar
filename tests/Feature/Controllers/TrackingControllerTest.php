@@ -290,3 +290,21 @@ test('following a channel while Twitch is unreachable says its stream comes with
     $this->post('/tracking/channels', ['user_login' => 'shroud'])
         ->assertSessionHas('success', 'Following "shroud". Twitch couldn\'t be reached, so its stream will appear after the next sync if it is live.');
 });
+
+test('the category search answers an outage as the other lists do, and does not hide faults', function () {
+    $twitch = $this->mock(TwitchGqlService::class);
+    $twitch->shouldReceive('searchCategories')->once()->andThrow(new TwitchUnavailable('down'));
+    $this->getJson('/tracking/search?query=chess')->assertStatus(503)->assertExactJson(['error' => 'unavailable']);
+
+    $twitch->shouldReceive('searchCategories')->once()->andThrow(new RuntimeException('a bug'));
+    $this->getJson('/tracking/search?query=chess')->assertStatus(500);
+
+    $this->getJson('/tracking/search?query='.str_repeat('x', 101))->assertStatus(422);
+});
+
+test('the category search puts the best names first', function () {
+    $this->mock(TwitchGqlService::class)->shouldReceive('searchCategories')
+        ->andReturn(array_map(fn ($name) => ['id' => $name, 'name' => $name, 'box_art_url' => null], ['Speed Chess', 'Chess 2025', 'Chess', 'Chessy']));
+
+    expect(array_column($this->getJson('/tracking/search?query=chess')->json(), 'name'))->toBe(['Chess', 'Chessy', 'Chess 2025', 'Speed Chess']);
+});

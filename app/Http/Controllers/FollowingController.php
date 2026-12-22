@@ -96,10 +96,10 @@ class FollowingController extends Controller
 
     public function moreVideos(Request $request, TwitchGqlService $twitch, ImageRelay $images): JsonResponse
     {
-        $cursor = $request->query('cursor');
+        $cursor = self::cursor($request);
 
         try {
-            return response()->json($this->videoPage($request, $this->followedLogins($request->user()), is_string($cursor) ? $cursor : null, $twitch, $images));
+            return response()->json($this->videoPage($request, $this->followedLogins($request->user()), $cursor, $twitch, $images));
         } catch (TwitchUnavailable) {
             return response()->json(['error' => 'unavailable'], 503);
         }

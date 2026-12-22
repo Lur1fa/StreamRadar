@@ -45,16 +45,8 @@ class BrowseController extends Controller
     private function live(Request $request, TwitchGqlService $twitch): Response
     {
         $user = $request->user();
-        $languages = [];
-        foreach ((array) $request->query('languages', []) as $code) {
-            if (is_string($code) && in_array(strtolower($code), Twitch::LANGUAGES, true)) {
-                $languages[strtolower($code)] = true;
-            }
-        }
-        $languages = array_keys($languages);
-        $tag = is_string($request->query('tag')) && trim($request->query('tag')) !== '' && mb_strlen(trim($request->query('tag'))) <= 50
-            ? trim($request->query('tag'))
-            : null;
+        $languages = self::languages($request);
+        $tag = self::tag($request);
 
         try {
             $blacklist = Blacklist::for($user);
@@ -81,7 +73,7 @@ class BrowseController extends Controller
 
     public function more(Request $request, TwitchGqlService $twitch, ImageRelay $images): JsonResponse
     {
-        $cursor = $request->validate(['cursor' => ['required', 'string', 'max:2000']])['cursor'];
+        $cursor = self::cursor($request);
 
         try {
             $page = $twitch->topCategories($cursor, self::PAGE_SIZE);

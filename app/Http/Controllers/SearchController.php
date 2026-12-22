@@ -34,7 +34,7 @@ class SearchController extends Controller
 
     public function index(Request $request): Response
     {
-        $q = $this->query($request);
+        $q = (string) self::text($request, 'q', self::MAX_QUERY);
         $blacklist = Blacklist::for($request->user());
 
         $filters = $this->streamFilters($request);
@@ -60,25 +60,16 @@ class SearchController extends Controller
 
     public function more(Request $request): JsonResponse
     {
-        $input = $request->validate([
-            'section' => ['required', 'in:'.implode(',', self::SECTIONS)],
-            'cursor' => ['required', 'string', 'max:2000'],
-        ]);
+        $section = $request->validate(['section' => ['required', 'in:'.implode(',', self::SECTIONS)]])['section'];
+        $cursor = self::cursor($request);
 
         try {
-            $page = $this->section($input['section'], $this->query($request), $input['cursor'], Blacklist::for($request->user()), $this->streamFilters($request));
+            $page = $this->section($section, (string) self::text($request, 'q', self::MAX_QUERY), $cursor, Blacklist::for($request->user()), $this->streamFilters($request));
         } catch (TwitchUnavailable) {
             return response()->json(['error' => 'unavailable'], 503);
         }
 
         return response()->json($page);
-    }
-
-    private function query(Request $request): string
-    {
-        $q = $request->query('q');
-
-        return is_string($q) ? mb_substr(trim($q), 0, self::MAX_QUERY) : '';
     }
 
     /**

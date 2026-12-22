@@ -23,6 +23,8 @@ class HistoryEvent extends Model
 
     public const SYNC_COMPLETED = 'sync_completed';
 
+    public const TYPES = [self::STREAM_ONLINE, self::STREAM_OFFLINE, self::ALERT_TRIGGERED, self::SYNC_COMPLETED];
+
     public $timestamps = false;
 
     protected $fillable = [

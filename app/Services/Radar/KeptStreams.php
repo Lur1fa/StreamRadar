@@ -74,19 +74,13 @@ class KeptStreams
      */
     public static function filtersFrom(Request $request): array
     {
-        $languages = [];
-        foreach ((array) $request->query('languages', $request->query('lang', [])) as $code) {
-            if (is_string($code) && preg_match('/^[a-z]{2,3}$/i', trim($code))) {
-                $languages[strtolower(trim($code))] = true;
-            }
-        }
         $search = $request->query('search');
         $min = $request->query('min_viewers');
 
         return [
             'sort' => is_string($request->query('sort')) ? $request->query('sort') : 'viewers_desc',
             'search' => is_string($search) && trim($search) !== '' ? mb_substr(trim($search), 0, 100) : null,
-            'languages' => array_keys($languages),
+            'languages' => Twitch::languageCodes($request->query('languages', $request->query('lang'))),
             'min_viewers' => is_numeric($min) && (int) $min > 0 ? (string) (int) $min : null,
             'hide_mature' => $request->query('hide_mature') === '1' ? '1' : null,
         ];

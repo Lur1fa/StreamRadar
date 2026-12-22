@@ -146,6 +146,7 @@ export function requestErrorMessage(
 ): string {
     const e = (error ?? {}) as HttpErrorLike;
     if (e.response?.status === 429) return tooManyRequests;
+    if (e.response?.data?.error === 'unavailable') return 'Twitch is not answering. Try again in a moment.';
     for (const candidate of [e.response?.data?.message, e.response?.data?.error, e.message]) {
         if (typeof candidate === 'string' && candidate !== '') return candidate;
     }

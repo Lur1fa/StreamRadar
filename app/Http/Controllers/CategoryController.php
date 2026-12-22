@@ -36,7 +36,7 @@ class CategoryController extends Controller
     public function show(Request $request, string $slug): Response
     {
         $user = $request->user();
-        $name = $this->name($request);
+        $name = self::text($request, 'name', 255);
         $tab = $this->tab($request);
 
         $twitchDown = false;
@@ -98,8 +98,8 @@ class CategoryController extends Controller
         }
 
         // Everyone live in the category: a language filter is only what the picker asks for, never the account's defaults.
-        $languages = $this->languages($request);
-        $tag = $this->tag($request);
+        $languages = self::languages($request);
+        $tag = self::tag($request);
 
         [$streams, $unavailable] = $this->fromTwitch($twitchDown, fn () => $this->streams($header['id'], $languages, $tag, null, Blacklist::for($user)));
 
@@ -191,12 +191,7 @@ class CategoryController extends Controller
     /** matches (the default) or live; matches needs a followed category. */
     private function view(Request $request, bool $followed): string
     {
-        $view = $request->query('view');
-        if (! $followed) {
-            return 'live';
-        }
-
-        return $view === 'live' ? 'live' : 'matches';
+        return $followed ? self::option($request, 'view', ['matches', 'live'], 'matches') : 'live';
     }
 
     /** @return array<string, mixed> */
@@ -222,7 +217,7 @@ class CategoryController extends Controller
 
     public function moreClips(Request $request, string $slug): JsonResponse
     {
-        $cursor = $request->validate(['cursor' => ['required', 'string', 'max:2000']])['cursor'];
+        $cursor = self::cursor($request);
 
         try {
             $id = $this->pagedCategoryId($request, $slug);
@@ -236,11 +231,11 @@ class CategoryController extends Controller
 
     public function more(Request $request, string $slug): JsonResponse
     {
-        $cursor = $request->validate(['cursor' => ['required', 'string', 'max:2000']])['cursor'];
+        $cursor = self::cursor($request);
 
         try {
             $id = $this->pagedCategoryId($request, $slug);
-            $page = $this->streams($id, $this->languages($request), $this->tag($request), $cursor, Blacklist::for($request->user()));
+            $page = $this->streams($id, self::languages($request), self::tag($request), $cursor, Blacklist::for($request->user()));
         } catch (TwitchUnavailable) {
             return response()->json(['error' => 'unavailable'], 503);
         }
@@ -258,12 +253,12 @@ class CategoryController extends Controller
             return Inertia::render('Category', [...$props, 'clips' => $empty, 'clipFilters' => $this->clipFilters($request)]);
         }
 
-        $languages = $this->languages($request);
+        $languages = self::languages($request);
 
         return Inertia::render('Category', [
             ...$props,
             'streams' => $empty,
-            'filters' => ['languages' => $languages, 'tag' => $this->tag($request)],
+            'filters' => ['languages' => $languages, 'tag' => self::tag($request)],
             'availableLanguages' => Twitch::LANGUAGES,
         ]);
     }
@@ -274,7 +269,7 @@ class CategoryController extends Controller
      */
     private function pagedCategoryId(Request $request, string $slug): string
     {
-        $name = $this->name($request);
+        $name = self::text($request, 'name', 255);
         $category = $this->lookupCategory($slug, $name);
         if ($category !== null) {
             return $category['id'];
@@ -343,36 +338,5 @@ class CategoryController extends Controller
     private function clipFilters(Request $request): array
     {
         return ['period' => self::option($request, 'period', array_keys(TwitchGqlService::CLIP_PERIODS), 'week')];
-    }
-
-    private function name(Request $request): ?string
-    {
-        $name = $request->query('name');
-
-        return is_string($name) && trim($name) !== '' ? mb_substr(trim($name), 0, 255) : null;
-    }
-
-    /** @return list<string> lower-case codes, valid ones only */
-    private function languages(Request $request): array
-    {
-        $codes = [];
-        foreach ((array) $request->query('languages', []) as $code) {
-            if (is_string($code) && preg_match('/^[a-z]{2,3}$/i', $code)) {
-                $codes[strtolower($code)] = true;
-            }
-        }
-
-        return array_values(array_intersect(array_keys($codes), Twitch::LANGUAGES));
-    }
-
-    private function tag(Request $request): ?string
-    {
-        $tag = $request->query('tag');
-        if (! is_string($tag)) {
-            return null;
-        }
-        $tag = trim($tag);
-
-        return $tag !== '' && mb_strlen($tag) <= 50 ? $tag : null;
     }
 }

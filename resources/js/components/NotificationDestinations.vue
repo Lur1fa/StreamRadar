@@ -368,15 +368,15 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                 <div v-for="(row, i) in form.rows[list]" :key="i" class="mb-2">
                                     <div class="flex gap-2">
                                         <input v-model="row.name" type="text" autocomplete="off" :placeholder="list === 'query' ? 'Name' : 'Header'" :aria-label="list === 'query' ? 'Parameter name' : 'Header name'"
-                                            :aria-invalid="!!err(`config.${list}.${i}`)" :class="[input, 'sm:w-2/5']" />
+                                            :aria-invalid="!!err(`config.${list}.${i}`)" :aria-describedby="`destination-${list}-${i}-name-error`" :class="[input, 'sm:w-2/5']" />
                                         <input v-model="row.value" type="password" autocomplete="new-password" :placeholder="rowPlaceholder(row)" :aria-label="list === 'query' ? 'Parameter value' : 'Header value'"
-                                            :aria-invalid="!!err(`secrets.${list}.${i}`)" :class="input" />
+                                            :aria-invalid="!!err(`secrets.${list}.${i}`)" :aria-describedby="`destination-${list}-${i}-value-error`" :class="input" />
                                         <button type="button" @click="form.rows[list].splice(i, 1)" :aria-label="`Remove ${row.name || (list === 'query' ? 'parameter' : 'header')}`" class="px-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-red-500 hover:bg-gray-50 dark:hover:bg-zinc-800">
                                             <X class="w-4 h-4" />
                                         </button>
                                     </div>
-                                    <FieldError :message="err(`config.${list}.${i}`)" />
-                                    <FieldError :message="err(`secrets.${list}.${i}`)" />
+                                    <FieldError :id="`destination-${list}-${i}-name-error`" :message="err(`config.${list}.${i}`)" />
+                                    <FieldError :id="`destination-${list}-${i}-value-error`" :message="err(`secrets.${list}.${i}`)" />
                                 </div>
                                 <p v-if="form.rows[list].length" :class="hint">Values are stored encrypted and not shown again.</p>
                             </div>

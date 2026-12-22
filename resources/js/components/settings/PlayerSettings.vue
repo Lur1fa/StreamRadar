@@ -71,6 +71,11 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <ToggleSwitch id="player-chapters-on-bar" :model-value="player.chapters_on_bar" @update:model-value="set('chapters_on_bar', $event)" />
             </SettingRow>
 
+            <h4 :class="subheadClass">Keyboard</h4>
+            <SettingRow label="Letter shortcuts" description="K plays or pauses, M mutes, F opens fullscreen, &lt; and &gt; change the speed. Turn off if voice control or another tool presses them by accident; Space and the arrow keys keep working." for="player-letter-shortcuts">
+                <ToggleSwitch id="player-letter-shortcuts" :model-value="player.letter_shortcuts" @update:model-value="set('letter_shortcuts', $event)" />
+            </SettingRow>
+
             <h4 :class="subheadClass">Mouse</h4>
             <SettingRow v-for="click in clicks" :key="click.key" :label="click.label" :description="click.description" :for="`player-${click.key}`">
                 <select :id="`player-${click.key}`" :class="selectClass" :value="player[click.key]" @change="set(click.key, str<ClickAction>($event))">

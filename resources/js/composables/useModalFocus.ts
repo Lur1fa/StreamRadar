@@ -2,6 +2,9 @@ import { nextTick, onUnmounted, watch, type Ref } from 'vue';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
+/** Open dialogs, the topmost last: only that one handles keys. */
+const dialogs: symbol[] = [];
+
 interface ModalFocusOptions {
     /** The dialog element: Tab and Shift+Tab stay inside it. */
     panel: Ref<HTMLElement | null>;
@@ -26,6 +29,7 @@ export function useModalFocus(show: () => boolean, options: ModalFocusOptions) {
     let opener: HTMLElement | null = null;
     let previousOverflow = '';
     let open = false;
+    const id = Symbol();
 
     function trapTab(e: KeyboardEvent, panel: HTMLElement) {
         const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
@@ -39,6 +43,7 @@ export function useModalFocus(show: () => boolean, options: ModalFocusOptions) {
     }
 
     function onKeydown(e: KeyboardEvent) {
+        if (dialogs[dialogs.length - 1] !== id) return;
         const panel = options.panel.value;
         if (e.key === 'Escape') {
             e.preventDefault();
@@ -54,6 +59,7 @@ export function useModalFocus(show: () => boolean, options: ModalFocusOptions) {
     function release() {
         if (!open) return;
         open = false;
+        dialogs.splice(dialogs.indexOf(id), 1);
         document.removeEventListener('keydown', onKeydown, true);
         document.body.style.overflow = previousOverflow;
         if (opener && opener.isConnected) opener.focus();
@@ -64,6 +70,7 @@ export function useModalFocus(show: () => boolean, options: ModalFocusOptions) {
         if (!on) { release(); return; }
         if (open) return;
         open = true;
+        dialogs.push(id);
         opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
@@ -76,6 +83,7 @@ export function useModalFocus(show: () => boolean, options: ModalFocusOptions) {
     onUnmounted(() => {
         if (!open) return;
         open = false;
+        dialogs.splice(dialogs.indexOf(id), 1);
         document.removeEventListener('keydown', onKeydown, true);
         document.body.style.overflow = previousOverflow;
     });

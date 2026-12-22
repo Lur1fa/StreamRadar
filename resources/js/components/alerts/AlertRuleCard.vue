@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import { BellOff, CirclePause, Copy, EllipsisVertical, Pencil, Trash2 } from 'lucide-vue-next';
+import { AlertTriangle, BellOff, CirclePause, Copy, EllipsisVertical, Pencil, Trash2 } from 'lucide-vue-next';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import { iconButton } from '@/components/alerts/styles';
 import { destinationChannels, relativeTime } from '@/utils';
@@ -71,12 +71,12 @@ const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gr
                 <p v-if="notIf" class="flex items-start gap-1.5 text-red-700 dark:text-red-400"><BellOff aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" /><span class="min-w-0">Not if {{ notIf }}</span></p>
                 <p class="flex flex-wrap gap-x-3 pt-0.5 text-xs text-gray-500 dark:text-zinc-400">
                     <span v-for="c in sentTo" :key="c.flag" :class="['font-medium', c.text]">{{ c.label }}</span>
-                    <span v-if="!sentTo.length">Sent nowhere</span>
+                    <span v-if="!sentTo.length" class="inline-flex items-center gap-1 font-medium text-red-700 dark:text-red-400"><AlertTriangle aria-hidden="true" class="h-3.5 w-3.5" />Sent nowhere: choose a destination</span>
                     <span>{{ rule.latest_tracking ? `Last alert ${relativeTime(rule.latest_tracking.triggered_at, now, { month: 'short', day: 'numeric' })}` : 'No alerts yet' }}</span>
                 </p>
             </div>
             <div ref="root" class="relative flex shrink-0">
-                <button type="button" :class="iconButton" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="w-4 h-4" /></button>
+                <button type="button" :class="iconButton" :data-edit="rule.id" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="w-4 h-4" /></button>
                 <button ref="button" type="button" :class="iconButton" :aria-label="`More actions for ${rule.name}`" aria-haspopup="menu" :aria-expanded="open" @click="toggleMenu"><EllipsisVertical class="w-4 h-4" /></button>
                 <div v-if="open" ref="panel" role="menu" class="absolute right-0 top-10 z-20 w-44 overflow-hidden rounded-xl bg-white dark:bg-zinc-900 py-1 shadow-lg ring-1 ring-black/5 dark:ring-white/10" @keydown="onMenuKey" @keydown.tab="open = false">
                     <button type="button" role="menuitem" :class="item" @click="pick(() => emit('duplicate'))"><Copy class="w-4 h-4" />Duplicate</button>

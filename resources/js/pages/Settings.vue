@@ -315,7 +315,7 @@ onMounted(() => {
         <aside class="hidden lg:block w-48 shrink-0">
             <nav class="sticky top-24 space-y-1">
                 <button
-                    v-for="s in sections" :key="s.id"
+                    v-for="s in sections" :key="s.id" type="button" :aria-current="activeSection === s.id ? 'true' : undefined"
                     @click="scrollTo(s.id)"
                     :class="[
                         'flex items-center gap-2 w-full px-3 py-2 text-sm font-medium rounded-lg transition-colors text-left',
@@ -335,7 +335,7 @@ onMounted(() => {
             <!-- Mobile section nav -->
             <div class="lg:hidden sticky top-16 z-20 -mx-4 px-4 py-2 bg-gray-50/80 dark:bg-zinc-950/80 backdrop-blur-md">
                 <div class="flex gap-1.5 overflow-x-auto scrollbar-hide">
-                    <button v-for="s in sections" :key="s.id" @click="scrollTo(s.id)"
+                    <button v-for="s in sections" :key="s.id" type="button" :aria-current="activeSection === s.id ? 'true' : undefined" @click="scrollTo(s.id)"
                         :class="['flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-colors shrink-0',
                             activeSection === s.id
                                 ? 'accent-soft'

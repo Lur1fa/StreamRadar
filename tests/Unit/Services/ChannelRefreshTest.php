@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AlertPreset;
 use App\Models\AlertRule;
 use App\Models\BlacklistRule;
 use App\Models\TrackedChannel;
@@ -83,6 +84,73 @@ test('a channel that is gone from Twitch, or that Twitch could not look up, is l
     app(ChannelRefresh::class)->run();
 
     expect(TrackedChannel::sole()->user_login)->toBe('oldname');
+})->with([
+    'gone' => [fn () => twitchKnows()],
+    'unavailable' => [fn () => test()->mock(TwitchGqlService::class)->shouldReceive('getUsersByIds', 'getUsers')->andThrow(new TwitchUnavailable('down'))],
+]);
+
+test('a channel in a "don\'t alert" list gets the new name after a rename', function () {
+    $channels = fn (array $logins) => ['titles' => [], 'tags' => ['Rerun'], 'channels' => $logins];
+    $rule = AlertRule::factory()->create(['exclude' => $channels(['oldname', 'someoneelse'])]);
+    $foreign = AlertRule::factory()->create(['exclude' => $channels(['oldname']), 'owner_id' => User::factory()->create()->id]);
+    $preset = AlertPreset::factory()->create(['parts' => ['dont_alert' => ['exclude' => $channels(['oldname'])]]]);
+
+    twitchKnows(twitchUser('7', 'oldname'), twitchUser('8', 'someoneelse'));
+    app(ChannelRefresh::class)->run();
+    expect($rule->fresh()->exclude)->toBe($channels(['oldname', 'someoneelse']));
+
+    twitchKnows(twitchUser('7', 'newname'), twitchUser('8', 'someoneelse'));
+    app(ChannelRefresh::class)->run();
+
+    expect($rule->fresh()->exclude)->toBe($channels(['newname', 'someoneelse']))
+        ->and($foreign->fresh()->exclude)->toBe($channels(['newname']))
+        ->and($preset->fresh()->parts['dont_alert']['exclude'])->toBe($channels(['newname']));
+
+    twitchKnows(twitchUser('7', 'newestname'), twitchUser('8', 'someoneelse'));
+    app(ChannelRefresh::class)->run();
+    expect($foreign->fresh()->exclude['channels'])->toBe(['newestname']);
+});
+
+test('a list that already has the new name keeps it once', function () {
+    $rule = AlertRule::factory()->create(['exclude' => ['channels' => ['oldname']]]);
+    twitchKnows(twitchUser('7', 'oldname'));
+    app(ChannelRefresh::class)->run();
+    $rule->update(['exclude' => ['channels' => ['oldname', 'newname']]]);
+    twitchKnows(twitchUser('7', 'newname'));
+
+    app(ChannelRefresh::class)->run();
+
+    expect($rule->fresh()->exclude['channels'])->toBe(['newname']);
+});
+
+test('a name taken over by another channel after a rename belongs to that channel', function () {
+    $rule = AlertRule::factory()->create(['exclude' => ['channels' => ['first']]]);
+    twitchKnows(twitchUser('7', 'first'));
+    app(ChannelRefresh::class)->run();
+    twitchKnows(twitchUser('7', 'second'));
+    app(ChannelRefresh::class)->run();
+
+    $rule->update(['exclude' => ['channels' => ['first', 'second']]]);
+    twitchKnows(twitchUser('7', 'second'), twitchUser('8', 'first'));
+    app(ChannelRefresh::class)->run();
+    twitchKnows(twitchUser('7', 'first'), twitchUser('8', 'third'));
+    app(ChannelRefresh::class)->run();
+
+    expect($rule->fresh()->exclude['channels'])->toBe(['third', 'first']);
+});
+
+test('a listed channel that is gone from Twitch, or that Twitch could not look up, stays in the list', function (Closure $twitch) {
+    $rule = AlertRule::factory()->create(['exclude' => ['channels' => ['oldname']]]);
+    twitchKnows(twitchUser('7', 'oldname'));
+    app(ChannelRefresh::class)->run();
+    $twitch();
+
+    app(ChannelRefresh::class)->run();
+    expect($rule->fresh()->exclude['channels'])->toBe(['oldname']);
+
+    twitchKnows(twitchUser('7', 'newname'));
+    app(ChannelRefresh::class)->run();
+    expect($rule->fresh()->exclude['channels'])->toBe(['newname']);
 })->with([
     'gone' => [fn () => twitchKnows()],
     'unavailable' => [fn () => test()->mock(TwitchGqlService::class)->shouldReceive('getUsersByIds', 'getUsers')->andThrow(new TwitchUnavailable('down'))],

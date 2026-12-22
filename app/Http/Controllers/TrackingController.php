@@ -8,6 +8,7 @@ use App\Models\Stream;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Rules\TwitchLanguageList;
+use App\Services\Radar\FilterChange;
 use App\Services\Radar\KeptStreams;
 use App\Services\Relay\ImageRelay;
 use App\Services\SyncService;
@@ -130,7 +131,7 @@ class TrackingController extends Controller
 
     // ── Tag Filters ──────────────────────────────────────────────────
 
-    public function storeTagFilter(Request $request): RedirectResponse
+    public function storeTagFilter(Request $request, FilterChange $filters): RedirectResponse
     {
         $user = $request->user();
 
@@ -142,13 +143,12 @@ class TrackingController extends Controller
             'keywords' => 'nullable|array',
         ]);
 
-        TagFilter::createFor($user, $validated);
-        KeptStreams::prune($user);
+        $filters->apply($user, fn () => TagFilter::createFor($user, $validated));
 
         return back()->with('success', "Tag filter \"{$validated['tag']}\" created.");
     }
 
-    public function updateTagFilter(Request $request, TagFilter $tagFilter): RedirectResponse
+    public function updateTagFilter(Request $request, TagFilter $tagFilter, FilterChange $filters): RedirectResponse
     {
         $validated = $request->validate([
             'min_viewers' => 'nullable|integer|min:0',
@@ -157,24 +157,24 @@ class TrackingController extends Controller
             'keywords' => 'nullable|array',
         ]);
 
-        $tagFilter->update($validated);
-        KeptStreams::prune($request->user());
+        $filters->apply($request->user(), fn () => $tagFilter->update($validated));
 
         return back()->with('success', "Tag filter \"{$tagFilter->tag}\" updated.");
     }
 
-    public function destroyTagFilter(Request $request, TagFilter $tagFilter): RedirectResponse
+    public function destroyTagFilter(Request $request, TagFilter $tagFilter, FilterChange $filters): RedirectResponse
     {
         $tag = $tagFilter->tag;
 
-        // Reset this account's categories using the tag filter back to global
-        Category::ownedBy((int) $tagFilter->owner_id)->where('filter_source', "tag:{$tag}")->update([
-            'filter_source' => 'global',
-            'use_global_filters' => true,
-        ]);
+        $filters->apply($request->user(), function () use ($tagFilter, $tag) {
+            // Reset this account's categories using the tag filter back to global
+            Category::ownedBy((int) $tagFilter->owner_id)->where('filter_source', "tag:{$tag}")->update([
+                'filter_source' => 'global',
+                'use_global_filters' => true,
+            ]);
 
-        $tagFilter->delete();
-        KeptStreams::prune($request->user());
+            $tagFilter->delete();
+        });
 
         return back()->with('success', "Tag filter \"{$tag}\" removed.");
     }

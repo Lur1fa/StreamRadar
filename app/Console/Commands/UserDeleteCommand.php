@@ -27,7 +27,7 @@ class UserDeleteCommand extends Command
             return self::FAILURE;
         }
 
-        if (! $this->option('force') && ! $this->confirm("Delete {$user->email} ({$user->role}) together with its followed categories and channels, alerts, blacklist and history?")) {
+        if (! $this->option('force') && ! $this->confirm("Delete {$user->email} ({$user->role}) together with its followed categories and channels, alerts, block list and history?")) {
             return self::SUCCESS;
         }
 

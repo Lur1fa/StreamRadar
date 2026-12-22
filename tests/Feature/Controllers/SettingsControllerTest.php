@@ -159,6 +159,16 @@ test('POST /settings/import round-trips an export including alert templates', fu
         ->and($rule->notification_template['message'][0]['field'])->toBe('title');
 });
 
+test('POST /settings/import names blocked entries as the Blocked page does', function (array $entries, string $summary) {
+    $file = UploadedFile::fake()->createWithContent('config.json', json_encode(['blacklist' => $entries]));
+
+    $this->post('/settings/import', ['file' => $file])
+        ->assertSessionHas('success', "Configuration imported successfully ({$summary}).");
+})->with([
+    [[['type' => 'keyword', 'value' => 'casino']], '1 blocked entry'],
+    [[['type' => 'keyword', 'value' => 'casino'], ['type' => 'tag', 'value' => 'Slots']], '2 blocked entries'],
+]);
+
 test('POST /settings/import rejects invalid JSON', function () {
     $file = UploadedFile::fake()->createWithContent('bad.json', 'not json');
 

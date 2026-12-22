@@ -30,6 +30,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -210,7 +211,7 @@ class SettingsController extends Controller
 
         SecurityLog::event('Backup imported');
 
-        $summary = collect($counts)->filter()->map(fn ($n, $k) => "{$n} ".str_replace('_', ' ', $k))->implode(', ');
+        $summary = collect($counts)->filter()->map(fn ($n, $k) => "{$n} ".($k === 'blacklist' ? Str::plural('blocked entry', $n) : str_replace('_', ' ', $k)))->implode(', ');
 
         $notes = collect($importer->warnings())->map(fn (string $warning) => " {$warning}")->implode('');
         if ($notes !== '') {

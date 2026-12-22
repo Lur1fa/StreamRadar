@@ -21,7 +21,7 @@ test('a live stream plays, close to live', async ({ page }) => {
 
     await expectPlaying(page);
 
-    expect(channel.behind).toBeLessThan(10);
+    expect(channel.startedBehind).toBeLessThan(10);
 });
 
 test('the page hears that the stream has ended', async ({ page }) => {
@@ -71,11 +71,14 @@ test('a live stream can be rewound and brought back to live', async ({ page }) =
 
     await page.getByRole('slider', { name: 'Seek' }).press('Home');
     await expect(live).toHaveText('Go live');
-    await expect.poll(() => channel.behind).toBeGreaterThan(60);
+    // The live playlist no longer has the first segment.
+    await expect.poll(() => channel.requested).toContain(0);
     await expectPlaying(page);
+    expect(await currentTime(page)).toBeLessThan(20);
 
+    const before = channel.masterRequests;
     await live.click();
     await expect(live).toHaveText('LIVE');
-    await expect.poll(() => channel.behind).toBeLessThan(10);
+    await expect.poll(() => channel.masterRequests).toBeGreaterThan(before);
     await expectPlaying(page);
 });

@@ -304,35 +304,35 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                 <template v-if="form.type === 'ntfy'">
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
-                                            <label :class="label">Server URL</label>
-                                            <input v-model="form.config.server_url" type="url" autocomplete="off" placeholder="https://ntfy.sh" :aria-invalid="!!err('config.server_url')" :class="input" />
+                                            <label for="destination-server-url" :class="label">Server URL</label>
+                                            <input id="destination-server-url" v-model="form.config.server_url" type="url" autocomplete="off" placeholder="https://ntfy.sh" :aria-invalid="!!err('config.server_url')" :class="input" />
                                             <FieldError :message="err('config.server_url')" />
                                         </div>
                                         <div>
-                                            <label :class="label">Topic</label>
-                                            <input v-model="form.config.topic" type="text" autocomplete="off" placeholder="streamradar" :aria-invalid="!!err('config.topic')" :class="input" />
+                                            <label for="destination-topic" :class="label">Topic</label>
+                                            <input id="destination-topic" v-model="form.config.topic" type="text" autocomplete="off" placeholder="streamradar" :aria-invalid="!!err('config.topic')" :class="input" />
                                             <FieldError :message="err('config.topic')" />
                                         </div>
                                         <div>
-                                            <label :class="label">Access Token</label>
-                                            <input v-model="form.secrets.access_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('access_token', 'tk_…')" :aria-invalid="!!err('secrets.access_token')" :class="input" />
+                                            <label for="destination-access-token" :class="label">Access Token</label>
+                                            <input id="destination-access-token" v-model="form.secrets.access_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('access_token', 'tk_…')" :aria-invalid="!!err('secrets.access_token')" :class="input" />
                                             <FieldError :message="err('secrets.access_token')" />
                                             <p v-if="stored('access_token')" :class="hint"><button type="button" @click="removeSecret('access_token')" class="text-red-600 dark:text-red-400 hover:underline">Remove token</button></p>
                                             <p v-else-if="removable('access_token')" class="text-[11px] text-amber-700 dark:text-amber-400 mt-1">Removed on save · <button type="button" @click="undoRemove('access_token')" class="hover:underline">undo</button></p>
                                         </div>
                                         <div>
-                                            <label :class="label">Username</label>
-                                            <input v-model="form.config.username" type="text" autocomplete="off" :aria-invalid="!!err('config.username')" :class="input" />
+                                            <label for="destination-username" :class="label">Username</label>
+                                            <input id="destination-username" v-model="form.config.username" type="text" autocomplete="off" :aria-invalid="!!err('config.username')" :class="input" />
                                             <FieldError :message="err('config.username')" />
                                         </div>
                                         <div>
-                                            <label :class="label">Password</label>
-                                            <input v-model="form.secrets.password" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('password')" :aria-invalid="!!err('secrets.password')" :class="input" />
+                                            <label for="destination-password" :class="label">Password</label>
+                                            <input id="destination-password" v-model="form.secrets.password" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('password')" :aria-invalid="!!err('secrets.password')" :class="input" />
                                             <FieldError :message="err('secrets.password')" />
                                         </div>
                                         <div>
-                                            <label :class="label">Title Prefix</label>
-                                            <input v-model="form.config.title_prefix" type="text" maxlength="64" placeholder="StreamRadar" :aria-invalid="!!err('config.title_prefix')" :class="input" />
+                                            <label for="destination-title-prefix" :class="label">Title Prefix</label>
+                                            <input id="destination-title-prefix" v-model="form.config.title_prefix" type="text" maxlength="64" placeholder="StreamRadar" :aria-invalid="!!err('config.title_prefix')" :class="input" />
                                             <FieldError :message="err('config.title_prefix')" />
                                         </div>
                                     </div>
@@ -343,8 +343,8 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                 <template v-else-if="form.type === 'webhook'">
                                     <div class="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-4">
                                         <div>
-                                            <label :class="label">Method</label>
-                                            <select v-model="form.config.method" :class="input">
+                                            <label for="destination-method" :class="label">Method</label>
+                                            <select id="destination-method" v-model="form.config.method" :class="input">
                                                 <option value="POST">POST</option>
                                                 <option value="PUT">PUT</option>
                                                 <option value="PATCH">PATCH</option>
@@ -352,8 +352,8 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                             <FieldError :message="err('config.method')" />
                                         </div>
                                         <div>
-                                            <label :class="label">URL</label>
-                                            <input v-model="form.secrets.url" type="url" autocomplete="off" :placeholder="secretPlaceholder('url', 'https://example.com/hook')" :aria-invalid="!!err('secrets.url')" :class="input" />
+                                            <label for="destination-webhook-url" :class="label">URL</label>
+                                            <input id="destination-webhook-url" v-model="form.secrets.url" type="url" autocomplete="off" :placeholder="secretPlaceholder('url', 'https://example.com/hook')" :aria-invalid="!!err('secrets.url')" :class="input" />
                                             <FieldError :message="err('secrets.url')" />
                                         </div>
                                     </div>
@@ -384,8 +384,8 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
 
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
-                                            <label :class="label">Authentication</label>
-                                            <select v-model="form.config.auth" :class="input">
+                                            <label for="destination-auth" :class="label">Authentication</label>
+                                            <select id="destination-auth" v-model="form.config.auth" :class="input">
                                                 <option value="none">None</option>
                                                 <option value="basic">Basic (username and password)</option>
                                                 <option value="bearer">Bearer token</option>
@@ -394,19 +394,19 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                     </div>
                                     <div v-if="form.config.auth === 'basic'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
-                                            <label :class="label">Username</label>
-                                            <input v-model="form.config.auth_username" type="text" autocomplete="off" :aria-invalid="!!err('config.auth_username')" :class="input" />
+                                            <label for="destination-auth-username" :class="label">Username</label>
+                                            <input id="destination-auth-username" v-model="form.config.auth_username" type="text" autocomplete="off" :aria-invalid="!!err('config.auth_username')" :class="input" />
                                             <FieldError :message="err('config.auth_username')" />
                                         </div>
                                         <div>
-                                            <label :class="label">Password</label>
-                                            <input v-model="form.secrets.auth_password" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('auth_password')" :aria-invalid="!!err('secrets.auth_password')" :class="input" />
+                                            <label for="destination-auth-password" :class="label">Password</label>
+                                            <input id="destination-auth-password" v-model="form.secrets.auth_password" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('auth_password')" :aria-invalid="!!err('secrets.auth_password')" :class="input" />
                                             <FieldError :message="err('secrets.auth_password')" />
                                         </div>
                                     </div>
                                     <div v-else-if="form.config.auth === 'bearer'">
-                                        <label :class="label">Token</label>
-                                        <input v-model="form.secrets.auth_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('auth_token')" :aria-invalid="!!err('secrets.auth_token')" :class="input" />
+                                        <label for="destination-auth-token" :class="label">Token</label>
+                                        <input id="destination-auth-token" v-model="form.secrets.auth_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('auth_token')" :aria-invalid="!!err('secrets.auth_token')" :class="input" />
                                         <FieldError :message="err('secrets.auth_token')" />
                                     </div>
                                     <p class="text-xs text-gray-500 dark:text-zinc-400">Each batch of alerts is sent as JSON: <code>{"event": "stream.alerts.batch", "count": …, "alerts": [...]}</code>.</p>
@@ -416,14 +416,14 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                 <template v-else-if="form.type === 'email'">
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
-                                            <label :class="label">To Address(es)</label>
-                                            <input v-model="form.config.to" type="text" autocomplete="off" placeholder="you@example.com" :aria-invalid="!!err('config.to')" :class="input" />
+                                            <label for="destination-to" :class="label">To Address(es)</label>
+                                            <input id="destination-to" v-model="form.config.to" type="text" autocomplete="off" placeholder="you@example.com" :aria-invalid="!!err('config.to')" :class="input" />
                                             <FieldError v-if="err('config.to')" :message="err('config.to')" />
                                             <p v-else :class="hint">Separate several addresses with commas.</p>
                                         </div>
                                         <div>
-                                            <label :class="label">Subject Prefix</label>
-                                            <input v-model="form.config.subject_prefix" type="text" maxlength="64" placeholder="[StreamRadar]" :aria-invalid="!!err('config.subject_prefix')" :class="input" />
+                                            <label for="destination-subject-prefix" :class="label">Subject Prefix</label>
+                                            <input id="destination-subject-prefix" v-model="form.config.subject_prefix" type="text" maxlength="64" placeholder="[StreamRadar]" :aria-invalid="!!err('config.subject_prefix')" :class="input" />
                                             <FieldError :message="err('config.subject_prefix')" />
                                         </div>
                                     </div>
@@ -437,13 +437,13 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                 <template v-else-if="form.type === 'telegram'">
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
-                                            <label :class="label">Bot Token</label>
-                                            <input v-model="form.secrets.bot_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('bot_token', 'From @BotFather')" :aria-invalid="!!err('secrets.bot_token')" :class="input" />
+                                            <label for="destination-bot-token" :class="label">Bot Token</label>
+                                            <input id="destination-bot-token" v-model="form.secrets.bot_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('bot_token', 'From @BotFather')" :aria-invalid="!!err('secrets.bot_token')" :class="input" />
                                             <FieldError :message="err('secrets.bot_token')" />
                                         </div>
                                         <div>
-                                            <label :class="label">Chat ID</label>
-                                            <input v-model="form.config.chat_id" type="text" inputmode="numeric" autocomplete="off" placeholder="123456789" :aria-invalid="!!err('config.chat_id')" :class="input" />
+                                            <label for="destination-chat-id" :class="label">Chat ID</label>
+                                            <input id="destination-chat-id" v-model="form.config.chat_id" type="text" inputmode="numeric" autocomplete="off" placeholder="123456789" :aria-invalid="!!err('config.chat_id')" :class="input" />
                                             <FieldError :message="err('config.chat_id')" />
                                         </div>
                                     </div>
@@ -453,8 +453,8 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                 <!-- Discord -->
                                 <template v-else>
                                     <div>
-                                        <label :class="label">Webhook URL</label>
-                                        <input v-model="form.secrets.webhook_url" type="url" autocomplete="off" :placeholder="secretPlaceholder('webhook_url', 'https://discord.com/api/webhooks/…')" :aria-invalid="!!err('secrets.webhook_url')" :class="input" />
+                                        <label for="destination-discord-url" :class="label">Webhook URL</label>
+                                        <input id="destination-discord-url" v-model="form.secrets.webhook_url" type="url" autocomplete="off" :placeholder="secretPlaceholder('webhook_url', 'https://discord.com/api/webhooks/…')" :aria-invalid="!!err('secrets.webhook_url')" :class="input" />
                                         <FieldError :message="err('secrets.webhook_url')" />
                                     </div>
                                     <p class="text-xs text-gray-500 dark:text-zinc-400">In Discord: Server Settings &rarr; Integrations &rarr; Webhooks &rarr; New Webhook, then copy its URL.</p>

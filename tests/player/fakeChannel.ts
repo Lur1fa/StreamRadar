@@ -28,15 +28,12 @@ export class FakeChannel {
     masterRequests = 0;
     /** The segments the player asked for, by number. */
     requested: number[] = [];
+    /** Seconds between the newest picture and the first segment the player asked for. */
+    startedBehind = 0;
     readonly startedAt: number;
 
     constructor(uptimeSeconds = 120) {
         this.startedAt = Date.now() - uptimeSeconds * 1000;
-    }
-
-    /** Seconds between the newest picture and the start of the last segment the player asked for. */
-    get behind(): number {
-        return this.uptime - this.requested.at(-1)! * SEGMENT_S;
     }
 
     private get uptime(): number {
@@ -83,6 +80,7 @@ export class FakeChannel {
         const name = route.request().url().split('/').pop()!;
         if (this.broken) return route.fulfill({ contentType: 'video/mp4', body: Buffer.alloc(2000) });
         if (name === 'init.mp4') return route.fulfill({ contentType: 'video/mp4', body: init });
+        if (this.requested.length === 0) this.startedBehind = this.uptime - parseInt(name) * SEGMENT_S;
         this.requested.push(parseInt(name));
         return route.fulfill({ contentType: 'video/mp4', body: segmentAt(parseInt(name)) });
     }

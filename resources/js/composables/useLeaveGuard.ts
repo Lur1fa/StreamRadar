@@ -1,5 +1,6 @@
-import { onBeforeUnmount, ref, watch, type Ref } from 'vue';
+import { onBeforeUnmount, watch, type Ref } from 'vue';
 import { router } from '@inertiajs/vue3';
+import { confirmed } from '@/composables/useConfirm';
 import { leavesPage } from '@/utils/leavesPage';
 
 let onPopstate: ((event: PopStateEvent) => void) | null = null;
@@ -9,34 +10,18 @@ export function installLeaveGuard() {
     window.addEventListener('popstate', (event) => onPopstate?.(event));
 }
 
-/**
- * Asks before the page is left while `unsaved` is true. `asking` shows the page's dialog, which
- * calls `leave` or `stay`. Reloading or closing the tab gets the browser's own dialog.
- */
+/** Asks before the page is left while `unsaved` is true. Reloading or closing the tab gets the browser's own dialog. */
 export function useLeaveGuard(unsaved: Ref<boolean>) {
-    const asking = ref(false);
     const url = window.location.href;
     const path = window.location.pathname;
     let entry: unknown = window.history.state;
     let leaving = false;
-    let go: (() => void) | null = null;
 
     const guards = () => unsaved.value && !leaving;
 
-    function ask(next: () => void) {
-        go = next;
-        asking.value = true;
-    }
-
-    function leave() {
-        leaving = true;
-        asking.value = false;
-        go?.();
-    }
-
-    function stay() {
-        go = null;
-        asking.value = false;
+    async function ask(next: () => void) {
+        leaving = await confirmed({ title: 'Leave without saving?', message: 'Your changes have not been saved.', confirmLabel: 'Leave', cancelLabel: 'Stay' });
+        if (leaving) next();
     }
 
     const offBefore = router.on('before', (event) => {
@@ -74,6 +59,4 @@ export function useLeaveGuard(unsaved: Ref<boolean>) {
         if (onPopstate === putBack) onPopstate = null;
         window.removeEventListener('beforeunload', onUnload);
     });
-
-    return { asking, leave, stay };
 }

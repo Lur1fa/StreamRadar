@@ -3,13 +3,13 @@ import { ref, computed, nextTick, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Plus, Bell, Bookmark } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
-import ConfirmModal from '@/components/ConfirmModal.vue';
 import AlertRuleForm from '@/components/AlertRuleForm.vue';
 import AlertRuleCard from '@/components/alerts/AlertRuleCard.vue';
 import ApplyPresetDialog from '@/components/alerts/ApplyPresetDialog.vue';
 import PresetCard from '@/components/alerts/PresetCard.vue';
 import SavePresetDialog from '@/components/alerts/SavePresetDialog.vue';
 import { pillButton } from '@/components/alerts/styles';
+import { confirmed, confirmedDiscard } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useNow } from '@/composables/useNow';
 import { useUnsaved } from '@/composables/useUnsaved';
@@ -127,8 +127,9 @@ function saveEdit(rule: AlertRule) {
 
 // ── Actions ─────────────────────────────────────────────────────────
 function toggleActive(rule: AlertRule) { router.put(`/alerts/${rule.id}`, { is_active: !rule.is_active }, { preserveScroll: true }); }
-const deletingRule = ref<AlertRule | null>(null);
-function deleteRule() { if (!deletingRule.value) return; router.delete(`/alerts/${deletingRule.value.id}`, { preserveScroll: true, onSuccess: () => { deletingRule.value = null; } }); }
+async function deleteRule(rule: AlertRule) {
+    if (await confirmed({ title: `Delete "${rule.name}"?`, message: 'This alert rule and its trigger history will be permanently deleted.', confirmLabel: 'Delete' })) router.delete(`/alerts/${rule.id}`, { preserveScroll: true });
+}
 
 function duplicateRule(rule: AlertRule) { router.post(`/alerts/${rule.id}/duplicate`, {}, { preserveScroll: true }); }
 
@@ -137,15 +138,8 @@ const newOpened = ref(0);
 const unsavedRule = useUnsaved(form, () => showForm.value && newOpened.value);
 const unsavedEdit = useUnsaved(editForm, () => editingId.value);
 
-/** What to do once the person agrees to lose their input. */
-const discarding = ref<(() => void) | null>(null);
-function orAsk(unsaved: boolean, action: () => void) {
-    if (unsaved) discarding.value = action;
-    else action();
-}
-function discard() {
-    discarding.value?.();
-    discarding.value = null;
+async function orAsk(unsaved: boolean, action: () => void) {
+    if (!unsaved || await confirmedDiscard()) action();
 }
 
 // ── Presets ─────────────────────────────────────────────────────────
@@ -153,7 +147,7 @@ const presetForm = useForm({ ...blankRule(), parts: [] as AlertPresetPart[] });
 /** The preset being edited, or a new one. */
 const editingPreset = ref<number | 'new' | null>(null);
 const unsavedPreset = useUnsaved(presetForm, () => editingPreset.value);
-const { asking: askingToLeave, leave, stay } = useLeaveGuard(computed(() => unsavedRule.value || unsavedEdit.value || unsavedPreset.value));
+useLeaveGuard(computed(() => unsavedRule.value || unsavedEdit.value || unsavedPreset.value));
 
 function editPreset(preset: AlertPreset | null) {
     Object.assign(presetForm, blankRule(), { parts: preset ? ALL_PARTS.filter(p => preset.parts[p]) : [] });
@@ -181,8 +175,9 @@ const applying = ref<AlertPreset | null>(null);
 function presetApplied(preset: AlertPreset, ruleIds: number[]) {
     if (editingId.value !== null && ruleIds.includes(editingId.value)) applyPreset(editForm, preset, categoryIds.value);
 }
-const deletingPreset = ref<AlertPreset | null>(null);
-function deletePreset() { if (!deletingPreset.value) return; router.delete(`/alerts/presets/${deletingPreset.value.id}`, { preserveScroll: true, onSuccess: () => { deletingPreset.value = null; } }); }
+async function deletePreset(preset: AlertPreset) {
+    if (await confirmed({ title: `Delete "${preset.name}"?`, message: 'Rules that used this preset keep their settings.', confirmLabel: 'Delete' })) router.delete(`/alerts/presets/${preset.id}`, { preserveScroll: true });
+}
 
 // A closed form takes focus with it: go back to the button that opened it.
 async function focusAfterClose(selector: string) {
@@ -233,7 +228,7 @@ const formProps = computed(() => ({
 
             <TransitionGroup v-else name="list" tag="div" class="space-y-3">
                 <AlertRuleCard v-for="rule in alertRules" :key="rule.id" :rule="rule" :categories="categories" :channels="channels" :now="now" :editing="editingId === rule.id"
-                    @edit="orAsk(unsavedRule || unsavedEdit, () => { editingId === rule.id ? editingId = null : startEdit(rule); })" @toggle="toggleActive(rule)" @duplicate="duplicateRule(rule)" @delete="deletingRule = rule">
+                    @edit="orAsk(unsavedRule || unsavedEdit, () => { editingId === rule.id ? editingId = null : startEdit(rule); })" @toggle="toggleActive(rule)" @duplicate="duplicateRule(rule)" @delete="deleteRule(rule)">
                     <template #menu="{ item, pick }">
                         <button type="button" role="menuitem" :class="item" @click="pick(() => { presetSource = fieldsOf(rule); })"><Bookmark class="w-4 h-4" />Save as preset</button>
                     </template>
@@ -257,7 +252,7 @@ const formProps = computed(() => ({
 
             <TransitionGroup v-else name="list" tag="div" class="space-y-3">
                 <PresetCard v-for="preset in alertPresets" :key="preset.id" :preset="preset" :categories="categories" :channels="channels" :editing="editingPreset === preset.id" :can-apply="alertRules.length > 0"
-                    @use="orAsk(unsavedRule || unsavedEdit, () => openForm(preset))" @apply="applying = preset" @edit="orAsk(unsavedPreset, () => { editingPreset === preset.id ? editingPreset = null : editPreset(preset); })" @delete="deletingPreset = preset">
+                    @use="orAsk(unsavedRule || unsavedEdit, () => openForm(preset))" @apply="applying = preset" @edit="orAsk(unsavedPreset, () => { editingPreset === preset.id ? editingPreset = null : editPreset(preset); })" @delete="deletePreset(preset)">
                     <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" :lost-categories="!!preset.parts.when?.category_ids?.length && !preset.parts.when.category_ids.some(id => categoryIds.includes(id))" @submit="savePreset" @cancel="orAsk(unsavedPreset, () => { editingPreset = null; })" />
                 </PresetCard>
             </TransitionGroup>
@@ -266,8 +261,4 @@ const formProps = computed(() => ({
 
     <SavePresetDialog :source="presetSource" :blank="blankRule()" @close="presetSource = null" />
     <ApplyPresetDialog :preset="applying" :rules="alertRules" @applied="presetApplied" @close="applying = null" />
-    <ConfirmModal :show="!!discarding" title="Discard your changes?" message="What you entered has not been saved." confirm-label="Discard" cancel-label="Keep editing" @confirm="discard" @cancel="discarding = null" />
-    <ConfirmModal :show="askingToLeave" title="Leave without saving?" message="Your changes to the alert have not been saved." confirm-label="Leave" cancel-label="Stay" @confirm="leave" @cancel="stay" />
-    <ConfirmModal :show="!!deletingRule" :title="`Delete &quot;${deletingRule?.name}&quot;?`" message="This alert rule and its trigger history will be permanently deleted." confirm-label="Delete" @confirm="deleteRule" @cancel="deletingRule = null" />
-    <ConfirmModal :show="!!deletingPreset" :title="`Delete &quot;${deletingPreset?.name}&quot;?`" message="Rules that used this preset keep their settings." confirm-label="Delete" @confirm="deletePreset" @cancel="deletingPreset = null" />
 </template>

@@ -5,7 +5,7 @@ import { Pencil, Trash2, X, Plus } from 'lucide-vue-next';
 import FieldError from '@/components/FieldError.vue';
 import LanguageSelect from '@/components/LanguageSelect.vue';
 import { languageName } from '@/utils/languages';
-import ConfirmModal from '@/components/ConfirmModal.vue';
+import { confirmed } from '@/composables/useConfirm';
 import { useChipInput } from '@/composables/useChipInput';
 import { describeFilters } from '@/utils';
 import type { TagFilter } from '@/types';
@@ -48,13 +48,11 @@ function submitNew() {
 }
 function cancelNew() { showNew.value = false; newForm.reset(); newLangInput.value = ''; newKwInput.value = ''; newForm.clearErrors(); focusLater('[data-new-button]'); }
 
-const deleting = ref<TagFilter | null>(null);
-function confirmRemove() {
-    if (!deleting.value) return;
-    router.delete(`/tracking/tag-filters/${deleting.value.id}`, {
+async function remove(tf: TagFilter) {
+    if (!await confirmed({ title: `Delete the tag filter for "${tf.tag}"?`, message: 'Categories using this tag filter fall back to your global filters.', confirmLabel: 'Delete' })) return;
+    router.delete(`/tracking/tag-filters/${tf.id}`, {
         preserveScroll: true,
-        onFinish: () => { deleting.value = null; },
-        // The Delete button that opened the dialog is gone: focus "New tag filter" (its tag is free again).
+        // The Delete button is gone: focus "New tag filter" (its tag is free again).
         onSuccess: () => nextTick(() => {
             (root.value?.querySelector<HTMLElement>('[data-new-button]') ?? root.value?.querySelector<HTMLElement>('[data-heading]'))?.focus();
         }),
@@ -143,7 +141,7 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
                         <p class="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">{{ describeFilters(tf, 'No filters') }}</p>
                     </div>
                     <button type="button" :aria-label="`Edit filter for ${tf.tag}`" :data-edit="tf.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800" @click="startEdit(tf)"><Pencil class="w-4 h-4" /></button>
-                    <button type="button" :aria-label="`Delete filter for ${tf.tag}`" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800" @click="deleting = tf"><Trash2 class="w-4 h-4" /></button>
+                    <button type="button" :aria-label="`Delete filter for ${tf.tag}`" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800" @click="remove(tf)"><Trash2 class="w-4 h-4" /></button>
                 </div>
                 <form v-else class="space-y-2 p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50" @submit.prevent="saveEdit(tf)" @keydown.esc.prevent.stop="closeEdit(tf)">
                     <span class="px-1.5 py-0.5 text-xs font-medium accent-soft rounded">{{ tf.tag }}</span>
@@ -179,6 +177,5 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
             </li>
         </ul>
         <p v-else-if="!showNew" class="text-xs text-gray-500 dark:text-zinc-400">No tag filters yet. Follow a category with tags, then create a filter for one of them here.</p>
-        <ConfirmModal :show="!!deleting" :title="`Delete the tag filter for &quot;${deleting?.tag}&quot;?`" message="Categories using this tag filter fall back to your global filters." confirm-label="Delete" @confirm="confirmRemove" @cancel="deleting = null" />
     </div>
 </template>

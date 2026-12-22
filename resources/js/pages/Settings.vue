@@ -197,8 +197,16 @@ async function testTwitch() {
 }
 
 // Export / Import
+const backupError = ref('');
 async function exportConfig() {
-    const { data } = await window.axios.get('/settings/export');
+    backupError.value = '';
+    let data: unknown;
+    try {
+        ({ data } = await window.axios.get('/settings/export'));
+    } catch (error) {
+        backupError.value = `The backup could not be made. ${requestErrorMessage(error, 'Try again.')}`;
+        return;
+    }
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -211,16 +219,15 @@ async function exportConfig() {
 const importFileInput = ref<HTMLInputElement | null>(null);
 function triggerImport() { importFileInput.value?.click(); }
 const importing = ref<{ file: File; summary: string } | null>(null);
-const importError = ref('');
 async function chooseImport(e: Event) {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
-    importError.value = '';
+    backupError.value = '';
     const summary = describeBackup(await file.text().catch(() => ''));
     input.value = ''; // The same file can be chosen again.
     if (summary) importing.value = { file, summary };
-    else importError.value = `“${file.name}” is not a StreamRadar backup. Nothing was changed.`;
+    else backupError.value = `“${file.name}” is not a StreamRadar backup. Nothing was changed.`;
 }
 function runImport() {
     if (!importing.value) return;
@@ -231,7 +238,7 @@ function runImport() {
         preserveScroll: true,
         forceFormData: true,
         onSuccess: ({ props: { flash } }) => { if ((flash as Flash).success) nextTick(reloadForm); },
-        onError: (errors) => { importError.value = `Nothing was imported. ${Object.values(errors)[0] ?? ''}`; },
+        onError: (errors) => { backupError.value = `Nothing was imported. ${Object.values(errors)[0] ?? ''}`; },
     });
 }
 
@@ -694,7 +701,7 @@ onMounted(() => {
                     </button>
                     <input ref="importFileInput" type="file" accept=".json" class="hidden" @change="chooseImport" />
                 </div>
-                <p v-if="importError" role="alert" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ importError }}</p>
+                <p v-if="backupError" role="alert" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ backupError }}</p>
             </div>
 
             <!-- Spacer for sticky bar -->

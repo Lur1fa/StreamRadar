@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Loader2, Plus, UserMinus } from 'lucide-vue-next';
+import { Bell, LayoutGrid, Loader2, Plus, UserMinus, UserPlus } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';
 import StreamCard from '@/components/StreamCard.vue';
@@ -18,6 +18,8 @@ const props = defineProps<{
     live?: LiveStream[];
     offline?: FollowingChannel[];
     continueWatching?: ContinueItem[];
+    /** Neither a channel nor a category yet. */
+    followsNothing?: boolean;
     channels?: FollowingChannelRow[];
     unavailable: boolean;
 }>();
@@ -42,6 +44,12 @@ function followChannel() {
     });
 }
 
+const firstSteps = [
+    { href: '/following/categories', icon: LayoutGrid, title: 'Follow a category', text: 'See its live streams that pass your filters.' },
+    { href: '/following/channels', icon: UserPlus, title: 'Follow a channel', text: 'See it here when it goes live.' },
+    { href: '/alerts', icon: Bell, title: 'Set up an alert', text: 'Get a message when something you want to watch starts.' },
+];
+
 function unfollow(channel: FollowingChannelRow) {
     router.delete(`/tracking/channels/${channel.id}`, { preserveScroll: true });
 }
@@ -62,7 +70,23 @@ function unfollow(channel: FollowingChannelRow) {
 
         <!-- ==================== LIVE ==================== -->
         <template v-if="props.tab === 'live'">
-            <div v-if="!live?.length && !unavailable" class="p-6 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400 text-center">
+            <section v-if="followsNothing" aria-labelledby="first-steps" class="p-6 rounded-xl bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none">
+                <h2 id="first-steps" class="text-base font-semibold text-gray-900 dark:text-white">Get started</h2>
+                <ol class="mt-4 grid gap-4 sm:grid-cols-3">
+                    <li v-for="step in firstSteps" :key="step.href" class="flex flex-col items-start gap-1 rounded-lg bg-gray-50 dark:bg-zinc-800/50 p-4">
+                        <component :is="step.icon" class="w-5 h-5 text-purple-500" aria-hidden="true" />
+                        <Link :href="step.href" class="mt-1 text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline">{{ step.title }}</Link>
+                        <p class="text-xs text-gray-600 dark:text-zinc-400">{{ step.text }}</p>
+                    </li>
+                </ol>
+                <p class="mt-4 text-sm text-gray-600 dark:text-zinc-400">Or look around first: <Link href="/browse" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Browse</Link> shows what is live on Twitch.</p>
+            </section>
+            <div v-else-if="!live?.length && !offline?.length && !unavailable" class="p-6 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400 text-center">
+                You don't follow any channels yet.
+                <Link href="/following/channels" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Follow a channel</Link>
+                to see it here when it goes live.
+            </div>
+            <div v-else-if="!live?.length && !unavailable" class="p-6 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400 text-center">
                 None of the channels you follow are live.
                 <Link href="/browse" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Browse live channels</Link>
                 to find some.

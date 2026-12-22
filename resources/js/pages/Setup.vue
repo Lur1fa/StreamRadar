@@ -4,7 +4,7 @@ import { ShieldCheck, Terminal } from 'lucide-vue-next';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import { usePageErrors } from '@/composables/usePageErrors';
 
-defineProps<{ tokenActive: boolean; ttlMinutes: number }>();
+defineProps<{ tokenActive: boolean; ttlMinutes: number; passwordMinLength: number }>();
 
 const errors = usePageErrors();
 
@@ -56,6 +56,7 @@ function submit() {
                         class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <p v-if="errors.email" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.email }}</p>
                 </div>
+                <p class="text-xs text-gray-600 dark:text-zinc-400">The password needs at least {{ passwordMinLength }} characters.</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Password</label>

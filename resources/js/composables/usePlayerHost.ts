@@ -42,7 +42,6 @@ export interface PlayerHandle {
     wantsToPlay(): boolean;
     togglePlay(): void;
     toggleMute(): void;
-    pause(): void;
     seekTo(seconds: number): void;
     focus(): void;
     /** Emit what a page needs to know when it takes over a running player. */
@@ -154,11 +153,6 @@ export function playerOffline() {
 /** Where `next` would go on, when it is what plays now. */
 export function positionOf(next: PlayerSession): number | null {
     return player.value && claim(session.value, next) === 'continue' ? player.value.currentTime : null;
-}
-
-/** Something else on the page starts to play. */
-export function pauseMini() {
-    if (place.value === 'mini') player.value?.pause();
 }
 
 export function usePlayerHost() {

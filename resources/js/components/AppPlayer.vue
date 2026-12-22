@@ -24,11 +24,11 @@ watch(() => prefs.value?.miniplayer, (on) => { if (on === false && mini.value) c
 const saved = useSavedPosition();
 function track(seconds: number) {
     const s = session.value;
-    if (s && !s.live && player.value) saved.track(s.key.replace('video:', ''), seconds, player.value.duration);
+    if (s && !s.live && !s.clip && player.value) saved.track(s.key.replace('video:', ''), seconds, player.value.duration);
 }
 watch(() => player.value?.playing, (playing) => { if (!playing) saved.flush(); });
 
-const backLabel = computed(() => (session.value?.live ? 'Back to the stream' : 'Back to the video'));
+const backLabel = computed(() => `Back to the ${session.value?.live ? 'stream' : session.value?.clip ? 'clip' : 'video'}`);
 const progress = computed(() => {
     const p = player.value;
     return p && p.duration > 0 ? Math.min(100, (p.currentTime / p.duration) * 100) : 0;
@@ -101,6 +101,7 @@ const buttonClass = 'grid h-10 w-10 shrink-0 place-items-center rounded-lg text-
             :ref="setHandle"
             :src="session.src"
             :live="session.live"
+            :clip="session.clip"
             :start-at="session.startAt || session.resumeAt"
             :resumed="!session.startAt && !!session.resumeAt"
             :theatre="theatre"

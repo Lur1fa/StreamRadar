@@ -19,14 +19,16 @@ class HistoryController extends Controller
         $retentionDays = (int) UserSetting::get($user, 'history_retention_days', Setting::DEFAULTS['history_retention_days']);
         $query = HistoryEvent::ownedBy($user)->orderByDesc('created_at');
 
-        if ($request->filled('type')) {
-            $query->ofType($request->input('type'));
+        $type = self::option($request, 'type', HistoryEvent::TYPES, null);
+        $search = self::text($request, 'search', 100);
+
+        if ($type !== null) {
+            $query->ofType($type);
         } else {
             $query->where('type', '!=', HistoryEvent::SYNC_COMPLETED);
         }
 
-        if ($request->filled('search')) {
-            $search = $request->string('search');
+        if ($search !== null) {
             $query->where(function ($q) use ($search) {
                 $q->where('streamer_login', 'like', "%{$search}%")
                     ->orWhere('streamer_name', 'like', "%{$search}%")
@@ -38,8 +40,8 @@ class HistoryController extends Controller
         return Inertia::render('History', [
             'events' => $query->paginate(50)->withQueryString(),
             'filters' => [
-                'type' => $request->input('type'),
-                'search' => $request->input('search'),
+                'type' => $type,
+                'search' => $search,
             ],
             'historyRetentionDays' => $retentionDays,
         ]);

@@ -35,6 +35,24 @@ final class Twitch
         return strtolower(ltrim($input, '@'));
     }
 
+    /**
+     * The language codes in a query parameter, lower-cased, without doubles. Not only those in LANGUAGES: a stored
+     * stream can have another one, such as "other".
+     *
+     * @return list<string>
+     */
+    public static function languageCodes(mixed $input): array
+    {
+        $codes = [];
+        foreach ((array) $input as $code) {
+            if (is_string($code) && preg_match('/^[a-z]{2,5}$/i', trim($code))) {
+                $codes[strtolower(trim($code))] = true;
+            }
+        }
+
+        return array_keys($codes);
+    }
+
     public static function channelUrl(string $login): string
     {
         return 'https://www.twitch.tv/'.rawurlencode($login);

@@ -16,59 +16,47 @@ use App\Services\Radar\KeptStreams;
 use App\Services\Relay\ImageRelay;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
+use App\Services\Twitch\TwitchUnavailable;
 use App\Services\TwitchUserLookup;
-use App\Support\Redactor;
 use App\Support\Twitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 class TrackingController extends Controller
 {
     public function searchCategories(Request $request, TwitchGqlService $twitch, ImageRelay $images): JsonResponse
     {
-        $request->validate(['query' => 'required|string|min:1']);
+        $query = $request->validate(['query' => ['required', 'string', 'max:100']])['query'];
 
         try {
-            $results = $twitch->searchCategories($request->input('query'));
-            $trackedIds = Category::ownedBy($request->user())->pluck('twitch_id')->toArray();
-            $queryLower = strtolower($request->input('query'));
-
-            $results = array_map(function ($cat) use ($trackedIds, $images) {
-                $cat['box_art_url'] = $images->url($cat['box_art_url'] ?? null);
-                $cat['is_tracked'] = in_array($cat['id'], $trackedIds);
-
-                return $cat;
-            }, $results);
-
-            // Sort: exact match first, then prefix matches, then rest
-            usort($results, function ($a, $b) use ($queryLower) {
-                $aName = strtolower($a['name']);
-                $bName = strtolower($b['name']);
-                $aExact = $aName === $queryLower;
-                $bExact = $bName === $queryLower;
-                if ($aExact !== $bExact) {
-                    return $bExact <=> $aExact;
-                }
-                $aPrefix = str_starts_with($aName, $queryLower);
-                $bPrefix = str_starts_with($bName, $queryLower);
-                if ($aPrefix !== $bPrefix) {
-                    return $bPrefix <=> $aPrefix;
-                }
-
-                return strlen($aName) <=> strlen($bName);
-            });
-
-            return response()->json($results);
-        } catch (\Exception $e) {
-            // Every account can search now; keep provider error details in the log.
-            Log::warning('Twitch category search failed', ['error' => Redactor::message($e->getMessage())]);
-
-            return response()->json(['error' => 'The Twitch search failed. Please try again.'], 500);
+            $results = $twitch->searchCategories($query);
+        } catch (TwitchUnavailable) {
+            return response()->json(['error' => 'unavailable'], 503);
         }
+
+        $trackedIds = Category::ownedBy($request->user())->pluck('twitch_id')->all();
+        $results = array_map(fn (array $category) => [
+            ...$category,
+            'box_art_url' => $images->url($category['box_art_url'] ?? null),
+            'is_tracked' => in_array($category['id'], $trackedIds, true),
+        ], $results);
+
+        // Exact match first, then names that start with the query, then shorter names.
+        $query = mb_strtolower($query);
+        usort($results, function (array $a, array $b) use ($query) {
+            $rank = function (array $category) use ($query) {
+                $name = mb_strtolower($category['name']);
+
+                return [$name !== $query, ! str_starts_with($name, $query), mb_strlen($name)];
+            };
+
+            return $rank($a) <=> $rank($b);
+        });
+
+        return response()->json($results);
     }
 
     public function storeCategory(Request $request, SyncService $sync, ImageRelay $images): RedirectResponse

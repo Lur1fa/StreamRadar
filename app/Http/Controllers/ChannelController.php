@@ -38,9 +38,8 @@ class ChannelController extends Controller
         $partial = $request->header(Header::PARTIAL_COMPONENT) === 'Channel';
         $channel = $partial ? null : $this->channel($login, $twitch, $images);
 
-        $requested = $request->query('tab');
         // `live` was the old default tab; its bookmarks open Home.
-        $tab = is_string($requested) && in_array($requested, self::TABS, true) ? $requested : 'home';
+        $tab = self::option($request, 'tab', self::TABS, 'home');
 
         $lists = [];
         if ($tab === 'home') {
@@ -74,7 +73,7 @@ class ChannelController extends Controller
         abort_unless(preg_match(Twitch::LOGIN_PATTERN, $login) === 1, 404);
 
         try {
-            return response()->json(WatchPosition::withProgress($this->videoPage(strtolower($login), $this->videoFilters($request), $this->cursor($request), $twitch, $images), $request->user()));
+            return response()->json(WatchPosition::withProgress($this->videoPage(strtolower($login), $this->videoFilters($request), self::cursor($request), $twitch, $images), $request->user()));
         } catch (TwitchUnavailable) {
             return response()->json(['error' => 'unavailable'], 503);
         }
@@ -85,7 +84,7 @@ class ChannelController extends Controller
         abort_unless(preg_match(Twitch::LOGIN_PATTERN, $login) === 1, 404);
 
         try {
-            return response()->json($this->clipPage(strtolower($login), $this->clipFilters($request), $this->cursor($request), $twitch, $images));
+            return response()->json($this->clipPage(strtolower($login), $this->clipFilters($request), self::cursor($request), $twitch, $images));
         } catch (TwitchUnavailable) {
             return response()->json(['error' => 'unavailable'], 503);
         }
@@ -93,7 +92,7 @@ class ChannelController extends Controller
 
     public function search(Request $request): RedirectResponse
     {
-        $login = trim((string) $request->query('login', ''));
+        $login = (string) self::text($request, 'login', 255);
 
         if (preg_match(Twitch::LOGIN_PATTERN, $login) !== 1) {
             return back()->withErrors(['login' => 'Not a Twitch channel name.']);
@@ -166,13 +165,6 @@ class ChannelController extends Controller
     private function clipFilters(Request $request): array
     {
         return ['period' => self::option($request, 'period', array_keys(TwitchGqlService::CLIP_PERIODS), 'week')];
-    }
-
-    private function cursor(Request $request): ?string
-    {
-        $cursor = $request->query('cursor');
-
-        return is_string($cursor) && $cursor !== '' && strlen($cursor) <= 2000 ? $cursor : null;
     }
 
     /**

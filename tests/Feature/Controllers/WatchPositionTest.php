@@ -169,7 +169,7 @@ test('video lists say how far the account is', function () {
     $id = json_decode(file_get_contents(base_path('tests/Fixtures/twitch/gql/channel_videos.json')), true)['data']['user']['videos']['edges'][0]['node']['id'];
     storedPosition($this->user, $id, ['position' => 250]);
 
-    $items = $this->getJson('/channel/shroud/videos')->assertOk()->json('items');
+    $items = $this->getJson('/channel/shroud/videos?cursor=0')->assertOk()->json('items');
 
     expect($items[0]['progress'])->toBe(0.25)
         ->and($items[1]['progress'])->toBeNull();

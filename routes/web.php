@@ -70,21 +70,21 @@ Route::middleware('auth')->group(function () {
         return redirect()->route($request->query('tab') === 'channels' ? 'following.channels' : 'following.categories');
     })->name('tracking.index');
     Route::get('/tracking/search', [TrackingController::class, 'searchCategories'])->middleware('throttle:twitch-search')->name('tracking.search');
-    Route::post('/tracking/categories', [TrackingController::class, 'storeCategory'])->name('tracking.store-category');
-    Route::put('/tracking/categories/{category}', [TrackingController::class, 'updateCategory'])->name('tracking.update-category');
+    Route::post('/tracking/categories', [TrackingController::class, 'storeCategory'])->middleware('throttle:follow')->name('tracking.store-category');
+    Route::put('/tracking/categories/{category}', [TrackingController::class, 'updateCategory'])->middleware('throttle:follow')->name('tracking.update-category');
     Route::delete('/tracking/categories/{category}', [TrackingController::class, 'destroyCategory'])->name('tracking.destroy-category');
     Route::post('/tracking/categories/{category}/sync', [TrackingController::class, 'syncCategory'])->middleware('throttle:sync')->name('tracking.sync-category');
     Route::post('/tracking/tag-filters', [TrackingController::class, 'storeTagFilter'])->name('tracking.store-tag-filter');
     Route::put('/tracking/tag-filters/{tagFilter}', [TrackingController::class, 'updateTagFilter'])->name('tracking.update-tag-filter');
     Route::delete('/tracking/tag-filters/{tagFilter}', [TrackingController::class, 'destroyTagFilter'])->name('tracking.destroy-tag-filter');
-    Route::post('/tracking/channels', [TrackingController::class, 'storeChannel'])->name('tracking.store-channel');
+    Route::post('/tracking/channels', [TrackingController::class, 'storeChannel'])->middleware('throttle:follow')->name('tracking.store-channel');
     Route::delete('/tracking/channels/{channel}', [TrackingController::class, 'destroyChannel'])->name('tracking.destroy-channel');
     Route::delete('/tracking/channels/by-login/{login}', [TrackingController::class, 'destroyChannelByLogin'])->name('tracking.destroy-channel-by-login');
 
     // Alerts
     Route::get('/alerts', [AlertController::class, 'index'])->name('alerts.index');
-    Route::post('/alerts', [AlertController::class, 'store'])->name('alerts.store');
-    Route::put('/alerts/{alert}', [AlertController::class, 'update'])->name('alerts.update');
+    Route::post('/alerts', [AlertController::class, 'store'])->middleware('throttle:follow')->name('alerts.store');
+    Route::put('/alerts/{alert}', [AlertController::class, 'update'])->middleware('throttle:follow')->name('alerts.update');
     Route::post('/alerts/{alert}/duplicate', [AlertController::class, 'duplicate'])->name('alerts.duplicate');
     Route::delete('/alerts/{alert}', [AlertController::class, 'destroy'])->name('alerts.destroy');
     Route::post('/alerts/presets', [AlertPresetController::class, 'store'])->name('alert-presets.store');
@@ -117,7 +117,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/settings/destinations/{destination}/test', [NotificationDestinationController::class, 'test'])->middleware('throttle:settings-tests')->name('destinations.test');
 
     Route::get('/account', [AccountController::class, 'show'])->name('account.show');
-    Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
+    Route::put('/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:account-password')->name('account.password');
 
     // Browse top categories
     Route::get('/browse', [BrowseController::class, 'index'])->middleware('throttle:browse')->name('browse.index');

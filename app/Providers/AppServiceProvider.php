@@ -51,7 +51,7 @@ class AppServiceProvider extends ServiceProvider
         foreach (['login' => 30, 'setup' => 10, 'oidc' => 30] as $name => $perMinute) {
             RateLimiter::for($name, fn (Request $request) => Limit::perMinute($perMinute)->by((string) $request->ip()));
         }
-        foreach (['sync' => 4, 'twitch-search' => 60, 'settings-tests' => 10, 'watch' => 600, 'chat' => 60, 'replay' => 180, 'browse' => 120] as $name => $perMinute) {
+        foreach (['sync' => 4, 'twitch-search' => 60, 'settings-tests' => 10, 'watch' => 600, 'chat' => 60, 'replay' => 180, 'browse' => 120, 'follow' => 60, 'account-password' => 6] as $name => $perMinute) {
             RateLimiter::for($name, fn (Request $request) => Limit::perMinute($perMinute)->by((string) ($request->user()?->id ?: $request->ip())));
         }
     }

@@ -208,7 +208,7 @@ StreamRadar automatically refreshes stream data. The sync frequency is configura
 
 Syncing runs inside the container; there is nothing to set up.
 
-To sync one category now, open it and use **Filters → Sync now**. Admins can sync everything from **Settings**.
+To sync one category now, open it and use **Filters → Sync now**. **Settings → Your streams → Sync now** refreshes everything your account follows. To sync every account at once, run `php artisan streams:sync --force`.
 
 ---
 
@@ -287,7 +287,7 @@ Run them inside the container: `docker compose exec streamradar php artisan <com
 
 | Command | Description |
 |---------|-------------|
-| `php artisan streams:sync` | Manually sync all streams |
+| `php artisan streams:sync --force` | Sync the streams of every account now. Without `--force` it does nothing while automatic syncing is off or not due yet |
 | `php artisan auth:setup-token` | Print a one-time token to create the first admin on `/setup` |
 | `php artisan user:create --admin` | Create a user account (admin or user) |
 | `php artisan user:password <email>` | Reset an account's password (recovery) |

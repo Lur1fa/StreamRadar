@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted } from 'vue';
 import { Head, useForm, usePage, router, Link } from '@inertiajs/vue3';
-import { Key, RefreshCw, Check, ChevronDown, Filter, Mail, MessageSquare, MonitorPlay, X, Plus, Bell, Lock, Download, Upload, Eye } from 'lucide-vue-next';
+import { Key, Radio, RefreshCw, Check, ChevronDown, Filter, Mail, MessageSquare, MonitorPlay, X, Plus, Bell, Lock, Download, Upload, Eye } from 'lucide-vue-next';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import LanguageSelect from '@/components/LanguageSelect.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -230,6 +230,7 @@ function runImport() {
 // Background sync status
 interface SyncStatus {
     last_sync_at: string | null;
+    auto_sync_enabled: boolean;
     sync_frequency_minutes: number | string;
     next_sync_at: string | null;
     last_result: { status: 'ok' | 'partial' | 'failed'; message: string; at: string | null } | null;
@@ -266,7 +267,7 @@ async function syncNow() {
 const nextSyncLabel = computed(() => {
     const s = syncStatus.value;
     if (!s) return '-';
-    if (!s.next_sync_at) return form.auto_sync_enabled ? '-' : 'Off';
+    if (!s.next_sync_at) return s.auto_sync_enabled ? '-' : 'Off';
     return Date.now() - new Date(s.next_sync_at).getTime() > 2 * 60_000 ? 'Overdue' : formatWhen(s.next_sync_at);
 });
 
@@ -277,10 +278,11 @@ function formatWhen(iso: string | null | undefined): string {
 }
 
 // Sidebar scroll spy
-const activeSection = ref(isAdmin.value ? 'twitch' : 'filters');
+const activeSection = ref(isAdmin.value ? 'twitch' : 'streams');
 const sections = [
     { id: 'twitch', label: 'Twitch connection', icon: Key, adminOnly: true },
     { id: 'sync', label: 'Background sync', icon: RefreshCw, adminOnly: true },
+    { id: 'streams', label: 'Your streams', icon: Radio },
     { id: 'filters', label: 'Filters', icon: Filter },
     { id: 'display', label: 'Display', icon: Eye },
     { id: 'chat', label: 'Chat', icon: MessageSquare },
@@ -297,7 +299,7 @@ function scrollTo(id: string) {
 }
 
 onMounted(() => {
-    if (isAdmin.value) loadSyncStatus();
+    loadSyncStatus();
     const observer = new IntersectionObserver((entries) => {
         for (const entry of entries) {
             if (entry.isIntersecting) {
@@ -429,24 +431,25 @@ onMounted(() => {
                     </label>
                 </div>
                 <div v-if="form.auto_sync_enabled">
-                    <div class="flex items-center justify-between mb-2">
-                        <label for="setting-sync-frequency-minutes" class="text-xs font-medium text-gray-600 dark:text-zinc-400">Sync frequency</label>
-                        <span class="text-sm font-semibold text-purple-600 dark:text-purple-400">{{ form.sync_frequency_minutes }} min</span>
+                    <label for="setting-sync-frequency-minutes" class="block mb-1 text-xs font-medium text-gray-600 dark:text-zinc-400">Sync frequency</label>
+                    <div class="flex items-center gap-2 text-sm text-gray-700 dark:text-zinc-300">
+                        every
+                        <input id="setting-sync-frequency-minutes" aria-describedby="setting-sync-frequency-minutes-error" v-model="form.sync_frequency_minutes" :data-field="'sync_frequency_minutes'" :aria-invalid="!!form.errors.sync_frequency_minutes" type="number" min="1" max="1440" step="1"
+                            class="w-24 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                        minutes
                     </div>
-                    <input id="setting-sync-frequency-minutes" aria-describedby="setting-sync-frequency-minutes-error" v-model="form.sync_frequency_minutes" :data-field="'sync_frequency_minutes'" :aria-invalid="!!form.errors.sync_frequency_minutes" type="range" min="1" max="60" step="1"
-                        class="w-full h-2 rounded-full appearance-none cursor-pointer bg-gray-200 dark:bg-zinc-700 accent-purple-600
-                        [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-purple-600 [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:hover:bg-purple-500 [&::-webkit-slider-thumb]:transition-colors
-                        [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-purple-600 [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:shadow-md" />
                     <FieldError id="setting-sync-frequency-minutes-error" :message="form.errors.sync_frequency_minutes" />
-                    <div class="flex justify-between mt-1 text-[10px] text-gray-500 dark:text-zinc-400">
-                        <span>1 min</span>
-                        <span>15</span>
-                        <span>30</span>
-                        <span>60 min</span>
-                    </div>
                 </div>
+            </div>
 
-                <dl class="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm" data-testid="sync-status">
+            <!-- The account's own streams -->
+            <div id="section-streams" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
+                <div class="flex items-center gap-2 mb-1">
+                    <Radio class="w-5 h-5 text-purple-500" />
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Your streams</h2>
+                </div>
+                <p class="text-xs text-gray-500 dark:text-zinc-400">The background sync keeps them up to date. Sync now refreshes the streams of your account at once.</p>
+                <dl class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm" data-testid="sync-status">
                     <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
                         <dt class="text-xs text-gray-500 dark:text-zinc-400">Last sync</dt>
                         <dd class="font-medium text-gray-900 dark:text-white">{{ syncStatus ? formatWhen(syncStatus.last_sync_at) : '-' }}</dd>
@@ -481,7 +484,7 @@ onMounted(() => {
 
                 <div class="mt-4 flex items-center gap-3">
                     <button type="button" @click="syncNow" :disabled="syncing"
-                        class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-500 disabled:opacity-50 transition-colors">
+                        class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50 transition-colors">
                         <RefreshCw class="w-4 h-4" :class="syncing && 'animate-spin'" aria-hidden="true" />
                         {{ syncing ? 'Syncing…' : 'Sync now' }}
                     </button>

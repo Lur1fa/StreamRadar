@@ -156,6 +156,7 @@ const filterSummary = computed(() => {
 
 const filtersOpen = ref(false);
 const filtersPanel = ref<HTMLElement | null>(null);
+const filtersForm = ref<InstanceType<typeof CategoryFilters> | null>(null);
 
 async function openFilters() {
     filtersOpen.value = true;
@@ -198,7 +199,7 @@ function retry() {
                 aria-controls="category-filters"
                 :aria-expanded="filtersOpen"
                 :class="['inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors', filtersOpen ? 'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700']"
-                @click="filtersOpen ? closeFilters() : openFilters()"
+                @click="filtersOpen ? filtersForm?.requestClose() : openFilters()"
             >
                 <SlidersHorizontal class="w-4 h-4" /> Filters
             </button>
@@ -206,8 +207,10 @@ function retry() {
 
         <h1 v-else class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{ categoryName || 'Category' }}</h1>
 
-        <section v-if="followed && filtersOpen && tab === 'streams'" id="category-filters" ref="filtersPanel" tabindex="-1" aria-label="Category filters" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none" @keydown.esc.stop="closeFilters">
+        <!-- Only hidden on the other tabs, so what was typed is there on the way back. -->
+        <section v-if="followed && filtersOpen" v-show="tab === 'streams'" id="category-filters" ref="filtersPanel" tabindex="-1" aria-label="Category filters" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none" @keydown.esc.stop="filtersForm?.requestClose()">
             <CategoryFilters
+                ref="filtersForm"
                 :category="followed"
                 :tag-filters="tagFilters ?? []"
                 :global-filters="globalFilters ?? null"

@@ -2,6 +2,8 @@
 import { computed, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import FormDialog from '@/components/FormDialog.vue';
+import { closeForm } from '@/composables/useConfirm';
+import { useUnsaved } from '@/composables/useUnsaved';
 import { checkbox, field, primaryButton, softButton } from '@/components/alerts/styles';
 import { filledParts, partsFrom, PRESET_PARTS } from '@/utils/alertPresets';
 import type { AlertPresetPart, AlertRuleFields } from '@/types';
@@ -20,6 +22,9 @@ watch(() => props.source, (source) => {
     form.parts = filledParts(source, props.blank);
 });
 
+const unsaved = useUnsaved(form, () => props.source);
+const requestClose = () => closeForm(unsaved.value, () => emit('close'));
+
 function save() {
     const source = props.source;
     if (!source) return;
@@ -29,7 +34,7 @@ function save() {
 </script>
 
 <template>
-    <FormDialog :show="!!source" title="Save as preset" @close="emit('close')">
+    <FormDialog :show="!!source" title="Save as preset" @close="requestClose">
         <form class="space-y-4" @submit.prevent="save">
             <input v-model="form.name" type="text" maxlength="100" aria-label="Preset name" placeholder="Preset name" autocomplete="off" :class="[field, 'w-full']" />
             <fieldset class="space-y-2.5">
@@ -40,7 +45,7 @@ function save() {
             </fieldset>
             <ul v-if="errors.length" role="alert" class="text-xs font-medium text-red-700 dark:text-red-400"><li v-for="e in errors" :key="e">{{ e }}</li></ul>
             <div class="flex justify-end gap-2">
-                <button type="button" :class="softButton" @click="emit('close')">Cancel</button>
+                <button type="button" :class="softButton" @click="requestClose">Cancel</button>
                 <button type="submit" :disabled="form.processing || !form.name.trim() || !form.parts.length" :class="primaryButton">Save preset</button>
             </div>
         </form>

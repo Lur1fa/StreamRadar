@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { ref, computed, nextTick } from 'vue';
+import { ref, computed, nextTick, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { Pencil, Trash2, X, Plus } from 'lucide-vue-next';
 import FieldError from '@/components/FieldError.vue';
 import LanguageSelect from '@/components/LanguageSelect.vue';
 import { languageName } from '@/utils/languages';
-import { confirmed } from '@/composables/useConfirm';
+import { closeForm, confirmed } from '@/composables/useConfirm';
 import { useChipInput } from '@/composables/useChipInput';
+import { useUnsaved } from '@/composables/useUnsaved';
 import { describeFilters } from '@/utils';
 import type { TagFilter } from '@/types';
 
@@ -15,6 +16,7 @@ const props = defineProps<{
     /** Every tag used by a followed category: the tags a filter can be created for. */
     availableTags: string[];
 }>();
+const emit = defineEmits<{ unsaved: [value: boolean] }>();
 
 const showNew = ref(false);
 const newForm = useForm({ tag: '', min_viewers: null as number | null, min_avg_viewers: null as number | null, languages: [] as string[], keywords: [] as string[] });
@@ -84,6 +86,11 @@ function saveEdit(tf: TagFilter) {
     editForm.put(`/tracking/tag-filters/${tf.id}`, { preserveScroll: true, onSuccess: () => closeEdit(tf) });
 }
 
+// What is typed but not added yet counts too.
+const unsavedNew = useUnsaved({ data: () => ({ ...newForm.data(), language: newLangInput.value, keyword: newKwInput.value }) }, () => showNew.value);
+const unsavedEdit = useUnsaved({ data: () => ({ ...editForm.data(), language: editLangInput.value, keyword: editKwInput.value }) }, () => editingId.value);
+watch(() => unsavedNew.value || unsavedEdit.value, (value) => emit('unsaved', value));
+
 const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500';
 </script>
 
@@ -97,7 +104,7 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
         </div>
         <p class="text-xs text-gray-500 dark:text-zinc-400 mb-3">A filter for a tag applies to the categories you follow that carry it, when they use "tag" filters. Changes to tag filters are saved right away, without Save Settings.</p>
 
-        <form v-if="showNew" class="space-y-2 mb-3 pb-3 border-b border-gray-100 dark:border-zinc-800" @submit.prevent="submitNew" @keydown.esc.prevent.stop="cancelNew">
+        <form v-if="showNew" class="space-y-2 mb-3 pb-3 border-b border-gray-100 dark:border-zinc-800" @submit.prevent="submitNew" @keydown.esc.prevent.stop="closeForm(unsavedNew, cancelNew)">
             <select v-model="newForm.tag" data-new-first aria-label="Tag" :class="field">
                 <option value="" disabled>Select tag</option>
                 <option v-for="tag in freeTags" :key="tag" :value="tag">{{ tag }}</option>
@@ -129,7 +136,7 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
             </div>
             <div class="flex gap-2">
                 <button type="submit" :disabled="!newForm.tag || newForm.processing" class="px-3 py-1.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">Create</button>
-                <button type="button" class="px-3 py-1.5 text-sm font-medium text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg transition-colors" @click="cancelNew">Cancel</button>
+                <button type="button" class="px-3 py-1.5 text-sm font-medium text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg transition-colors" @click="closeForm(unsavedNew, cancelNew)">Cancel</button>
             </div>
         </form>
 
@@ -140,10 +147,10 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
                         <span class="px-1.5 py-0.5 text-xs font-medium accent-soft rounded">{{ tf.tag }}</span>
                         <p class="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">{{ describeFilters(tf, 'No filters') }}</p>
                     </div>
-                    <button type="button" :aria-label="`Edit filter for ${tf.tag}`" :data-edit="tf.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800" @click="startEdit(tf)"><Pencil class="w-4 h-4" /></button>
+                    <button type="button" :aria-label="`Edit filter for ${tf.tag}`" :data-edit="tf.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800" @click="closeForm(unsavedEdit, () => startEdit(tf))"><Pencil class="w-4 h-4" /></button>
                     <button type="button" :aria-label="`Delete filter for ${tf.tag}`" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800" @click="remove(tf)"><Trash2 class="w-4 h-4" /></button>
                 </div>
-                <form v-else class="space-y-2 p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50" @submit.prevent="saveEdit(tf)" @keydown.esc.prevent.stop="closeEdit(tf)">
+                <form v-else class="space-y-2 p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50" @submit.prevent="saveEdit(tf)" @keydown.esc.prevent.stop="closeForm(unsavedEdit, () => closeEdit(tf))">
                     <span class="px-1.5 py-0.5 text-xs font-medium accent-soft rounded">{{ tf.tag }}</span>
                     <input data-edit-first v-model.number="editForm.min_viewers" type="number" min="0" placeholder="Min viewers" aria-label="Min viewers" class="w-full px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <FieldError :message="editForm.errors.min_viewers" />
@@ -171,7 +178,7 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
                     </div>
                     <div class="flex gap-2">
                         <button type="submit" :disabled="editForm.processing" class="px-3 py-1.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">Save</button>
-                        <button type="button" class="px-3 py-1.5 text-sm font-medium text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg transition-colors" @click="closeEdit(tf)">Cancel</button>
+                        <button type="button" class="px-3 py-1.5 text-sm font-medium text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg transition-colors" @click="closeForm(unsavedEdit, () => closeEdit(tf))">Cancel</button>
                     </div>
                 </form>
             </li>

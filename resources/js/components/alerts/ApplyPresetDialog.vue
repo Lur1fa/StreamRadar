@@ -5,7 +5,7 @@ import FormDialog from '@/components/FormDialog.vue';
 import { checkbox, primaryButton, softButton } from '@/components/alerts/styles';
 import type { AlertPreset, AlertRule } from '@/types';
 
-/** Copies a preset into existing rules; open while there is a `preset`. */
+/** Copies a preset into existing rules; open while there is a `preset`. Closes without a question: a few ticks are no loss. */
 const props = defineProps<{ preset: AlertPreset | null; rules: AlertRule[] }>();
 const emit = defineEmits<{ close: []; applied: [preset: AlertPreset, ruleIds: number[]] }>();
 

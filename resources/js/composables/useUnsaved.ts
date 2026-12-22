@@ -9,7 +9,7 @@ export function useUnsaved(form: { data: () => object }, open: () => unknown) {
         if (!shown) return;
         await nextTick(); // The form fills in its own defaults first.
         start.value = JSON.stringify(form.data());
-    }, { flush: 'post' });
+    }, { flush: 'post', immediate: true });
 
     return computed(() => start.value !== null && JSON.stringify(form.data()) !== start.value);
 }

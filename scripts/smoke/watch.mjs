@@ -115,7 +115,7 @@ try {
             const was = (await toggle.getAttribute('aria-checked')) === 'true';
             if (was !== on) {
                 await toggle.click();
-                await page.click('text="Save Settings"');
+                await page.click('text="Save settings"');
                 await page.waitForSelector('text="Settings saved."', { timeout: 10000 });
             }
             return was;

@@ -72,7 +72,7 @@ test('adding a preset to rules adds its "don\'t alert" entries and replaces the 
     $foreign = AlertRule::factory()->for(User::factory(), 'owner')->create();
 
     $this->post("/alerts/presets/{$preset->id}/apply", ['rule_ids' => [$rule->id, $forChannel->id, $foreign->id]])
-        ->assertSessionHas('success', 'Added “No reruns” to 2 rules.');
+        ->assertSessionHas('success', 'Added "No reruns" to 2 rules.');
 
     $rule->refresh();
     expect($rule->category_ids)->toBe([$category->id])

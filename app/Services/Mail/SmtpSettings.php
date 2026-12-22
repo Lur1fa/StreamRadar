@@ -5,7 +5,7 @@ namespace App\Services\Mail;
 use App\Models\Setting;
 
 /**
- * The installation's mail server (Settings → Mail Server), applied to
+ * The installation's mail server (Settings → Mail server), applied to
  * Laravel's mailer. Without a host there is no mail server and e-mail is
  * unavailable; other unset values fall back to Setting::DEFAULTS.
  */

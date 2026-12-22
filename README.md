@@ -2,7 +2,7 @@
   <img src="public/images/logo.png" alt="StreamRadar" width="500">
 </p>
 
-<p align="center">A self-hosted dashboard for monitoring Twitch streams. Follow categories and channels, filter by language and viewers, get alerts via ntfy, email, Discord, Telegram or webhooks.</p>
+<p align="center">A self-hosted dashboard for monitoring Twitch streams. Follow categories and channels, filter by language and viewers, get alerts via ntfy, e-mail, Discord, Telegram or webhooks.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a>
@@ -12,7 +12,7 @@
 
 Twitch lets you follow categories, but it won't notify you when a new stream goes live in one. **There's no way to say "tell me when someone starts streaming this game in English with more than 50 viewers."** You're left refreshing the category page manually and scrolling through hundreds of streams.
 
-StreamRadar watches the categories and channels you pick, checks for new streams automatically, and alerts you via ntfy, email, Discord, Telegram or any webhook when something matches your conditions — language, viewer count, keywords, you name it. Self-hosted, private, no account needed.
+StreamRadar watches the categories and channels you pick, checks for new streams automatically, and alerts you via ntfy, e-mail, Discord, Telegram or any webhook when something matches your conditions — language, viewer count, keywords, you name it. Self-hosted, private, no account needed.
 
 ## What it does
 
@@ -24,7 +24,7 @@ StreamRadar watches the categories and channels you pick, checks for new streams
 - **Past broadcasts and clips** — play a past broadcast (VOD) with **chapters**, preview pictures on the seek bar, **playback speed** and a read-only **chat replay** that follows the player, or open a clip; both have the channel's **Follow** button. A past broadcast opens where you stopped, on any device. Category pages get a **Clips** tab next to **Live**
 - **Browse** — top categories, category pages with language and tag filters (and a **Follow** button), and search for live streams, channels and categories. Your block list applies to all of it; a block listed channel's page still opens, with a note and a **Remove from block list** button
 - **Following** — **Live** shows your followed channels that are live and the past broadcasts you can **continue watching**, **Videos** their newest past broadcasts, highlights and uploads, **Categories** your followed categories with their matching streams (and an **All categories** view of every stream the radar keeps, with sorting, grouping and filtering), and **Channels** your followed channels
-- **Alerts** — get notified when streams go live via ntfy, email, Discord, Telegram, or generic webhook. **Don't alert if** keeps a rule quiet by title, tag or channel (reruns, for example), and **presets** hold settings you use in several rules
+- **Alerts** — get notified when streams go live via ntfy, e-mail, Discord, Telegram, or generic webhook. **Don't alert if** keeps a rule quiet by title, tag or channel (reruns, for example), and **presets** hold settings you use in several rules
 - **Chat settings** — text size and spacing, timestamps, 7TV, BetterTTV and FrankerFaceZ emotes and badges, hidden phrases, highlights, and how deleted messages look (**Settings → Chat**)
 - **Blocked** — block channels, keywords, or tags from appearing in results
 - **Dark / Light mode** — system-aware theme with manual toggle
@@ -154,7 +154,7 @@ You can also open a category from **Browse** or search and click **Follow** on i
 1. Open **Alerts** from the account menu (top right) or the bell in the top bar
 2. Click **New Alert**
 3. Configure what you want to be notified about
-4. Choose where it goes: Discord, Email, Telegram, ntfy and/or Webhook
+4. Choose where it goes: Discord, e-mail, Telegram, ntfy and/or Webhook
 
 Add the destinations under **Settings → Notifications** first. A rule sends to every enabled destination of each type it has switched on.
 
@@ -194,11 +194,11 @@ Each account keeps a list of destinations under **Settings → Notifications**: 
 |------|--------|
 | **ntfy** | Server URL and topic. For a protected topic, an access token (sent as `Authorization: Bearer`) or a username and password (Basic). Optional title prefix. |
 | **Webhook** | Method (POST, PUT, PATCH), URL, query parameters, headers, and authentication (none, Basic or Bearer token). Each batch of alerts is sent as JSON (`{"event": "stream.alerts.batch", "count": …, "alerts": […]}`). Works with Zapier, Make or your own endpoint. |
-| **Email** | One or more recipient addresses and an optional subject prefix. Sent through the mail server an admin sets up under **Settings → Mail Server**. |
+| **E-mail** | One or more recipient addresses and an optional subject prefix. Sent through the mail server an admin sets up under **Settings → Mail server**. |
 | **Telegram** | Bot token from [@BotFather](https://t.me/BotFather) and your chat ID (send `/start` to the bot; [@userinfobot](https://t.me/userinfobot) tells you the ID). |
 | **Discord** | A [webhook URL](https://support.discord.com/hc/en-us/articles/228383668) from your server. |
 
-Credentials never go in a URL: use the access token or username/password fields (ntfy) or **Authentication** (webhook). Upgrading turns the old Email, Discord, Telegram and Webhook settings into destinations; a webhook that used the ntfy format becomes an ntfy destination, and the alert rules that sent to it send to ntfy.
+Credentials never go in a URL: use the access token or username/password fields (ntfy) or **Authentication** (webhook). Upgrading turns the old e-mail, Discord, Telegram and Webhook settings into destinations; a webhook that used the ntfy format becomes an ntfy destination, and the alert rules that sent to it send to ntfy.
 
 ---
 
@@ -208,7 +208,7 @@ StreamRadar automatically refreshes stream data. The sync frequency is configura
 
 Syncing runs inside the container; there is nothing to set up.
 
-To scan one category now, open it and use **Filters → Sync now**. Admins can sync everything from **Settings**.
+To sync one category now, open it and use **Filters → Sync now**. Admins can sync everything from **Settings**.
 
 ---
 
@@ -219,7 +219,7 @@ Authentication is always required — there is no open mode and no default passw
 **Accounts and roles.** Each person has their own account with one of two roles:
 
 - **user** — their own streams, followed categories and channels, alerts, block list and history, their own default filters, and their own alert destinations (ntfy, webhook, e-mail, Telegram, Discord).
-- **admin** — the same for their own account, plus the installation: Twitch connection settings, scanning, SMTP server, backup, and user management.
+- **admin** — the same for their own account, plus the installation: Twitch connection settings, background sync, SMTP server, backup, and user management.
 
 **Each account has its own data.** Followed categories and channels, alerts, block list, history and the stream list belong to the account that created them; no account sees or changes another account's. Alerts are delivered to the destinations of the account that owns the alert. Twitch is still asked only once per category on each scan, however many accounts follow it. Deleting an account deletes its data.
 

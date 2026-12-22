@@ -75,8 +75,8 @@ class UserController extends Controller
         ]);
 
         return back()->with('success', $password === null
-            ? "User \"{$data['name']}\" created. They sign in with SSO."
-            : "User \"{$data['name']}\" created.");
+            ? "User \"{$data['name']}\" saved. They sign in with SSO."
+            : "User \"{$data['name']}\" saved.");
     }
 
     public function update(Request $request, User $user, LoginRateLimiter $limiter): RedirectResponse
@@ -128,7 +128,7 @@ class UserController extends Controller
 
             $user->save();
 
-            return back()->with('success', "User \"{$user->name}\" updated.");
+            return back()->with('success', "User \"{$user->name}\" saved.");
         });
     }
 

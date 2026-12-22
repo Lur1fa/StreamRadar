@@ -93,14 +93,14 @@ class AlertController extends Controller
         // Seed tracking for existing streams so they don't spam on next sync
         $alertService->seedTrackingForRule($rule);
 
-        return back()->with('success', 'Alert rule created.');
+        return back()->with('success', 'Alert rule saved.');
     }
 
     public function update(Request $request, AlertRule $alert, TwitchUserLookup $lookup): RedirectResponse
     {
         $alert->update($this->prepare($request, $request->validate($this->rules($request, creating: false)), $lookup, $alert->streamer_login));
 
-        return back()->with('success', 'Alert rule updated.');
+        return back()->with('success', 'Alert rule saved.');
     }
 
     /** A copy of the rule, which like a new one stays quiet about streams that are already live. */

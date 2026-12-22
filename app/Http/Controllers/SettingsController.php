@@ -38,7 +38,7 @@ use Inertia\Response;
  * The Settings page serves two audiences. Every account reads and writes its
  * own settings (default filters, appearance) and manages where its alerts go
  * (NotificationDestinationController). The installation's settings (Twitch
- * connection, scanning, SMTP server), the Twitch test and the backup are
+ * connection, background sync, SMTP server), the Twitch test and the backup are
  * administrator-only (see routes/web.php and UpdateSettingsRequest).
  *
  * Secret handling: secrets never leave the server. The page receives only
@@ -217,7 +217,7 @@ class SettingsController extends Controller
             Log::warning('Configuration import left something out', ['warnings' => $importer->warnings()]);
         }
 
-        return back()->with('success', 'Configuration imported successfully'.($summary ? " ({$summary})." : '.').$notes);
+        return back()->with('success', 'Configuration imported'.($summary ? " ({$summary})." : '.').$notes);
     }
 
     // ── Test endpoints (generic results only; details go to the log, scrubbed) ──

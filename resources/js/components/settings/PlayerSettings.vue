@@ -4,7 +4,7 @@ import SettingRow from '@/components/settings/SettingRow.vue';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import type { ClickAction, PlayerPrefs } from '@/types';
 
-/** The Player card of Settings. Changes go into the page's form and are stored with Save Settings. */
+/** The Player card of Settings. Changes go into the page's form and are stored with the save bar. */
 const props = defineProps<{ player: PlayerPrefs; /** Server errors, keyed like `player.volume_step`. */ errors: Record<string, string> }>();
 const emit = defineEmits<{ change: [patch: Partial<PlayerPrefs>] }>();
 

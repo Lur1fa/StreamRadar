@@ -201,7 +201,7 @@ const sortOptions = [
         </EmptyState>
 
         <slot v-else-if="isEmpty" name="empty">
-            <EmptyState :icon="Video" title="No streams found">Follow categories or channels; the background sync finds their streams. To scan a category now, open it and use Filters → Sync now.</EmptyState>
+            <EmptyState :icon="Video" title="No streams found">Follow categories or channels; the background sync finds their streams. To sync a category now, open it and use Filters → Sync now.</EmptyState>
         </slot>
 
         <!-- Grouped View -->

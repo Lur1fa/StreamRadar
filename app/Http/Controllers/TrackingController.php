@@ -117,7 +117,7 @@ class TrackingController extends Controller
             rescue(fn () => $sync->syncCategory($category, silentAlerts: true), null, report: false);
         }
 
-        return back()->with('success', "Category \"{$category->name}\" updated.");
+        return back()->with('success', "Filters of \"{$category->name}\" saved.");
     }
 
     // ── Tag Filters ──────────────────────────────────────────────────
@@ -136,7 +136,7 @@ class TrackingController extends Controller
 
         $filters->apply($user, fn () => TagFilter::createFor($user, $validated));
 
-        return back()->with('success', "Tag filter \"{$validated['tag']}\" created.");
+        return back()->with('success', "Tag filter \"{$validated['tag']}\" saved.");
     }
 
     public function updateTagFilter(Request $request, TagFilter $tagFilter, FilterChange $filters): RedirectResponse
@@ -150,7 +150,7 @@ class TrackingController extends Controller
 
         $filters->apply($request->user(), fn () => $tagFilter->update($validated));
 
-        return back()->with('success', "Tag filter \"{$tagFilter->tag}\" updated.");
+        return back()->with('success', "Tag filter \"{$tagFilter->tag}\" saved.");
     }
 
     public function destroyTagFilter(Request $request, TagFilter $tagFilter, FilterChange $filters): RedirectResponse
@@ -167,7 +167,7 @@ class TrackingController extends Controller
             $tagFilter->delete();
         });
 
-        return back()->with('success', "Tag filter \"{$tag}\" removed.");
+        return back()->with('success', "Tag filter \"{$tag}\" deleted.");
     }
 
     public function destroyCategory(Request $request, Category $category): RedirectResponse

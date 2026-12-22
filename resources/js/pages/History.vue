@@ -71,10 +71,10 @@ function shouldShowTime(idx: number): boolean {
 }
 
 const typeConfig: Record<string, { label: string; icon: any; color: string }> = {
-    stream_online: { label: 'Stream Online', icon: Radio, color: 'text-green-500 bg-green-50 dark:bg-green-500/10' },
-    stream_offline: { label: 'Stream Offline', icon: WifiOff, color: 'text-gray-500 bg-gray-100 dark:bg-zinc-800' },
+    stream_online: { label: 'Stream online', icon: Radio, color: 'text-green-500 bg-green-50 dark:bg-green-500/10' },
+    stream_offline: { label: 'Stream offline', icon: WifiOff, color: 'text-gray-500 bg-gray-100 dark:bg-zinc-800' },
     alert_triggered: { label: 'Alert', icon: Bell, color: 'text-amber-500 bg-amber-50 dark:bg-amber-500/10' },
-    sync_completed: { label: 'Scan', icon: RefreshCw, color: 'text-blue-500 bg-blue-50 dark:bg-blue-500/10' },
+    sync_completed: { label: 'Sync', icon: RefreshCw, color: 'text-blue-500 bg-blue-50 dark:bg-blue-500/10' },
 };
 const types = Object.keys(typeConfig);
 </script>
@@ -96,7 +96,7 @@ const types = Object.keys(typeConfig);
             </select>
             <button v-if="events.total > 0" @click="clearHistory"
                 class="px-3 py-1.5 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors flex items-center gap-1.5">
-                <Trash2 class="w-4 h-4" /> Clear All
+                <Trash2 class="w-4 h-4" /> Clear all
             </button>
         </div>
     </div>
@@ -104,7 +104,7 @@ const types = Object.keys(typeConfig);
     <div class="flex flex-col sm:flex-row gap-3 mb-6">
         <div class="relative flex-1">
             <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input :value="searchInput" @input="onSearch" autocomplete="off" type="text" placeholder="Search history..." aria-label="Search history"
+            <input :value="searchInput" @input="onSearch" autocomplete="off" type="text" placeholder="Search history…" aria-label="Search history"
                 class="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 focus:ring-2 focus:ring-purple-500 outline-none" />
         </div>
         <div class="flex gap-1 flex-wrap">

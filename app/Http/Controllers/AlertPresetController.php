@@ -53,6 +53,6 @@ class AlertPresetController extends Controller
             $rule->save();
         }));
 
-        return back()->with('success', "Added “{$preset->name}” to {$rules->count()} ".($rules->count() === 1 ? 'rule.' : 'rules.'));
+        return back()->with('success', "Added \"{$preset->name}\" to {$rules->count()} ".($rules->count() === 1 ? 'rule.' : 'rules.'));
     }
 }

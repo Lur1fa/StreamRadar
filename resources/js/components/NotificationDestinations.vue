@@ -139,7 +139,7 @@ const suggestedName = computed(() => {
         }
         case 'email': {
             const first = (c.to || '').split(/[\s,;]+/).filter(Boolean)[0];
-            return first ? `Email · ${first}` : 'Email';
+            return first ? `E-mail · ${first}` : 'E-mail';
         }
         case 'telegram': return c.chat_id ? `Telegram · ${c.chat_id}` : 'Telegram';
         default: return 'Discord';
@@ -214,10 +214,10 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
             </div>
             <button type="button" @click="openCreate"
                 class="px-3.5 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5">
-                <Plus class="w-4 h-4" /> Add Destination
+                <Plus class="w-4 h-4" /> Add destination
             </button>
         </div>
-        <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Where your alerts go. Each alert rule picks the types it sends to; every enabled destination of that type receives it. Changes to destinations are saved right away, without Save Settings.</p>
+        <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Where your alerts go. Each alert rule picks the types it sends to; every enabled destination of that type receives it. Changes to destinations are saved right away, without Save settings.</p>
 
         <div v-if="destinations.length === 0" class="py-8 text-center rounded-lg border border-dashed border-gray-200 dark:border-zinc-800">
             <p class="text-sm text-gray-500 dark:text-zinc-400">No destinations yet.</p>
@@ -270,7 +270,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                         class="relative w-full max-w-2xl my-auto bg-white dark:bg-zinc-900 rounded-2xl shadow-xl dark:shadow-none">
                         <form novalidate @submit.prevent="submit">
                         <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-zinc-800">
-                            <h2 id="destination-dialog-title" class="text-lg font-bold text-gray-900 dark:text-white">{{ editing ? 'Edit Destination' : 'New Destination' }}</h2>
+                            <h2 id="destination-dialog-title" class="text-lg font-bold text-gray-900 dark:text-white">{{ editing ? 'Edit destination' : 'New destination' }}</h2>
                             <button type="button" @click="requestClose" aria-label="Close" class="p-1.5 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:hover:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800">
                                 <X class="w-5 h-5" />
                             </button>
@@ -321,7 +321,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                             <FieldError id="destination-topic-error" :message="err('config.topic')" />
                                         </div>
                                         <div>
-                                            <label for="destination-access-token" :class="label">Access Token</label>
+                                            <label for="destination-access-token" :class="label">Access token</label>
                                             <input id="destination-access-token" aria-describedby="destination-access-token-error" v-model="form.secrets.access_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('access_token', 'tk_…')" :aria-invalid="!!err('secrets.access_token')" :class="input" />
                                             <FieldError id="destination-access-token-error" :message="err('secrets.access_token')" />
                                             <p v-if="stored('access_token')" :class="hint"><button type="button" @click="removeSecret('access_token')" class="text-red-600 dark:text-red-400 hover:underline">Remove token</button></p>
@@ -338,7 +338,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                             <FieldError id="destination-password-error" :message="err('secrets.password')" />
                                         </div>
                                         <div>
-                                            <label for="destination-title-prefix" :class="label">Title Prefix</label>
+                                            <label for="destination-title-prefix" :class="label">Title prefix</label>
                                             <input id="destination-title-prefix" aria-describedby="destination-title-prefix-error" v-model="form.config.title_prefix" type="text" maxlength="64" placeholder="StreamRadar" :aria-invalid="!!err('config.title_prefix')" :class="input" />
                                             <FieldError id="destination-title-prefix-error" :message="err('config.title_prefix')" />
                                         </div>
@@ -367,7 +367,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
 
                                     <div v-for="list in (['query', 'headers'] as const)" :key="list">
                                         <div class="flex items-center justify-between mb-1.5">
-                                            <span class="text-xs font-medium text-gray-600 dark:text-zinc-400">{{ list === 'query' ? 'Query Parameters' : 'Headers' }}</span>
+                                            <span class="text-xs font-medium text-gray-600 dark:text-zinc-400">{{ list === 'query' ? 'Query parameters' : 'Headers' }}</span>
                                             <button type="button" @click="form.rows[list].push({ name: '', value: '', original: null })" :disabled="form.rows[list].length >= 20" :class="smallButton">
                                                 {{ list === 'query' ? 'Add query' : 'Add header' }}
                                             </button>
@@ -423,28 +423,28 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                 <template v-else-if="form.type === 'email'">
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
-                                            <label for="destination-to" :class="label">To Address(es)</label>
+                                            <label for="destination-to" :class="label">To address(es)</label>
                                             <input id="destination-to" aria-describedby="destination-to-error" v-model="form.config.to" type="text" autocomplete="off" placeholder="you@example.com" :aria-invalid="!!err('config.to')" :class="input" />
                                             <FieldError id="destination-to-error" v-if="err('config.to')" :message="err('config.to')" />
                                             <p v-else :class="hint">Separate several addresses with commas.</p>
                                         </div>
                                         <div>
-                                            <label for="destination-subject-prefix" :class="label">Subject Prefix</label>
+                                            <label for="destination-subject-prefix" :class="label">Subject prefix</label>
                                             <input id="destination-subject-prefix" aria-describedby="destination-subject-prefix-error" v-model="form.config.subject_prefix" type="text" maxlength="64" placeholder="[StreamRadar]" :aria-invalid="!!err('config.subject_prefix')" :class="input" />
                                             <FieldError id="destination-subject-prefix-error" :message="err('config.subject_prefix')" />
                                         </div>
                                     </div>
                                     <p v-if="!emailAvailable" class="text-xs text-amber-700 dark:text-amber-400">
-                                        {{ isAdmin ? 'No mail server is set up yet. Set it up under Mail Server on this page.' : 'E-mail delivery is not set up on this server yet. Ask an administrator.' }}
+                                        {{ isAdmin ? 'No mail server is set up yet. Set it up under Mail server on this page.' : 'E-mail delivery is not set up on this server yet. Ask an administrator.' }}
                                     </p>
-                                    <p v-else class="text-xs text-gray-500 dark:text-zinc-400">Sent through the mail server {{ isAdmin ? 'under Mail Server on this page' : 'an administrator set up' }}.</p>
+                                    <p v-else class="text-xs text-gray-500 dark:text-zinc-400">Sent through the mail server {{ isAdmin ? 'under Mail server on this page' : 'an administrator set up' }}.</p>
                                 </template>
 
                                 <!-- Telegram -->
                                 <template v-else-if="form.type === 'telegram'">
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
-                                            <label for="destination-bot-token" :class="label">Bot Token</label>
+                                            <label for="destination-bot-token" :class="label">Bot token</label>
                                             <input id="destination-bot-token" aria-describedby="destination-bot-token-error" v-model="form.secrets.bot_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('bot_token', 'From @BotFather')" :aria-invalid="!!err('secrets.bot_token')" :class="input" />
                                             <FieldError id="destination-bot-token-error" :message="err('secrets.bot_token')" />
                                         </div>
@@ -477,7 +477,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                             <button type="submit" :disabled="form.processing"
                                 class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center gap-1.5">
                                 <Loader2 v-if="form.processing" class="w-4 h-4 animate-spin" />
-                                Save Destination
+                                Save destination
                             </button>
                         </div>
                         </form>

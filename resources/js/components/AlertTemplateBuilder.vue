@@ -113,7 +113,7 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <h3 :class="sectionLabel">Message</h3>
-                        <p :class="appliesTo">ntfy · Discord · Telegram · Email</p>
+                        <p :class="appliesTo">ntfy · Discord · Telegram · E-mail</p>
                     </div>
                     <button type="button" @click="resetMessage" :disabled="messageIsDefault" title="Reset to the built-in message" aria-label="Reset to the built-in message"
                         class="p-1.5 rounded-lg border border-gray-300 dark:border-zinc-600 text-gray-600 dark:text-zinc-300 hover:text-purple-700 hover:border-purple-300 dark:hover:text-purple-300 disabled:opacity-40 disabled:pointer-events-none transition-colors">
@@ -156,7 +156,7 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                 <select v-model="state.attachment" :class="[select, fieldBg]" aria-label="Attachment">
                     <option v-for="o in attachmentOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
                 </select>
-                <span :class="appliesTo">ntfy · Discord · Telegram · Email</span>
+                <span :class="appliesTo">ntfy · Discord · Telegram · E-mail</span>
             </section>
 
             <!-- Action buttons -->

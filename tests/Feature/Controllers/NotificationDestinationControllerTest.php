@@ -258,7 +258,7 @@ test('testing an e-mail destination without a mail server fails', function () {
     $destination = destination('email', ['to' => 'me@example.com']);
 
     $this->postJson("/settings/destinations/{$destination->id}/test")
-        ->assertJson(['success' => false, 'message' => 'No mail server is set up yet. Set it up under Mail Server.']);
+        ->assertJson(['success' => false, 'message' => 'No mail server is set up yet. Set it up under Mail server.']);
 
     $this->actingAs(regularUser());
     $theirs = destination('email', ['to' => 'me@example.com'], owner: auth()->user());

@@ -9,6 +9,7 @@ import SeekBar from '@/components/SeekBar.vue';
 import VideoStats from '@/components/VideoStats.vue';
 import { SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
 import { useLatency } from '@/composables/useLatency';
+import { usePlayerControls } from '@/composables/usePlayerControls';
 import type { RewindState } from '@/composables/usePlayerHost';
 import { usePrefs } from '@/composables/usePrefs';
 import { useRewind } from '@/composables/useRewind';
@@ -427,6 +428,9 @@ function retry() {
     start();
 }
 
+/** The browser refused sound: offer it on the picture. */
+const startedMuted = ref(false);
+
 function play() {
     const el = video.value;
     if (!el) return;
@@ -435,6 +439,7 @@ function play() {
         // Browsers refuse sound before a click: start muted instead.
         el.muted = true;
         muted.value = true;
+        startedMuted.value = true;
         el.play().catch(() => {});
     });
 }
@@ -662,9 +667,17 @@ function toggleMute() {
     showHint(muted.value ? 'Muted' : `Volume ${percent()}`);
 }
 
+function unmute() {
+    if (volume.value === 0) volume.value = 1;
+    if (silent.value) toggleMute();
+    container.value?.focus({ preventScroll: true });
+}
+
 function toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
-    else container.value?.requestFullscreen?.();
+    else if (container.value?.requestFullscreen) container.value.requestFullscreen();
+    // The iPhone shows only a video in fullscreen, with its own controls.
+    else (video.value as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null)?.webkitEnterFullscreen?.();
 }
 
 function onFullscreenChange() {
@@ -676,8 +689,13 @@ function mouseAction(button: number): ClickAction {
     return prefs.value ? clickAction(button, prefs.value) : button === 0 ? 'play' : 'none';
 }
 
+const { tapped, touchOnly, onPointerDown, takesTap } = usePlayerControls();
+/** The controls show without a hover or keyboard focus. */
+const controlsShown = computed(() => tapped.value || menu.value !== null || (touchOnly && !playing.value));
+
 /** An unassigned button keeps the browser's own behaviour (the context menu, middle-click scrolling). */
 function onMouse(e: MouseEvent, button: number) {
+    if (button === 0 && !props.mini && takesTap(controlsShown.value)) return;
     const action = mouseAction(button);
     if (action === 'none') return;
     e.preventDefault();
@@ -870,6 +888,7 @@ usePlayerShortcuts({
 watch(() => props.mini, (mini) => { if (mini) menu.value = null; });
 
 const silent = computed(() => muted.value || volume.value === 0);
+watch(silent, (off) => { if (!off) startedMuted.value = false; });
 
 defineExpose({
     playing,
@@ -920,7 +939,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="container" data-player-container tabindex="-1" :class="['relative bg-black overflow-hidden aspect-video group/player select-none outline-none', !mini && 'rounded-xl']">
+    <div ref="container" data-player-container tabindex="-1" :class="['relative bg-black overflow-hidden aspect-video group/player select-none outline-none', !mini && 'rounded-xl']" @pointerdown.passive="onPointerDown">
         <video
             ref="video"
             class="w-full h-full"
@@ -952,6 +971,14 @@ onBeforeUnmount(() => {
             <button type="button" class="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" aria-label="Dismiss" @click="showResumed = false"><X class="w-3.5 h-3.5" aria-hidden="true" /></button>
         </div>
 
+        <button
+            v-if="startedMuted && !mini && !failed"
+            type="button"
+            data-unmute
+            :class="['absolute left-3 z-20 flex items-center gap-1.5 rounded-lg bg-zinc-900/95 px-3 py-2 text-sm font-semibold text-white shadow-lg ring-1 ring-white/10 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400', showResumed ? 'top-14' : 'top-3']"
+            @click="unmute"
+        ><VolumeX class="w-4 h-4" aria-hidden="true" />Turn on sound</button>
+
         <!-- In the lower half, clear of the picture's centre and above the control bar. -->
         <div class="absolute inset-x-0 bottom-[22%] flex justify-center pointer-events-none" role="status" aria-live="polite">
             <span v-if="hint && !mini" class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium tabular-nums">{{ hint }}</span>
@@ -974,7 +1001,7 @@ onBeforeUnmount(() => {
             <button v-if="rewound && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-zinc-900 hover:bg-purple-100 transition-colors" @click="goLive()">Go live</button>
         </div>
 
-        <div v-if="!mini" class="absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white opacity-0 group-hover/player:opacity-100 focus-within:opacity-100 transition-opacity">
+        <div v-if="!mini" data-controls :class="['absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white has-focus-visible:opacity-100 transition-opacity', !controlsShown && 'opacity-0 group-hover/player:opacity-100 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
             <div v-if="!live || recordingId !== null" class="flex items-center gap-2 text-xs tabular-nums">
                 <!-- Room for 10:00:00, so the bar stays where it is. -->
                 <span class="w-[8ch] shrink-0 text-right">{{ clock(position) }}</span>

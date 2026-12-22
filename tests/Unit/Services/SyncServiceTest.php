@@ -6,6 +6,7 @@ use App\Models\BlacklistRule;
 use App\Models\Category;
 use App\Models\Setting;
 use App\Models\Stream;
+use App\Models\StreamAlertTracking;
 use App\Models\TrackedChannel;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
@@ -363,7 +364,8 @@ test('a rule for any category fires for a followed channel in a category that is
 
     $result = app(SyncService::class)->syncTrackedChannels(testOwner());
 
-    expect(array_map(fn (array $a) => $a['rule']->id, $result['triggered_alerts']))->toBe([$any->id]);
+    expect($result['alerts'])->toBe(1)
+        ->and(StreamAlertTracking::pluck('alert_rule_id')->all())->toBe([$any->id]);
 });
 
 // Streams that drop below the scanned depth of a category listing

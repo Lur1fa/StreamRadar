@@ -5,6 +5,13 @@ map $relay_img_path $relay_img_key {
     default $relay_img_path;
 }
 
+# 0 when the page that opens a WebSocket is on this host name or on that of APP_URL, 1 otherwise.
+map "$http_origin $host" $ws_foreign_origin {
+    "~*^https?://(\[[^\]]+\]|[^/:]+)(:[0-9]+)? \1$" 0;
+    "~*^https?://__APP_HOST__(:[0-9]+)? " 0;
+    default 1;
+}
+
 server {
     listen 80 default_server;
     server_name _;
@@ -120,6 +127,7 @@ server {
         proxy_set_header Connection "upgrade";
         proxy_set_header Host $host;
         proxy_read_timeout 3600s;
+        if ($ws_foreign_origin) { return 403; }
     }
 
     location / {

@@ -8,7 +8,7 @@ class RenderNginxConfigCommand extends Command
 {
     protected $signature = 'relay:render-nginx {template} {output} {--resolver=} {--resolv-conf=/etc/resolv.conf}';
 
-    protected $description = 'Render the nginx site template with the relay secret, resolver and user agent';
+    protected $description = 'Render the nginx site template with the relay secret, resolver, user agent and APP_URL host';
 
     public function handle(): int
     {
@@ -34,6 +34,7 @@ class RenderNginxConfigCommand extends Command
             '__RELAY_SECRET__' => (string) config('relay.secret'),
             '__RESOLVER__' => $resolver,
             '__USER_AGENT__' => $userAgent,
+            '__APP_HOST__' => preg_quote((string) (parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost')),
         ]);
 
         // Create with restrictive permissions before the secret is written.

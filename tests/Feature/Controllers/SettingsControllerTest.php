@@ -63,6 +63,15 @@ test('PUT /settings normalises booleans and validates numbers', function () {
     $this->from('/settings')->put('/settings', ['smtp_port' => 'abc'])->assertSessionHasErrors('smtp_port');
 });
 
+test('a short secret is masked completely', function (string $key, string $value, string $mask) {
+    expect(Setting::maskValue($key, $value))->toBe($mask);
+})->with([
+    'short password' => ['smtp_password', 'hunter2-hunter2', '••••••••'],
+    'long password' => ['smtp_password', 'hunter2-hunter2-', '••••••••er2-'],
+    'short path' => ['webhook_url', 'https://hooks.example.com/abcd1234', 'https://hooks.example.com/••••'],
+    'long path' => ['webhook_url', 'https://hooks.example.com/abcdefgh12345678', 'https://hooks.example.com/••••5678'],
+]);
+
 test('PUT /settings does not overwrite a secret with its mask or an empty value', function () {
     Setting::set('smtp_password', 'real_secret');
 

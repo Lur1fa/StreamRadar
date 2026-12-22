@@ -232,7 +232,8 @@ class Setting extends Model
 
     /**
      * A display-only representation of a secret: never the value itself.
-     * URLs keep scheme + host so the user can recognise the target.
+     * URLs keep scheme + host so the user can recognise the target. The last
+     * four characters are shown only when they are a small part of the secret.
      */
     public static function maskValue(string $key, mixed $value): ?string
     {
@@ -245,11 +246,16 @@ class Setting extends Model
         if (str_ends_with($key, '_url')) {
             $parts = parse_url($value);
             if (! empty($parts['host'])) {
-                return ($parts['scheme'] ?? 'https').'://'.$parts['host'].'/••••'.substr($value, -4);
+                return ($parts['scheme'] ?? 'https').'://'.$parts['host'].'/••••'.self::maskTail(substr($value, strpos($value, $parts['host']) + strlen($parts['host'])));
             }
         }
 
-        return str_repeat('•', 8).substr($value, -4);
+        return str_repeat('•', 8).self::maskTail($value);
+    }
+
+    private static function maskTail(string $secret): string
+    {
+        return strlen($secret) >= 16 ? substr($secret, -4) : '';
     }
 
     /**

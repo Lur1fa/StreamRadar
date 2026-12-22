@@ -2,6 +2,7 @@
 
 namespace App\Services\Watch;
 
+use App\Services\Relay\VideoRelay;
 use App\Services\Twitch\GqlCircuitOpen;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
@@ -282,10 +283,14 @@ class PlaybackService
      * GET a Twitch video URL (usher, playlists, chunks) with nothing but the
      * fixed User-Agent and without following redirects.
      *
-     * @throws TwitchUnavailable when Twitch cannot be reached
+     * @throws TwitchUnavailable when Twitch cannot be reached or the URL is not on its video hosts
      */
     public function get(string $url): Response
     {
+        if (! VideoRelay::isVideoUrl($url)) {
+            throw new TwitchUnavailable('Not a Twitch video URL');
+        }
+
         try {
             return Http::withHeaders(['User-Agent' => config('relay.user_agent')])
                 ->withoutRedirecting()

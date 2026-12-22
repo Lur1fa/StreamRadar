@@ -103,7 +103,7 @@ const menu = 'absolute z-30 mt-1 p-1.5 rounded-xl bg-white dark:bg-zinc-900 shad
 <template>
     <div ref="root" class="mb-4 flex flex-col gap-2.5 p-3 rounded-xl bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none" @keydown="onKeydown">
         <div class="flex flex-wrap items-center gap-2">
-            <label v-if="controls.search || controls.tag" class="flex-[1_1_16rem] flex items-center gap-2 h-9 px-3 rounded-lg bg-gray-100 dark:bg-zinc-800 focus-within:ring-2 focus-within:ring-purple-500">
+            <label v-if="controls.search || controls.tag" class="flex-[1_1_16rem] flex items-center gap-2 h-9 px-3 rounded-lg bg-gray-100 dark:bg-zinc-800 ring-1 ring-inset ring-field-line focus-within:ring-2 focus-within:ring-purple-500">
                 <Tag v-if="controls.tag" class="w-4 h-4 shrink-0 text-gray-500 dark:text-zinc-400" aria-hidden="true" />
                 <Search v-else class="w-4 h-4 shrink-0 text-gray-500 dark:text-zinc-400" aria-hidden="true" />
                 <span class="sr-only">{{ controls.tag ? 'Filter by tag' : 'Search streams' }}</span>
@@ -116,7 +116,7 @@ const menu = 'absolute z-30 mt-1 p-1.5 rounded-xl bg-white dark:bg-zinc-900 shad
                     data-bwignore
                     :maxlength="controls.tag ? 50 : 100"
                     :placeholder="controls.tag ? 'Filter by tag, press Enter' : 'Search names, titles, tags'"
-                    class="w-full min-w-0 bg-transparent text-sm text-gray-900 dark:text-white placeholder-gray-600 dark:placeholder-zinc-400 outline-none"
+                    class="w-full min-w-0 shadow-none bg-transparent text-sm text-gray-900 dark:text-white placeholder-gray-600 dark:placeholder-zinc-400 outline-none"
                     @input="onInput"
                     @keydown.enter.prevent="onEnter"
                 />

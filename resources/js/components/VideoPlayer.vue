@@ -940,7 +940,7 @@ onBeforeUnmount(() => {
 
         <div v-if="failed" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
             <p class="text-sm font-medium">{{ failure?.message }}</p>
-            <button v-if="failure?.canRetry && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-purple-600 hover:bg-purple-500 transition-colors" @click="retry">Retry</button>
+            <button v-if="failure?.canRetry && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-purple-600 hover:bg-purple-700 transition-colors" @click="retry">Retry</button>
             <button v-if="rewound && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-zinc-900 hover:bg-purple-100 transition-colors" @click="goLive()">Go live</button>
         </div>
 

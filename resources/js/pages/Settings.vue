@@ -517,7 +517,7 @@ onMounted(() => {
                     <div>
                         <label for="setting-languages" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Languages</label>
                         <div class="flex flex-wrap gap-1 mb-2" v-if="form.global_languages.length">
-                            <span v-for="l in form.global_languages" :key="l" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">
+                            <span v-for="l in form.global_languages" :key="l" class="inline-flex max-w-full items-center gap-1 px-2 py-0.5 text-xs bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">
                                 {{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" @click="removeLang(l)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button>
                             </span>
                         </div>
@@ -531,8 +531,8 @@ onMounted(() => {
                     <div>
                         <label for="setting-keywords" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Keywords</label>
                         <div class="flex flex-wrap gap-1 mb-2" v-if="form.global_keywords.length">
-                            <span v-for="k in form.global_keywords" :key="k" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">
-                                {{ k }} <button type="button" :aria-label="`Remove ${k}`" @click="removeKw(k)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button>
+                            <span v-for="k in form.global_keywords" :key="k" class="inline-flex max-w-full items-center gap-1 px-2 py-0.5 text-xs bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">
+                                <span class="min-w-0 break-words">{{ k }}</span> <button type="button" :aria-label="`Remove ${k}`" @click="removeKw(k)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button>
                             </span>
                         </div>
                         <div class="flex gap-2 [&>:first-child]:min-w-0">

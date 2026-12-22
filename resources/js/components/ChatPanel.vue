@@ -268,7 +268,7 @@ onBeforeUnmount(() => {
         <div v-else-if="state === 'missing'" class="p-4 text-sm text-gray-500 dark:text-zinc-400">Chat is not available for this channel.</div>
         <div v-else-if="state === 'unavailable'" class="p-4 text-sm text-gray-600 dark:text-zinc-400 space-y-2">
             <p>Chat is unavailable right now</p>
-            <button type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg text-white bg-purple-600 hover:bg-purple-500" @click="retry">Retry</button>
+            <button type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg text-white bg-purple-600 hover:bg-purple-700" @click="retry">Retry</button>
         </div>
         <div v-else class="relative flex-1 min-h-0">
             <div v-if="disconnected" class="absolute top-0 inset-x-0 z-10 px-2 py-1 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">

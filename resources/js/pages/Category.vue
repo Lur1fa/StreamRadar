@@ -11,6 +11,7 @@ import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import { useDensity } from '@/composables/useDensity';
+import { useNow } from '@/composables/useNow';
 import { usePagedList } from '@/composables/usePagedList';
 import { clipPeriods, countLabel, describeFilters, sizedImage } from '@/utils';
 import { getJson } from '@/utils/getJson';
@@ -97,6 +98,7 @@ const { items, loading, failed, done, loadMore } = usePagedList<LiveStream>(
     },
 );
 
+const now = useNow();
 const clipList = usePagedList<ClipItem>(
     () => props.clips ?? EMPTY,
     async (cursor) => {
@@ -265,7 +267,7 @@ function retry() {
         <template v-else-if="tab === 'clips'">
             <EmptyState v-if="!clipList.items.value.length">No clips found.</EmptyState>
             <div v-else class="grid grid-cards gap-4">
-                <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" show-broadcaster />
+                <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" :now="now" show-broadcaster />
             </div>
             <LoadMore :loading="clipList.loading.value" :failed="clipList.failed.value" :done="clipList.done.value" @more="clipList.loadMore" />
         </template>

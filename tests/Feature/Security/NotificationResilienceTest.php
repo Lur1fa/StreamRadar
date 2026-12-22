@@ -20,7 +20,7 @@ test('an invalid stored template falls back to the default format instead of cra
     ]);
     $stream = Stream::factory()->create();
 
-    app(AlertService::class)->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Http::assertSentCount(1);
 });
@@ -38,7 +38,7 @@ test('one failing provider does not stop the others', function () {
     $rule = AlertRule::factory()->withWebhook()->withEmail()->create();
     $stream = Stream::factory()->create();
 
-    app(AlertService::class)->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Mail::assertSentCount(1);
 });
@@ -51,7 +51,7 @@ test('a notification failure never aborts the sync bookkeeping', function () {
     });
 
     $this->mock(AlertService::class, function ($mock) {
-        $mock->shouldReceive('sendNotifications')->andThrow(new RuntimeException('provider exploded'));
+        $mock->shouldReceive('sendPending')->andThrow(new RuntimeException('provider exploded'));
     });
 
     Category::factory()->create(); // an account that tracks something

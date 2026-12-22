@@ -25,7 +25,7 @@ class AlertPresenter
      * sent as one message, rules with different templates separately.
      *
      * @param  array<array{rule: AlertRule, stream: Stream}>  $alerts
-     * @return array<array{stream: Stream, rules: string[], template: ?array}>
+     * @return array<array{stream: Stream, rules: string[], template: ?array, alerts: array<array{rule: AlertRule, stream: Stream}>}>
      */
     public static function group(array $alerts): array
     {
@@ -34,6 +34,7 @@ class AlertPresenter
             $key = $alert['stream']->twitch_id.'|'.md5(json_encode($alert['rule']->notification_template));
             $grouped[$key] ??= ['stream' => $alert['stream'], 'rules' => [], 'template' => $alert['rule']->notification_template];
             $grouped[$key]['rules'][] = $alert['rule']->name;
+            $grouped[$key]['alerts'][] = $alert;
         }
 
         return array_values($grouped);

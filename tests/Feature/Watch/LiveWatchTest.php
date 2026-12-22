@@ -25,16 +25,20 @@ beforeEach(function () {
     Http::fake([
         '*gql.twitch.tv/*' => Http::response(json_decode(file_get_contents(base_path('tests/Fixtures/twitch/gql/playback_token.json')), true)),
         '*usher.ttvnw.net/*' => Http::response(file_get_contents(base_path('tests/Fixtures/twitch/hls/master.m3u8'))),
-        '*.playlist.ttvnw.net/*' => fn (ClientRequest $r) => ($this->upstream['fail'] ?? false)
-            ? Http::response('nope', 500)
-            : Http::response(lwUpstream(
-                $this->upstream,
-                (int) preg_replace('#.*REDACTED-(\d+)\.m3u8$#', '$1', $r->url()),
-            )),
+        '*.playlist.ttvnw.net/*' => function (ClientRequest $r) {
+            ($this->upstream['during'] ?? fn () => null)();
+
+            return ($this->upstream['fail'] ?? false)
+                ? Http::response('nope', 500)
+                : Http::response(lwUpstream(
+                    $this->upstream,
+                    (int) preg_replace('#.*REDACTED-(\d+)\.m3u8$#', '$1', $r->url()),
+                ));
+        },
     ]);
 });
 
-/** @param  array{from: int, useq: int, ads: list<int>, fail?: bool}  $u */
+/** @param  array{from: int, useq: int, ads: list<int>, fail?: bool, during?: Closure}  $u */
 function lwUpstream(array $u, int $variant): string
 {
     $base = new DateTimeImmutable('2026-12-15T20:00:00.000Z');
@@ -164,6 +168,19 @@ test('while another quality holds the channel numbering, a quality serves what i
     $lock->release();
     $this->travel(2)->seconds();
     lwExpectAligned([lwFetch('1080p60'), lwFetch('480p30')], 8);
+});
+
+test('no other request fetches a quality while a slow fetch for it is running', function () {
+    $free = null;
+    // Just under the 10 seconds after which a request to Twitch is given up.
+    $this->upstream['during'] = function () use (&$free) {
+        $this->travel(9)->seconds();
+        $free = Cache::lock('watch:live:tumblurr:1080p60:lock', 1)->get();
+    };
+
+    $this->get('/watch/live/tumblurr/1080p60.m3u8')->assertOk();
+
+    expect($free)->toBeFalse();
 });
 
 /** @return array<string, string> each rendered chunk's URL, keyed by PDT */

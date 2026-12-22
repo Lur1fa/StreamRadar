@@ -1,5 +1,4 @@
 import '../css/app.css';
-import './bootstrap';
 import 'floating-vue/dist/style.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';

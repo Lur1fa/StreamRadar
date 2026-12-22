@@ -18,6 +18,7 @@ import { describeBackup } from '@/utils/backup';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useChipInput } from '@/composables/useChipInput';
 import { parseJson, requestErrorMessage } from '@/utils';
+import { getJson, postJson } from '@/utils/getJson';
 import { errorFor } from '@/utils/errors';
 import { languageName } from '@/utils/languages';
 import type { DestinationTypeInfo, Flash, NotificationDestination, Prefs, TagFilter } from '@/types';
@@ -175,8 +176,7 @@ async function testTwitch() {
     try {
         // Tries what is typed under Advanced; nothing on the page is saved.
         const { twitch_gql_client_id, twitch_playback_hash, twitch_player_types } = form;
-        const { data } = await window.axios.post('/settings/test-twitch', { twitch_gql_client_id, twitch_playback_hash, twitch_player_types });
-        testResult.value = data;
+        testResult.value = await postJson('/settings/test-twitch', { twitch_gql_client_id, twitch_playback_hash, twitch_player_types });
     } catch (e) { testResult.value = { success: false, message: requestErrorMessage(e) }; }
     finally { testing.value = false; }
 }
@@ -187,7 +187,7 @@ async function exportConfig() {
     backupError.value = '';
     let data: unknown;
     try {
-        ({ data } = await window.axios.get('/settings/export'));
+        data = await getJson('/settings/export');
     } catch (error) {
         backupError.value = `The backup could not be made. ${requestErrorMessage(error, 'Try again.')}`;
         return;
@@ -243,8 +243,7 @@ const syncMessage = ref<{ ok: boolean; text: string } | null>(null);
 
 async function loadSyncStatus() {
     try {
-        const { data } = await window.axios.get<SyncStatus>('/sync/status');
-        syncStatus.value = data;
+        syncStatus.value = await getJson<SyncStatus>('/sync/status');
     } catch {
         // The section then shows dashes instead of values.
     }
@@ -254,8 +253,8 @@ async function syncNow() {
     syncing.value = true;
     syncMessage.value = null;
     try {
-        const { data } = await window.axios.post<{ ok: boolean; message: string }>('/sync', {}, { headers: { Accept: 'application/json' } });
-        syncMessage.value = { ok: data.ok, text: data.message };
+        const { ok, message } = await postJson<{ ok: boolean; message: string }>('/sync');
+        syncMessage.value = { ok, text: message };
     } catch (e) {
         syncMessage.value = { ok: false, text: requestErrorMessage(e, 'Sync failed.') };
     } finally {

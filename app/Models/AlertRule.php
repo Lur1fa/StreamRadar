@@ -20,6 +20,7 @@ class AlertRule extends Model
         'streamer_login',
         'category_id',
         'category_ids',
+        'lost_category',
         'category_tags',
         'match_mode',
         'min_viewers',
@@ -47,7 +48,7 @@ class AlertRule extends Model
     public static function exportColumns(): array
     {
         return [
-            'name', 'streamer_login', 'category_tags', 'match_mode', 'min_viewers', 'min_avg_viewers', 'language', 'keywords', 'exclude',
+            'name', 'streamer_login', 'lost_category', 'category_tags', 'match_mode', 'min_viewers', 'min_avg_viewers', 'language', 'keywords', 'exclude',
             ...DestinationType::ruleFlags(),
             'notify_on_category_change', 'notify_on_stream_start', 'notification_template', 'is_active',
         ];
@@ -90,8 +91,35 @@ class AlertRule extends Model
         return $this->streamer_login !== null;
     }
 
+    /**
+     * An account stops following a category: its rules go on with their other categories. A rule without any other
+     * is paused (`lost_category` holds the name) until its categories are chosen again.
+     *
+     * @return int rules paused
+     */
+    public static function loseCategory(Category $category): int
+    {
+        $paused = 0;
+        foreach (self::ownedBy((int) $category->owner_id)->get() as $rule) {
+            $ids = $rule->category_ids ?: array_filter([$rule->category_id]);
+            if (! in_array($category->id, $ids)) {
+                continue;
+            }
+
+            $left = array_values(array_diff(Category::ownIds((int) $category->owner_id, $ids), [$category->id]));
+            $rule->update(['category_id' => null, 'category_ids' => $left, 'lost_category' => $left === [] ? $category->name : null]);
+            $paused += $left === [] ? 1 : 0;
+        }
+
+        return $paused;
+    }
+
     public function matchesStream(Stream $stream): bool
     {
+        if ($this->lost_category !== null) {
+            return false;
+        }
+
         if ($this->streamer_login && strtolower($this->streamer_login) !== strtolower($stream->user_login)) {
             return false;
         }

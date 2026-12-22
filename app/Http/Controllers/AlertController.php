@@ -149,6 +149,10 @@ class AlertController extends Controller
             $this->ensureChannelTracked($request->user(), $validated['streamer_login'], $lookup);
         }
 
+        if (array_key_exists('category_ids', $validated)) {
+            $validated['lost_category'] = null;
+        }
+
         return app(AlertRuleInput::class)->prepare($request->user(), $validated);
     }
 

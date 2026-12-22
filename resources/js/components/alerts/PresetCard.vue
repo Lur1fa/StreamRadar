@@ -12,10 +12,10 @@ const emit = defineEmits<{ use: []; apply: []; edit: []; delete: [] }>();
 
 const lines = computed(() => {
     const { when, only_if: onlyIf, dont_alert: dontAlert, send_to: sendTo, notification } = props.preset.parts;
-    const gone = !!when?.category_ids?.length && !props.categories.some((c) => when.category_ids?.includes(c.id));
-    const where = when && (gone ? 'categories you no longer follow' : describeWhere(when as AlertRule, props.categories));
+    // Without either key (its categories weren't known when it was imported), it says nothing about them.
+    const where = when && ('category_ids' in when || 'category_tags' in when) ? ` in ${describeWhere(when as AlertRule, props.categories)}` : '';
     return {
-        when: when && `When someone ${describeTrigger(when as AlertRule)} in ${where}`,
+        when: when && `When someone ${describeTrigger(when as AlertRule)}${where}`,
         onlyIf: onlyIf && (describeOnlyIf(onlyIf as AlertRule) ? `Only if ${describeOnlyIf(onlyIf as AlertRule)}` : 'No “Only if” conditions'),
         notIf: dontAlert && (describeExclude(dontAlert.exclude ?? null) ? `Not if ${describeExclude(dontAlert.exclude ?? null)}` : 'No “Don’t alert if” entries'),
         sendTo: sendTo && `Send to ${props.channels.filter((c) => sendTo[c.flag]).map((c) => c.label).join(', ') || 'nothing'}`,

@@ -62,6 +62,7 @@ class AlertPreset extends Model
             }
             if (array_key_exists('category_ids', $values)) {
                 $values['category_id'] = null;
+                $values['lost_category'] = null;
             }
 
             $rule->fill($values);

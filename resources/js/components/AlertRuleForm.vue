@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { AlertTriangle, BellOff, BellRing, Bookmark, Check, ListFilter, MessageSquare, Pencil, Plus, Send, Type } from 'lucide-vue-next';
 import { Link } from '@inertiajs/vue3';
 import AlertTemplateBuilder from '@/components/AlertTemplateBuilder.vue';
@@ -11,6 +11,7 @@ import TitleTester from '@/components/alerts/TitleTester.vue';
 import { checkbox, choice, field, fieldBg, note, pillButton, primaryButton, select, softButton } from '@/components/alerts/styles';
 import { destinationChannels, distinctTags } from '@/utils';
 import { ALL_PARTS, applyPreset, partsFrom } from '@/utils/alertPresets';
+import { missingChoices } from '@/utils/alertRules';
 import type { AlertPreset, AlertPresetPart, AlertRuleFields, AlertTemplateBlock, AlertTemplateFields, Category, DestinationType, DestinationTypeInfo } from '@/types';
 
 /**
@@ -32,6 +33,8 @@ const props = defineProps<{
     templateDefaultMessage: AlertTemplateBlock[];
     /** Offered at the top of a rule. */
     presets?: AlertPreset[];
+    /** It was limited to categories that are no longer followed: others must be chosen. */
+    lostCategories?: boolean;
 }>();
 
 const emit = defineEmits<{ submit: []; cancel: []; /** Keep these settings as a preset. */ savePreset: [fields: AlertRuleFields] }>();
@@ -43,7 +46,7 @@ const availableTags = computed(() => distinctTags(props.categories));
 
 // The modes start from what the rule already has; an empty form means anyone, any category.
 const channelMode = ref<'anyone' | 'specific'>(props.form.streamer_login ? 'specific' : 'anyone');
-const categoryMode = ref(categoryModeOf());
+const categoryMode = ref(props.lostCategories ? 'specific' : categoryModeOf());
 
 function categoryModeOf(): 'any' | 'specific' | 'tagged' {
     return props.form.category_tags.length ? 'tagged' : props.form.category_ids.length ? 'specific' : 'any';
@@ -89,8 +92,20 @@ const autoName = computed(() => {
 });
 
 const missing = computed(() => channels.value.filter(c => props.form[c.flag] && !props.readyTypes.includes(c.value)));
+const incomplete = ref<string[]>([]);
+/** The parts a rule or preset uses. */
+const uses = (part: AlertPresetPart) => included(part) !== false;
+const choicesLeft = () => (uses('when') ? missingChoices(props.form, isPreset ? 'anyone' : channelMode.value, categoryMode.value, props.categories.map(c => c.id)) : []);
+// Once a missing choice is made, its message goes.
+watch([channelMode, categoryMode, () => [props.form.streamer_login, props.form.category_ids, props.form.category_tags, props.form.parts]], () => {
+    if (incomplete.value.length) incomplete.value = choicesLeft();
+}, { deep: true });
+
 // The notification editor shows its own errors.
-const errors = computed(() => Object.entries(props.form.errors).filter(([key]) => !key.startsWith('notification_template')).map(([, message]) => message));
+const errors = computed(() => [
+    ...incomplete.value,
+    ...Object.entries(props.form.errors).filter(([key]) => !key.startsWith('notification_template')).map(([, message]) => message),
+]);
 
 /** What the choices that are not showing leave behind goes. */
 function tidied(): Pick<AlertRuleFields, 'streamer_login' | 'exclude' | 'category_ids' | 'category_tags'> {
@@ -105,6 +120,8 @@ function tidied(): Pick<AlertRuleFields, 'streamer_login' | 'exclude' | 'categor
 }
 
 function submit() {
+    incomplete.value = choicesLeft();
+    if (incomplete.value.length) return;
     Object.assign(props.form, tidied());
     if (!isPreset && !props.form.name.trim()) props.form.name = autoName.value;
     emit('submit');

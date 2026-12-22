@@ -18,6 +18,7 @@ class StreamAlertTracking extends Model
         'alert_rule_id',
         'stream_twitch_id',
         'streamer_login',
+        'game_name',
         'triggered_at',
     ];
 

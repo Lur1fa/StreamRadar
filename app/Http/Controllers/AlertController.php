@@ -157,6 +157,10 @@ class AlertController extends Controller
             $validated['language'] = strtolower($validated['language']);
         }
 
+        if (array_key_exists('category_ids', $validated)) {
+            $validated['lost_category'] = null;
+        }
+
         return app(AlertRuleInput::class)->prepare($request->user(), $validated);
     }
 

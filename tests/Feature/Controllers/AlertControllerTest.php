@@ -282,3 +282,48 @@ test('a rule takes only a language Twitch has', function () {
     $this->post('/alerts', ['name' => 'Rule', 'language' => 'DE'])->assertSessionHasNoErrors();
     expect(AlertRule::sole()->language)->toBe('de');
 });
+
+test('unfollowing a rule\'s only category pauses the rule and says why', function (string $column, bool $list) {
+    $category = Category::factory()->create(['name' => 'Chess']);
+    $rule = AlertRule::factory()->create([$column => $list ? [$category->id] : $category->id]);
+    $stream = Stream::factory()->forCategory(Category::factory()->create())->create();
+
+    $this->delete("/tracking/categories/{$category->id}")
+        ->assertSessionHas('success', 'Unfollowed "Chess". 1 alert rule that only watched it is paused.');
+
+    expect($rule->refresh()->lost_category)->toBe('Chess')
+        ->and($rule->matchesStream($stream))->toBeFalse();
+})->with([
+    'a list of categories' => ['category_ids', true],
+    'one category, from an older version' => ['category_id', false],
+]);
+
+test('a rule with other categories goes on without the unfollowed one', function () {
+    [$gone, $left] = Category::factory()->count(2)->create();
+    $rule = AlertRule::factory()->create(['category_ids' => [$gone->id, $left->id]]);
+
+    $this->delete("/tracking/categories/{$gone->id}")->assertSessionHas('success', "Unfollowed \"{$gone->name}\".");
+
+    expect($rule->refresh()->category_ids)->toBe([$left->id])
+        ->and($rule->lost_category)->toBeNull();
+});
+
+test('a rule without its category goes on once its categories are chosen, not when it is only renamed or switched on', function () {
+    $category = Category::factory()->create();
+    $rule = AlertRule::factory()->create(['lost_category' => 'Chess', 'category_ids' => []]);
+
+    $this->put("/alerts/{$rule->id}", ['name' => 'Renamed', 'is_active' => true]);
+    expect($rule->refresh()->lost_category)->toBe('Chess');
+
+    $this->put("/alerts/{$rule->id}", ['category_ids' => [$category->id]]);
+    expect($rule->refresh()->lost_category)->toBeNull()
+        ->and($rule->is_active)->toBeTrue();
+});
+
+test('categories that are all gone are refused instead of meaning any category', function () {
+    $gone = Category::factory()->create();
+    $gone->delete();
+
+    $this->post('/alerts', ['name' => 'Rule', 'category_ids' => [$gone->id]])->assertSessionHasErrors('category_ids');
+    expect(AlertRule::count())->toBe(0);
+});

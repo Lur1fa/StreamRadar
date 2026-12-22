@@ -43,7 +43,7 @@ test('a saved position is where the video opens', function () {
     savePosition(5025)->assertNoContent();
 
     $this->get('/videos/2958742009')
-        ->assertInertia(fn ($page) => $page->where('startAt', 0)->where('resumeAt', 5025));
+        ->assertInertia(fn ($page) => $page->where('startAt', null)->where('resumeAt', 5025));
 });
 
 test('a link with a time wins over the saved position', function () {

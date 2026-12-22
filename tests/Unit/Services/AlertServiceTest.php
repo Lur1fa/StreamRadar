@@ -2,9 +2,11 @@
 
 use App\Mail\StreamAlertMail;
 use App\Models\AlertRule;
+use App\Models\Category;
 use App\Models\HistoryEvent;
 use App\Models\Stream;
 use App\Models\StreamAlertTracking;
+use App\Models\TrackedChannel;
 use App\Services\AlertService;
 use App\Services\Notifications\DeliveryFailed;
 use Illuminate\Support\Facades\Http;
@@ -188,6 +190,80 @@ test('taking an exclusion off a rule does not alert for streams that are already
     $rule->update(['exclude' => null]);
 
     expect(app(AlertService::class)->checkAlerts(clone $rerun, $rerun))->toBe([]);
+});
+
+/** The stream with other values, and before that as it was. */
+function streamThen(Stream $stream, array $changes): array
+{
+    $old = clone $stream;
+    $stream->fill($changes);
+
+    return [$stream, $old];
+}
+
+test('a stream that keeps crossing a viewer limit alerts once per broadcast', function () {
+    $service = app(AlertService::class);
+    AlertRule::factory()->create(['min_viewers' => 50]);
+    $stream = Stream::factory()->withViewers(49)->create();
+
+    expect($service->checkAlerts($stream, null))->toBe([])
+        ->and($service->checkAlerts(...streamThen($stream, ['viewer_count' => 51])))->toHaveCount(1)
+        ->and($service->checkAlerts(...streamThen($stream, ['viewer_count' => 49])))->toBe([])
+        ->and($service->checkAlerts(...streamThen($stream, ['viewer_count' => 51])))->toBe([]);
+
+    $next = Stream::factory()->withViewers(51)->create(['user_login' => $stream->user_login]);
+    expect($service->checkAlerts($next, null))->toHaveCount(1);
+});
+
+test('a broadcast that was filtered out and comes back does not alert again', function () {
+    $service = app(AlertService::class);
+    AlertRule::factory()->create();
+    $stream = Stream::factory()->create();
+
+    expect($service->checkAlerts($stream, null))->toHaveCount(1)
+        ->and($service->checkAlerts($stream, null))->toBe([]);
+});
+
+test('a broadcast that comes back in another category alerts a rule for category changes', function () {
+    $service = app(AlertService::class);
+    AlertRule::factory()->withCategoryChange()->create();
+    $stream = Stream::factory()->create(['game_name' => 'Chess']);
+    $service->checkAlerts($stream, null);
+
+    $stream->game_name = 'Retro';
+    expect($service->checkAlerts($stream, null))->toHaveCount(1)
+        ->and($service->checkAlerts($stream, null))->toBe([]);
+});
+
+test('a rule that only watches category changes ignores a crossed viewer limit', function () {
+    $service = app(AlertService::class);
+    AlertRule::factory()->withCategoryChange()->create(['notify_on_stream_start' => false, 'min_viewers' => 50]);
+    $stream = Stream::factory()->withViewers(49)->create(['game_name' => 'Chess']);
+
+    expect($service->checkAlerts(...streamThen($stream, ['viewer_count' => 51])))->toBe([])
+        ->and($service->checkAlerts(...streamThen($stream, ['game_name' => 'Retro'])))->toHaveCount(1);
+});
+
+test('a category with its notifications off sends no alerts, also not for what was live when they are turned on', function () {
+    $service = app(AlertService::class);
+    AlertRule::factory()->create();
+    $category = Category::factory()->create(['notifications_enabled' => false]);
+    $stream = Stream::factory()->forCategory($category)->create();
+
+    expect($service->checkAlerts($stream, null))->toBe([])
+        ->and(HistoryEvent::where('type', 'alert_triggered')->exists())->toBeFalse();
+
+    $category->update(['notifications_enabled' => true]);
+    expect($service->checkAlerts($stream->fresh(), null))->toBe([]);
+});
+
+test('a followed channel still alerts in a category with its notifications off', function () {
+    AlertRule::factory()->create();
+    $category = Category::factory()->create(['notifications_enabled' => false]);
+    $stream = Stream::factory()->forCategory($category)->create(['user_login' => 'followed']);
+    TrackedChannel::factory()->create(['user_login' => 'followed']);
+
+    expect(app(AlertService::class)->checkAlerts($stream, null))->toHaveCount(1);
 });
 
 test('creates StreamAlertTracking record on trigger', function () {

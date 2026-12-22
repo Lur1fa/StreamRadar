@@ -68,9 +68,10 @@ return Application::configure(basePath: dirname(__DIR__))
                     } catch (Throwable) {
                     }
                     $loops = $previous === $request->fullUrl()
-                        || in_array($route?->getName(), ['browse.index', 'category.show', 'channel.show', 'video.show', 'clip.show'], true);
+                        || in_array('throttle:browse', $route?->gatherMiddleware() ?? [], true);
                 }
-                $redirect = $loops ? redirect()->route('dashboard') : back();
+                // Followed categories are read from the database, so that page has no limiter.
+                $redirect = $loops ? redirect()->route('following.categories') : back();
 
                 return app(ContentSecurityPolicy::class)->apply($request, $redirect->with('error', 'Too many requests, try again in a minute.'));
             }

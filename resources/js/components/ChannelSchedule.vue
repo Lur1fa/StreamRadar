@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import UnavailableNotice from '@/components/UnavailableNotice.vue';
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
@@ -56,7 +57,7 @@ const days = computed(() => {
 
         <UnavailableNotice v-else-if="segments === null" @retry="emit('retry')" />
 
-        <p v-else-if="!days.length" class="py-6 text-center text-sm text-gray-600 dark:text-zinc-400">{{ name }} has no upcoming streams scheduled.</p>
+        <EmptyState v-else-if="!days.length">{{ name }} has no upcoming streams scheduled.</EmptyState>
 
         <div v-else class="space-y-5">
             <div v-for="day in days" :key="day.key">

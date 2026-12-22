@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Bell, LayoutGrid, Loader2, Plus, UserPlus } from 'lucide-vue-next';
+import { Bell, LayoutGrid, Loader2, Plus, UserPlus, Users } from 'lucide-vue-next';
+import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';
 import FollowButton from '@/components/FollowButton.vue';
@@ -76,16 +77,15 @@ const firstSteps = [
                 </ol>
                 <p class="mt-4 text-sm text-gray-600 dark:text-zinc-400">Or look around first: <Link href="/browse" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Browse</Link> shows what is live on Twitch.</p>
             </section>
-            <div v-else-if="!live?.length && !offline?.length && !unavailable" class="p-6 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400 text-center">
-                You don't follow any channels yet.
+            <EmptyState v-else-if="!live?.length && !offline?.length && !unavailable" :icon="Users" title="You don't follow any channels yet">
                 <Link href="/following/channels" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Follow a channel</Link>
                 to see it here when it goes live.
-            </div>
-            <div v-else-if="!live?.length && !unavailable" class="p-6 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400 text-center">
+            </EmptyState>
+            <EmptyState v-else-if="!live?.length && !unavailable">
                 None of the channels you follow are live.
                 <Link href="/browse" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Browse live channels</Link>
                 to find some.
-            </div>
+            </EmptyState>
 
             <section v-if="live?.length" class="space-y-3" aria-label="Live now">
                 <h2 class="text-sm font-semibold text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Live now ({{ live.length }})</h2>
@@ -141,10 +141,10 @@ const firstSteps = [
                 <FieldError id="follow-channel-error" :message="loginError" />
             </form>
 
-            <div v-if="!channels?.length" class="p-6 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400 text-center">
-                You don't follow any channels yet. Enter a channel name above, or find some in
+            <EmptyState v-if="!channels?.length" :icon="Users" title="You don't follow any channels yet">
+                Enter a channel name above, or find some in
                 <Link href="/browse" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Browse</Link>.
-            </div>
+            </EmptyState>
 
             <ul v-else class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden divide-y divide-gray-100/60 dark:divide-zinc-800/60">
                 <li v-for="channel in channels" :key="channel.id" class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors">

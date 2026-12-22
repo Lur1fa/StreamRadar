@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
+import { Users } from 'lucide-vue-next';
+import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';
 import LoadMore from '@/components/LoadMore.vue';
@@ -45,11 +47,11 @@ function retry() {
 
         <FollowingTabs />
 
-        <div v-if="!hasChannels" class="p-6 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400 text-center">
+        <EmptyState v-if="!hasChannels" :icon="Users" title="You don't follow any channels yet">
             Videos from the channels you follow show up here.
             <Link href="/following/channels" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Follow a channel</Link>
             to get started.
-        </div>
+        </EmptyState>
 
         <template v-else>
             <select
@@ -69,7 +71,7 @@ function retry() {
 
             <UnavailableNotice v-else-if="videos === null" @retry="retry" />
 
-            <p v-else-if="!items.length" class="py-8 text-center text-sm text-gray-600 dark:text-zinc-400">No videos found.</p>
+            <EmptyState v-else-if="!items.length">No videos found.</EmptyState>
 
             <template v-else>
                 <div class="grid grid-cards gap-x-4 gap-y-6">

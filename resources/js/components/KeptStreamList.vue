@@ -2,6 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { ref, computed, watch } from 'vue';
 import { Video, ChevronDown, ChevronsDownUp, ChevronsUpDown } from 'lucide-vue-next';
+import EmptyState from '@/components/EmptyState.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import { readStored, sizedImage, categoryUrl, writeStored, countLabel } from '@/utils';
@@ -195,19 +196,12 @@ const sortOptions = [
         </StreamFilterBar>
 
         <!-- Nothing matches what was typed or chosen in the bar -->
-        <div v-if="isEmpty && isFiltered" class="text-center py-20">
-            <Video class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" aria-hidden="true" />
-            <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No streams match your search and filters</h3>
-            <button type="button" class="mt-3 px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="applyFilters({ search: null, languages: [], min_viewers: null, hide_mature: false })">Clear search and filters</button>
-        </div>
+        <EmptyState v-if="isEmpty && isFiltered" :icon="Video" title="No streams match your search and filters">
+            <template #action><button type="button" class="px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="applyFilters({ search: null, languages: [], min_viewers: null, hide_mature: false })">Clear search and filters</button></template>
+        </EmptyState>
 
-        <!-- Empty -->
         <slot v-else-if="isEmpty" name="empty">
-            <div class="text-center py-20">
-                <Video class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-                <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No streams found</h3>
-                <p class="mt-1 text-sm text-gray-600 dark:text-zinc-400">Follow categories or channels; the background sync finds their streams. To scan a category now, open it and use Filters → Sync now.</p>
-            </div>
+            <EmptyState :icon="Video" title="No streams found">Follow categories or channels; the background sync finds their streams. To scan a category now, open it and use Filters → Sync now.</EmptyState>
         </slot>
 
         <!-- Grouped View -->

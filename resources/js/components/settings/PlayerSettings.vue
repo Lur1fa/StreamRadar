@@ -39,7 +39,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
     <div id="section-player" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
         <div class="flex items-center gap-2 mb-1">
             <MonitorPlay class="w-5 h-5 text-purple-500" />
-            <h3 class="text-lg font-bold text-gray-900 dark:text-white">Player</h3>
+            <h2 class="text-lg font-bold text-gray-900 dark:text-white">Player</h2>
         </div>
         <p class="text-xs text-gray-500 dark:text-zinc-400">How the player behaves on channel and video pages. These options follow your account to every device.</p>
 
@@ -48,7 +48,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <ToggleSwitch id="player-miniplayer" :model-value="player.miniplayer" @update:model-value="set('miniplayer', $event)" />
             </SettingRow>
 
-            <h4 :class="subheadClass">Live streams</h4>
+            <h3 :class="subheadClass">Live streams</h3>
             <SettingRow label="Always open in theatre mode" description="Channel pages open in theatre mode. When off, the last choice is remembered." for="player-always-theatre">
                 <ToggleSwitch id="player-always-theatre" :model-value="player.always_theatre" @update:model-value="set('always_theatre', $event)" />
             </SettingRow>
@@ -66,17 +66,17 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <ToggleSwitch id="player-start-time" :model-value="player.start_time_tooltip" @update:model-value="set('start_time_tooltip', $event)" />
             </SettingRow>
 
-            <h4 :class="subheadClass">Past broadcasts</h4>
+            <h3 :class="subheadClass">Past broadcasts</h3>
             <SettingRow label="Chapters on the playback bar" description="Split the bar where the category changes. The chapter names and the chapter list are always there." for="player-chapters-on-bar">
                 <ToggleSwitch id="player-chapters-on-bar" :model-value="player.chapters_on_bar" @update:model-value="set('chapters_on_bar', $event)" />
             </SettingRow>
 
-            <h4 :class="subheadClass">Keyboard</h4>
+            <h3 :class="subheadClass">Keyboard</h3>
             <SettingRow label="Letter shortcuts" description="K plays or pauses, M mutes, F opens fullscreen, &lt; and &gt; change the speed. Turn off if voice control or another tool presses them by accident; Space and the arrow keys keep working." for="player-letter-shortcuts">
                 <ToggleSwitch id="player-letter-shortcuts" :model-value="player.letter_shortcuts" @update:model-value="set('letter_shortcuts', $event)" />
             </SettingRow>
 
-            <h4 :class="subheadClass">Mouse</h4>
+            <h3 :class="subheadClass">Mouse</h3>
             <SettingRow v-for="click in clicks" :key="click.key" :label="click.label" :description="click.description" :for="`player-${click.key}`">
                 <select :id="`player-${click.key}`" :class="selectClass" :value="player[click.key]" @change="set(click.key, str<ClickAction>($event))">
                     <option v-for="o in clickOptions" :key="o.value" :value="o.value">{{ o.label }}</option>

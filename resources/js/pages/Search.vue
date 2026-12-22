@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, ArrowRight } from 'lucide-vue-next';
+import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import CategoryTile from '@/components/CategoryTile.vue';
 import StreamCard from '@/components/StreamCard.vue';
@@ -77,9 +78,9 @@ function retry() {
     <h1 class="sr-only">{{ q ? `Search results for “${q}”` : 'Search' }}</h1>
 
     <div class="space-y-8">
-        <p v-if="!q" class="py-12 text-center text-sm text-gray-500 dark:text-zinc-400">
+        <EmptyState v-if="!q">
             Search for streams, channels and categories using the box above.
-        </p>
+        </EmptyState>
 
         <template v-else>
             <Link

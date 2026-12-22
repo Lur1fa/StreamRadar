@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Search, Clock, Radio, WifiOff, Bell, RefreshCw, Trash2, Eye } from 'lucide-vue-next';
+import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import { useNow } from '@/composables/useNow';
@@ -82,7 +83,7 @@ const types = Object.keys(typeConfig);
     <Head title="History" />
 
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-        <h1 class="text-xl font-bold text-gray-900 dark:text-white">History</h1>
+        <h1 class="text-lg font-semibold text-gray-900 dark:text-white">History</h1>
         <div class="flex items-center gap-3">
             <label for="history-retention" class="text-xs text-gray-500 dark:text-zinc-400">Keep history:</label>
             <select id="history-retention" v-model="retention.history_retention_days"
@@ -118,17 +119,10 @@ const types = Object.keys(typeConfig);
         </div>
     </div>
 
-    <div v-if="events.data.length === 0" class="text-center py-16">
-        <Clock class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-        <template v-if="filters.type || filters.search">
-            <h2 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No events match your search</h2>
-            <button type="button" class="mt-3 px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="clearSearch">Show all events</button>
-        </template>
-        <template v-else>
-            <h2 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No events yet</h2>
-            <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">Events will appear here after syncing streams.</p>
-        </template>
-    </div>
+    <EmptyState v-if="events.data.length === 0 && (filters.type || filters.search)" :icon="Clock" title="No events match your search">
+        <template #action><button type="button" class="px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="clearSearch">Show all events</button></template>
+    </EmptyState>
+    <EmptyState v-else-if="events.data.length === 0" :icon="Clock" title="No events yet">Events will appear here after syncing streams.</EmptyState>
 
     <div v-else class="space-y-0">
         <template v-for="(event, idx) in events.data" :key="event.id">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { ExternalLink } from 'lucide-vue-next';
+import EmptyState from '@/components/EmptyState.vue';
 import SmartImage from '@/components/SmartImage.vue';
 import UnavailableNotice from '@/components/UnavailableNotice.vue';
 import type { ChannelAboutData, ChannelSocial } from '@/types';
@@ -97,7 +98,7 @@ const empty = computed(() => props.about != null && props.about.description === 
                 </li>
             </ul>
 
-            <p v-if="empty" class="py-6 text-center text-sm text-gray-600 dark:text-zinc-400">{{ name }} hasn't written an About or added any panels.</p>
+            <EmptyState v-if="empty">{{ name }} hasn't written an About or added any panels.</EmptyState>
 
             <div v-if="about.panels.length" class="grid gap-4 items-start [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">
                 <article v-for="(panel, i) in about.panels" :key="i" class="space-y-2 min-w-0">

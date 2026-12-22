@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\ManagesAccounts;
+use App\Services\Auth\LoginRateLimiter;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
@@ -18,7 +19,7 @@ class UserPasswordCommand extends Command
 
     protected $description = 'Set a new password for a local account (recovery path that never needs the identity provider)';
 
-    public function handle(): int
+    public function handle(LoginRateLimiter $limiter): int
     {
         $user = $this->accountOrFail((string) $this->argument('email'));
         if (! $user) {
@@ -41,6 +42,7 @@ class UserPasswordCommand extends Command
 
         $user->forceFill(['password' => $password, 'disabled_at' => null])->save();
         $user->endAllSessions();
+        $limiter->clearAccount($user->email);
 
         $this->info("Password updated for {$user->email}. All existing sessions were signed out.");
 

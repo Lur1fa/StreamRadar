@@ -101,6 +101,69 @@ test('repeated failures lock the account temporarily', function () {
     expect(auth()->check())->toBeFalse();
 });
 
+/** Fail to sign in to one account $times times from one address. */
+function failLogins(string $email, string $ip, int $times): void
+{
+    for ($i = 0; $i < $times; $i++) {
+        test()->withServerVariables(['REMOTE_ADDR' => $ip])->post('/login', ['email' => $email, 'password' => 'nope-'.$i]);
+    }
+}
+
+function loginFrom(string $email, string $ip): bool
+{
+    test()->withServerVariables(['REMOTE_ADDR' => $ip])->post('/login', ['email' => $email, 'password' => 'correct horse battery staple']);
+
+    return auth()->check();
+}
+
+test('failures from one address do not lock the account for another', function () {
+    config(['security.login.lockout_threshold' => 3]);
+    User::factory()->create(['email' => 'target@example.com']);
+
+    failLogins('target@example.com', '198.51.100.1', 5);
+
+    expect(loginFrom('target@example.com', '198.51.100.1'))->toBeFalse()
+        ->and(loginFrom('target@example.com', '198.51.100.2'))->toBeTrue();
+});
+
+test('IPv6 addresses of one network share their failures', function () {
+    config(['security.login.lockout_threshold' => 3]);
+    User::factory()->create(['email' => 'target@example.com']);
+
+    foreach (['2001:db8:1:1::1', '2001:db8:1:1::2', '2001:db8:1:1::3'] as $ip) {
+        failLogins('target@example.com', $ip, 1);
+    }
+
+    expect(loginFrom('target@example.com', '2001:db8:1:1::4'))->toBeFalse()
+        ->and(loginFrom('target@example.com', '2001:db8:1:2::1'))->toBeTrue();
+});
+
+test('failures from many addresses together lock the account', function () {
+    config(['security.login.lockout_threshold' => 3, 'security.login.account_lockout_threshold' => 6]);
+    User::factory()->create(['email' => 'target@example.com']);
+
+    foreach ([1, 2, 3] as $host) {
+        failLogins('target@example.com', "198.51.100.{$host}", 2);
+    }
+
+    expect(loginFrom('target@example.com', '198.51.100.9'))->toBeFalse();
+});
+
+test('setting a new password ends the lockout', function (Closure $setPassword) {
+    config(['security.login.lockout_threshold' => 3, 'security.login.account_lockout_threshold' => 6]);
+    $user = User::factory()->create(['email' => 'target@example.com']);
+    failLogins('target@example.com', '198.51.100.1', 3);
+    failLogins('target@example.com', '198.51.100.2', 3);
+
+    $setPassword($user);
+    auth()->logout();
+
+    expect(loginFrom('target@example.com', '198.51.100.1'))->toBeTrue();
+})->with([
+    'user:password' => [fn (User $user) => test()->artisan('user:password', ['email' => $user->email, '--password' => 'correct horse battery staple'])->assertSuccessful()],
+    'the Users page' => [fn (User $user) => test()->actingAs(User::factory()->admin()->create())->put("/users/{$user->id}", ['password' => 'correct horse battery staple'])->assertSessionHas('success')],
+]);
+
 test('a per-IP cap blocks a spray across many accounts', function () {
     config(['security.login.ip_max_attempts' => 5, 'security.login.ip_decay_seconds' => 900, 'security.login.lockout_threshold' => 99]);
 

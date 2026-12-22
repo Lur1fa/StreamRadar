@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\Auth\LoginRateLimiter;
 use App\Services\Auth\OidcService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,7 +77,7 @@ class UserController extends Controller
             : "User \"{$data['name']}\" created.");
     }
 
-    public function update(Request $request, User $user): RedirectResponse
+    public function update(Request $request, User $user, LoginRateLimiter $limiter): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
@@ -87,7 +88,7 @@ class UserController extends Controller
 
         $actor = $request->user();
 
-        return DB::transaction(function () use ($data, $user, $actor) {
+        return DB::transaction(function () use ($data, $user, $actor, $limiter) {
             if (array_key_exists('role', $data) && $data['role'] !== $user->role) {
                 if ($user->is($actor)) {
                     return back()->with('error', 'You cannot change your own role.');
@@ -120,6 +121,7 @@ class UserController extends Controller
                 $user->password = $data['password'];
                 // Password reset by an admin ends every session of that user.
                 $user->endAllSessions();
+                $limiter->clearAccount($user->email);
             }
 
             $user->save();

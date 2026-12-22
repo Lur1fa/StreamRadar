@@ -34,3 +34,8 @@ jobs:
       - name: Check that PHP runs in the image
         run: |
           docker run --rm --entrypoint php streamradar:ci -v
+
+      - name: Check that PHP-FPM only listens inside the container
+        run: |
+          docker run --rm --entrypoint php-fpm streamradar:ci -tt 2>&1 \
+            | grep -E 'listen = 127\.0\.0\.1:9000$'

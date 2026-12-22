@@ -23,6 +23,9 @@ class LivePlaylistService
 
     private const MIN_FETCH_INTERVAL = 1.0;
 
+    /** Longer than a slow fetch (up to 10 s a request), so it is never repeated by the next viewer while it runs. */
+    private const FETCH_LOCK_SECONDS = 30;
+
     /** After a failed upstream fetch, serve what we have for this long without retrying. */
     private const FAILURE_BACKOFF = 3.0;
 
@@ -40,7 +43,7 @@ class LivePlaylistService
     public function variant(string $login, string $variant, string $sessionToken): string
     {
         try {
-            $timeline = Cache::lock("watch:live:{$login}:{$variant}:lock", 5)
+            $timeline = Cache::lock("watch:live:{$login}:{$variant}:lock", self::FETCH_LOCK_SECONDS)
                 ->block(3, fn () => $this->refreshed($login, $variant));
         } catch (LockTimeoutException) {
             // Another request is fetching: show what we have.

@@ -70,3 +70,16 @@ test('DELETE /history truncates all events', function () {
 
     expect(HistoryEvent::count())->toBe(0);
 });
+
+test('"%" and "_" in a search mean themselves', function (string $search, array $found) {
+    foreach (['just_chatting', 'justXchatting', '100% done'] as $name) {
+        HistoryEvent::factory()->create(['streamer_login' => 'x', 'streamer_name' => 'x', 'category_name' => null, 'title' => $name]);
+    }
+
+    $this->get('/history?search='.urlencode($search))
+        ->assertInertia(fn ($page) => $page->where('events.data', fn ($events) => $events->pluck('title')->sort()->values()->all() === $found));
+})->with([
+    ['JUST_chat', ['just_chatting']],
+    ['0%', ['100% done']],
+    ['chatting', ['justXchatting', 'just_chatting']],
+]);

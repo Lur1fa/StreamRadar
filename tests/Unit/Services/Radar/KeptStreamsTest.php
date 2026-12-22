@@ -89,3 +89,11 @@ test('search finds a tag whatever its capitals', function () {
 
     expect(KeptStreams::query(testOwner(), ['search' => 'english'])->pluck('user_login')->all())->toBe(['tagged']);
 });
+
+test('"_" in a search means itself', function () {
+    foreach (['a_c', 'abc'] as $login) {
+        Stream::factory()->forCategory(Category::factory()->create())->create(['user_login' => $login, 'user_name' => strtoupper($login), 'title' => 'x', 'tags' => []]);
+    }
+
+    expect(KeptStreams::query(testOwner(), ['search' => 'a_c'])->pluck('user_login')->all())->toBe(['a_c']);
+});

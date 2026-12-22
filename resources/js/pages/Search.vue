@@ -8,7 +8,7 @@ import StreamCard from '@/components/StreamCard.vue';
 import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import { usePagedList } from '@/composables/usePagedList';
-import { channelUrl } from '@/utils';
+import { countLabel, channelUrl } from '@/utils';
 import { getJson } from '@/utils/getJson';
 import type { CategoryItem, ChannelResult, LiveStream, SearchSection, StreamFilterValues } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
@@ -133,7 +133,7 @@ function retry() {
                                 <span class="block text-sm font-medium text-gray-900 dark:text-white truncate">{{ channel.display_name }}</span>
                                 <span v-if="channel.live" class="flex items-center gap-1 text-xs text-gray-500 dark:text-zinc-400">
                                     <span class="px-1 rounded bg-red-600 text-white text-[10px] font-semibold leading-4">LIVE</span>
-                                    <Eye class="w-3.5 h-3.5" />{{ (channel.viewers ?? 0).toLocaleString() }}
+                                    <Eye class="w-3.5 h-3.5" />{{ countLabel(channel.viewers ?? 0, 'viewer') }}
                                     <span v-if="channel.category" class="truncate">· {{ channel.category }}</span>
                                 </span>
                                 <span v-else class="block text-xs text-gray-500 dark:text-zinc-400">Offline</span>

@@ -6,7 +6,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import { useNow } from '@/composables/useNow';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
-import { relativeTime, categoryUrl, channelUrl } from '@/utils';
+import { countLabel, relativeTime, categoryUrl, channelUrl } from '@/utils';
 import type { HistoryEvent, PaginatedData } from '@/types';
 
 defineOptions({ layout: AppLayout });
@@ -163,7 +163,7 @@ const types = Object.keys(typeConfig);
                 </div>
                 <div v-if="event.viewer_count" class="flex items-center gap-1 text-sm font-semibold text-gray-600 dark:text-zinc-300 shrink-0">
                     <Eye class="w-3.5 h-3.5" />
-                    {{ event.viewer_count.toLocaleString() }}
+                    {{ countLabel(event.viewer_count, 'viewer') }}
                 </div>
             </div>
         </template>

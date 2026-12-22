@@ -1,0 +1,115 @@
+import { readFileSync } from 'node:fs';
+import type { Page, Route } from '@playwright/test';
+
+export const SEGMENT_S = 2;
+const media = (name: string) => readFileSync(new URL(`./media/${name}`, import.meta.url));
+export const init = media('init.mp4');
+const segment = media('segment.m4s');
+/** From `ffprobe media/init.mp4`. */
+const TIMESCALE = 10240;
+
+/** The one recorded segment, moved to its place in the stream. */
+export function segmentAt(index: number): Buffer {
+    const moved = Buffer.from(segment);
+    const time = moved.indexOf('tfdt') + 8; // after the name, version and flags
+    moved.writeBigUInt64BE(BigInt(index * SEGMENT_S * TIMESCALE), time);
+    return moved;
+}
+
+export function m3u8(route: Route, lines: string[]) {
+    return route.fulfill({ contentType: 'application/vnd.apple.mpegurl', body: ['#EXTM3U', '#EXT-X-VERSION:7', ...lines, ''].join('\n') });
+}
+
+/** One quality, whose playlist is 720p30.m3u8. */
+export function master(route: Route, bandwidth = 400_000) {
+    return m3u8(route, [
+        `#EXT-X-STREAM-INF:BANDWIDTH=${bandwidth},CODECS="avc1.42D00B",RESOLUTION=160x90,FRAME-RATE=30.000`,
+        '720p30.m3u8',
+    ]);
+}
+
+export function playlist(route: Route, first: number, lines: string[], ended = false) {
+    return m3u8(route, [
+        `#EXT-X-TARGETDURATION:${SEGMENT_S}`,
+        `#EXT-X-MEDIA-SEQUENCE:${first}`,
+        '#EXT-X-MAP:URI="/video/init.mp4"',
+        ...lines,
+        ...(ended ? ['#EXT-X-ENDLIST'] : []),
+    ]);
+}
+
+/** Answers the player's requests as StreamRadar does for a finished past broadcast of two minutes. */
+export class FakeRecording {
+    static readonly SEGMENTS = 60;
+    /** What the player gets instead of the recording. */
+    refusal: { status: number; json?: object } | null = null;
+    /** Whether the relay refuses the video files, as it does once their addresses have expired. */
+    refused = false;
+
+    async serve(page: Page): Promise<void> {
+        await page.route('**/watch/video/1/*', (route) => this.recording(route));
+        await page.route('**/video/*', (route) => this.video(route));
+    }
+
+    private recording(route: Route) {
+        switch (route.request().url().split('/').pop()) {
+            case 'master.m3u8':
+                // At this bandwidth the player loads only half a minute ahead.
+                return this.refusal ? route.fulfill(this.refusal) : master(route, 20_000_000);
+            case '720p30.m3u8':
+                return playlist(route, 0, Array.from({ length: FakeRecording.SEGMENTS }, (_, i) => [`#EXTINF:${SEGMENT_S}.000,`, `/video/${i}.m4s`]).flat(), true);
+            case 'extras':
+                return route.fulfill({ json: { chapters: [{ start: 0, title: 'Warm-up' }, { start: 80, title: 'Final' }], muted: [], previews: null } });
+            default:
+                return route.fulfill({ status: 404 });
+        }
+    }
+
+    private video(route: Route) {
+        const name = route.request().url().split('/').pop()!;
+        if (this.refused) return route.fulfill({ status: 403 });
+        return route.fulfill({ contentType: 'video/mp4', body: name === 'init.mp4' ? init : segmentAt(parseInt(name)) });
+    }
+}
+
+/** Answers the player's requests as StreamRadar does for a clip of 30 seconds in two qualities. */
+export class FakeClip {
+    gone = false;
+    /** How many times addresses were given out, and up to which time they no longer work. */
+    private given = 0;
+    private expired = 0;
+    /** The files the player asked for. */
+    files: string[] = [];
+
+    expire(): void {
+        this.expired = this.given;
+    }
+
+    async serve(page: Page): Promise<void> {
+        await page.route('**/watch/clip/test', (route) => {
+            this.given++;
+            return this.gone
+                ? route.fulfill({ status: 404 })
+                : route.fulfill({ json: { qualities: ['720', '360'].map((quality) => ({ quality, frame_rate: 30, url: `/clip-file/${quality}?given=${this.given}` })) } });
+        });
+        await page.route('**/clip-file/*', (route) => {
+            const url = new URL(route.request().url());
+            this.files.push(url.pathname.split('/').pop()!);
+            return Number(url.searchParams.get('given')) <= this.expired
+                ? route.fulfill({ status: 403 })
+                : this.file(route);
+        });
+    }
+
+    /** With ranges, which a browser needs to jump in a file. */
+    private file(route: Route) {
+        const whole = Buffer.concat([init, ...Array.from({ length: 15 }, (_, i) => segmentAt(i))]);
+        const start = Number(/bytes=(\d+)-/.exec(route.request().headers().range ?? '')?.[1] ?? 0);
+        return route.fulfill({
+            status: 206,
+            contentType: 'video/mp4',
+            headers: { 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${start}-${whole.length - 1}/${whole.length}` },
+            body: whole.subarray(start),
+        });
+    }
+}

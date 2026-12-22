@@ -21,16 +21,7 @@ services:
       - LOG_LEVEL=${LOG_LEVEL:-info}
     # No process can gain more rights than it starts with, and root keeps only what the
     # start script, nginx and PHP-FPM need: preparing files and switching to www-data.
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - CHOWN
-      - DAC_OVERRIDE
-      - FOWNER
-      - KILL
-      - NET_BIND_SERVICE
-      - SETGID
-      - SETUID
+    security_opt: ["no-new-privileges:true"] 
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, KILL, NET_BIND_SERVICE, SETGID, SETUID] 
     restart: unless-stopped

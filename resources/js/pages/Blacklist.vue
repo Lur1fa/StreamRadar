@@ -63,9 +63,9 @@ function removeRule(rule: BlacklistRule) {
 </script>
 
 <template>
-    <Head title="Blacklist" />
+    <Head title="Blocked" />
 
-    <h1 class="text-xl font-bold text-gray-900 dark:text-white mb-6">Blacklist</h1>
+    <h1 class="text-xl font-bold text-gray-900 dark:text-white mb-6">Blocked</h1>
 
     <!-- Tabs -->
     <div class="flex flex-wrap gap-2 mb-6">

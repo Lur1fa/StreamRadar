@@ -81,7 +81,7 @@ const actions = computed<Action[]>(() => [
             key: 'block',
             icon: ShieldBan,
             label: 'Block',
-            tooltip: 'Blacklist',
+            tooltip: 'Block',
             run: () => post('/blacklist', { type: 'channel', value: props.login }),
             iconClass: 'hover:text-red-500',
             labelledClass: `${neutral} hover:text-red-600 dark:hover:text-red-400`,

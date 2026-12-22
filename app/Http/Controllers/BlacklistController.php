@@ -65,7 +65,7 @@ class BlacklistController extends Controller
             BlacklistRule::TAG => Stream::ownedBy($owner)->whereJsonContains('tags', $value)->delete(),
         };
 
-        $message = "Added \"{$value}\" to blacklist.";
+        $message = "Blocked \"{$value}\".";
 
         // From the blacklist page, go to the rule's tab; otherwise stay on the current page.
         if (str_contains($request->headers->get('referer', ''), '/blacklist')) {
@@ -80,7 +80,7 @@ class BlacklistController extends Controller
         $blacklist->delete();
 
         return back()
-            ->with('success', "Removed \"{$blacklist->value}\" from blacklist.")
+            ->with('success', "Unblocked \"{$blacklist->value}\".")
             ->with('undo', ['method' => 'post', 'url' => route('blacklist.store', [], false), 'data' => $blacklist->only('type', 'value')]);
     }
 }

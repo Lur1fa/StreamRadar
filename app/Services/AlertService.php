@@ -69,7 +69,7 @@ class AlertService
         if (! empty($triggeredAlerts)) {
             HistoryEvent::createFor((int) $stream->owner_id, [
                 'type' => HistoryEvent::ALERT_TRIGGERED,
-                ...HistoryEvent::streamColumns($stream, $stream->game_name),
+                ...HistoryEvent::streamColumns($stream),
                 'metadata' => [
                     'rule_names' => array_map(fn ($a) => $a['rule']->name, $triggeredAlerts),
                     'rule_ids' => array_map(fn ($a) => $a['rule']->id, $triggeredAlerts),

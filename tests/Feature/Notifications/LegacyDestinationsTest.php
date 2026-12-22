@@ -129,7 +129,7 @@ test('destinations survive an export and import, secrets excepted', function () 
     $imported = NotificationDestination::ownedBy($other)->orderBy('id')->get();
     expect($imported->map(fn ($d) => $d->type->value)->all())->toBe(['ntfy', 'webhook'])
         ->and($imported[0]->config['title_prefix'])->toBe('SR')
-        ->and($imported[0]->isComplete())->toBeTrue()
+        ->and($imported[0]->missing())->toBe(['access_token'])
         ->and($imported[1]->config['method'])->toBe('PUT')
         ->and($imported[1]->missing())->toBe(['url', 'headers']);
 });

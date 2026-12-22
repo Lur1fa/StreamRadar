@@ -336,6 +336,8 @@ class ConfigImportService
         $type = DestinationType::from($destination['type']);
         $config = array_intersect_key((array) ($destination['config'] ?? []), array_flip($type->configKeys()));
 
+        $hadToken = $type === DestinationType::Ntfy && ($destination['config'][NotificationDestination::HAD_TOKEN] ?? false) === true;
+
         $validator = Validator::make($config, NotificationDestinationRequest::configRules($type, ''));
         if ($validator->fails()) {
             throw ValidationException::withMessages(['destinations' => 'Destination "'.$destination['name'].'": '.$validator->errors()->first()]);
@@ -345,7 +347,7 @@ class ConfigImportService
             'name' => $destination['name'],
             'type' => $type->value,
             'enabled' => (bool) ($destination['enabled'] ?? true),
-            'config' => $type->normalizeConfig($config),
+            'config' => $type->normalizeConfig($config) + ($hadToken ? [NotificationDestination::HAD_TOKEN => true] : []),
         ];
     }
 

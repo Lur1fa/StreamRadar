@@ -186,18 +186,13 @@ const testResult = ref<{ success: boolean; message: string; checks?: { check: st
 const CHECK_LABELS: Record<string, string> = { graphql: 'Twitch API', playback_token: 'Playback token', playlist: 'Playlist', chunk: 'Video chunk', chat: 'Chat' };
 async function testTwitch() {
     testing.value = true; testResult.value = null;
-    syncLists();
-    form.put('/settings', {
-        preserveScroll: true,
-        onSuccess: async () => {
-            try {
-                const { data } = await window.axios.post('/settings/test-twitch');
-                testResult.value = data;
-            } catch (e) { testResult.value = { success: false, message: requestErrorMessage(e) }; }
-            finally { testing.value = false; }
-        },
-        onError: () => { testResult.value = { success: false, message: 'Failed to save settings' }; testing.value = false; },
-    });
+    try {
+        // Tries what is typed under Advanced; nothing on the page is saved.
+        const { twitch_gql_client_id, twitch_playback_hash, twitch_player_types } = form;
+        const { data } = await window.axios.post('/settings/test-twitch', { twitch_gql_client_id, twitch_playback_hash, twitch_player_types });
+        testResult.value = data;
+    } catch (e) { testResult.value = { success: false, message: requestErrorMessage(e) }; }
+    finally { testing.value = false; }
 }
 
 // Export / Import
@@ -380,7 +375,7 @@ onMounted(() => {
                             <ChevronDown class="w-4 h-4 transition-transform -rotate-90 group-open:rotate-0" /> Advanced
                         </summary>
                         <div class="space-y-4 mt-3">
-                            <p class="text-xs text-gray-500 dark:text-zinc-400">Only change these if Twitch rotates its public values and the connection test fails. Empty means the built-in default.</p>
+                            <p class="text-xs text-gray-500 dark:text-zinc-400">Only change these if Twitch rotates its public values and the connection test fails. Empty means the built-in default. Test connection tries what you type here before you save it.</p>
                             <div>
                                 <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Client ID</label>
                                 <div class="flex gap-2">

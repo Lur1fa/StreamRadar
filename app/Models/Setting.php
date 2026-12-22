@@ -144,8 +144,36 @@ class Setting extends Model
         return array_values(array_diff(self::MANAGED_KEYS, self::SECRET_KEYS));
     }
 
+    /** @var array<string, mixed> values that replace the stored ones inside using() */
+    private static array $overrides = [];
+
+    /**
+     * Run something with other values than the stored ones. Nothing is saved.
+     *
+     * @template T
+     *
+     * @param  array<string, mixed>  $values
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public static function using(array $values, Closure $callback): mixed
+    {
+        $before = self::$overrides;
+        self::$overrides = $values + $before;
+
+        try {
+            return $callback();
+        } finally {
+            self::$overrides = $before;
+        }
+    }
+
     public static function get(string $key, mixed $default = null): mixed
     {
+        if (array_key_exists($key, self::$overrides)) {
+            return self::$overrides[$key] ?? $default;
+        }
+
         $stored = Cache::rememberForever("setting.{$key}", function () use ($key) {
             $setting = static::where('key', $key)->first();
 

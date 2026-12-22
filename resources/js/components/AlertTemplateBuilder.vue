@@ -112,7 +112,7 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
             <section class="rounded-xl border border-gray-200 dark:border-zinc-800 p-4 space-y-3">
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <h4 :class="sectionLabel">Message</h4>
+                        <h3 :class="sectionLabel">Message</h3>
                         <p :class="appliesTo">ntfy · Discord · Telegram · Email</p>
                     </div>
                     <button type="button" @click="resetMessage" :disabled="messageIsDefault" title="Reset to the built-in message" aria-label="Reset to the built-in message"
@@ -135,7 +135,7 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
             <!-- On click -->
             <section class="space-y-2">
                 <div class="flex flex-wrap items-center gap-2">
-                    <h4 :class="[sectionLabel, 'w-28 shrink-0']">On click</h4>
+                    <h3 :class="[sectionLabel, 'w-28 shrink-0']">On click</h3>
                     <select v-model="state.click" :class="[select, fieldBg]" aria-label="On click">
                         <option v-for="o in clickOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
                     </select>
@@ -152,7 +152,7 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
 
             <!-- Attachment -->
             <section class="flex flex-wrap items-center gap-2">
-                <h4 :class="[sectionLabel, 'w-28 shrink-0']">Attachment</h4>
+                <h3 :class="[sectionLabel, 'w-28 shrink-0']">Attachment</h3>
                 <select v-model="state.attachment" :class="[select, fieldBg]" aria-label="Attachment">
                     <option v-for="o in attachmentOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
                 </select>
@@ -162,7 +162,7 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
             <!-- Action buttons -->
             <section class="space-y-2">
                 <div class="flex flex-wrap items-center gap-2">
-                    <h4 :class="sectionLabel">Action buttons</h4>
+                    <h3 :class="sectionLabel">Action buttons</h3>
                     <span :class="appliesTo">ntfy · up to {{ MAX_ACTIONS }}, each opens a link</span>
                 </div>
 

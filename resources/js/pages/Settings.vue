@@ -337,6 +337,7 @@ onMounted(() => {
 
 <template>
     <Head title="Settings" />
+    <h1 class="sr-only">Settings</h1>
 
     <div class="flex gap-8">
         <!-- Sidebar -->
@@ -378,7 +379,7 @@ onMounted(() => {
             <div v-if="isAdmin" id="section-twitch" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-4">
                     <Key class="w-5 h-5 text-purple-500" />
-                    <h3 class="text-lg font-bold text-gray-900 dark:text-white">Twitch connection</h3>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Twitch connection</h2>
                     <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400" v-tooltip="'Shared by every account. Only administrators can change it.'">all accounts</span>
                 </div>
                 <div class="space-y-4">
@@ -442,7 +443,7 @@ onMounted(() => {
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div class="flex items-center gap-2">
                         <RefreshCw class="w-5 h-5 text-purple-500" />
-                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Background sync</h3>
+                        <h2 class="text-lg font-bold text-gray-900 dark:text-white">Background sync</h2>
                         <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400" v-tooltip="'Shared by every account. Only administrators can change it.'">all accounts</span>
                     </div>
                     <label class="flex items-center gap-2 cursor-pointer">
@@ -515,7 +516,7 @@ onMounted(() => {
             <div id="section-filters" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-1">
                     <Filter class="w-5 h-5 text-purple-500" />
-                    <h3 class="text-lg font-bold text-gray-900 dark:text-white">Filters</h3>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Filters</h2>
                 </div>
                 <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Your default filters, applied to your categories that use global settings, and filters for tags.</p>
                 <div class="space-y-4">
@@ -569,7 +570,7 @@ onMounted(() => {
             <div id="section-display" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-1">
                     <Eye class="w-5 h-5 text-purple-500" />
-                    <h3 class="text-lg font-bold text-gray-900 dark:text-white">Display</h3>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Display</h2>
                 </div>
                 <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">How stream cards and filter menus look for you.</p>
                 <fieldset>
@@ -614,7 +615,7 @@ onMounted(() => {
             <div v-if="isAdmin" id="section-mail" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-1">
                     <Mail class="w-5 h-5 text-purple-500" />
-                    <h3 class="text-lg font-bold text-gray-900 dark:text-white">Mail Server</h3>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Mail Server</h2>
                     <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400" v-tooltip="'Shared by every account. Only administrators can change it.'">all accounts</span>
                 </div>
                 <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Every account's Email destinations are sent through this SMTP server. Save, then use the test button of an Email destination to try it.</p>
@@ -673,7 +674,7 @@ onMounted(() => {
             <div v-if="isAdmin" id="section-auth" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-4">
                     <Lock class="w-5 h-5 text-purple-500" />
-                    <h3 class="text-lg font-bold text-gray-900 dark:text-white">Access Control</h3>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Access Control</h2>
                 </div>
                 <div class="space-y-3 text-xs text-gray-500 dark:text-zinc-400">
                     <p>
@@ -694,7 +695,7 @@ onMounted(() => {
             <div v-if="isAdmin" id="section-backup" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-4">
                     <Download class="w-5 h-5 text-purple-500" />
-                    <h3 class="text-lg font-bold text-gray-900 dark:text-white">Backup</h3>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Backup</h2>
                 </div>
                 <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Export or import the installation settings and your own account's settings, followed categories, channels, blacklist, alerts and alert destinations. Other accounts' data is not included. Secrets are never exported, so an imported destination may need its token or URL again.</p>
                 <div class="flex gap-3">

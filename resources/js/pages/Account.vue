@@ -28,12 +28,13 @@ function submit() {
 
 <template>
     <Head title="Account" />
+    <h1 class="sr-only">Account</h1>
 
     <div class="max-w-2xl space-y-6">
         <div class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none">
             <div class="flex items-center gap-2 mb-4">
                 <UserCircle class="w-5 h-5 text-purple-500" />
-                <h3 class="text-lg font-bold text-gray-900 dark:text-white">Your account</h3>
+                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Your account</h2>
             </div>
             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
                 <div><dt class="text-xs text-gray-500 dark:text-zinc-400">Name</dt><dd class="text-gray-900 dark:text-white">{{ account.name }}</dd></div>
@@ -46,7 +47,7 @@ function submit() {
         <div class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none">
             <div class="flex items-center gap-2 mb-1">
                 <KeyRound class="w-5 h-5 text-purple-500" />
-                <h3 class="text-lg font-bold text-gray-900 dark:text-white">Change password</h3>
+                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Change password</h2>
             </div>
             <p v-if="!account.has_password" class="text-xs text-gray-500 dark:text-zinc-400">
                 This account signs in through single sign-on and has no local password.

@@ -222,7 +222,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
         <div class="flex flex-wrap items-center justify-between gap-3 mb-1">
             <div class="flex items-center gap-2">
                 <Bell class="w-5 h-5 text-purple-500" />
-                <h3 class="text-lg font-bold text-gray-900 dark:text-white">Notifications</h3>
+                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Notifications</h2>
             </div>
             <button type="button" @click="openCreate"
                 class="px-3.5 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5">

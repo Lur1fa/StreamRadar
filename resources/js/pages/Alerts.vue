@@ -204,7 +204,7 @@ const formProps = computed(() => ({
     <Head title="Alerts" />
 
     <div class="flex items-center justify-between gap-3">
-        <h2 class="text-xl font-bold text-gray-900 dark:text-white">Alerts</h2>
+        <h1 class="text-xl font-bold text-gray-900 dark:text-white">Alerts</h1>
         <button type="button" data-new class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5" @click="tab === 'rules' ? orAsk(unsavedEdit, () => openForm()) : editingPreset !== 'new' && orAsk(unsavedPreset, () => editPreset(null))">
             <Plus class="w-4 h-4" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
         </button>
@@ -221,13 +221,13 @@ const formProps = computed(() => ({
     <div id="alerts-panel" role="tabpanel" :aria-labelledby="`alerts-tab-${tab}`">
         <template v-if="tab === 'rules'">
             <div v-if="showForm" class="mb-4 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
-                <h3 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New alert</h3>
+                <h2 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New alert</h2>
                 <AlertRuleForm :form="form" variant="create" v-bind="formProps" :presets="alertPresets" @submit="submit" @cancel="orAsk(unsavedRule, () => { showForm = false; })" @save-preset="presetSource = $event" />
             </div>
 
             <div v-if="alertRules.length === 0 && !showForm" class="text-center py-16">
                 <Bell class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-                <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No alert rules</h3>
+                <h2 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No alert rules</h2>
                 <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">Create a rule to get notified when streams match your criteria.</p>
             </div>
 
@@ -244,13 +244,13 @@ const formProps = computed(() => ({
 
         <template v-else>
             <div v-if="editingPreset === 'new'" class="mb-4 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
-                <h3 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New preset</h3>
+                <h2 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New preset</h2>
                 <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" @submit="savePreset" @cancel="orAsk(unsavedPreset, () => { editingPreset = null; })" />
             </div>
 
             <div v-if="alertPresets.length === 0 && editingPreset !== 'new'" class="text-center py-16">
                 <Bookmark class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-                <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No presets</h3>
+                <h2 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No presets</h2>
                 <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">A preset fills in part of a rule. Create one here, or from any rule.</p>
                 <button type="button" :class="[pillButton, 'mt-4']" @click="addRerunPreset"><Plus class="h-3.5 w-3.5" />Add “No reruns”</button>
             </div>

@@ -402,3 +402,9 @@ test('rejects malformed logins and variants', function (string $url) {
     '/watch/live/bad-login/master.m3u8',
     '/watch/live/tumblurr/BAD.m3u8',
 ]);
+
+test('a guest who asks as the player does gets a 401, not the sign-in page', function (string $url) {
+    auth()->logout();
+
+    $this->getJson($url)->assertUnauthorized();
+})->with(['/watch/live/foo/master.m3u8', '/watch/video/123/master.m3u8', '/watch/clip/Foo']);

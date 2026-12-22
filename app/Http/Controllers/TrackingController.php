@@ -205,9 +205,16 @@ class TrackingController extends Controller
         if (! empty($result['stream_ids'])) {
             $staleQuery->whereNotIn('twitch_id', $result['stream_ids']);
         }
+        if ($result['failed_languages'] !== []) {
+            $staleQuery->whereNotIn('language', $result['failed_languages']);
+        }
         $staleQuery->delete();
 
         $alerts->sendPending($request->user());
+
+        if ($result['failed_languages'] !== []) {
+            return back()->with('error', "\"{$category->name}\" synced, but Twitch did not answer for these languages: ".implode(', ', $result['failed_languages']).'. Their streams are unchanged.');
+        }
 
         return back()->with('success', "\"{$category->name}\" synced — {$result['new']} new, {$result['updated']} updated.");
     }

@@ -301,3 +301,19 @@ test('the category search puts the best names first', function () {
 
     expect(array_column($this->getJson('/tracking/search?query=chess')->json(), 'name'))->toBe(['Chess', 'Chessy', 'Chess 2025', 'Speed Chess']);
 });
+
+test('syncing a category keeps the streams of a language Twitch did not answer for, and says so', function () {
+    $category = Category::factory()->withLocalFilters(0, ['de', 'fr'])->create(['name' => 'Hades', 'filter_source' => 'custom']);
+    Stream::factory()->forCategory($category)->create(['user_login' => 'deutsch', 'language' => 'de']);
+    Stream::factory()->forCategory($category)->create(['user_login' => 'francais', 'language' => 'fr']);
+    $this->mock(TwitchGqlService::class, function ($mock) use ($category) {
+        $mock->shouldReceive('getAllStreamsForCategory')->with($category->twitch_id, ['de'])->andReturn([]);
+        $mock->shouldReceive('getAllStreamsForCategory')->with($category->twitch_id, ['fr'])->andThrow(new TwitchUnavailable('timeout'));
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+
+    $this->post("/tracking/categories/{$category->id}/sync")
+        ->assertSessionHas('error', '"Hades" synced, but Twitch did not answer for these languages: fr. Their streams are unchanged.');
+
+    expect(Stream::pluck('user_login')->all())->toBe(['francais']);
+});

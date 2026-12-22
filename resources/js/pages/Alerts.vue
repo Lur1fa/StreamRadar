@@ -2,6 +2,7 @@
 import { ref, computed, nextTick, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Plus, Bell, Bookmark } from 'lucide-vue-next';
+import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AlertRuleForm from '@/components/AlertRuleForm.vue';
 import AlertRuleCard from '@/components/alerts/AlertRuleCard.vue';
@@ -195,7 +196,7 @@ const formProps = computed(() => ({
     <Head title="Alerts" />
 
     <div class="flex items-center justify-between gap-3">
-        <h1 class="text-xl font-bold text-gray-900 dark:text-white">Alerts</h1>
+        <h1 class="text-lg font-semibold text-gray-900 dark:text-white">Alerts</h1>
         <button type="button" data-new class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5" @click="tab === 'rules' ? closeForm(unsavedEdit, () => openForm()) : editingPreset !== 'new' && closeForm(unsavedPreset, () => editPreset(null))">
             <Plus class="w-4 h-4" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
         </button>
@@ -216,11 +217,7 @@ const formProps = computed(() => ({
                 <AlertRuleForm :form="form" variant="create" v-bind="formProps" :presets="alertPresets" @submit="submit" @cancel="closeForm(unsavedRule, () => { showForm = false; })" @save-preset="presetSource = $event" />
             </div>
 
-            <div v-if="alertRules.length === 0 && !showForm" class="text-center py-16">
-                <Bell class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-                <h2 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No alert rules</h2>
-                <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">Create a rule to get notified when streams match your criteria.</p>
-            </div>
+            <EmptyState v-if="alertRules.length === 0 && !showForm" :icon="Bell" title="No alert rules">Create a rule to get notified when streams match your criteria.</EmptyState>
 
             <TransitionGroup v-else name="list" tag="div" class="space-y-3">
                 <AlertRuleCard v-for="rule in alertRules" :key="rule.id" :rule="rule" :categories="categories" :channels="channels" :now="now" :editing="editingId === rule.id"
@@ -239,12 +236,10 @@ const formProps = computed(() => ({
                 <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" @submit="savePreset" @cancel="closeForm(unsavedPreset, () => { editingPreset = null; })" />
             </div>
 
-            <div v-if="alertPresets.length === 0 && editingPreset !== 'new'" class="text-center py-16">
-                <Bookmark class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-                <h2 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No presets</h2>
-                <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">A preset fills in part of a rule. Create one here, or from any rule.</p>
-                <button type="button" :class="[pillButton, 'mt-4']" @click="addRerunPreset"><Plus class="h-3.5 w-3.5" />Add “No reruns”</button>
-            </div>
+            <EmptyState v-if="alertPresets.length === 0 && editingPreset !== 'new'" :icon="Bookmark" title="No presets">
+                A preset fills in part of a rule. Create one here, or from any rule.
+                <template #action><button type="button" :class="pillButton" @click="addRerunPreset"><Plus class="h-3.5 w-3.5" />Add “No reruns”</button></template>
+            </EmptyState>
 
             <TransitionGroup v-else name="list" tag="div" class="space-y-3">
                 <PresetCard v-for="preset in alertPresets" :key="preset.id" :preset="preset" :categories="categories" :channels="channels" :editing="editingPreset === preset.id" :can-apply="alertRules.length > 0"

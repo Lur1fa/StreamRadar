@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
+import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import StreamFilterBar from '@/components/StreamFilterBar.vue';
@@ -89,7 +90,7 @@ function setDensity(value: string) {
                 @change="applyLiveFilters"
                 @update:density="setDensity"
             />
-            <p v-if="!streams?.items.length" class="py-12 text-center text-sm text-gray-500 dark:text-zinc-400">No live channels match right now.</p>
+            <EmptyState v-if="!streams?.items.length">No live channels match right now.</EmptyState>
             <template v-else>
                 <div v-if="density === 'compact'" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none divide-y divide-gray-100/60 dark:divide-zinc-800/60">
                     <StreamCard v-for="stream in streams.items" :key="stream.id" :stream="stream" compact :is-tracked-channel="trackedLogins?.includes(stream.login)" />
@@ -101,7 +102,7 @@ function setDensity(value: string) {
             </template>
         </template>
 
-        <p v-else-if="!items.length" class="py-12 text-center text-sm text-gray-500 dark:text-zinc-400">No categories right now.</p>
+        <EmptyState v-else-if="!items.length">No categories right now.</EmptyState>
 
         <div v-else class="grid grid-cols-2 sm:grid-tiles gap-4">
             <CategoryTile v-for="category in items" :key="category.id" :category="category" />

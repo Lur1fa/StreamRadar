@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { LayoutGrid, Plus } from 'lucide-vue-next';
+import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';
 import CategoryTile from '@/components/CategoryTile.vue';
@@ -77,11 +78,11 @@ const sortedCategories = computed(() => {
             </label>
         </div>
 
-        <div v-if="!categories.length" class="p-6 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400 text-center">
+        <EmptyState v-if="!categories.length">
             You don't follow any categories yet.
             <button type="button" class="font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="showDialog = true">Follow a category</button>
             to see its live streams here.
-        </div>
+        </EmptyState>
 
         <ul class="grid grid-cols-2 sm:grid-tiles gap-4 list-none p-0">
             <li>

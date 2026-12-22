@@ -2,6 +2,7 @@
 import { ref, watch, onMounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ShieldBan, User, Type, Tag, Trash2, Plus } from 'lucide-vue-next';
+import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate, channelUrl } from '@/utils';
 import type { BlacklistRule } from '@/types';
@@ -73,7 +74,7 @@ function removeRule(rule: BlacklistRule) {
 <template>
     <Head title="Blocked" />
 
-    <h1 class="text-xl font-bold text-gray-900 dark:text-white mb-6">Blocked</h1>
+    <h1 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">Blocked</h1>
 
     <!-- Tabs -->
     <div class="flex flex-wrap gap-2 mb-6">
@@ -123,16 +124,11 @@ function removeRule(rule: BlacklistRule) {
         <FieldError id="blocked-entry-error" :message="error" />
     </form>
 
-    <!-- Empty -->
-    <div v-if="itemsFor(activeTab).length === 0" class="text-center py-16">
-        <ShieldBan class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-        <h2 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No {{ activeTab }} blocked</h2>
-        <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">
-            {{ activeTab === 'channels' ? 'Blocked channels won\'t appear in stream results.' :
-               activeTab === 'keywords' ? 'Streams with blocked keywords in title will be hidden.' :
-               'Streams with blocked tags will be hidden.' }}
-        </p>
-    </div>
+    <EmptyState v-if="itemsFor(activeTab).length === 0" :icon="ShieldBan" :title="`No ${activeTab} blocked`">
+        {{ activeTab === 'channels' ? 'Blocked channels won\'t appear in stream results.' :
+           activeTab === 'keywords' ? 'Streams with blocked keywords in title will be hidden.' :
+           'Streams with blocked tags will be hidden.' }}
+    </EmptyState>
 
     <!-- Items list -->
     <TransitionGroup v-else name="list" tag="div" class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden divide-y divide-gray-100/60 dark:divide-zinc-800/60">

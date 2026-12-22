@@ -78,7 +78,7 @@ async function remove(u: AuthUser) {
         <div class="flex items-center justify-between mb-6">
             <div class="flex items-center gap-2">
                 <UsersIcon class="w-5 h-5 text-purple-500" />
-                <h1 class="text-lg font-bold text-gray-900 dark:text-white">Users</h1>
+                <h1 class="text-lg font-semibold text-gray-900 dark:text-white">Users</h1>
                 <span class="text-xs text-gray-500 dark:text-zinc-400">{{ users.length }}</span>
             </div>
             <button @click="showForm ? closeForm(unsavedUser, closeNew) : (showForm = true)"

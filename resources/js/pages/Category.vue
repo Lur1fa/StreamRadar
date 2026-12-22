@@ -2,7 +2,8 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import type { RequestPayload } from '@inertiajs/core';
-import { Eye, Users, ExternalLink, SlidersHorizontal, Pause, Video } from 'lucide-vue-next';
+import { Eye, Users, ExternalLink, Plus, Check, SlidersHorizontal, Pause, Video } from 'lucide-vue-next';
+import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowButton from '@/components/FollowButton.vue';
 import StreamCard from '@/components/StreamCard.vue';
@@ -279,7 +280,7 @@ function retry() {
         <UnavailableNotice v-if="unavailable" @retry="retry" />
 
         <template v-else-if="tab === 'clips'">
-            <p v-if="!clipList.items.value.length" class="py-8 text-center text-sm text-gray-500 dark:text-zinc-400">No clips found.</p>
+            <EmptyState v-if="!clipList.items.value.length">No clips found.</EmptyState>
             <div v-else class="grid grid-cards gap-4">
                 <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" show-broadcaster />
             </div>
@@ -299,26 +300,23 @@ function retry() {
             hide-category
         >
             <template #empty>
-                <div v-if="matches.paused" class="text-center py-16">
-                    <Pause class="w-12 h-12 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-                    <p class="mt-4 text-sm text-gray-600 dark:text-zinc-400">This category is paused. Resume it in Filters to see matches.</p>
-                    <div class="mt-3 flex items-center justify-center gap-3">
-                        <button type="button" class="px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="openFilters">Open Filters</button>
-                        <Link :href="viewHref('live')" class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline">All live</Link>
-                    </div>
-                </div>
-                <div v-else class="text-center py-16">
-                    <Video class="w-12 h-12 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-                    <p class="mt-4 text-sm text-gray-600 dark:text-zinc-400">No live streams pass your filters right now.</p>
-                    <div class="mt-3 flex items-center justify-center gap-3">
-                        <Link :href="viewHref('live')" class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline">All live</Link>
-                    </div>
-                </div>
+                <EmptyState v-if="matches.paused" :icon="Pause" title="This category is paused">
+                    Resume it in Filters to see matches.
+                    <template #action>
+                        <div class="flex items-center justify-center gap-3">
+                            <button type="button" class="px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="openFilters">Open Filters</button>
+                            <Link :href="viewHref('live')" class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline">All live</Link>
+                        </div>
+                    </template>
+                </EmptyState>
+                <EmptyState v-else :icon="Video" title="No live streams pass your filters right now">
+                    <template #action><Link :href="viewHref('live')" class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline">All live</Link></template>
+                </EmptyState>
             </template>
         </KeptStreamList>
 
         <template v-else>
-            <p v-if="!items.length" class="py-8 text-center text-sm text-gray-500 dark:text-zinc-400">No streams match your filters.</p>
+            <EmptyState v-if="!items.length">No streams match your filters.</EmptyState>
             <div v-else-if="density === 'compact'" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none divide-y divide-gray-100/60 dark:divide-zinc-800/60">
                 <StreamCard v-for="stream in items" :key="stream.id" :stream="stream" compact hide-category :is-tracked-channel="trackedLogins?.includes(stream.login)" />
             </div>

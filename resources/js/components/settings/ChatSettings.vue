@@ -43,12 +43,12 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
     <div id="section-chat" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
         <div class="flex items-center gap-2 mb-1">
             <MessageSquare class="w-5 h-5 text-purple-500" />
-            <h3 class="text-lg font-bold text-gray-900 dark:text-white">Chat</h3>
+            <h2 class="text-lg font-bold text-gray-900 dark:text-white">Chat</h2>
         </div>
         <p class="text-xs text-gray-500 dark:text-zinc-400">How chat looks on channel and video pages. These options follow your account to every device.</p>
 
         <div class="divide-y divide-gray-100 dark:divide-zinc-800">
-            <h4 :class="subheadClass">Text and lines</h4>
+            <h3 :class="subheadClass">Text and lines</h3>
             <SettingRow label="Font size" description="How large chat text is." for="chat-font-size" :error="err('font_size')">
                 <input id="chat-font-size" :aria-invalid="!!err('font_size')" aria-describedby="chat-font-size-error" type="range" min="10" max="24" step="1" :value="chat.font_size" :class="rangeClass" @input="set('font_size', num($event))" />
                 <span :class="valueClass">{{ chat.font_size }} px</span>
@@ -79,7 +79,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <ToggleSwitch id="chat-reverse" :model-value="chat.reverse" @update:model-value="set('reverse', $event)" />
             </SettingRow>
 
-            <h4 :class="subheadClass">Timestamps and names</h4>
+            <h3 :class="subheadClass">Timestamps and names</h3>
             <SettingRow label="Timestamps" description="Show when each message was sent." for="chat-timestamps">
                 <select id="chat-timestamps" :class="selectClass" :value="chat.timestamps" @change="set('timestamps', str($event))">
                     <option value="hide">Hide</option>
@@ -111,7 +111,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 </select>
             </SettingRow>
 
-            <h4 :class="subheadClass">Emotes</h4>
+            <h3 :class="subheadClass">Emotes</h3>
             <SettingRow label="Emote spacing" description="Space around emotes. Below zero, emotes overlap and lines stay shorter." for="chat-emote-spacing" :error="err('emote_spacing')">
                 <input id="chat-emote-spacing" :aria-invalid="!!err('emote_spacing')" aria-describedby="chat-emote-spacing-error" type="range" min="-0.5" max="0.5" step="0.125" :value="chat.emote_spacing" :class="rangeClass" @input="set('emote_spacing', num($event))" />
                 <span :class="valueClass">{{ chat.emote_spacing }} rem</span>
@@ -144,7 +144,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 </select>
             </SettingRow>
 
-            <h4 :class="subheadClass">Shared Chat</h4>
+            <h3 :class="subheadClass">Shared Chat</h3>
             <SettingRow label="Hide shared chat messages" description="Hide messages that come from other channels during a Shared Chat." for="chat-hide-shared">
                 <ToggleSwitch id="chat-hide-shared" :model-value="chat.hide_shared" @update:model-value="set('hide_shared', $event)" />
             </SettingRow>
@@ -152,7 +152,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <ToggleSwitch id="chat-shared-indicator" :model-value="chat.shared_indicator" :disabled="chat.hide_shared" @update:model-value="set('shared_indicator', $event)" />
             </SettingRow>
 
-            <h4 :class="subheadClass">Users and moderation</h4>
+            <h3 :class="subheadClass">Users and moderation</h3>
             <SettingRow label="User card" description="Click a name to see the user's details and their messages in this session." for="chat-user-card">
                 <ToggleSwitch id="chat-user-card" :model-value="chat.user_card" @update:model-value="set('user_card', $event)" />
             </SettingRow>
@@ -166,7 +166,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <ToggleSwitch id="chat-mod-log" :model-value="chat.mod_log" @update:model-value="set('mod_log', $event)" />
             </SettingRow>
 
-            <h4 :class="subheadClass">Badges</h4>
+            <h3 :class="subheadClass">Badges</h3>
             <SettingRow label="FrankerFaceZ badges" description="Shown after the Twitch badges." for="chat-badges-ffz">
                 <ToggleSwitch id="chat-badges-ffz" :model-value="chat.badges_ffz" @update:model-value="set('badges_ffz', $event)" />
             </SettingRow>
@@ -177,7 +177,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <ToggleSwitch id="chat-badges-7tv" :model-value="chat.badges_7tv" @update:model-value="set('badges_7tv', $event)" />
             </SettingRow>
 
-            <h4 :class="subheadClass">7TV cosmetics</h4>
+            <h3 :class="subheadClass">7TV cosmetics</h3>
             <SettingRow label="Name paints" description="Show 7TV name paints." for="chat-paints">
                 <ToggleSwitch id="chat-paints" :model-value="chat.paints" @update:model-value="set('paints', $event)" />
             </SettingRow>
@@ -198,7 +198,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <ToggleSwitch id="chat-avatars-7tv" :model-value="chat.avatars_7tv" @update:model-value="set('avatars_7tv', $event)" />
             </SettingRow>
 
-            <h4 :class="subheadClass">Filtering</h4>
+            <h3 :class="subheadClass">Filtering</h3>
             <SettingRow label="Hide phrases" description="Hide messages that match your rules or an enabled preset." for="chat-phrase-hiding">
                 <ToggleSwitch id="chat-phrase-hiding" :model-value="chat.phrase_hiding" @update:model-value="set('phrase_hiding', $event)" />
             </SettingRow>
@@ -219,7 +219,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 @update:model-value="set('phrase_rules', $event as ChatPrefs['phrase_rules'])"
             />
 
-            <h4 :class="subheadClass">Deleted messages</h4>
+            <h3 :class="subheadClass">Deleted messages</h3>
             <SettingRow label="Deleted messages" description="How messages removed by moderators, timeouts and bans are shown." for="chat-deleted-style">
                 <select id="chat-deleted-style" :class="selectClass" :value="chat.deleted_style" @change="set('deleted_style', str($event))">
                     <option value="delete">Remove</option>
@@ -230,7 +230,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 </select>
             </SettingRow>
 
-            <h4 :class="subheadClass">Highlights</h4>
+            <h3 :class="subheadClass">Highlights</h3>
             <SettingRow label="Highlights" description="Color messages by phrase, badge or user." for="chat-highlights">
                 <ToggleSwitch id="chat-highlights" :model-value="chat.highlights" @update:model-value="set('highlights', $event)" />
             </SettingRow>

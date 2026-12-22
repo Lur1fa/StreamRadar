@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch, type Ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, Clock, ExternalLink, Users } from 'lucide-vue-next';
+import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
 import PlayerSlot from '@/components/PlayerSlot.vue';
@@ -375,7 +376,7 @@ function removeFromBlacklist() {
             <UnavailableNotice v-if="tabUnavailable" @retry="retry" />
 
             <template v-else-if="tab === 'videos'">
-                <p v-if="!videoList.items.value.length" class="py-8 text-center text-sm text-gray-500 dark:text-zinc-400">No videos found.</p>
+                <EmptyState v-if="!videoList.items.value.length">No videos found.</EmptyState>
                 <div v-else class="grid grid-cards gap-4">
                     <VideoTile v-for="video in videoList.items.value" :key="video.id" :video="video" :now="now" />
                 </div>
@@ -383,7 +384,7 @@ function removeFromBlacklist() {
             </template>
 
             <template v-else>
-                <p v-if="!clipList.items.value.length" class="py-8 text-center text-sm text-gray-500 dark:text-zinc-400">No clips found.</p>
+                <EmptyState v-if="!clipList.items.value.length">No clips found.</EmptyState>
                 <div v-else class="grid grid-cards gap-4">
                     <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" :now="now" />
                 </div>

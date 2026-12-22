@@ -14,6 +14,7 @@ use App\Rules\ViewerLimit;
 use App\Services\AlertService;
 use App\Services\Radar\FilterChange;
 use App\Services\Radar\KeptStreams;
+use App\Services\Radar\RadarSnapshot;
 use App\Services\Relay\ImageRelay;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
@@ -74,6 +75,7 @@ class TrackingController extends Controller
         $validated['box_art_url'] = $images->unwrap($validated['box_art_url'] ?? null)
             ?? Twitch::boxArtTemplate($validated['twitch_id']);
 
+        $before = RadarSnapshot::of($user);
         $category = Category::createFor($user, [
             ...$validated,
             'is_active' => true,
@@ -82,7 +84,7 @@ class TrackingController extends Controller
         ]);
 
         // Show its streams right away; the scheduled sync catches up if this fails.
-        $result = rescue(fn () => $sync->syncCategory($category, silentAlerts: true), null, report: false);
+        $result = rescue(fn () => $sync->syncCategory($category, $before), null, report: false);
 
         if ($result === null || ($result['failed'] ?? false)) {
             return back()->with('success', "Following \"{$validated['name']}\". Twitch couldn't be reached, so its streams will appear after the next sync.");
@@ -110,12 +112,13 @@ class TrackingController extends Controller
             $validated['use_global_filters'] = $validated['filter_source'] === 'global';
         }
 
+        $before = RadarSnapshot::of($request->user());
         $category->update($validated);
 
         // Your matches follows the new filters now, not at the next sync: drop what no longer passes, fetch what newly does.
         KeptStreams::prune($request->user());
         if ($category->is_active) {
-            rescue(fn () => $sync->syncCategory($category, silentAlerts: true), null, report: false);
+            rescue(fn () => $sync->syncCategory($category, $before), null, report: false);
         }
 
         return back()->with('success', "Filters of \"{$category->name}\" saved.");
@@ -246,6 +249,7 @@ class TrackingController extends Controller
             return back()->with('error', "You already follow \"{$userName}\".");
         }
 
+        $before = RadarSnapshot::of($user);
         TrackedChannel::createFor($user, [
             'twitch_user_id' => $userId,
             'user_login' => $login,
@@ -254,7 +258,7 @@ class TrackingController extends Controller
         ]);
 
         // Show its stream right away; the scheduled sync catches up if this fails.
-        $result = rescue(fn () => $sync->syncTrackedChannels($user, silentAlerts: true), null, report: false);
+        $result = rescue(fn () => $sync->syncTrackedChannels($user, $before), null, report: false);
 
         if ($result === null || ($result['failed'] ?? false)) {
             return back()->with('success', "Following \"{$userName}\". Twitch couldn't be reached, so its stream will appear after the next sync if it is live.");

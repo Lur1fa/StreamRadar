@@ -4,6 +4,7 @@ use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
+use App\Services\Radar\RadarSnapshot;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
@@ -68,7 +69,7 @@ test('PUT /tracking/categories/{id} applies new filters to the kept streams at o
     Stream::factory()->forCategory($category)->create(['user_login' => 'english', 'language' => 'en']);
     Stream::factory()->forCategory($category)->create(['user_login' => 'russian', 'language' => 'ru']);
     $this->mock(SyncService::class)->shouldReceive('syncCategory')->once()
-        ->withArgs(fn ($c, $silent) => $c->is($category) && $silent === true)->andReturn([]);
+        ->withArgs(fn ($c, $before) => $c->is($category) && $before instanceof RadarSnapshot)->andReturn([]);
 
     $this->put("/tracking/categories/{$category->id}", ['filter_source' => 'custom', 'languages' => ['en']])->assertRedirect();
 

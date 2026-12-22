@@ -251,6 +251,8 @@ The redirect URI is `https://your-host/auth/oidc/callback`. SSO is additive: loc
 
 **Lockout protection.** Failed logins are rate-limited per IP, with a progressive lockout per account and IP, so failures from elsewhere don't lock you out. An account is locked for everyone only after 100 failures in a day. `php artisan user:password` ends a lockout. Passwords are bcrypt-hashed with a configurable minimum length (`AUTH_PASSWORD_MIN_LENGTH`, default 12).
 
+**Sessions.** A session ends after 2 hours without activity (`SESSION_LIFETIME`, in minutes), 30 days after signing in (`AUTH_SESSION_MAX_DAYS`, 0 turns this off), and as soon as the account is disabled.
+
 **Secrets.** SMTP passwords and every destination's credentials (tokens, passwords, webhook URLs, header and query values) are encrypted at rest, never sent to the browser (only a mask is shown) and never included in exports.
 
 **Outbound webhooks.** ntfy, webhook and Discord URLs are validated against SSRF: they must resolve to public addresses, with no redirects and a response-size cap. To target a self-hosted endpoint on your LAN (e.g. ntfy), allow its exact hostname via `WEBHOOK_ALLOWED_HOSTS=ntfy.home.lan`.

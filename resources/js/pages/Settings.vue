@@ -509,7 +509,7 @@ onMounted(() => {
                         <label for="setting-languages" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Languages</label>
                         <div class="flex flex-wrap gap-1 mb-2" v-if="globalLangs.length">
                             <span v-for="l in globalLangs" :key="l" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">
-                                {{ l }} <button @click="removeLang(l)" class="hover:text-red-500"><X class="w-3 h-3" /></button>
+                                {{ l }} <button type="button" :aria-label="`Remove ${l}`" @click="removeLang(l)" class="hover:text-red-500"><X class="w-3 h-3" /></button>
                             </span>
                         </div>
                         <div class="flex gap-2">
@@ -522,7 +522,7 @@ onMounted(() => {
                         <label for="setting-keywords" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Keywords</label>
                         <div class="flex flex-wrap gap-1 mb-2" v-if="globalKws.length">
                             <span v-for="k in globalKws" :key="k" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">
-                                {{ k }} <button @click="removeKw(k)" class="hover:text-red-500"><X class="w-3 h-3" /></button>
+                                {{ k }} <button type="button" :aria-label="`Remove ${k}`" @click="removeKw(k)" class="hover:text-red-500"><X class="w-3 h-3" /></button>
                             </span>
                         </div>
                         <div class="flex gap-2">

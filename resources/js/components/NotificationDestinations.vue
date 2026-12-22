@@ -232,16 +232,16 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                         <p v-if="d.missing.length" class="text-xs text-amber-700 dark:text-amber-400 mt-0.5">Missing: {{ d.missing.map(k => LABELS[k] ?? k).join(', ') }}</p>
                     </div>
                     <div class="flex items-center gap-0.5 shrink-0">
-                        <button type="button" @click="test(d)" :disabled="testing === d.id" v-tooltip="'Send a test alert'" aria-label="Send a test alert"
+                        <button type="button" @click="test(d)" :disabled="testing === d.id" v-tooltip="'Send a test alert'" :aria-label="`Send a test alert to ${d.name}`"
                             class="p-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-50 transition-colors">
                             <Loader2 v-if="testing === d.id" class="w-4 h-4 animate-spin" />
                             <Send v-else class="w-4 h-4" />
                         </button>
-                        <button type="button" @click="openEdit(d)" v-tooltip="'Edit'" aria-label="Edit"
+                        <button type="button" @click="openEdit(d)" v-tooltip="'Edit'" :aria-label="`Edit ${d.name}`"
                             class="p-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
                             <SquarePen class="w-4 h-4" />
                         </button>
-                        <button type="button" @click="deleting = d" v-tooltip="'Delete'" aria-label="Delete"
+                        <button type="button" @click="deleting = d" v-tooltip="'Delete'" :aria-label="`Delete ${d.name}`"
                             class="p-2 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
                             <Trash2 class="w-4 h-4" />
                         </button>
@@ -372,7 +372,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                                     :aria-invalid="!!err(`config.${list}.${i}`)" :class="[input, 'sm:w-2/5']" />
                                                 <input v-model="row.value" type="password" autocomplete="new-password" :placeholder="rowPlaceholder(row)" :aria-label="list === 'query' ? 'Parameter value' : 'Header value'"
                                                     :aria-invalid="!!err(`secrets.${list}.${i}`)" :class="input" />
-                                                <button type="button" @click="form.rows[list].splice(i, 1)" aria-label="Remove" class="px-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-red-500 hover:bg-gray-50 dark:hover:bg-zinc-800">
+                                                <button type="button" @click="form.rows[list].splice(i, 1)" :aria-label="`Remove ${row.name || (list === 'query' ? 'parameter' : 'header')}`" class="px-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-red-500 hover:bg-gray-50 dark:hover:bg-zinc-800">
                                                     <X class="w-4 h-4" />
                                                 </button>
                                             </div>

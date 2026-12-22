@@ -1,8 +1,11 @@
 name: tests
 
+# docker-publish runs this for main and for releases.
 on:
   push:
+    branches-ignore: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read

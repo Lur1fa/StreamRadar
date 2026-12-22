@@ -176,7 +176,12 @@ class SettingsController extends Controller
                 if (isset($parts['when'])) {
                     $ids = $parts['when']['category_ids'] ?? [];
                     unset($parts['when']['category_ids']);
-                    $parts['when']['category_twitch_ids'] = array_values(array_filter(array_map(fn ($id) => $twitchIds[$id] ?? null, $ids ?? [])));
+                    $found = array_values(array_filter(array_map(fn ($id) => $twitchIds[$id] ?? null, $ids ?? [])));
+                    if ($ids && ! $found) {
+                        unset($parts['when']['category_tags']); // All gone: say nothing, as none would mean any category.
+                    } else {
+                        $parts['when']['category_twitch_ids'] = $found;
+                    }
                 }
 
                 return ['name' => $preset->name, 'parts' => $parts];

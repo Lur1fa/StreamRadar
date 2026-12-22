@@ -17,6 +17,7 @@ const props = defineProps<{
 const showNew = ref(false);
 const newForm = useForm({ tag: '', min_viewers: null as number | null, min_avg_viewers: null as number | null, languages: [] as string[], keywords: [] as string[] });
 const { input: newLangInput, add: addNewLang, remove: removeNewLang } = useChipInput(() => newForm.languages, v => (newForm.languages = v), { lowercase: true });
+const { input: newKwInput, add: addNewKw, remove: removeNewKw } = useChipInput(() => newForm.keywords, v => (newForm.keywords = v));
 const freeTags = computed(() => props.availableTags.filter(t => !props.tagFilters.some(tf => tf.tag === t)));
 
 const root = ref<HTMLElement | null>(null);
@@ -38,9 +39,12 @@ function focusAfterCreate(tag: string) {
 
 function submitNew() {
     const tag = newForm.tag;
+    // Also what was typed but not added yet.
+    addNewLang();
+    addNewKw();
     newForm.post('/tracking/tag-filters', { preserveScroll: true, onSuccess: () => { newForm.reset(); showNew.value = false; focusAfterCreate(tag); } });
 }
-function cancelNew() { showNew.value = false; newForm.reset(); newForm.clearErrors(); focusLater('[data-new-button]'); }
+function cancelNew() { showNew.value = false; newForm.reset(); newLangInput.value = ''; newKwInput.value = ''; newForm.clearErrors(); focusLater('[data-new-button]'); }
 
 const deleting = ref<TagFilter | null>(null);
 function confirmRemove() {
@@ -58,14 +62,15 @@ function confirmRemove() {
 const editingId = ref<number | null>(null);
 const editForm = useForm({ min_viewers: null as number | null, min_avg_viewers: null as number | null, languages: [] as string[], keywords: [] as string[] });
 const { input: editLangInput, add: addEditLang, remove: removeEditLang } = useChipInput(() => editForm.languages, v => (editForm.languages = v), { lowercase: true });
+const { input: editKwInput, add: addEditKw, remove: removeEditKw } = useChipInput(() => editForm.keywords, v => (editForm.keywords = v));
 function startEdit(tf: TagFilter) {
     editingId.value = tf.id;
     editForm.min_viewers = tf.min_viewers ?? null;
     editForm.min_avg_viewers = tf.min_avg_viewers ?? null;
     editForm.languages = [...(tf.languages ?? [])];
-    // Not editable here, but sent with the form: keep what is stored.
     editForm.keywords = [...(tf.keywords ?? [])];
     editLangInput.value = '';
+    editKwInput.value = '';
     focusLater('[data-edit-first]');
 }
 function closeEdit(tf: TagFilter) {
@@ -74,6 +79,8 @@ function closeEdit(tf: TagFilter) {
     focusLater(`[data-edit="${tf.id}"]`);
 }
 function saveEdit(tf: TagFilter) {
+    addEditLang();
+    addEditKw();
     editForm.put(`/tracking/tag-filters/${tf.id}`, { preserveScroll: true, onSuccess: () => closeEdit(tf) });
 }
 
@@ -110,6 +117,16 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
                 </div>
                 <FieldError :message="newForm.errors.languages" />
             </div>
+            <div>
+                <div v-if="newForm.keywords.length" class="flex flex-wrap gap-1 mb-1">
+                    <span v-for="k in newForm.keywords" :key="k" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">{{ k }} <button type="button" :aria-label="`Remove ${k}`" class="hover:text-red-500" @click="removeNewKw(k)"><X class="w-3 h-3" /></button></span>
+                </div>
+                <div class="flex gap-2">
+                    <input v-model="newKwInput" placeholder="Keyword in the title" aria-label="Keyword" class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none" @keydown.enter.prevent="addNewKw" />
+                    <button type="button" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700" @click="addNewKw">Add</button>
+                </div>
+                <FieldError :message="newForm.errors.keywords" />
+            </div>
             <div class="flex gap-2">
                 <button type="submit" :disabled="!newForm.tag || newForm.processing" class="px-3 py-1.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">Create</button>
                 <button type="button" class="px-3 py-1.5 text-sm font-medium text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg transition-colors" @click="cancelNew">Cancel</button>
@@ -141,6 +158,16 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
                             <button type="button" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-700 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-600" @click="addEditLang">Add</button>
                         </div>
                         <FieldError :message="editForm.errors.languages" />
+                    </div>
+                    <div>
+                        <div v-if="editForm.keywords.length" class="flex flex-wrap gap-1 mb-1">
+                            <span v-for="k in editForm.keywords" :key="k" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">{{ k }} <button type="button" :aria-label="`Remove ${k}`" class="hover:text-red-500" @click="removeEditKw(k)"><X class="w-3 h-3" /></button></span>
+                        </div>
+                        <div class="flex gap-2">
+                            <input v-model="editKwInput" placeholder="Keyword in the title" aria-label="Keyword" class="flex-1 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none" @keydown.enter.prevent="addEditKw" />
+                            <button type="button" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-700 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-600" @click="addEditKw">Add</button>
+                        </div>
+                        <FieldError :message="editForm.errors.keywords" />
                     </div>
                     <div class="flex gap-2">
                         <button type="submit" :disabled="editForm.processing" class="px-3 py-1.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">Save</button>

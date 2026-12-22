@@ -1,8 +1,8 @@
-import type { AlertRule, Category, TitlePhrase } from '@/types';
+import type { AlertRule, AlertRuleFields, Category, TitlePhrase } from '@/types';
 
 /** Sentences for the list of alert rules. Only type imports: tested with Node. */
 
-type When = Pick<AlertRule, 'notify_on_stream_start' | 'notify_on_category_change' | 'category_tags' | 'category_ids'> & { category_id?: number | null };
+type When = Pick<AlertRule, 'notify_on_stream_start' | 'notify_on_category_change' | 'category_tags' | 'category_ids'> & { category_id?: number | null; lost_category?: string | null };
 type OnlyIf = Pick<AlertRule, 'min_viewers' | 'min_avg_viewers' | 'language' | 'keywords'>;
 
 export function quoteAll(words: readonly (string | TitlePhrase)[]): string {
@@ -20,11 +20,29 @@ export function describeTrigger(rule: When): string {
     return [rule.notify_on_stream_start && 'goes live', rule.notify_on_category_change && 'changes category'].filter(Boolean).join(' or ');
 }
 
+const GONE = 'a category you no longer follow';
+
 /** "Chess, Retro", "speedrun categories" or "any category" */
 export function describeWhere(rule: When, categories: readonly Pick<Category, 'id' | 'name'>[]): string {
+    if (typeof rule.lost_category === 'string') return rule.lost_category ? `${rule.lost_category} (no longer followed)` : GONE;
     if (rule.category_tags?.length) return `${rule.category_tags.join(', ')} categories`;
-    const names = ruleCategoryIds(rule).map((id) => categories.find((c) => c.id === id)?.name).filter(Boolean);
-    return names.length ? names.join(', ') : 'any category';
+    const ids = ruleCategoryIds(rule);
+    const names = ids.map((id) => categories.find((c) => c.id === id)?.name).filter(Boolean);
+    return names.join(', ') || (ids.length ? GONE : 'any category');
+}
+
+/** What the form still needs: "a specific channel" without one would be saved as anyone, no categories as any category. */
+export function missingChoices(
+    fields: Pick<AlertRuleFields, 'streamer_login' | 'category_ids' | 'category_tags'>,
+    channelMode: 'anyone' | 'specific',
+    categoryMode: 'any' | 'specific' | 'tagged',
+    categoryIds: readonly number[],
+): string[] {
+    return [
+        channelMode === 'specific' && !fields.streamer_login.trim() && 'Enter a channel, or choose “anyone”.',
+        categoryMode === 'specific' && !fields.category_ids.some((id) => categoryIds.includes(id)) && 'Choose at least one category, or “any category”.',
+        categoryMode === 'tagged' && !fields.category_tags.length && 'Choose at least one tag, or “any category”.',
+    ].filter((message) => message !== false);
 }
 
 /** "100+ viewers · en · title has “any%”"; '' when there is no condition. */

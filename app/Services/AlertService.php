@@ -8,11 +8,13 @@ use App\Models\HistoryEvent;
 use App\Models\NotificationDestination;
 use App\Models\Stream;
 use App\Models\StreamAlertTracking;
+use App\Models\TrackedChannel;
 use App\Services\Http\SafeHttpClient;
 use App\Services\Mail\SmtpSettings;
 use App\Services\Notifications\AlertPresenter;
 use App\Services\Notifications\DeliveryFailed;
 use App\Services\Notifications\DestinationType;
+use App\Services\Notifications\NoMailServer;
 use App\Support\Brand;
 use App\Support\Redactor;
 use App\Support\Text;
@@ -35,6 +37,7 @@ class AlertService
     public function checkAlerts(Stream $stream, ?Stream $oldStream, bool $silent = false): array
     {
         $triggeredAlerts = [];
+        $muted = null;
         // Only the rules of the account this stream row belongs to.
         $rules = AlertRule::ownedBy((int) $stream->owner_id)->where('is_active', true)->get();
 
@@ -43,29 +46,11 @@ class AlertService
                 continue;
             }
 
-            $isNewStream = ! $oldStream;
-
-            if ($isNewStream && ! $rule->notify_on_stream_start) {
+            if (! self::isNews($rule, $stream, $oldStream)) {
                 continue;
             }
 
-            $categoryChanged = $oldStream && $rule->notify_on_category_change && $oldStream->game_name !== $stream->game_name;
-
-            if ($oldStream && ! $categoryChanged) {
-                if ($rule->matchesStream($oldStream)) {
-                    continue;
-                }
-
-                // A rerun became the real show: a late "goes live", once per broadcast.
-                if ($rule->excludes($oldStream) && (! $rule->notify_on_stream_start || self::hasSeen($rule, $stream))) {
-                    continue;
-                }
-            }
-
-            if ($rule->match_mode === 'first_time' && self::hasSeen($rule, $stream)) {
-                continue;
-            }
-
+            $silent = $silent || ($muted ??= self::isMuted($stream));
             self::track($rule, $stream, triggered: ! $silent);
 
             if (! $silent) {
@@ -87,6 +72,35 @@ class AlertService
         return $triggeredAlerts;
     }
 
+    /** Whether a stream that a rule matches is a reason to alert: it went live for the rule (once per broadcast) or changed category. */
+    private static function isNews(AlertRule $rule, Stream $stream, ?Stream $oldStream): bool
+    {
+        $changed = $oldStream !== null && $rule->notify_on_category_change && $oldStream->game_name !== $stream->game_name;
+        if ($oldStream !== null && ! $changed && (! $rule->notify_on_stream_start || $rule->matchesStream($oldStream))) {
+            return false;
+        }
+
+        $seen = StreamAlertTracking::where('alert_rule_id', $rule->id)->where('stream_twitch_id', $stream->twitch_id)->first();
+        if ($seen === null) {
+            return $changed || $rule->notify_on_stream_start;
+        }
+        if ($rule->match_mode === 'first_time') {
+            return false;
+        }
+
+        // Back after it was dropped, for example by a filter.
+        return $changed || ($oldStream === null && $rule->notify_on_category_change
+            && $seen->game_name !== null && $seen->game_name !== $stream->game_name);
+    }
+
+    /** Only kept because of a category that has its notifications off. */
+    private static function isMuted(Stream $stream): bool
+    {
+        return $stream->category !== null
+            && ! $stream->category->notifications_enabled
+            && ! TrackedChannel::follows((int) $stream->owner_id, strtolower($stream->user_login));
+    }
+
     public function seedTrackingForRule(AlertRule $rule): void
     {
         foreach (Stream::ownedBy((int) $rule->owner_id)->get() as $stream) {
@@ -104,13 +118,8 @@ class AlertService
     {
         StreamAlertTracking::updateOrCreate(
             ['alert_rule_id' => $rule->id, 'stream_twitch_id' => $stream->twitch_id],
-            ['streamer_login' => $stream->user_login, ...($triggered ? ['triggered_at' => now()] : [])],
+            ['streamer_login' => $stream->user_login, 'game_name' => $stream->game_name, ...($triggered ? ['triggered_at' => now()] : [])],
         );
-    }
-
-    private static function hasSeen(AlertRule $rule, Stream $stream): bool
-    {
-        return StreamAlertTracking::where('alert_rule_id', $rule->id)->where('stream_twitch_id', $stream->twitch_id)->exists();
     }
 
     /**
@@ -445,6 +454,10 @@ class AlertService
     private function sendEmail(NotificationDestination $destination, array $alerts): void
     {
         SmtpSettings::apply();
+        // Laravel's default without a mail server: messages only go to a log.
+        if (config('mail.default') === 'log') {
+            throw new NoMailServer('No mail server is set up yet.');
+        }
 
         $prefix = trim((string) ($destination->config['subject_prefix'] ?? ''));
 

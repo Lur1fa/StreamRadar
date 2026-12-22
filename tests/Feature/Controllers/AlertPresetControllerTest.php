@@ -102,6 +102,16 @@ test('a preset whose categories are gone leaves a rule its own', function () {
         ->and($rule->fresh()->notify_on_category_change)->toBeTrue();
 });
 
+test('a preset with categories lets a rule that lost its own go on', function () {
+    $category = Category::factory()->create();
+    $preset = AlertPreset::factory()->create(['parts' => ['when' => ['notify_on_stream_start' => true, 'notify_on_category_change' => false, 'category_ids' => [$category->id], 'category_tags' => null]]]);
+    $rule = AlertRule::factory()->create(['lost_category' => 'Chess']);
+
+    $this->post("/alerts/presets/{$preset->id}/apply", ['rule_ids' => [$rule->id]]);
+
+    expect($rule->fresh()->lost_category)->toBeNull();
+});
+
 test('another account\'s preset looks like it does not exist', function () {
     $preset = AlertPreset::factory()->for(User::factory(), 'owner')->create();
     $rule = AlertRule::factory()->create();
@@ -127,5 +137,10 @@ test('presets follow the account\'s data', function () {
     expect(AlertPreset::ownedBy($to)->count())->toBe(1);
 
     $data->purge($to);
+    expect(AlertPreset::count())->toBe(0);
+});
+
+test('a preset takes only a language Twitch has', function () {
+    $this->post('/alerts/presets', ['name' => 'English', 'parts' => ['only_if' => ['language' => 'english']]])->assertSessionHasErrors(['parts.only_if.language' => 'Twitch does not accept: english']);
     expect(AlertPreset::count())->toBe(0);
 });

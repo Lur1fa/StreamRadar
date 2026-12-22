@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\NotificationDestination;
 use App\Models\TrackedChannel;
 use App\Models\User;
+use App\Rules\TwitchLanguage;
 use App\Services\AlertRuleInput;
 use App\Services\AlertService;
 use App\Services\AlertTemplateRenderer;
@@ -15,11 +16,14 @@ use App\Services\AlertTemplateValidator;
 use App\Services\Mail\SmtpSettings;
 use App\Services\Notifications\DestinationType;
 use App\Services\Notifications\SampleAlerts;
+use App\Services\Twitch\TwitchUnavailable;
 use App\Services\TwitchUserLookup;
+use App\Support\Twitch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -93,7 +97,7 @@ class AlertController extends Controller
 
     public function update(Request $request, AlertRule $alert, TwitchUserLookup $lookup): RedirectResponse
     {
-        $alert->update($this->prepare($request, $request->validate($this->rules($request, creating: false)), $lookup));
+        $alert->update($this->prepare($request, $request->validate($this->rules($request, creating: false)), $lookup, $alert->streamer_login));
 
         return back()->with('success', 'Alert rule updated.');
     }
@@ -132,33 +136,49 @@ class AlertController extends Controller
             'streamer_login' => ['nullable', 'string', 'max:255'],
             'category_id' => ['nullable', Rule::exists('categories', 'id')->where('owner_id', $request->user()->id)],
             ...AlertRuleInput::rules($creating),
+            'language' => ['nullable', 'string', new TwitchLanguage],
         ];
     }
 
     /**
      * Validated input as stored (AlertRuleInput), the streamer login lower-cased
-     * and tracked.
+     * and tracked. `$current` is the channel the rule already has.
      *
      * @param  array<string, mixed>  $validated
      * @return array<string, mixed>
      */
-    private function prepare(Request $request, array $validated, TwitchUserLookup $lookup): array
+    private function prepare(Request $request, array $validated, TwitchUserLookup $lookup, ?string $current = null): array
     {
         if (! empty($validated['streamer_login'])) {
-            $validated['streamer_login'] = strtolower($validated['streamer_login']);
-            $this->ensureChannelTracked($request->user(), $validated['streamer_login'], $lookup);
+            $validated['streamer_login'] = ltrim(strtolower(trim($validated['streamer_login'])), '@');
+            $this->ensureChannelTracked($request->user(), $validated['streamer_login'], $lookup, $current);
+        }
+        if (! empty($validated['language'])) {
+            $validated['language'] = strtolower($validated['language']);
+        }
+
+        if (array_key_exists('category_ids', $validated)) {
+            $validated['lost_category'] = null;
         }
 
         return app(AlertRuleInput::class)->prepare($request->user(), $validated);
     }
 
-    private function ensureChannelTracked(User $owner, string $login, TwitchUserLookup $lookup): void
+    /** @throws ValidationException when Twitch has no such channel, unless the rule already had it */
+    private function ensureChannelTracked(User $owner, string $login, TwitchUserLookup $lookup, ?string $current): void
     {
         if (TrackedChannel::ownedBy($owner)->where('user_login', $login)->exists()) {
             return;
         }
 
-        $user = $lookup->tryFind($login);
+        try {
+            $user = preg_match(Twitch::LOGIN_PATTERN, $login) === 1 ? $lookup->find($login) : null;
+            if ($user === null && $login !== $current) {
+                throw ValidationException::withMessages(['streamer_login' => "Channel \"{$login}\" not found on Twitch."]);
+            }
+        } catch (TwitchUnavailable) {
+            $user = null; // Carry on with what was typed.
+        }
         $userId = $user['id'] ?? $login;
 
         if (TrackedChannel::ownedBy($owner)->where('twitch_user_id', $userId)->exists()) {

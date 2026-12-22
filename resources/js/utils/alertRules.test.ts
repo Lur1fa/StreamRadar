@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeExclude, describeOnlyIf, describeTrigger, describeWhere, ruleCategoryIds } from './alertRules.ts';
+import { describeExclude, describeOnlyIf, describeTrigger, describeWhere, missingChoices, ruleCategoryIds } from './alertRules.ts';
 
 const when = { notify_on_stream_start: true, notify_on_category_change: false, category_tags: null, category_ids: null, category_id: null };
 const categories = [{ id: 1, name: 'Chess' }, { id: 2, name: 'Retro' }];
@@ -30,4 +30,21 @@ test('names what keeps a rule quiet', () => {
     const phrase = (text: string) => ({ text, whole_word: true, case: false });
     assert.equal(describeExclude({ titles: [phrase('rerun'), phrase('replay')], tags: ['Rerun'], channels: ['replays'] }), 'title has “rerun”, “replay” · tagged Rerun · channel is @replays');
     assert.equal(describeExclude(null), '');
+});
+
+test('names the category a rule lost, never any category', () => {
+    assert.equal(describeWhere({ ...when, lost_category: 'Chess' }, categories), 'Chess (no longer followed)');
+    assert.equal(describeWhere({ ...when, lost_category: '' }, categories), 'a category you no longer follow');
+    assert.equal(describeWhere({ ...when, category_ids: [9] }, categories), 'a category you no longer follow');
+});
+
+test('a choice of something specific must name it', () => {
+    const fields = { streamer_login: '', category_ids: [] as number[], category_tags: [] as string[] };
+    assert.deepEqual(missingChoices(fields, 'anyone', 'any', [1]), []);
+    assert.equal(missingChoices(fields, 'specific', 'specific', [1]).length, 2);
+    assert.equal(missingChoices({ ...fields, streamer_login: ' ' }, 'specific', 'any', [1]).length, 1);
+    assert.equal(missingChoices(fields, 'anyone', 'tagged', [1]).length, 1);
+    assert.deepEqual(missingChoices({ streamer_login: 'a', category_ids: [1], category_tags: [] }, 'specific', 'specific', [1]), []);
+    // A category that is no longer followed has no checkbox.
+    assert.equal(missingChoices({ ...fields, category_ids: [9] }, 'anyone', 'specific', [1]).length, 1);
 });

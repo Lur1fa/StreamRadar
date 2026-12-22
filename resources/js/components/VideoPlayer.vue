@@ -15,6 +15,7 @@ import { useRewind } from '@/composables/useRewind';
 import { useVodExtras } from '@/composables/useVodExtras';
 import { initialWatch, nextStep } from '@/utils/latencyWatch';
 import { clickAction, wheelStep } from '@/utils/playerInput';
+import { startPosition as startPositionOf } from '@/utils/playerSession';
 import { AUTO, clipLevel, isQuality, matchLevel } from '@/utils/quality';
 import type { ClipFile, LevelOption, Quality } from '@/utils/quality';
 import { behindLabel, LIVE_WITHIN, LONG_PAUSE_MS, momentLabel, steady } from '@/utils/rewind';
@@ -163,7 +164,7 @@ async function start() {
     pausedAt.value = null;
     rewind.reset();
     const url = rewound.value ? recordingSrc() : props.src;
-    const startPosition = atLive.value ? -1 : lastTime > 0 ? lastTime : (props.startAt ?? -1);
+    const startPosition = startPositionOf(atLive.value, lastTime, props.startAt);
     // Resuming after a rebuild is not a viewer seek; opening at `startAt` is.
     userSeekAt = 0;
     if (!atLive.value && lastTime <= 0 && startPosition > 0) expectUserSeek();
@@ -279,7 +280,7 @@ async function start() {
         instance.attachMedia(el);
     } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
         el.src = url;
-        if (startPosition > 0) el.addEventListener('loadedmetadata', () => { el.currentTime = startPosition; }, { once: true });
+        if (startPosition >= 0) el.addEventListener('loadedmetadata', () => { el.currentTime = startPosition; }, { once: true });
         if (wantsPlay) play();
     } else {
         giveUp('This browser cannot play the stream', false);

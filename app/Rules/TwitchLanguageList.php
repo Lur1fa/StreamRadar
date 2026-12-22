@@ -6,12 +6,12 @@ use App\Support\Twitch;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
-/** A JSON list of language codes Twitch accepts (Twitch::LANGUAGES). */
+/** Language codes Twitch accepts (Twitch::LANGUAGES), as a list or as a JSON list. */
 class TwitchLanguageList implements ValidationRule
 {
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $codes = is_string($value) ? json_decode($value, true) : null;
+        $codes = is_string($value) ? json_decode($value, true) : $value;
 
         if (! is_array($codes) || ! array_is_list($codes)) {
             $fail('The :attribute must be a list of language codes Twitch accepts.');

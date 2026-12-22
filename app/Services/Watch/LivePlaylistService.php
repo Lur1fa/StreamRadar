@@ -148,6 +148,9 @@ class LivePlaylistService
             $state['ad'] = null;
             $timeline = LiveTimeline::fromState($state);
         } else {
+            if ($upstream->ended) {
+                $this->playback->forgetMaster($login);
+            }
             $this->followAds($login, (string) $source, $upstream);
             try {
                 $this->ingest($login, $timeline, $upstream);

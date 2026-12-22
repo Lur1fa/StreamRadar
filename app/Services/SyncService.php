@@ -326,7 +326,10 @@ class SyncService
                     continue; // Twitch could not confirm: end nothing rather than record a false offline.
                 }
 
-                HistoryEvent::createFor($account, ['type' => HistoryEvent::STREAM_OFFLINE, ...HistoryEvent::streamColumns($stream)]);
+                // Still live in another category: gone from the matches, not offline.
+                if (($now['id'] ?? null) !== $stream->twitch_id) {
+                    HistoryEvent::createFor($account, ['type' => HistoryEvent::STREAM_OFFLINE, ...HistoryEvent::streamColumns($stream)]);
+                }
             }
 
             $stream->delete();

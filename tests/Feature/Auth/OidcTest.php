@@ -276,6 +276,31 @@ test('group claims can map a user to the admin role', function () {
     expect($user->role)->toBe('admin');
 });
 
+test('a listed admin e-mail only gives the admin role when the provider verified it', function (array $claims, string $role) {
+    $kp = oidcKeypair();
+    app()->instance('oidc_test_jwk', $kp['jwk']);
+    configureOidc($kp['jwk'], ['oidc.admin_emails' => ['alice@example.com']]);
+    Log::spy();
+
+    $store = freshStore();
+    $service = driveOidc($store, $kp['private'], $claims);
+    Http::fake([ISSUER.'/userinfo' => Http::response(['sub' => 'subject-123'])]);
+    $callback = Request::create('/auth/oidc/callback', 'GET', ['state' => $store->get('__state'), 'code' => 'c']);
+    $callback->setLaravelSession($store);
+
+    $user = $service->resolveUser($service->handleCallback($callback));
+
+    expect($user->role)->toBe($role);
+    $aboutAdminEmails = fn ($message) => str_contains($message, 'OIDC_ADMIN_EMAILS');
+    $role === 'admin'
+        ? Log::shouldNotHaveReceived('warning', $aboutAdminEmails)
+        : Log::shouldHaveReceived('warning')->withArgs($aboutAdminEmails)->once();
+})->with([
+    'verified' => [['email_verified' => true], 'admin'],
+    'not verified' => [['email_verified' => false], 'user'],
+    'no verified claim' => [['email_verified' => null], 'user'],
+]);
+
 test('the admin group is honoured when the provider only releases it from userinfo', function () {
     $kp = oidcKeypair();
     app()->instance('oidc_test_jwk', $kp['jwk']);

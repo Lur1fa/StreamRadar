@@ -418,8 +418,14 @@ class OidcService
         $claimValues = is_array($claim) ? $claim : [$claim];
         $claimValues = array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $claimValues);
 
-        $isAdmin = array_intersect($adminValues, $claimValues) !== []
-            || ($identity->email && in_array($identity->email, $adminEmails, true));
+        $hasAdminValue = array_intersect($adminValues, $claimValues) !== [];
+        $hasAdminEmail = $identity->email && in_array($identity->email, $adminEmails, true);
+
+        if (! $hasAdminValue && $hasAdminEmail && ! $identity->emailVerified) {
+            Log::warning('OIDC role mapping: an e-mail listed in OIDC_ADMIN_EMAILS was ignored because the provider did not mark it as verified (email_verified). Have the provider send that claim, or map admins with OIDC_ADMIN_VALUES.');
+        }
+
+        $isAdmin = $hasAdminValue || ($hasAdminEmail && $identity->emailVerified);
 
         $target = $isAdmin ? User::ROLE_ADMIN : User::ROLE_USER;
         if ($user->role === $target) {

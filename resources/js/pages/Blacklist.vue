@@ -20,12 +20,15 @@ const activeTab = ref(props.tab || 'channels');
 const inputValue = ref('');
 const inputEl = ref<HTMLInputElement | null>(null);
 
-// Focus input when tab changes or on mount
+// Not on touch screens: focus would open the keyboard over the list.
+function focusInput() {
+    if (window.matchMedia('(pointer: fine)').matches) inputEl.value?.focus();
+}
 watch(activeTab, () => {
     inputValue.value = '';
-    setTimeout(() => inputEl.value?.focus(), 50);
+    setTimeout(focusInput, 50);
 });
-onMounted(() => setTimeout(() => inputEl.value?.focus(), 100));
+onMounted(() => setTimeout(focusInput, 100));
 
 const tabConfig = [
     { key: 'channels', label: 'Channels', icon: User, placeholder: 'Channel to block...', type: 'channel' },

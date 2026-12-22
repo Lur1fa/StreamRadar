@@ -259,13 +259,15 @@ With `OIDC_AUTO_PROVISION=false` only people who already have an account can use
 
 The redirect URI is `https://your-host/auth/oidc/callback`. SSO is additive: local password login stays available (set `AUTH_LOCAL_LOGIN=false` to require SSO), and the `user:*` commands always work, so an unreachable identity provider never locks admins out.
 
-**Lockout protection.** Failed logins are rate-limited per IP, with a progressive lockout per account and IP, so failures from elsewhere don't lock you out. An account is locked for everyone only after 100 failures in a day. `php artisan user:password` ends a lockout. Passwords are bcrypt-hashed with a configurable minimum length (`AUTH_PASSWORD_MIN_LENGTH`, default 12).
+**Lockout protection.** Failed logins are rate-limited per IP, with a progressive lockout per account and IP, so failures from elsewhere don't lock you out. An account is locked for everyone only after 100 failures in a day. `php artisan user:password` ends a lockout, and also enables the account again if an administrator had disabled it. Passwords are bcrypt-hashed with a configurable minimum length (`AUTH_PASSWORD_MIN_LENGTH`, default 12).
 
 **Sessions.** A session ends after 2 hours without activity (`SESSION_LIFETIME`, in minutes), 30 days after signing in (`AUTH_SESSION_MAX_DAYS`, 0 turns this off), and as soon as the account is disabled.
 
 **Secrets.** SMTP passwords and every destination's credentials (tokens, passwords, webhook URLs, header and query values) are encrypted at rest, never sent to the browser (only a mask is shown) and never included in exports.
 
 **Outbound webhooks.** ntfy, webhook and Discord URLs are validated against SSRF: they must resolve to public addresses, with no redirects and a response-size cap. To target a self-hosted endpoint on your LAN (e.g. ntfy), allow its exact hostname via `WEBHOOK_ALLOWED_HOSTS=ntfy.home.lan`.
+
+**More settings.** `.env.example` lists every environment variable for sign-in, single sign-on and webhooks with its default.
 
 **Log.** Sign-ins, account changes and backups are logged with the account id and IP address. Read them with `docker compose logs streamradar`; `LOG_CHANNEL=stack` writes to a file inside the container instead.
 
@@ -288,12 +290,13 @@ Run them inside the container: `docker compose exec streamradar php artisan <com
 | Command | Description |
 |---------|-------------|
 | `php artisan streams:sync --force` | Sync the streams of every account now. Without `--force` it does nothing while automatic syncing is off or not due yet |
+| `php artisan twitch:check` | Check the connection to Twitch: GraphQL, playback token, playlist, video chunk and chat |
 | `php artisan auth:setup-token` | Print a one-time token to create the first admin on `/setup` |
 | `php artisan user:create --admin` | Create a user account (admin or user) |
-| `php artisan user:password <email>` | Reset an account's password (recovery) |
+| `php artisan user:password <email>` | Set a new password, end a lockout and enable the account again if it was disabled. To keep someone out, disable the account again afterwards |
 | `php artisan user:role <email> <role>` | Change an account's role |
 | `php artisan user:list` | List accounts |
-| `php artisan user:move-data <from> <to>` | Move one account's followed categories and channels, alerts, block list, history, alert presets and alert destinations to another account |
+| `php artisan user:move-data <from> <to>` | Move one account's followed categories and channels, alerts, block list, history, watch positions, alert presets and alert destinations to another account |
 | `php artisan user:delete <email>` | Delete an account |
 
 ## License

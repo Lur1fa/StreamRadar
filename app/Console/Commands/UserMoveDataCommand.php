@@ -14,7 +14,7 @@ class UserMoveDataCommand extends Command
                             {--replace : Delete the target account\'s own followed categories and channels, alerts, block list and history first}
                             {--force : Do not ask for confirmation}';
 
-    protected $description = 'Move followed categories and channels, alerts, block list, history and alert destinations from one account to another';
+    protected $description = 'Move followed categories and channels, alerts, block list, history, watch positions, alert presets and alert destinations from one account to another';
 
     public function handle(AccountDataService $accounts): int
     {
@@ -88,6 +88,7 @@ class UserMoveDataCommand extends Command
             'alert_rules' => 'Alerts',
             'alert_presets' => 'Alert presets',
             'notification_destinations' => 'Alert destinations',
+            'watch_positions' => 'Watch positions',
             'streams' => 'Live streams',
             'history_events' => 'History events',
             'settings' => 'Account settings (filters, appearance)',

@@ -11,6 +11,7 @@ beforeEach(function () {
 test('asks with Follow wording and keeps the account when declined', function () {
     $this->artisan('user:delete', ['email' => 'me@example.com'])
         ->expectsConfirmation('Delete me@example.com (user) together with its followed categories and channels, alerts, block list and history?', 'no')
+        ->expectsOutput('Nothing was deleted.')
         ->assertSuccessful();
 
     expect(User::where('email', 'me@example.com')->exists())->toBeTrue();

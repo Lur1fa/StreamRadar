@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue';
+import { ref, computed, nextTick, onMounted } from 'vue';
 import { Head, useForm, usePage, router, Link } from '@inertiajs/vue3';
 import { Key, RefreshCw, Check, ChevronDown, Filter, Mail, MessageSquare, MonitorPlay, X, Plus, Bell, Lock, Download, Upload, Eye } from 'lucide-vue-next';
 import LanguageBadge from '@/components/LanguageBadge.vue';
@@ -8,13 +8,12 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import NotificationDestinations from '@/components/NotificationDestinations.vue';
 import FieldError from '@/components/FieldError.vue';
 import SecretHint from '@/components/SecretHint.vue';
+import SaveBar from '@/components/SaveBar.vue';
 import TagFilterManager from '@/components/TagFilterManager.vue';
 import ChatSettings from '@/components/settings/ChatSettings.vue';
 import PlayerSettings from '@/components/settings/PlayerSettings.vue';
 import { useAuth } from '@/composables/useAuth';
-import { useElementHeight } from '@/composables/useElementHeight';
 import { scrollBehavior } from '@/utils/motion';
-import { bottomBar } from '@/composables/usePlayerHost';
 import { describeBackup } from '@/utils/backup';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useChipInput } from '@/composables/useChipInput';
@@ -42,17 +41,6 @@ const props = defineProps<{
 }>();
 const { isAdmin } = useAuth();
 const page = usePage();
-
-// The miniplayer moves up while the save bar shows.
-const saveBar = ref<HTMLElement | null>(null);
-useElementHeight(saveBar, bottomBar);
-const setScrollRoom = (height: number) => document.documentElement.style.setProperty('--bottom-bar', `${height}px`);
-watch(bottomBar, (height) => {
-    setScrollRoom(height);
-    // The bar appears while someone types: keep their field above it.
-    if (height) document.activeElement?.scrollIntoView({ block: 'nearest' });
-});
-onBeforeUnmount(() => setScrollRoom(0));
 
 // Settings of the installation (Twitch connection, scanning, SMTP server) are shared
 // by all accounts and only an administrator sees or sends them. Everything
@@ -703,36 +691,15 @@ onMounted(() => {
                 </div>
                 <p v-if="backupError" role="alert" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ backupError }}</p>
             </div>
-
-            <!-- Spacer for sticky bar -->
-            <div v-if="isFormDirty || errorList.length" :class="errorList.length ? 'h-40' : 'h-20'"></div>
         </div>
     </div>
 
-
-
-    <!-- Sticky Save Bar -->
-    <Transition
-        enter-active-class="transition ease-out duration-200"
-        enter-from-class="translate-y-full opacity-0"
-        enter-to-class="translate-y-0 opacity-100"
-        leave-active-class="transition ease-in duration-150"
-        leave-from-class="translate-y-0 opacity-100"
-        leave-to-class="translate-y-full opacity-0"
-    >
-        <div v-if="isFormDirty || errorList.length" ref="saveBar" class="fixed bottom-0 left-0 right-0 z-30 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md py-3 px-4" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px))">
-            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-end gap-3">
-                <div v-if="errorList.length" role="alert" class="flex-1 min-w-0 text-sm text-red-600 dark:text-red-400">
-                    <button type="button" @click="scrollToFirstError" class="font-medium hover:underline">Not saved: {{ errorList.length === 1 ? 'one field needs attention' : `${errorList.length} fields need attention` }}</button>
-                    <ul class="text-xs mt-0.5">
-                        <li v-for="e in errorList" :key="e.key" class="truncate"><span class="font-medium">{{ e.label }}:</span> {{ e.message }}</li>
-                    </ul>
-                </div>
-                <button @click="saveSettings" :disabled="form.processing"
-                    class="px-6 py-2.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors shadow-lg">
-                    {{ form.processing ? 'Saving...' : 'Save Settings' }}
-                </button>
-            </div>
+    <SaveBar :show="isFormDirty || errorList.length > 0" :saving="form.processing" @save="saveSettings">
+        <div v-if="errorList.length" role="alert" class="flex-1 min-w-0 text-sm text-red-600 dark:text-red-400">
+            <button type="button" @click="scrollToFirstError" class="font-medium hover:underline">Not saved: {{ errorList.length === 1 ? 'one field needs attention' : `${errorList.length} fields need attention` }}</button>
+            <ul class="text-xs mt-0.5">
+                <li v-for="e in errorList" :key="e.key" class="truncate"><span class="font-medium">{{ e.label }}:</span> {{ e.message }}</li>
+            </ul>
         </div>
-    </Transition>
+    </SaveBar>
 </template>

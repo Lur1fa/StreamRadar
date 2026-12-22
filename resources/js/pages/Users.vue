@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Users as UsersIcon, Plus, Trash2, ShieldCheck, Ban, KeyRound, X } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FieldError from '@/components/FieldError.vue';
+import SaveBar from '@/components/SaveBar.vue';
 import { useAuth } from '@/composables/useAuth';
 import { closeForm, confirmed } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
@@ -35,7 +36,6 @@ function closeNew() {
     showForm.value = false;
 }
 const unsavedUser = useUnsaved(form, () => showForm.value);
-useLeaveGuard(unsavedUser);
 
 function update(u: AuthUser, change: { role: Role } | { disabled: boolean }) {
     router.put(`/users/${u.id}`, change, { preserveScroll: true });
@@ -51,14 +51,8 @@ async function setRole(u: AuthUser, select: HTMLSelectElement) {
     update(u, { role });
 }
 
-const savingSso = ref(false);
-function setAutoProvision(enabled: boolean) {
-    router.put('/users/sso', { auto_provision: enabled }, {
-        preserveScroll: true,
-        onStart: () => { savingSso.value = true; },
-        onFinish: () => { savingSso.value = false; },
-    });
-}
+const ssoForm = useForm({ auto_provision: props.sso.autoProvision });
+useLeaveGuard(computed(() => unsavedUser.value || ssoForm.isDirty));
 
 async function toggleDisabled(u: AuthUser) {
     if (!u.disabled && !await confirmed({ title: `Disable ${u.name}?`, message: 'They are signed out everywhere and can’t sign in until you enable the account again. Their data stays.', confirmLabel: 'Disable' })) return;
@@ -125,9 +119,8 @@ async function remove(u: AuthUser) {
 
         <div v-if="sso.enabled" class="mb-6 bg-white dark:bg-zinc-900 rounded-xl px-5 py-4 shadow-sm dark:shadow-none">
             <label class="flex items-start gap-3 cursor-pointer">
-                <input type="checkbox" :checked="sso.autoProvision" :disabled="savingSso"
-                    @change="setAutoProvision(($event.target as HTMLInputElement).checked)"
-                    class="mt-0.5 rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800 disabled:opacity-50" />
+                <input type="checkbox" v-model="ssoForm.auto_provision"
+                    class="mt-0.5 rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" />
                 <span>
                     <span class="block text-sm font-medium text-gray-900 dark:text-white">Create accounts automatically on first SSO sign-in</span>
                     <span class="block text-xs text-gray-500 dark:text-zinc-400 mt-0.5">
@@ -182,4 +175,6 @@ async function remove(u: AuthUser) {
         </p>
     </div>
 
+
+    <SaveBar :show="ssoForm.isDirty" :saving="ssoForm.processing" @save="ssoForm.put('/users/sso', { preserveScroll: true })" />
 </template>

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Search, Clock, Radio, WifiOff, Bell, RefreshCw, Trash2, Eye } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
+import SaveBar from '@/components/SaveBar.vue';
 import { useNow } from '@/composables/useNow';
 import { confirmed } from '@/composables/useConfirm';
+import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
 import { countLabel, relativeTime, categoryUrl, channelUrl } from '@/utils';
 import type { HistoryEvent, PaginatedData } from '@/types';
@@ -45,14 +47,8 @@ async function clearHistory() {
     if (await confirmed({ title: 'Clear all history?', message: 'All events will be permanently deleted.', confirmLabel: 'Clear all' })) router.delete('/history', { preserveScroll: true });
 }
 
-const savingRetention = ref(false);
-function updateRetention(event: Event) {
-    savingRetention.value = true;
-    router.put('/settings', { history_retention_days: (event.target as HTMLSelectElement).value }, {
-        preserveScroll: true,
-        onFinish: () => { savingRetention.value = false; },
-    });
-}
+const retention = useForm({ history_retention_days: props.historyRetentionDays });
+useLeaveGuard(computed(() => retention.isDirty));
 
 const now = useNow();
 
@@ -89,8 +85,8 @@ const types = Object.keys(typeConfig);
         <h1 class="text-xl font-bold text-gray-900 dark:text-white">History</h1>
         <div class="flex items-center gap-3">
             <label for="history-retention" class="text-xs text-gray-500 dark:text-zinc-400">Keep history:</label>
-            <select id="history-retention" :value="historyRetentionDays" :disabled="savingRetention" @change="updateRetention"
-                class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-300 outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50">
+            <select id="history-retention" v-model="retention.history_retention_days"
+                class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-300 outline-none focus:ring-2 focus:ring-purple-500">
                 <option :value="0">Forever</option>
                 <option :value="7">7 days</option>
                 <option :value="30">30 days</option>
@@ -190,4 +186,6 @@ const types = Object.keys(typeConfig);
                 v-html="link.label" />
         </template>
     </div>
+
+    <SaveBar :show="retention.isDirty" :saving="retention.processing" @save="retention.put('/settings', { preserveScroll: true })" />
 </template>

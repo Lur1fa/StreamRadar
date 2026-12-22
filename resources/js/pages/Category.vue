@@ -221,8 +221,8 @@ function retry() {
         />
         <header v-if="category" class="flex flex-wrap items-center gap-4">
             <SmartImage :src="sizedImage(category.box_art_url, 144, 192)" kind="category" :alt="category.name" class="w-16 h-[5.333rem] rounded-lg object-cover shrink-0" />
-            <div class="min-w-0 flex-1">
-                <h1 class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{ category.name }}</h1>
+            <div class="min-w-0 flex-1 basis-48">
+                <h1 class="text-lg font-semibold text-gray-900 dark:text-white break-words">{{ category.name }}</h1>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-zinc-400">
                     <span v-if="category.viewers !== null" class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ countLabel(category.viewers, 'viewer') }}</span>
                     <span v-if="category.followers !== null" class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ countLabel(category.followers, 'follower') }}</span>

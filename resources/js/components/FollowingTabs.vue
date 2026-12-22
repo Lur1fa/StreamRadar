@@ -26,7 +26,7 @@ function isActive(tab: (typeof tabs)[number]) {
             :href="tab.href"
             :aria-current="isActive(tab) ? 'page' : undefined"
             :class="[
-                'px-4 py-2 -mb-px text-sm font-medium border-b-2 transition-colors',
+                'px-2.5 sm:px-4 py-2 -mb-px text-sm font-medium border-b-2 transition-colors',
                 isActive(tab)
                     ? 'border-purple-600 text-purple-700 dark:border-purple-400 dark:text-purple-300'
                     : 'border-transparent text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white',

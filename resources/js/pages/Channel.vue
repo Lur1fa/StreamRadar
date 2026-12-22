@@ -20,7 +20,7 @@ import { usePagedList } from '@/composables/usePagedList';
 import { useNow } from '@/composables/useNow';
 import type { RewindState } from '@/composables/usePlayerHost';
 import { usePrefs } from '@/composables/usePrefs';
-import { relativeTime, categoryUrl, channelUrl, videoTypes } from '@/utils';
+import { countLabel, relativeTime, categoryUrl, channelUrl, videoTypes } from '@/utils';
 import { formatTimestamp } from '@/utils/chatFormat';
 import { clock } from '@/utils/seekBar';
 import { getJson } from '@/utils/getJson';
@@ -290,7 +290,7 @@ function removeFromBlacklist() {
                     </a>
                 </div>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 dark:text-zinc-400">
-                    <span v-if="stream" class="inline-flex items-center gap-1 font-semibold text-red-700 dark:text-red-400"><Eye class="w-3.5 h-3.5" />{{ stream.viewers.toLocaleString() }}</span>
+                    <span v-if="stream" class="inline-flex items-center gap-1 font-semibold text-red-700 dark:text-red-400"><Eye class="w-3.5 h-3.5" />{{ countLabel(stream.viewers, 'viewer') }}</span>
                     <PlayerTooltip v-if="stream" v-slot="{ describedby }" :text="startedLabel" :disabled="!startedLabel">
                         <span
                             data-uptime

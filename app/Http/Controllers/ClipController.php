@@ -6,6 +6,7 @@ use App\Models\TrackedChannel;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchUnavailable;
 use App\Services\Watch\ClipService;
+use App\Support\Twitch;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,7 +15,7 @@ class ClipController extends Controller
 {
     public function show(Request $request, string $slug, ClipService $clips, ImageRelay $images): Response
     {
-        $twitchUrl = 'https://clips.twitch.tv/'.$slug;
+        $twitchUrl = Twitch::clipUrl($slug);
 
         try {
             // Same 60 s cache as /watch/clip, so the page and its sources ask Twitch once.

@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Rules\SafeWebhookUrl;
 use App\Rules\TextList;
 use App\Rules\TwitchLanguageList;
+use App\Rules\ViewerLimit;
 use App\Services\Notifications\DestinationType;
 use App\Services\Notifications\LegacyDestinations;
 use App\Support\AlertConditions;
@@ -189,8 +190,8 @@ class ConfigImportService
             'categories.*.notifications_enabled' => ['sometimes', 'boolean'],
             'categories.*.use_global_filters' => ['sometimes', 'boolean'],
             'categories.*.filter_source' => ['nullable', 'string', 'max:100'],
-            'categories.*.min_viewers' => ['nullable', 'integer', 'min:0'],
-            'categories.*.min_avg_viewers' => ['nullable', 'integer', 'min:0'],
+            'categories.*.min_viewers' => ViewerLimit::rules(),
+            'categories.*.min_avg_viewers' => ViewerLimit::rules(),
             'categories.*.languages' => $stringList,
             'categories.*.languages.*' => ['string', 'max:10'],
             'categories.*.keywords' => ['nullable', 'array', new TextList],
@@ -211,8 +212,8 @@ class ConfigImportService
 
             'tag_filters' => ['sometimes', 'array', "max:{$max}"],
             'tag_filters.*.tag' => ['required', 'string', 'max:100'],
-            'tag_filters.*.min_viewers' => ['nullable', 'integer', 'min:0'],
-            'tag_filters.*.min_avg_viewers' => ['nullable', 'integer', 'min:0'],
+            'tag_filters.*.min_viewers' => ViewerLimit::rules(),
+            'tag_filters.*.min_avg_viewers' => ViewerLimit::rules(),
             'tag_filters.*.languages' => $stringList,
             'tag_filters.*.languages.*' => ['string', 'max:10'],
             'tag_filters.*.keywords' => ['nullable', 'array', new TextList],
@@ -227,8 +228,8 @@ class ConfigImportService
             'alerts.*.category_tags' => $stringList,
             'alerts.*.category_tags.*' => ['string', 'max:100'],
             'alerts.*.match_mode' => ['nullable', 'in:always,first_time'],
-            'alerts.*.min_viewers' => ['nullable', 'integer', 'min:0'],
-            'alerts.*.min_avg_viewers' => ['nullable', 'integer', 'min:0'],
+            'alerts.*.min_viewers' => ViewerLimit::rules(),
+            'alerts.*.min_avg_viewers' => ViewerLimit::rules(),
             'alerts.*.language' => ['nullable', 'string', 'max:10'],
             ...AlertConditions::rules('alerts.*.'),
             ...collect(DestinationType::ruleFlags())->mapWithKeys(fn (string $flag) => ["alerts.*.{$flag}" => ['sometimes', 'boolean']])->all(),

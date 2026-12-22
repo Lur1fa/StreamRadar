@@ -101,7 +101,7 @@ class ChannelController extends Controller
         return redirect()->route('channel.show', ['login' => strtolower($login)]);
     }
 
-    /** The channel with its avatar relayed; 404 when Twitch does not know it, 503 when Twitch fails. */
+    /** The channel with its avatar relayed; 404 when Twitch does not know it, 503 when Twitch fails: nothing on the page works without it. */
     private function channel(string $login, TwitchGqlService $twitch, ImageRelay $images): array
     {
         try {

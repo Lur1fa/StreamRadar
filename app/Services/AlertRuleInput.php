@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Category;
 use App\Models\User;
+use App\Rules\TextList;
+use App\Rules\ViewerLimit;
 use App\Services\Notifications\DestinationType;
 use App\Support\AlertConditions;
 use Illuminate\Validation\ValidationException;
@@ -24,9 +26,9 @@ class AlertRuleInput
         return [
             'category_ids' => ['nullable', 'array'],
             'category_ids.*' => ['integer'],
-            'category_tags' => ['nullable', 'array'],
-            'min_viewers' => ['nullable', 'integer', 'min:0'],
-            'min_avg_viewers' => ['nullable', 'integer', 'min:0'],
+            'category_tags' => ['nullable', 'array', new TextList],
+            'min_viewers' => ViewerLimit::rules(),
+            'min_avg_viewers' => ViewerLimit::rules(),
             'language' => ['nullable', 'string', 'max:10'],
             ...AlertConditions::rules(),
             ...array_fill_keys([...DestinationType::ruleFlags(), 'notify_on_category_change', 'notify_on_stream_start'], [...$optional, 'boolean']),

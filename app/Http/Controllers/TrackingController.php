@@ -10,6 +10,7 @@ use App\Models\TrackedChannel;
 use App\Rules\TextList;
 use App\Rules\TwitchChannel;
 use App\Rules\TwitchLanguageList;
+use App\Rules\ViewerLimit;
 use App\Services\AlertService;
 use App\Services\Radar\FilterChange;
 use App\Services\Radar\KeptStreams;
@@ -96,8 +97,8 @@ class TrackingController extends Controller
             'is_active' => 'sometimes|boolean',
             'notifications_enabled' => 'sometimes|boolean',
             'use_global_filters' => 'sometimes|boolean',
-            'min_viewers' => 'nullable|integer|min:0',
-            'min_avg_viewers' => 'nullable|integer|min:0',
+            'min_viewers' => ViewerLimit::rules(),
+            'min_avg_viewers' => ViewerLimit::rules(),
             'languages' => ['nullable', 'array', new TwitchLanguageList],
             'keywords' => ['nullable', 'array', new TextList],
             'tags' => ['nullable', 'array', new TextList],
@@ -128,8 +129,8 @@ class TrackingController extends Controller
 
         $validated = $request->validate([
             'tag' => ['required', 'string', 'max:100', Rule::unique('tag_filters', 'tag')->where('owner_id', $user->id)],
-            'min_viewers' => 'nullable|integer|min:0',
-            'min_avg_viewers' => 'nullable|integer|min:0',
+            'min_viewers' => ViewerLimit::rules(),
+            'min_avg_viewers' => ViewerLimit::rules(),
             'languages' => ['nullable', 'array', new TwitchLanguageList],
             'keywords' => ['nullable', 'array', new TextList],
         ]);
@@ -142,8 +143,8 @@ class TrackingController extends Controller
     public function updateTagFilter(Request $request, TagFilter $tagFilter, FilterChange $filters): RedirectResponse
     {
         $validated = $request->validate([
-            'min_viewers' => 'nullable|integer|min:0',
-            'min_avg_viewers' => 'nullable|integer|min:0',
+            'min_viewers' => ViewerLimit::rules(),
+            'min_avg_viewers' => ViewerLimit::rules(),
             'languages' => ['nullable', 'array', new TwitchLanguageList],
             'keywords' => ['nullable', 'array', new TextList],
         ]);

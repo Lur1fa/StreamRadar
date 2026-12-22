@@ -55,7 +55,7 @@ class AlertPresenter
     {
         return preg_match(Twitch::LOGIN_PATTERN, (string) $stream->user_login)
             ? $stream->getTwitchUrl()
-            : 'https://www.twitch.tv/';
+            : Twitch::HOME_URL;
     }
 
     /** The channel's page in StreamRadar; the Twitch page when the login is not valid. */

@@ -7,6 +7,7 @@ use App\Models\WatchPosition;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
+use App\Support\Twitch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -18,7 +19,7 @@ class VideoController extends Controller
 {
     public function show(Request $request, string $id, TwitchGqlService $twitch, ImageRelay $images): Response
     {
-        $twitchUrl = 'https://www.twitch.tv/videos/'.$id;
+        $twitchUrl = Twitch::videoUrl($id);
         $startAt = $this->startAt($request);
 
         try {
@@ -111,7 +112,8 @@ class VideoController extends Controller
      */
     private function video(string $id, TwitchGqlService $twitch): ?array
     {
-        return Cache::remember('video:'.$id, 60, fn () => $twitch->video($id));
+        // A video that does not exist is cached as false: null would read as a miss.
+        return Cache::remember('video:'.$id, 60, fn () => $twitch->video($id) ?? false) ?: null;
     }
 
     /** `?t=` as seconds or like Twitch's `1h2m3s`; null for anything else. The upper bound is applied once the length is known. */

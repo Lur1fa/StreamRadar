@@ -12,6 +12,8 @@ namespace App\Support;
  */
 final class Twitch
 {
+    public const HOME_URL = 'https://www.twitch.tv/';
+
     /** Part of the thumbnail URL Twitch serves for a stream that has already ended. */
     public const OFFLINE_THUMBNAIL_MARKER = 'ttv-static/404_preview';
 
@@ -55,7 +57,22 @@ final class Twitch
 
     public static function channelUrl(string $login): string
     {
-        return 'https://www.twitch.tv/'.rawurlencode($login);
+        return self::HOME_URL.rawurlencode($login);
+    }
+
+    public static function videoUrl(string $id): string
+    {
+        return self::HOME_URL.'videos/'.rawurlencode($id);
+    }
+
+    public static function clipUrl(string $slug): string
+    {
+        return 'https://clips.twitch.tv/'.rawurlencode($slug);
+    }
+
+    public static function categoryUrl(string $slug): string
+    {
+        return self::HOME_URL.'directory/category/'.rawurlencode($slug);
     }
 
     /**

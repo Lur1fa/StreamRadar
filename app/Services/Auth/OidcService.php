@@ -316,6 +316,11 @@ class OidcService
             if ($domain === '' || ! in_array($domain, array_map('strtolower', $domains), true)) {
                 throw new OidcException('Your account is not permitted to access this application.');
             }
+            if (! $identity->emailVerified) {
+                // Many providers let people enter any address, so an unverified one proves no domain.
+                Log::warning('OIDC login refused: OIDC_ALLOWED_EMAIL_DOMAINS is set and the provider did not mark the e-mail address as verified (email_verified).');
+                throw new OidcException('Your identity provider has not verified your e-mail address, which is required to sign in here.');
+            }
         }
 
         $user = User::where('oidc_issuer', $identity->issuer)->where('oidc_subject', $identity->subject)->first();

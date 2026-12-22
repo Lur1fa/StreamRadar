@@ -49,6 +49,7 @@ return [
     'link_by_email' => filter_var(env('OIDC_LINK_BY_EMAIL', true), FILTER_VALIDATE_BOOLEAN),
 
     // Restrict sign-in to these e-mail domains (comma separated). Empty = any.
+    // Only counts when the provider asserts email_verified=true.
     'allowed_email_domains' => array_values(array_filter(array_map('trim', explode(',', (string) env('OIDC_ALLOWED_EMAIL_DOMAINS', ''))))),
 
     // Role mapping. A user becomes `admin` when the claim named by

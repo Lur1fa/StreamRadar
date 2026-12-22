@@ -1,0 +1,84 @@
+import { expect, test, type Page } from '@playwright/test';
+import { FakeChannel } from './fakeChannel';
+
+const currentTime = (page: Page) => page.locator('video').evaluate((video: HTMLVideoElement) => video.currentTime);
+
+/** The picture moves on, and nothing says that it loads. */
+async function expectPlaying(page: Page) {
+    const from = await currentTime(page);
+    await expect.poll(() => currentTime(page), { timeout: 15_000 }).toBeGreaterThan(from + 0.5);
+    await expect(page.getByText('Loading video')).toHaveCount(0);
+}
+
+async function open(page: Page, channel: FakeChannel) {
+    await channel.serve(page);
+    await page.goto('/');
+}
+
+test('a live stream plays, close to live', async ({ page }) => {
+    const channel = new FakeChannel();
+    await open(page, channel);
+
+    await expectPlaying(page);
+
+    expect(channel.startedBehind).toBeLessThan(10);
+});
+
+test('the page hears that the stream has ended', async ({ page }) => {
+    const channel = new FakeChannel();
+    await open(page, channel);
+    await expectPlaying(page);
+
+    channel.online = false;
+
+    await expect(page.getByText('The channel is offline')).toBeVisible({ timeout: 15_000 });
+});
+
+test('playback goes on by itself after the playlist failed', async ({ page }) => {
+    const channel = new FakeChannel();
+    await open(page, channel);
+    await expectPlaying(page);
+
+    const before = channel.masterRequests;
+    channel.playlistStatus = 403;
+    await expect(page.getByText('Loading video')).toHaveCount(1, { timeout: 15_000 });
+    channel.playlistStatus = 200;
+
+    await expectPlaying(page);
+    expect(channel.masterRequests).toBeGreaterThan(before);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('a stream that keeps failing stops with a message, and Retry starts it again', async ({ page }) => {
+    test.setTimeout(60_000);
+    const channel = new FakeChannel();
+    channel.playlistStatus = 403;
+    await open(page, channel);
+
+    await expect(page.getByRole('alert')).toContainText('Playback failed', { timeout: 40_000 });
+
+    channel.playlistStatus = 200;
+    await page.getByRole('button', { name: 'Retry' }).click();
+    await expectPlaying(page);
+});
+
+test('a live stream can be rewound and brought back to live', async ({ page }) => {
+    const channel = new FakeChannel();
+    await open(page, channel);
+    await expectPlaying(page);
+    const live = page.locator('[data-go-live]');
+    await expect(live).toHaveText('LIVE');
+
+    await page.getByRole('slider', { name: 'Seek' }).press('Home');
+    await expect(live).toHaveText('Go live');
+    // The live playlist no longer has the first segment.
+    await expect.poll(() => channel.requested).toContain(0);
+    await expectPlaying(page);
+    expect(await currentTime(page)).toBeLessThan(20);
+
+    const before = channel.masterRequests;
+    await live.click();
+    await expect(live).toHaveText('LIVE');
+    await expect.poll(() => channel.masterRequests).toBeGreaterThan(before);
+    await expectPlaying(page);
+});

@@ -11,10 +11,10 @@ class UserMoveDataCommand extends Command
     protected $signature = 'user:move-data
                             {from : E-mail of the account that has the data}
                             {to : E-mail of the account that should get it}
-                            {--replace : Delete the target account\'s own followed categories and channels, alerts, blacklist and history first}
+                            {--replace : Delete the target account\'s own followed categories and channels, alerts, block list and history first}
                             {--force : Do not ask for confirmation}';
 
-    protected $description = 'Move followed categories and channels, alerts, blacklist, history and alert destinations from one account to another';
+    protected $description = 'Move followed categories and channels, alerts, block list, history and alert destinations from one account to another';
 
     public function handle(AccountDataService $accounts): int
     {
@@ -84,7 +84,7 @@ class UserMoveDataCommand extends Command
             'categories' => 'Followed categories',
             'tag_filters' => 'Tag filters',
             'tracked_channels' => 'Followed channels',
-            'blacklist_rules' => 'Blacklist entries',
+            'blacklist_rules' => 'Blocked entries',
             'alert_rules' => 'Alerts',
             'alert_presets' => 'Alert presets',
             'notification_destinations' => 'Alert destinations',

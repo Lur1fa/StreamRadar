@@ -10,7 +10,7 @@ beforeEach(function () {
 
 test('asks with Follow wording and keeps the account when declined', function () {
     $this->artisan('user:delete', ['email' => 'me@example.com'])
-        ->expectsConfirmation('Delete me@example.com (user) together with its followed categories and channels, alerts, blacklist and history?', 'no')
+        ->expectsConfirmation('Delete me@example.com (user) together with its followed categories and channels, alerts, block list and history?', 'no')
         ->assertSuccessful();
 
     expect(User::where('email', 'me@example.com')->exists())->toBeTrue();
@@ -18,7 +18,7 @@ test('asks with Follow wording and keeps the account when declined', function ()
 
 test('deletes the account once confirmed', function () {
     $this->artisan('user:delete', ['email' => 'me@example.com'])
-        ->expectsConfirmation('Delete me@example.com (user) together with its followed categories and channels, alerts, blacklist and history?', 'yes')
+        ->expectsConfirmation('Delete me@example.com (user) together with its followed categories and channels, alerts, block list and history?', 'yes')
         ->expectsOutput('Account deleted.')
         ->assertSuccessful();
 
@@ -29,6 +29,6 @@ test('user:move-data describes --replace without Tracking wording', function () 
     Artisan::call('help', ['command_name' => 'user:move-data']);
 
     expect(Artisan::output())
-        ->toContain("Delete the target account's own followed categories and channels, alerts, blacklist and history first")
+        ->toContain("Delete the target account's own followed categories and channels, alerts, block list and history first")
         ->not->toContain('tracking');
 });

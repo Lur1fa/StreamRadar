@@ -182,5 +182,5 @@ function confirmDelete() {
     </div>
 
     <ConfirmModal :show="!!asking" :title="asking?.title" :message="asking?.message" :confirm-label="asking?.confirm" @confirm="asking && update(asking.user, asking.change)" @cancel="asking = null" />
-    <ConfirmModal :show="!!deleting" title="Delete user?" :message="`${deleting?.name} will no longer be able to sign in. Their followed categories, channels, alerts, blacklist and history are deleted too.`" confirm-label="Delete" @confirm="confirmDelete" @cancel="deleting = null" />
+    <ConfirmModal :show="!!deleting" title="Delete user?" :message="`${deleting?.name} will no longer be able to sign in. Their followed categories, channels, alerts, block list and history are deleted too.`" confirm-label="Delete" @confirm="confirmDelete" @cancel="deleting = null" />
 </template>

@@ -90,7 +90,7 @@ const actions = computed<Action[]>(() => [
 </script>
 
 <template>
-    <div :class="['flex items-center gap-1 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100', labelled && 'mt-2 pt-2 border-t border-gray-100/60 dark:border-zinc-800/60']">
+    <div :class="['flex items-center gap-1 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-focus-visible:opacity-100', labelled && 'mt-2 pt-2 border-t border-gray-100/60 dark:border-zinc-800/60']">
         <component
             :is="action.inApp ? Link : action.href ? 'a' : 'button'"
             v-for="action in actions"

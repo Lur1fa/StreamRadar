@@ -50,7 +50,9 @@ docker compose up -d
 
 Open **http://localhost:8080** in your browser. The database and migrations are set up on first start; your data lives in `./database`.
 
-**`APP_KEY` is required.** It encrypts the stored secrets (SMTP password, alert destination credentials) and the relay and chat secrets are derived from it. Back it up together with `./database`: a different key makes those secrets unreadable. StreamRadar refuses to start without it.
+**`APP_KEY` is required.** It encrypts the stored secrets (SMTP password, alert destination credentials) and the relay and chat secrets are derived from it. Back it up as well as `./database`: a different key makes those secrets unreadable. StreamRadar refuses to start without it.
+
+Keep `.env` readable only by you (`chmod 600 .env`), and store the key and the database backups in different places: whoever has both can read the stored secrets.
 
 **Backing up the database.** SQLite runs in WAL mode, so recent writes can sit in `database.sqlite-wal` (and `-shm`) next to the main file. A file-copy backup must include those files, or take a consistent copy with `sqlite3 database/database.sqlite ".backup backup.sqlite"`. Tuning through the environment: `DB_BUSY_TIMEOUT` (ms), `DB_JOURNAL_MODE`, `DB_SYNCHRONOUS`, `DB_TRANSACTION_MODE`.
 

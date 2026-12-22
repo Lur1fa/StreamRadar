@@ -7,6 +7,7 @@ import FlashMessage from '@/components/FlashMessage.vue';
 import { useKeepFocus } from '@/composables/useKeepFocus';
 import { miniHeight } from '@/composables/usePlayerHost';
 import { theatreLayout } from '@/composables/useTheatre';
+import { usePageAnnouncement } from '@/composables/usePageAnnouncement';
 import type { PageProps } from '@/types';
 
 const main = ref<HTMLElement | null>(null);
@@ -14,6 +15,7 @@ useKeepFocus(main);
 
 const page = usePage<PageProps>();
 const flash = computed(() => page.props.flash);
+const announcement = usePageAnnouncement(() => page.url);
 
 // Settings-style pages keep a readable width inside the full-width main.
 const narrowPrefixes = ['/settings', '/account', '/alerts', '/blacklist', '/history', '/users'];
@@ -49,5 +51,7 @@ const flush = computed(() => ['/channel/', '/videos/', '/clip/'].some((p) => pag
         </main>
 
         <AppPlayer />
+
+        <p class="sr-only" role="status">{{ announcement }}</p>
     </div>
 </template>

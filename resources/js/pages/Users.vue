@@ -134,7 +134,7 @@ function confirmDelete() {
                     </div>
 
                     <select :value="u.role" @change="setRole(u, ($event.target as HTMLSelectElement).value as Role)" :disabled="u.id === me?.id" :aria-label="`Role of ${u.name}`"
-                        class="px-2 py-1 text-xs rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 outline-none disabled:opacity-50">
+                        class="px-2 py-1 text-xs rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50">
                         <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
                     </select>
 

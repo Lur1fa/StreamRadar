@@ -514,7 +514,7 @@ onMounted(() => {
                         </div>
                         <div class="flex gap-2">
                             <input id="setting-languages" v-model="langInput" @keydown.enter.prevent="addLang" placeholder="e.g. en"
-                                class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none" />
+                                class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                             <button @click="addLang" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 flex items-center gap-1"><Plus class="w-3 h-3" /> Add</button>
                         </div>
                     </div>
@@ -527,7 +527,7 @@ onMounted(() => {
                         </div>
                         <div class="flex gap-2">
                             <input id="setting-keywords" v-model="kwInput" @keydown.enter.prevent="addKw" placeholder="keyword"
-                                class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none" />
+                                class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                             <button @click="addKw" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 flex items-center gap-1"><Plus class="w-3 h-3" /> Add</button>
                         </div>
                     </div>

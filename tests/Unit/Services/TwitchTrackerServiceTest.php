@@ -119,3 +119,51 @@ test('normalizes login to lowercase', function () {
 
     $this->assertDatabaseHas('channel_stats', ['user_login' => 'mixedcase']);
 });
+
+test('stops asking for a while after three failures in a row', function () {
+    Http::fake(['twitchtracker.com/*' => Http::response(null, 503)]);
+    $logins = array_map(fn ($i) => "streamer{$i}", range(1, 10));
+
+    $result = (new TwitchTrackerService)->getAvgViewersBulk($logins);
+    (new TwitchTrackerService)->getAvgViewersBulk($logins);
+
+    expect($result)->toBe(array_fill_keys($logins, null));
+    Http::assertSentCount(3);
+});
+
+test('uses the last known value while it is not asking', function () {
+    ChannelStats::create(['user_login' => 'known', 'avg_viewers' => 80, 'fetched_at' => now()->subHours(25)]);
+    Http::fake(['twitchtracker.com/*' => Http::response(null, 503)]);
+
+    $result = (new TwitchTrackerService)->getAvgViewersBulk(['a', 'b', 'c', 'known']);
+
+    expect($result['known'])->toBe(80);
+    Http::assertSentCount(3);
+});
+
+test('asks again after ten minutes', function () {
+    Http::fake(['twitchtracker.com/*' => Http::sequence()->pushStatus(503)->pushStatus(503)->pushStatus(503)->push(['avg_viewers' => 40])]);
+    (new TwitchTrackerService)->getAvgViewersBulk(['a', 'b', 'c']);
+
+    $this->travel(11)->minutes();
+
+    expect((new TwitchTrackerService)->getAvgViewers('a'))->toBe(40);
+});
+
+test('an answer resets the count of failures', function () {
+    Http::fake(['twitchtracker.com/*' => Http::sequence()
+        ->pushStatus(503)->pushStatus(503)->push(['avg_viewers' => 1])->pushStatus(503)->push(['avg_viewers' => 2])]);
+
+    $result = (new TwitchTrackerService)->getAvgViewersBulk(['a', 'b', 'c', 'd', 'e']);
+
+    expect($result)->toBe(['a' => null, 'b' => null, 'c' => 1, 'd' => null, 'e' => 2]);
+});
+
+test('a channel TwitchTracker does not know is asked about once a day', function () {
+    Http::fake(['twitchtracker.com/*' => Http::response(null, 404)]);
+
+    (new TwitchTrackerService)->getAvgViewersBulk(['a', 'b', 'c', 'd']);
+    (new TwitchTrackerService)->getAvgViewersBulk(['a', 'b', 'c', 'd']);
+
+    Http::assertSentCount(4);
+});

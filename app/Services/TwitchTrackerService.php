@@ -4,12 +4,20 @@ namespace App\Services;
 
 use App\Models\ChannelStats;
 use App\Support\Brand;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class TwitchTrackerService
 {
     private const CACHE_HOURS = 24;
+
+    /** Lookups run one after another, so a service that hangs would hold up every sync for minutes. */
+    private const FAILURES_BEFORE_PAUSE = 3;
+
+    private const PAUSE_MINUTES = 10;
+
+    private const FAILURES_KEY = 'twitchtracker:failures';
 
     /**
      * Get avg_viewers for a channel. Returns cached value if fresh, otherwise fetches from TwitchTracker.
@@ -46,16 +54,25 @@ class TwitchTrackerService
 
     private function fetchAndCache(string $login, ?ChannelStats $stats): ?int
     {
+        if (Cache::get(self::FAILURES_KEY, 0) >= self::FAILURES_BEFORE_PAUSE) {
+            return $stats?->avg_viewers;
+        }
+
         try {
             $response = Http::timeout(5)
                 ->withUserAgent(Brand::USER_AGENT)
                 ->get('https://twitchtracker.com/api/channels/summary/'.rawurlencode($login));
 
-            if (! $response->successful()) {
+            if (! $response->successful() && ! $response->notFound()) {
+                self::recordFailure();
+
                 return $stats?->avg_viewers;
             }
 
-            $avgViewers = $response->json('avg_viewers');
+            Cache::forget(self::FAILURES_KEY);
+
+            // A channel it does not know is remembered too, or every sync would ask again.
+            $avgViewers = $response->notFound() ? $stats?->avg_viewers : $response->json('avg_viewers');
             $avgViewers = $avgViewers !== null ? (int) $avgViewers : null;
 
             ChannelStats::updateOrCreate(
@@ -65,9 +82,15 @@ class TwitchTrackerService
 
             return $avgViewers;
         } catch (\Exception $e) {
+            self::recordFailure();
             Log::debug("TwitchTracker fetch failed for {$login}: {$e->getMessage()}");
 
             return $stats?->avg_viewers;
         }
+    }
+
+    private static function recordFailure(): void
+    {
+        Cache::put(self::FAILURES_KEY, Cache::get(self::FAILURES_KEY, 0) + 1, now()->addMinutes(self::PAUSE_MINUTES));
     }
 }

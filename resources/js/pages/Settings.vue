@@ -70,10 +70,11 @@ const stored = () => ({
     sync_frequency_minutes: value('sync_frequency_minutes'),
     global_min_viewers: value('global_min_viewers'),
     global_min_avg_viewers: value('global_min_avg_viewers'),
-    global_languages: value('global_languages'),
-    global_keywords: value('global_keywords'),
+    global_languages: parseJson<string[]>(value('global_languages'), []),
+    global_keywords: parseJson<string[]>(value('global_keywords'), []),
     language_display: value('language_display') === 'flag' ? 'flag' : 'code',
-    language_flags: value('language_flags') || '{}',
+    // Chosen flags, default ones left out.
+    language_flags: parseJson<Record<string, string>>(value('language_flags'), {}),
     smtp_host: value('smtp_host'),
     smtp_port: value('smtp_port'),
     smtp_username: value('smtp_username'),
@@ -87,9 +88,12 @@ const stored = () => ({
 });
 const form = useForm(stored());
 
-form.transform((data) => isAdmin.value
-    ? data
-    : Object.fromEntries(Object.entries(data).filter(([key]) => !props.serverKeys.includes(key))) as typeof data);
+/** Lists and maps, which the server stores as JSON text. */
+const JSON_KEYS = ['global_languages', 'global_keywords', 'language_flags'];
+
+form.transform((data) => Object.fromEntries(Object.entries(data)
+    .filter(([key]) => isAdmin.value || !props.serverKeys.includes(key))
+    .map(([key, entry]) => [key, JSON_KEYS.includes(key) ? JSON.stringify(entry) : entry])) as any);
 
 // Secrets are never sent to the browser. The server only tells us whether a
 // value is stored (`<key>_set`) and a mask (`<key>_masked`). Leaving a secret
@@ -101,28 +105,20 @@ function clearSecret(key: SecretKey) { if (!form.clear_secrets.includes(key)) fo
 function undoClear(key: SecretKey) { form.clear_secrets = form.clear_secrets.filter(k => k !== key); }
 
 
-// Languages and keywords are stored as JSON strings and edited as chips.
-const globalLangs = ref<string[]>(parseJson(form.global_languages, []));
-
-// Display: chosen flags, default ones left out.
-const flagMap = ref<Record<string, string>>(parseJson(form.language_flags, {}));
 function chooseFlag(language: string, country: string) {
-    const next = { ...flagMap.value };
+    const next = { ...form.language_flags };
     if (props.flagChoices[language]?.[0] === country) delete next[language];
     else next[language] = country;
-    flagMap.value = next;
-    form.language_flags = JSON.stringify(next);
+    form.language_flags = next;
 }
 let regionNames: Intl.DisplayNames | null = null;
 try { regionNames = new Intl.DisplayNames(undefined, { type: 'region' }); } catch { regionNames = null; }
 const regionName = (code: string) => { try { return regionNames?.of(code) ?? code; } catch { return code; } };
-const globalKws = ref<string[]>(parseJson(form.global_keywords, []));
-const { input: langInput, add: addLang, remove: removeLang } = useChipInput(() => globalLangs.value, v => (globalLangs.value = v), { lowercase: true });
-const { input: kwInput, add: addKw, remove: removeKw } = useChipInput(() => globalKws.value, v => (globalKws.value = v));
 
-const initialLangs = computed<string[]>(() => parseJson(props.settings.global_languages, []));
-const initialKws = computed<string[]>(() => parseJson(props.settings.global_keywords, []));
-const isFormDirty = computed(() => form.isDirty || !!langInput.value.trim() || !!kwInput.value.trim() || JSON.stringify(globalLangs.value) !== JSON.stringify(initialLangs.value) || JSON.stringify(globalKws.value) !== JSON.stringify(initialKws.value));
+// A language or keyword that is typed but not added yet counts as a change, and saving adds it.
+const { input: langInput, add: addLang, remove: removeLang } = useChipInput(() => form.global_languages, v => (form.global_languages = v), { lowercase: true });
+const { input: kwInput, add: addKw, remove: removeKw } = useChipInput(() => form.global_keywords, v => (form.global_keywords = v));
+const isFormDirty = computed(() => form.isDirty || !!langInput.value.trim() || !!kwInput.value.trim());
 
 const { asking: askingToLeave, leave, stay } = useLeaveGuard(isFormDirty);
 
@@ -138,17 +134,6 @@ function changePrefs<K extends keyof Prefs>(kind: K, patch: Partial<Prefs[K]>) {
 function reloadForm() {
     form.defaults(stored());
     form.reset();
-    globalLangs.value = parseJson(form.global_languages, []);
-    globalKws.value = parseJson(form.global_keywords, []);
-    flagMap.value = parseJson(form.language_flags, {});
-}
-
-/** Put the chip lists back into the form before it is sent, with what was typed but not added yet. */
-function syncLists() {
-    addLang();
-    addKw();
-    form.global_languages = JSON.stringify(globalLangs.value);
-    form.global_keywords = JSON.stringify(globalKws.value);
 }
 
 // Validation errors come back per field. They are shown under the field and
@@ -183,7 +168,8 @@ function scrollToFirstError() {
 }
 
 function saveSettings() {
-    syncLists();
+    addLang();
+    addKw();
     form.put('/settings', {
         preserveScroll: true,
         onError: () => { scrollToFirstError(); },
@@ -537,21 +523,21 @@ onMounted(() => {
                     </div>
                     <div>
                         <label for="setting-languages" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Languages</label>
-                        <div class="flex flex-wrap gap-1 mb-2" v-if="globalLangs.length">
-                            <span v-for="l in globalLangs" :key="l" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">
+                        <div class="flex flex-wrap gap-1 mb-2" v-if="form.global_languages.length">
+                            <span v-for="l in form.global_languages" :key="l" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">
                                 {{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" @click="removeLang(l)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button>
                             </span>
                         </div>
                         <div class="flex gap-2 [&>:first-child]:min-w-0">
-                            <LanguageSelect id="setting-languages" v-model="langInput" none="Choose a language" :without="globalLangs" @keydown.enter.prevent="addLang"
+                            <LanguageSelect id="setting-languages" v-model="langInput" none="Choose a language" :without="form.global_languages" @keydown.enter.prevent="addLang"
                                 class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                             <button @click="addLang" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 flex items-center gap-1"><Plus class="w-3 h-3" /> Add</button>
                         </div>
                     </div>
                     <div>
                         <label for="setting-keywords" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Keywords</label>
-                        <div class="flex flex-wrap gap-1 mb-2" v-if="globalKws.length">
-                            <span v-for="k in globalKws" :key="k" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">
+                        <div class="flex flex-wrap gap-1 mb-2" v-if="form.global_keywords.length">
+                            <span v-for="k in form.global_keywords" :key="k" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">
                                 {{ k }} <button type="button" :aria-label="`Remove ${k}`" @click="removeKw(k)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button>
                             </span>
                         </div>
@@ -581,7 +567,7 @@ onMounted(() => {
                             :class="['flex items-center gap-2 px-3 py-2 text-sm rounded-lg cursor-pointer ring-1 transition-colors', form.language_display === option[0] ? 'ring-purple-500 bg-purple-50 text-purple-800 dark:bg-purple-500/10 dark:text-purple-200' : 'ring-gray-200 text-gray-700 hover:bg-gray-50 dark:ring-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800']">
                             <input v-model="form.language_display" type="radio" name="language_display" :value="option[0]" class="text-purple-600 focus:ring-purple-500" />
                             {{ option[1] }}
-                            <span class="inline-flex items-center gap-1" aria-hidden="true"><LanguageBadge code="en" :display="option[0]" :country="flagMap.en ?? flagChoices.en?.[0]" /><LanguageBadge code="de" :display="option[0]" :country="flagMap.de ?? flagChoices.de?.[0]" /></span>
+                            <span class="inline-flex items-center gap-1" aria-hidden="true"><LanguageBadge code="en" :display="option[0]" :country="form.language_flags.en ?? flagChoices.en?.[0]" /><LanguageBadge code="de" :display="option[0]" :country="form.language_flags.de ?? flagChoices.de?.[0]" /></span>
                         </label>
                     </div>
                     <p class="mt-2 text-xs text-gray-500 dark:text-zinc-400">A flag stands for a country, not a language, so codes are the default. Hover either to see the language's name.</p>
@@ -592,8 +578,8 @@ onMounted(() => {
                         <fieldset v-for="(countries, language) in flagChoices" :key="language" class="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
                             <legend class="float-left w-28 text-sm text-gray-800 dark:text-zinc-200">{{ languageName(String(language)) }}</legend>
                             <label v-for="country in countries" :key="country" v-tooltip="regionName(country.toUpperCase())"
-                                :class="['flex items-center p-1.5 rounded-md cursor-pointer ring-1 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-500', (flagMap[language] ?? countries[0]) === country ? 'ring-purple-500 bg-purple-50 dark:bg-purple-500/10' : 'ring-transparent hover:bg-gray-50 dark:hover:bg-zinc-800']">
-                                <input type="radio" class="sr-only" :name="`flag-${language}`" :value="country" :checked="(flagMap[language] ?? countries[0]) === country" :aria-label="regionName(country.toUpperCase())" @change="chooseFlag(String(language), country)" />
+                                :class="['flex items-center p-1.5 rounded-md cursor-pointer ring-1 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-500', (form.language_flags[language] ?? countries[0]) === country ? 'ring-purple-500 bg-purple-50 dark:bg-purple-500/10' : 'ring-transparent hover:bg-gray-50 dark:hover:bg-zinc-800']">
+                                <input type="radio" class="sr-only" :name="`flag-${language}`" :value="country" :checked="(form.language_flags[language] ?? countries[0]) === country" :aria-label="regionName(country.toUpperCase())" @change="chooseFlag(String(language), country)" />
                                 <LanguageBadge :code="String(language)" display="flag" :country="country" :size="20" />
                             </label>
                         </fieldset>

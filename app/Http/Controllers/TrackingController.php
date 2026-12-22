@@ -269,7 +269,7 @@ class TrackingController extends Controller
 
     public function destroyChannel(TrackedChannel $channel): RedirectResponse
     {
-        return back()->with('success', "Unfollowed \"{$this->untrack($channel)}\".");
+        return $this->unfollowed($channel);
     }
 
     public function destroyChannelByLogin(Request $request, string $login): RedirectResponse
@@ -279,7 +279,14 @@ class TrackingController extends Controller
             return back()->with('error', 'Channel not found.');
         }
 
-        return back()->with('success', "Unfollowed \"{$this->untrack($channel)}\".");
+        return $this->unfollowed($channel);
+    }
+
+    private function unfollowed(TrackedChannel $channel): RedirectResponse
+    {
+        return back()
+            ->with('success', "Unfollowed \"{$this->untrack($channel)}\".")
+            ->with('undo', ['method' => 'post', 'url' => route('tracking.store-channel', [], false), 'data' => ['user_login' => $channel->user_login]]);
     }
 
     /**

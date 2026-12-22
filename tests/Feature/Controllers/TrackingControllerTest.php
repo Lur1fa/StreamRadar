@@ -261,3 +261,10 @@ test('category and tag filters take only languages Twitch has', function () {
 
     expect($category->fresh()->languages)->toBe($category->languages)->and(TagFilter::count())->toBe(1);
 });
+
+test('unfollowing a channel offers a way back', function () {
+    $channel = TrackedChannel::factory()->create(['user_login' => 'shroud']);
+
+    $this->delete("/tracking/channels/{$channel->id}")
+        ->assertSessionHas('undo', ['method' => 'post', 'url' => '/tracking/channels', 'data' => ['user_login' => 'shroud']]);
+});

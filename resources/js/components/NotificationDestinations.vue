@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue';
+import { ref, reactive, computed, nextTick } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { Bell, Plus, Send, SquarePen, Trash2, X, WandSparkles, Loader2 } from 'lucide-vue-next';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import FieldError from '@/components/FieldError.vue';
 import { useAuth } from '@/composables/useAuth';
-import { useDocumentKeydown } from '@/composables/useDocumentKeydown';
+import { useModalFocus } from '@/composables/useModalFocus';
 import { formatDate, requestErrorMessage } from '@/utils';
 import type { DestinationType, DestinationTypeInfo, NotificationDestination } from '@/types';
 
@@ -84,6 +84,7 @@ function openCreate() {
     form.name = '';
     form.enabled = true;
     loadType('ntfy');
+    opened = entered();
     showDialog.value = true;
 }
 
@@ -92,11 +93,28 @@ function openEdit(destination: NotificationDestination) {
     form.name = destination.name;
     form.enabled = destination.enabled;
     loadType(destination.type);
+    opened = entered();
     showDialog.value = true;
 }
 
 function close() {
     showDialog.value = false;
+}
+
+// Escape or a click beside the dialog closes it only while nothing would be lost.
+const entered = () => JSON.stringify(form.data());
+let opened = '';
+const askingToDiscard = ref(false);
+function requestClose() {
+    if (askingToDiscard.value) return;
+    if (entered() === opened) close();
+    else askingToDiscard.value = true;
+}
+async function discard() {
+    askingToDiscard.value = false;
+    // The question gives focus and scroll back to the dialog before the dialog gives them back to the page.
+    await nextTick();
+    close();
 }
 
 function stored(key: string): boolean {
@@ -152,7 +170,9 @@ const otherErrors = computed(() => Object.entries(errors.value)
     .filter(([key]) => !/^(name|type|config\.|secrets\.)/.test(key))
     .map(([, message]) => message));
 
-useDocumentKeydown(showDialog, (e) => { if (e.key === 'Escape') close(); });
+const dialog = ref<HTMLElement | null>(null);
+const nameInput = ref<HTMLInputElement | null>(null);
+useModalFocus(() => showDialog.value, { panel: dialog, initialFocus: () => nameInput.value, onEscape: requestClose });
 
 // ── List actions ────────────────────────────────────────────────────
 const testing = ref<number | null>(null);
@@ -259,9 +279,10 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
             <Transition enter-active-class="transition ease-out duration-150" enter-from-class="opacity-0" enter-to-class="opacity-100"
                 leave-active-class="transition ease-in duration-100" leave-from-class="opacity-100" leave-to-class="opacity-0">
                 <div v-if="showDialog" class="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto">
-                    <div class="fixed inset-0 bg-black/40 backdrop-blur-sm" @click="close" />
-                    <form @submit.prevent="submit" novalidate role="dialog" aria-modal="true" aria-labelledby="destination-dialog-title"
+                    <div class="fixed inset-0 bg-black/40 backdrop-blur-sm" @click="requestClose" />
+                    <div ref="dialog" role="dialog" aria-modal="true" aria-labelledby="destination-dialog-title"
                         class="relative w-full max-w-2xl my-auto bg-white dark:bg-zinc-900 rounded-2xl shadow-xl dark:shadow-none">
+                        <form novalidate @submit.prevent="submit">
                         <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-zinc-800">
                             <h2 id="destination-dialog-title" class="text-lg font-bold text-gray-900 dark:text-white">{{ editing ? 'Edit Destination' : 'New Destination' }}</h2>
                             <button type="button" @click="close" aria-label="Close" class="p-1.5 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:hover:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800">
@@ -274,7 +295,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                 <div>
                                     <label for="destination-name" :class="label">Name</label>
                                     <div class="flex gap-2">
-                                        <input id="destination-name" v-model="form.name" type="text" maxlength="100" :placeholder="suggestedName" :aria-invalid="!!err('name')" :class="input" />
+                                        <input id="destination-name" ref="nameInput" v-model="form.name" type="text" maxlength="100" :placeholder="suggestedName" :aria-invalid="!!err('name')" :class="input" />
                                         <button type="button" @click="form.name = suggestedName" v-tooltip="'Suggest a name'" aria-label="Suggest a name"
                                             class="px-2.5 rounded-lg bg-gray-50 dark:bg-zinc-800 text-purple-600 dark:text-purple-400 hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors">
                                             <WandSparkles class="w-4 h-4" />
@@ -473,9 +494,13 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                 Save Destination
                             </button>
                         </div>
-                    </form>
+                        </form>
+                    </div>
                 </div>
             </Transition>
         </Teleport>
+
+        <ConfirmModal :show="askingToDiscard" title="Discard this destination?" message="What you entered has not been saved." confirm-label="Discard" cancel-label="Keep editing"
+            @confirm="discard" @cancel="askingToDiscard = false" />
     </div>
 </template>

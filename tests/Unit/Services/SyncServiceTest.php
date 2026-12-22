@@ -395,12 +395,13 @@ test('a missing stream that is really offline is ended', function () {
     $this->assertDatabaseMissing('streams', ['twitch_id' => 'deep_stream']);
 });
 
-test('a missing stream that moved to another category is ended', function () {
+test('a missing stream that moved to another category is removed without an offline event', function () {
     [, $result] = missingStreamSetup([
         makeTwitchStream(['id' => 'deep_stream', 'user_login' => 'deepstreamer', 'game_id' => 'another-game']),
     ]);
 
     expect($result->endedStreams)->toBe(1);
+    $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
     $this->assertDatabaseMissing('streams', ['twitch_id' => 'deep_stream']);
 });
 

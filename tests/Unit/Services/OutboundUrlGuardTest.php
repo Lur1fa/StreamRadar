@@ -57,6 +57,10 @@ test('a name resolving to a mix of public and private is blocked (all answers ve
     expect(fn () => $g->validate('https://mixed.example.com/'))->toThrow(UnsafeUrlException::class);
 });
 
+test('a hostname with a trailing dot is rejected', function (string $url) {
+    expect(fn () => guard()->validate($url))->toThrow(UnsafeUrlException::class, 'The hostname is invalid.');
+})->with(['https://example.com./', 'https://example.com../', 'https://93.184.216.34./']);
+
 test('non-http schemes and embedded credentials are rejected', function () {
     expect(fn () => guard()->validate('ftp://example.com/'))->toThrow(UnsafeUrlException::class);
     expect(fn () => guard()->validate('file:///etc/passwd'))->toThrow(UnsafeUrlException::class);

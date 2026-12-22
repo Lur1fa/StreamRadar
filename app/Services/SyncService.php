@@ -284,6 +284,7 @@ class SyncService
 
         $live = array_flip($liveIds);
         $gracePeriodMinutes = max(3 * Setting::syncFrequencyMinutes(), 3);
+        $channelLookupFailed = ($this->softFailures[$account->id]['channels'] ?? 0) > 0;
         $ended = 0;
 
         $missing = $missingQuery->get();
@@ -311,6 +312,11 @@ class SyncService
                     continue;
                 }
 
+                // Twitch could not be asked: neither hide nor end the stream.
+                if ($confirmed === null || (! $stream->category && ! $stream->missing_since && $channelLookupFailed)) {
+                    continue;
+                }
+
                 if (! $stream->missing_since) {
                     $stream->update(['missing_since' => now()]);
 
@@ -319,10 +325,6 @@ class SyncService
 
                 if ($stream->missing_since->diffInMinutes(now()) < $gracePeriodMinutes) {
                     continue;
-                }
-
-                if ($confirmed === null) {
-                    continue; // Twitch could not confirm: end nothing rather than record a false offline.
                 }
 
                 // Still live in another category: gone from the matches, not offline.

@@ -488,15 +488,28 @@ test('a below-depth live stream that passes the filters stays visible on every r
     $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
 });
 
-test('when the confirmation fails on the first miss, nothing is ended and grace starts as before', function () {
+test('when Twitch cannot confirm a first miss, the stream stays visible', function () {
     [$twitch] = belowDepthSetup();
     $twitch->shouldReceive('getStreamsByUsers')->andThrow(new TwitchUnavailable('down'));
 
     $result = app(SyncService::class)->sync();
 
     expect($result->endedStreams)->toBe(0);
-    expect(Stream::where('twitch_id', 'deep_stream')->first()->missing_since)->not->toBeNull();
+    expect(Stream::where('twitch_id', 'deep_stream')->first()->missing_since)->toBeNull();
     $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
+});
+
+test('a followed channel outside the categories stays visible when the channel lookup fails', function () {
+    $twitch = $this->mock(TwitchGqlService::class);
+    $this->mock(TwitchTrackerService::class);
+    TrackedChannel::factory()->create(['user_login' => 'loosestreamer']);
+    Stream::factory()->create(['twitch_id' => 'loose_stream', 'user_login' => 'loosestreamer', 'category_id' => null, 'missing_since' => null]);
+    $twitch->shouldReceive('getStreamsByUsers')->andThrow(new TwitchUnavailable('down'));
+    $twitch->shouldReceive('getUsersByIds')->andReturn([]);
+
+    app(SyncService::class)->sync();
+
+    expect(Stream::where('twitch_id', 'loose_stream')->first()->missing_since)->toBeNull();
 });
 
 test('an uncategorised stream past grace is kept when the confirmation lookup fails', function () {

@@ -2,6 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import { ShieldCheck, Terminal } from 'lucide-vue-next';
 import AuthLayout from '@/layouts/AuthLayout.vue';
+import FieldError from '@/components/FieldError.vue';
 import { usePageErrors } from '@/composables/usePageErrors';
 
 defineProps<{ tokenActive: boolean; ttlMinutes: number; passwordMinLength: number }>();
@@ -42,19 +43,19 @@ function submit() {
                     <label for="setup-token" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Setup token</label>
                     <input id="setup-token" :aria-invalid="!!errors.setup_token" aria-describedby="setup-setup-token-error" v-model="form.setup_token" type="password" autocomplete="one-time-code" required
                         class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500 font-mono" />
-                    <p v-if="errors.setup_token" id="setup-setup-token-error" role="alert" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.setup_token }}</p>
+                    <FieldError id="setup-setup-token-error" :message="errors.setup_token" />
                 </div>
                 <div>
                     <label for="setup-name" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Your name</label>
                     <input id="setup-name" :aria-invalid="!!errors.name" aria-describedby="setup-name-error" v-model="form.name" type="text" autocomplete="name" required
                         class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <p v-if="errors.name" id="setup-name-error" role="alert" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.name }}</p>
+                    <FieldError id="setup-name-error" :message="errors.name" />
                 </div>
                 <div>
                     <label for="setup-email" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">E-mail (used to sign in)</label>
                     <input id="setup-email" :aria-invalid="!!errors.email" aria-describedby="setup-email-error" v-model="form.email" type="email" autocomplete="username" required
                         class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <p v-if="errors.email" id="setup-email-error" role="alert" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.email }}</p>
+                    <FieldError id="setup-email-error" :message="errors.email" />
                 </div>
                 <p class="text-xs text-gray-600 dark:text-zinc-400">The password needs at least {{ passwordMinLength }} characters.</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -69,7 +70,7 @@ function submit() {
                             class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     </div>
                 </div>
-                <p v-if="errors.password" id="setup-password-error" role="alert" class="text-xs text-red-600 dark:text-red-400">{{ errors.password }}</p>
+                <FieldError id="setup-password-error" :message="errors.password" />
 
                 <button type="submit" :disabled="form.processing"
                     class="w-full py-2.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2">

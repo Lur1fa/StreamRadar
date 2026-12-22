@@ -6,6 +6,7 @@ import { ref, watch } from 'vue';
  * swatch that opens the browser's picker, which keeps the transparency typed before. With
  * `opaque` it takes and shows #rrggbb only.
  */
+defineOptions({ inheritAttrs: false });
 const props = defineProps<{ modelValue: string; id?: string; disabled?: boolean; opaque?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
@@ -32,6 +33,7 @@ function pick(e: Event) {
     <div class="flex items-center gap-1.5">
         <input
             :id="id"
+            v-bind="$attrs"
             v-model="text"
             type="text"
             spellcheck="false"

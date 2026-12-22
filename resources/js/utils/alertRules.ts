@@ -31,18 +31,18 @@ export function describeWhere(rule: When, categories: readonly Pick<Category, 'i
     return names.join(', ') || (ids.length ? GONE : 'any category');
 }
 
-/** What the form still needs: "a specific channel" without one would be saved as anyone, no categories as any category. */
+/** What the form still needs, by field: "a specific channel" without one would be saved as anyone, no categories as any category. */
 export function missingChoices(
     fields: Pick<AlertRuleFields, 'streamer_login' | 'category_ids' | 'category_tags'>,
     channelMode: 'anyone' | 'specific',
     categoryMode: 'any' | 'specific' | 'tagged',
     categoryIds: readonly number[],
-): string[] {
-    return [
-        channelMode === 'specific' && !fields.streamer_login.trim() && 'Enter a channel, or choose “anyone”.',
-        categoryMode === 'specific' && !fields.category_ids.some((id) => categoryIds.includes(id)) && 'Choose at least one category, or “any category”.',
-        categoryMode === 'tagged' && !fields.category_tags.length && 'Choose at least one tag, or “any category”.',
-    ].filter((message) => message !== false);
+): Partial<Record<'streamer_login' | 'category_ids' | 'category_tags', string>> {
+    return {
+        ...(channelMode === 'specific' && !fields.streamer_login.trim() && { streamer_login: 'Enter a channel, or choose “anyone”.' }),
+        ...(categoryMode === 'specific' && !fields.category_ids.some((id) => categoryIds.includes(id)) && { category_ids: 'Choose at least one category, or “any category”.' }),
+        ...(categoryMode === 'tagged' && !fields.category_tags.length && { category_tags: 'Choose at least one tag, or “any category”.' }),
+    };
 }
 
 /** "100+ viewers · en · title has “any%”"; '' when there is no condition. */

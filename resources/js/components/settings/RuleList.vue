@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, useId } from 'vue';
 import { Plus, Trash2 } from 'lucide-vue-next';
+import FieldError from '@/components/FieldError.vue';
 import ColorField from '@/components/settings/ColorField.vue';
+import { errorFor } from '@/utils/errors';
 import { ruleError } from '@/utils/chatRules';
 import { loginFrom } from '@/utils/login';
 
@@ -74,11 +76,12 @@ function remove(index: number) {
 }
 
 function error(index: number, item: Item): string | undefined {
-    const server = Object.entries(props.errors).find(([k]) => k.startsWith(`${props.path}.${index}.`))?.[1];
+    const server = errorFor(props.errors, `${props.path}.${index}`);
     if (server) return server;
     return isPhrase() && item.regex ? (ruleError(item as never) ?? undefined) : undefined;
 }
 
+const uid = useId();
 defineExpose({ add });
 
 const inputClass = 'px-2 py-1 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500';
@@ -90,13 +93,13 @@ const checkClass = 'inline-flex items-center gap-1 text-xs text-gray-600 dark:te
         <div class="flex flex-wrap items-center gap-2">
             <span class="text-sm font-medium text-gray-900 dark:text-white flex-1">{{ label }}</span>
             <slot name="add" :add="add">
-                <input v-model="draft" type="text" :placeholder="placeholder" :aria-label="`New ${label.toLowerCase()} entry`" :class="[inputClass, 'w-48']" @keydown.enter.prevent="add()" />
+                <input v-model="draft" :aria-invalid="!!invalid" :aria-describedby="`${uid}-list`" type="text" :placeholder="placeholder" :aria-label="`New ${label.toLowerCase()} entry`" :class="[inputClass, 'w-48']" @keydown.enter.prevent="add()" />
                 <button type="button" class="inline-flex items-center gap-1 px-2.5 py-1 text-sm rounded-lg bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700" @click="add()">
                     <Plus class="w-3.5 h-3.5" />Add
                 </button>
             </slot>
         </div>
-        <p v-if="invalid || errors[path]" role="alert" class="text-[11px] text-red-600 dark:text-red-400">{{ invalid || errors[path] }}</p>
+        <FieldError :id="`${uid}-list`" :message="invalid || errors[path]" />
         <p v-if="!modelValue.length" class="text-xs text-gray-500 dark:text-zinc-400">No entries yet.</p>
         <ul v-else class="space-y-2">
             <li v-for="(item, i) in modelValue" :key="`${i}:${item[field]}`" class="rounded-lg bg-gray-50 dark:bg-zinc-800/60 p-2">
@@ -106,6 +109,7 @@ const checkClass = 'inline-flex items-center gap-1 text-xs text-gray-600 dark:te
                         :value="item[field]"
                         :aria-label="`${label}: entry ${i + 1}`"
                         :aria-invalid="!!error(i, item)"
+                        :aria-describedby="`${uid}-${i}`"
                         :class="[inputClass, 'flex-1 min-w-40 bg-white dark:bg-zinc-900', field === 'pattern' && item.regex ? 'font-mono' : '']"
                         @change="setText(i, $event)"
                     />
@@ -120,7 +124,7 @@ const checkClass = 'inline-flex items-center gap-1 text-xs text-gray-600 dark:te
                         <Trash2 class="w-4 h-4" />
                     </button>
                 </div>
-                <p v-if="error(i, item)" class="mt-1 text-[11px] text-red-600 dark:text-red-400">{{ error(i, item) }}</p>
+                <FieldError :id="`${uid}-${i}`" :message="error(i, item)" />
             </li>
         </ul>
     </div>

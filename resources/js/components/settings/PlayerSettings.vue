@@ -59,7 +59,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <ToggleSwitch id="player-auto-restart" :model-value="player.auto_restart" @update:model-value="set('auto_restart', $event)" />
             </SettingRow>
             <SettingRow label="Allowed delay" for="player-restart-delay" :disabled="!player.auto_restart" :error="err('restart_delay')">
-                <input id="player-restart-delay" type="range" min="10" max="120" step="5" :value="player.restart_delay" :disabled="!player.auto_restart" :class="rangeClass" @input="set('restart_delay', num($event))" />
+                <input id="player-restart-delay" :aria-invalid="!!err('restart_delay')" aria-describedby="player-restart-delay-error" type="range" min="10" max="120" step="5" :value="player.restart_delay" :disabled="!player.auto_restart" :class="rangeClass" @input="set('restart_delay', num($event))" />
                 <span :class="valueClass">{{ player.restart_delay }} s</span>
             </SettingRow>
             <SettingRow label="Stream start time" description="Show when the stream started when hovering the uptime." for="player-start-time">
@@ -92,7 +92,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 </select>
             </SettingRow>
             <SettingRow label="Volume step" for="player-volume-step" :disabled="player.wheel_volume === 'off'" :error="err('volume_step')">
-                <input id="player-volume-step" type="range" min="1" max="20" step="1" :value="player.volume_step" :disabled="player.wheel_volume === 'off'" :class="rangeClass" @input="set('volume_step', num($event))" />
+                <input id="player-volume-step" :aria-invalid="!!err('volume_step')" aria-describedby="player-volume-step-error" type="range" min="1" max="20" step="1" :value="player.volume_step" :disabled="player.wheel_volume === 'off'" :class="rangeClass" @input="set('volume_step', num($event))" />
                 <span :class="valueClass">{{ player.volume_step }}%</span>
             </SettingRow>
         </div>

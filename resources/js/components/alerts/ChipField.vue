@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, useId } from 'vue';
 import { X } from 'lucide-vue-next';
+import FieldError from '@/components/FieldError.vue';
 import { chipButton, chipTones, field } from '@/components/alerts/styles';
 import { loginFrom } from '@/utils/login';
 
 /** A list of words as chips with an input to add more. Enter, a comma or leaving the field adds. */
-const props = defineProps<{ modelValue: string[]; label: string; placeholder: string; tone: keyof typeof chipTones; /** Entries are channel logins. */ login?: boolean }>();
+const props = defineProps<{ modelValue: string[]; label: string; placeholder: string; tone: keyof typeof chipTones; error?: string; /** Entries are channel logins. */ login?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>();
 
+const errorId = useId();
 const draft = ref('');
 
 function add() {
@@ -27,6 +29,7 @@ function add() {
             <span class="min-w-0 break-words">{{ login ? '@' : '' }}{{ word }}</span>
             <button type="button" :class="chipButton" :aria-label="`Remove ${word}`" @click="emit('update:modelValue', modelValue.filter((w) => w !== word))"><X class="h-3 w-3" /></button>
         </span>
-        <input v-model="draft" type="text" autocomplete="off" :aria-label="label" :placeholder="modelValue.length ? 'or…' : placeholder" :class="[field, 'w-40']" @keydown.enter.prevent="add" @keydown="$event.key === ',' && ($event.preventDefault(), add())" @blur="add" />
+        <input v-model="draft" type="text" autocomplete="off" :aria-label="label" :aria-invalid="!!error" :aria-describedby="errorId" :placeholder="modelValue.length ? 'or…' : placeholder" :class="[field, 'w-40']" @keydown.enter.prevent="add" @keydown="$event.key === ',' && ($event.preventDefault(), add())" @blur="add" />
+        <FieldError :id="errorId" class="w-full" :message="error" />
     </div>
 </template>

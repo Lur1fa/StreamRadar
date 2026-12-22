@@ -19,6 +19,7 @@ import { describeBackup } from '@/utils/backup';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useChipInput } from '@/composables/useChipInput';
 import { parseJson, requestErrorMessage } from '@/utils';
+import { errorFor } from '@/utils/errors';
 import { languageName } from '@/utils/languages';
 import type { DestinationTypeInfo, Flash, NotificationDestination, Prefs, TagFilter } from '@/types';
 
@@ -531,10 +532,11 @@ onMounted(() => {
                             </span>
                         </div>
                         <div class="flex gap-2 [&>:first-child]:min-w-0">
-                            <LanguageSelect id="setting-languages" v-model="langInput" none="Choose a language" :without="form.global_languages" @keydown.enter.prevent="addLang"
+                            <LanguageSelect id="setting-languages" aria-describedby="setting-languages-error" data-field="global_languages" :aria-invalid="!!errorFor(form.errors, 'global_languages')" v-model="langInput" none="Choose a language" :without="form.global_languages" @keydown.enter.prevent="addLang"
                                 class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                             <button @click="addLang" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 flex items-center gap-1"><Plus class="w-3 h-3" /> Add</button>
                         </div>
+                        <FieldError id="setting-languages-error" :message="errorFor(form.errors, 'global_languages')" />
                     </div>
                     <div>
                         <label for="setting-keywords" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Keywords</label>
@@ -544,10 +546,11 @@ onMounted(() => {
                             </span>
                         </div>
                         <div class="flex gap-2 [&>:first-child]:min-w-0">
-                            <input id="setting-keywords" v-model="kwInput" @keydown.enter.prevent="addKw" placeholder="keyword"
+                            <input id="setting-keywords" aria-describedby="setting-keywords-error" data-field="global_keywords" :aria-invalid="!!errorFor(form.errors, 'global_keywords')" v-model="kwInput" @keydown.enter.prevent="addKw" placeholder="keyword"
                                 class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                             <button @click="addKw" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 flex items-center gap-1"><Plus class="w-3 h-3" /> Add</button>
                         </div>
+                        <FieldError id="setting-keywords-error" :message="errorFor(form.errors, 'global_keywords')" />
                     </div>
                 </div>
                 <div class="mt-6 pt-5 border-t border-gray-100 dark:border-zinc-800">

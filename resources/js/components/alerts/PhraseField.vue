@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, useId } from 'vue';
 import { CaseSensitive, WholeWord, X } from 'lucide-vue-next';
+import FieldError from '@/components/FieldError.vue';
 import { chipButton, chipTones, field } from '@/components/alerts/styles';
 import { sameWord } from '@/utils/titleMatch';
 import type { TitlePhrase } from '@/types';
@@ -10,12 +11,14 @@ const props = defineProps<{
     modelValue: TitlePhrase[];
     label: string;
     placeholder: string;
+    error?: string;
     tone: keyof typeof chipTones;
     /** Whether a new word starts as a whole word. */
     wholeWord: boolean;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: TitlePhrase[]] }>();
 
+const errorId = useId();
 const draft = ref('');
 
 function add() {
@@ -42,6 +45,7 @@ const switchClass = (on: boolean) => [chipButton, on ? 'bg-white dark:bg-zinc-90
             <button type="button" :class="switchClass(p.case)" :aria-pressed="p.case" :aria-label="`Match capitals: ${p.text}`" :title="p.case ? 'Capitals must match' : 'Capitals are ignored'" @click="toggle(i, 'case')"><CaseSensitive class="h-4 w-4" /></button>
             <button type="button" :class="chipButton" :aria-label="`Remove ${p.text}`" @click="emit('update:modelValue', modelValue.filter((_, j) => j !== i))"><X class="h-3 w-3" /></button>
         </span>
-        <input v-model="draft" type="text" maxlength="200" autocomplete="off" :aria-label="label" :placeholder="modelValue.length ? 'or…' : placeholder" :class="[field, 'w-40']" @keydown.enter.prevent="add" @keydown="$event.key === ',' && ($event.preventDefault(), add())" @blur="add" />
+        <input v-model="draft" type="text" maxlength="200" autocomplete="off" :aria-label="label" :aria-invalid="!!error" :aria-describedby="errorId" :placeholder="modelValue.length ? 'or…' : placeholder" :class="[field, 'w-40']" @keydown.enter.prevent="add" @keydown="$event.key === ',' && ($event.preventDefault(), add())" @blur="add" />
+        <FieldError :id="errorId" class="w-full" :message="error" />
     </div>
 </template>

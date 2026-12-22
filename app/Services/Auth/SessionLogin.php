@@ -5,6 +5,7 @@ namespace App\Services\Auth;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Starts a signed-in session the same way for every sign-in path (password,
@@ -24,5 +25,6 @@ final class SessionLogin
         // Read on sign-out to decide whether to end the SSO session too.
         $request->session()->put('auth.provider', $provider);
         $user->forceFill(['last_login_at' => now()])->save();
+        Log::notice('Signed in', ['user_id' => $user->id, 'provider' => $provider, 'ip' => $request->ip()]);
     }
 }

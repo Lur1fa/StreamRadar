@@ -246,6 +246,8 @@ The redirect URI is `https://your-host/auth/oidc/callback`. SSO is additive: loc
 
 **Outbound webhooks.** ntfy, webhook and Discord URLs are validated against SSRF: they must resolve to public addresses, with no redirects and a response-size cap. To target a self-hosted endpoint on your LAN (e.g. ntfy), allow its exact hostname via `WEBHOOK_ALLOWED_HOSTS=ntfy.home.lan`.
 
+**Log.** Sign-ins, account changes and backups are logged with the account id and IP address. Read them with `docker compose logs streamradar`; `LOG_CHANNEL=stack` writes to a file inside the container instead.
+
 **Production hardening.** Keep `APP_ENV=production` and `APP_DEBUG=false` (the app forces both off if misconfigured). Developer tooling (Inertia DevTools) is disabled unless explicitly enabled and is never active in production; its endpoints additionally require an admin session.
 
 ---

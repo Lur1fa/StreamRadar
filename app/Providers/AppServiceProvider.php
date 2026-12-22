@@ -7,6 +7,7 @@ use App\Services\Chat\SevenTvCosmetics;
 use App\Services\Http\OutboundUrlGuard;
 use App\Services\Twitch\TwitchGqlService;
 use App\Support\RedactingEntriesRepository;
+use App\Support\SecurityLog;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -42,6 +43,8 @@ class AppServiceProvider extends ServiceProvider
         $this->enforceSecureRuntimeConfiguration();
 
         Vite::useCspNonce();
+
+        SecurityLog::watchAccounts();
 
         Gate::define('admin', fn (User $user) => $user->isAdmin() && ! $user->isDisabled());
 

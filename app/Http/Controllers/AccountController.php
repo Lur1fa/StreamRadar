@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,7 +45,8 @@ class AccountController extends Controller
 
         $user->forceFill(['password' => $data['password']])->save();
 
-        Auth::logoutOtherDevices($data['password']);
+        // Saves the password again with a new hash; that is not another change.
+        User::withoutEvents(fn () => Auth::logoutOtherDevices($data['password']));
         $request->session()->regenerate();
 
         return back()->with('success', 'Password updated. Other sessions have been signed out.');

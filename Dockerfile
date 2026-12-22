@@ -66,6 +66,9 @@ RUN chmod +x /entrypoint.sh
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 
+# Application log in `docker compose logs`, instead of a file that is lost with the container
+ENV LOG_CHANNEL=stderr
+
 EXPOSE 80
 
 ENTRYPOINT ["/entrypoint.sh"]

@@ -16,14 +16,14 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.6'
           coverage: none
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
 
@@ -32,3 +32,12 @@ jobs:
 
       - name: npm audit (production dependencies)
         run: npm audit --omit=dev
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      # Fails when a serious vulnerability has a fix: update the base image or dependency.
+      - name: Scan the published image
+        run: |
+          docker run --rm ghcr.io/anchore/grype:v0.124.0@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77 \
+            registry:ghcr.io/lur1fa/streamradar:main --only-fixed --fail-on high

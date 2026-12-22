@@ -10,6 +10,7 @@ import StreamCard from '@/components/StreamCard.vue';
 import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
+import { useDensity } from '@/composables/useDensity';
 import { usePagedList } from '@/composables/usePagedList';
 import { clipPeriods, countLabel, describeFilters, sizedImage } from '@/utils';
 import { getJson } from '@/utils/getJson';
@@ -119,11 +120,7 @@ function applyLiveFilters(patch: StreamFilterValues) {
 }
 
 const liveValues = computed<StreamFilterValues>(() => ({ languages: languages.value, tag: tag.value }));
-const density = ref(localStorage.getItem('sp_density') || 'comfortable');
-function setDensity(value: string) {
-    density.value = value;
-    localStorage.setItem('sp_density', value);
-}
+const density = useDensity();
 
 // ---- Your matches / Filters ----
 const inMatches = computed(() => props.view === 'matches' && !!props.matches);
@@ -258,9 +255,8 @@ function retry() {
             :available-languages="availableLanguages ?? []"
             :default-languages="defaultLanguages ?? []"
             sort-note="Sorted by viewers, as on Twitch"
-            :density="density"
+            v-model:density="density"
             @change="applyLiveFilters"
-            @update:density="setDensity"
         />
 
         <UnavailableNotice v-if="unavailable" @retry="retry" />

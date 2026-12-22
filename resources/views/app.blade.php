@@ -10,7 +10,9 @@
     @inertiaHead
     <script nonce="{{ Vite::cspNonce() }}">
         (function() {
-            const theme = localStorage.getItem('theme') || 'system';
+            // The same keys as resources/js/utils/storage.ts.
+            let theme = 'system';
+            try { theme = JSON.parse(localStorage.getItem('sr.theme')) ?? localStorage.getItem('theme') ?? theme; } catch {}
             const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
             if (theme === 'dark' || (theme === 'system' && prefersDark)) {
                 document.documentElement.classList.add('dark');

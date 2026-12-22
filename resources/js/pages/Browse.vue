@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -9,6 +9,7 @@ import CategoryTile from '@/components/CategoryTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import TabRow from '@/components/TabRow.vue';
 import UnavailableNotice from '@/components/UnavailableNotice.vue';
+import { useDensity } from '@/composables/useDensity';
 import { usePagedList } from '@/composables/usePagedList';
 import type { CategoryItem, LiveStream, Paged, StreamFilterValues } from '@/types';
 import { getJson } from '@/utils/getJson';
@@ -52,11 +53,7 @@ function applyLiveFilters(patch: StreamFilterValues) {
     if (tag) query.tag = tag;
     router.get('/browse', query, { replace: true, preserveScroll: true, preserveState: true });
 }
-const density = ref(localStorage.getItem('sp_density') || 'comfortable');
-function setDensity(value: string) {
-    density.value = value;
-    localStorage.setItem('sp_density', value);
-}
+const density = useDensity();
 </script>
 
 <template>
@@ -76,9 +73,8 @@ function setDensity(value: string) {
                 :available-languages="availableLanguages ?? []"
                 :default-languages="defaultLanguages ?? []"
                 sort-note="Sorted by viewers, as on Twitch"
-                :density="density"
+                v-model:density="density"
                 @change="applyLiveFilters"
-                @update:density="setDensity"
             />
             <EmptyState v-if="!streams?.items.length">No live channels match right now.</EmptyState>
             <template v-else>

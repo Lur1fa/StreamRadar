@@ -100,7 +100,7 @@ export function formatDate(iso: string | null | undefined, options?: Intl.DateTi
     return iso ? new Date(iso).toLocaleString(undefined, options) : empty;
 }
 
-// ── JSON and browser storage ────────────────────────────────────────────
+// ── JSON ────────────────────────────────────────────────────────────────
 
 export function parseJson<T>(raw: string | null | undefined, fallback: T): T {
     if (raw == null || raw === '') return fallback;
@@ -108,27 +108,6 @@ export function parseJson<T>(raw: string | null | undefined, fallback: T): T {
         return JSON.parse(raw) as T;
     } catch {
         return fallback;
-    }
-}
-
-/**
- * A JSON value from localStorage (sp_pinned, sp_collapsed). Keys that hold a
- * plain string (sp_density, sp_group, sr_tracking_sort, theme) are not JSON:
- * keep reading those with localStorage.getItem().
- */
-export function readStored<T>(key: string, fallback: T): T {
-    try {
-        return parseJson(localStorage.getItem(key), fallback);
-    } catch {
-        return fallback;
-    }
-}
-
-export function writeStored(key: string, value: unknown): void {
-    try {
-        localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-        // Storage full or blocked (private mode): the preference is simply not kept.
     }
 }
 

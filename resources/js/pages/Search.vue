@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, ArrowRight } from 'lucide-vue-next';
 import EmptyState from '@/components/EmptyState.vue';
@@ -8,6 +8,7 @@ import CategoryTile from '@/components/CategoryTile.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import LoadMore from '@/components/LoadMore.vue';
+import { useDensity } from '@/composables/useDensity';
 import { usePagedList } from '@/composables/usePagedList';
 import { countLabel, channelUrl } from '@/utils';
 import { getJson } from '@/utils/getJson';
@@ -46,11 +47,7 @@ function applyStreamFilters(patch: StreamFilterValues) {
     const next = { ...streamValues.value, ...patch };
     router.get('/search', { q: props.q, ...streamQuery(next) }, { replace: true, preserveScroll: true, preserveState: true, only: ['streams', 'filters'] });
 }
-const density = ref(localStorage.getItem('sp_density') || 'comfortable');
-function setDensity(value: string) {
-    density.value = value;
-    localStorage.setItem('sp_density', value);
-}
+const density = useDensity();
 
 function fetcher<T>(section: 'channels' | 'categories' | 'streams') {
     return async (cursor: string) => {
@@ -102,9 +99,8 @@ function retry() {
                         :available-languages="availableLanguages ?? []"
                         :default-languages="defaultLanguages ?? []"
                         sort-note="Sorted by relevance, as on Twitch"
-                        :density="density"
+                        v-model:density="density"
                         @change="applyStreamFilters"
-                        @update:density="setDensity"
                     />
                     <p v-if="!streamList.items.value.length" class="text-sm text-gray-500 dark:text-zinc-400">No live streams found.</p>
                     <div v-else-if="density === 'compact'" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none divide-y divide-gray-100/60 dark:divide-zinc-800/60">

@@ -2,7 +2,7 @@
 import { nextTick, ref, useSlots } from 'vue';
 import { ChevronsLeft } from 'lucide-vue-next';
 import { useTheatre } from '@/composables/useTheatre';
-import { readStored, writeStored } from '@/utils';
+import { readStored, writeStored } from '@/utils/storage';
 
 /** Player, chat and info of a page you watch something on. Theatre and the collapsed chat are remembered across them. */
 const props = defineProps<{

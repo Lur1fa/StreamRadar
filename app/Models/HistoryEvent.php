@@ -76,17 +76,18 @@ class HistoryEvent extends Model
 
     /**
      * The columns that describe a stream, for stream_online, stream_offline
-     * and alert_triggered events.
+     * and alert_triggered events. The category falls back to what the stream
+     * plays: a followed channel's category need not be followed.
      *
      * @return array<string, mixed>
      */
-    public static function streamColumns(Stream $stream, ?string $categoryName = null): array
+    public static function streamColumns(Stream $stream): array
     {
         return [
             'stream_twitch_id' => $stream->twitch_id,
             'streamer_login' => $stream->user_login,
             'streamer_name' => $stream->user_name,
-            'category_name' => $categoryName ?? $stream->category?->name,
+            'category_name' => $stream->category?->name ?? $stream->game_name,
             'title' => $stream->title,
             'viewer_count' => $stream->viewer_count,
             'profile_image_url' => $stream->profile_image_url,

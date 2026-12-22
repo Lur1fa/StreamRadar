@@ -408,6 +408,17 @@ test('a missing stream still live in its category is kept without an offline eve
     $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
 });
 
+test('the offline event of a followed channel names what it played when that category is not followed', function () {
+    $this->mock(TwitchTrackerService::class);
+    $this->mock(TwitchGqlService::class)->shouldReceive('getStreamsByUsers')->andReturn([]);
+    TrackedChannel::factory()->create(['user_login' => 'someone']);
+    Stream::factory()->create(['category_id' => null, 'user_login' => 'someone', 'game_name' => 'Chess', 'missing_since' => now()->subMinutes(20)]);
+
+    app(SyncService::class)->sync();
+
+    $this->assertDatabaseHas('history_events', ['type' => 'stream_offline', 'category_name' => 'Chess']);
+});
+
 test('a missing stream that is really offline is ended', function () {
     [, $result] = missingStreamSetup([]);
 

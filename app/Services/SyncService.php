@@ -596,7 +596,7 @@ class SyncService
                 $result['new']++;
                 HistoryEvent::createFor($ownerId, [
                     'type' => HistoryEvent::STREAM_ONLINE,
-                    ...HistoryEvent::streamColumns($stream, $category?->name ?? ($s['game_name'] ?? null)),
+                    ...HistoryEvent::streamColumns($stream),
                 ]);
             } else {
                 $result['updated']++;

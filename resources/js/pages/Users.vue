@@ -28,9 +28,22 @@ function submit() {
     form.post('/users', { preserveScroll: true, onSuccess: () => { form.reset(); showForm.value = false; } });
 }
 
-function setRole(u: AuthUser, role: Role) {
+/** A change to an account that asks first. */
+const asking = ref<{ title: string; message: string; confirm: string; user: AuthUser; change: { role: Role } | { disabled: boolean } } | null>(null);
+function update(u: AuthUser, change: { role: Role } | { disabled: boolean }) {
+    asking.value = null;
+    router.put(`/users/${u.id}`, change, { preserveScroll: true });
+}
+
+function setRole(u: AuthUser, select: HTMLSelectElement) {
+    const role = select.value as Role;
     if (u.role === role) return;
-    router.put(`/users/${u.id}`, { role }, { preserveScroll: true });
+    if (role !== 'admin') return update(u, { role });
+    select.value = u.role; // Until it is confirmed.
+    asking.value = {
+        title: `Make ${u.name} an administrator?`, confirm: 'Make admin', user: u, change: { role },
+        message: 'They can change the app settings, manage every account and export backups.',
+    };
 }
 
 const savingSso = ref(false);
@@ -43,7 +56,11 @@ function setAutoProvision(enabled: boolean) {
 }
 
 function toggleDisabled(u: AuthUser) {
-    router.put(`/users/${u.id}`, { disabled: !u.disabled }, { preserveScroll: true });
+    if (u.disabled) return update(u, { disabled: false });
+    asking.value = {
+        title: `Disable ${u.name}?`, confirm: 'Disable', user: u, change: { disabled: true },
+        message: 'They are signed out everywhere and can’t sign in until you enable the account again. Their data stays.',
+    };
 }
 
 const resettingId = ref<number | null>(null);
@@ -66,7 +83,7 @@ function confirmDelete() {
         <div class="flex items-center justify-between mb-6">
             <div class="flex items-center gap-2">
                 <UsersIcon class="w-5 h-5 text-purple-500" />
-                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Users</h2>
+                <h1 class="text-lg font-bold text-gray-900 dark:text-white">Users</h1>
                 <span class="text-xs text-gray-500 dark:text-zinc-400">{{ users.length }}</span>
             </div>
             <button @click="showForm = !showForm"
@@ -79,25 +96,25 @@ function confirmDelete() {
         <form v-if="showForm" @submit.prevent="submit" class="mb-6 bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Name</label>
-                    <input v-model="form.name" type="text" required class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <p v-if="errors.name" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.name }}</p>
+                    <label for="user-name" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Name</label>
+                    <input id="user-name" :aria-invalid="!!errors.name" aria-describedby="user-name-error" v-model="form.name" type="text" required class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                    <p v-if="errors.name" id="user-name-error" role="alert" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.name }}</p>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">E-mail</label>
-                    <input v-model="form.email" type="email" required autocomplete="off" class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <p v-if="errors.email" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.email }}</p>
+                    <label for="user-email" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">E-mail</label>
+                    <input id="user-email" :aria-invalid="!!errors.email" aria-describedby="user-email-error" v-model="form.email" type="email" required autocomplete="off" class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                    <p v-if="errors.email" id="user-email-error" role="alert" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.email }}</p>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Role</label>
-                    <select v-model="form.role" class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500">
+                    <label for="user-role" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Role</label>
+                    <select id="user-role" v-model="form.role" class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500">
                         <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Initial password ({{ sso.passwordOptional ? 'optional, ' : '' }}min. {{ passwordMinLength }})</label>
-                    <input v-model="form.password" type="password" :required="!sso.passwordOptional" autocomplete="new-password" class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <p v-if="errors.password" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.password }}</p>
+                    <label for="user-password" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Initial password ({{ sso.passwordOptional ? 'optional, ' : '' }}min. {{ passwordMinLength }})</label>
+                    <input id="user-password" :aria-invalid="!!errors.password" aria-describedby="user-password-error" v-model="form.password" type="password" :required="!sso.passwordOptional" autocomplete="new-password" class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                    <p v-if="errors.password" id="user-password-error" role="alert" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.password }}</p>
                     <p v-else-if="sso.passwordOptional" class="text-xs text-gray-500 dark:text-zinc-400 mt-1">Leave empty for an account that can only sign in with SSO. Use the same e-mail as at the provider.</p>
                 </div>
             </div>
@@ -133,28 +150,28 @@ function confirmDelete() {
                         <div class="text-xs text-gray-500 dark:text-zinc-400 truncate">{{ u.email }} · last login {{ formatDate(u.last_login_at, undefined, 'never') }}</div>
                     </div>
 
-                    <select :value="u.role" @change="setRole(u, ($event.target as HTMLSelectElement).value as Role)" :disabled="u.id === me?.id"
-                        class="px-2 py-1 text-xs rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 outline-none disabled:opacity-50">
+                    <select :value="u.role" @change="setRole(u, $event.target as HTMLSelectElement)" :disabled="u.id === me?.id" :aria-label="`Role of ${u.name}`"
+                        class="px-2 py-1 text-xs rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50">
                         <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
                     </select>
 
-                    <button v-if="u.has_password" @click="resettingId = resettingId === u.id ? null : u.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800" v-tooltip="'Set new password'">
+                    <button v-if="u.has_password" @click="resettingId = resettingId === u.id ? null : u.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800" v-tooltip="'Set new password'" :aria-label="`Set a new password for ${u.name}`" :aria-expanded="resettingId === u.id">
                         <KeyRound class="w-4 h-4" />
                     </button>
-                    <button @click="toggleDisabled(u)" :disabled="u.id === me?.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-amber-600 dark:hover:text-amber-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30" v-tooltip="u.disabled ? 'Enable account' : 'Disable account'">
+                    <button @click="toggleDisabled(u)" :disabled="u.id === me?.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-amber-600 dark:hover:text-amber-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30" v-tooltip="u.disabled ? 'Enable account' : 'Disable account'" :aria-label="`${u.disabled ? 'Enable' : 'Disable'} ${u.name}`">
                         <ShieldCheck v-if="u.disabled" class="w-4 h-4" /><Ban v-else class="w-4 h-4" />
                     </button>
-                    <button @click="deleting = u" :disabled="u.id === me?.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30" v-tooltip="'Delete'">
+                    <button @click="deleting = u" :disabled="u.id === me?.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30" v-tooltip="'Delete'" :aria-label="`Delete ${u.name}`">
                         <Trash2 class="w-4 h-4" />
                     </button>
                 </div>
 
                 <form v-if="resettingId === u.id" @submit.prevent="submitReset(u)" class="mt-3 flex flex-wrap items-center gap-2">
-                    <input v-model="resetForm.password" type="password" autocomplete="new-password" :placeholder="`New password (min. ${passwordMinLength})`" required
+                    <input v-model="resetForm.password" :aria-label="`New password for ${u.name}`" type="password" autocomplete="new-password" :placeholder="`New password (min. ${passwordMinLength})`" required
                         class="flex-1 min-w-[12rem] px-3 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <button type="submit" :disabled="resetForm.processing" class="px-3 py-1.5 text-xs font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50">Set password</button>
                     <button type="button" @click="resettingId = null; resetForm.reset()" class="px-3 py-1.5 text-xs text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg">Cancel</button>
-                    <p v-if="errors.password" class="w-full text-xs text-red-600 dark:text-red-400">{{ errors.password }}</p>
+                    <p v-if="errors.password" role="alert" class="w-full text-xs text-red-600 dark:text-red-400">{{ errors.password }}</p>
                 </form>
             </div>
         </div>
@@ -164,5 +181,6 @@ function confirmDelete() {
         </p>
     </div>
 
+    <ConfirmModal :show="!!asking" :title="asking?.title" :message="asking?.message" :confirm-label="asking?.confirm" @confirm="asking && update(asking.user, asking.change)" @cancel="asking = null" />
     <ConfirmModal :show="!!deleting" title="Delete user?" :message="`${deleting?.name} will no longer be able to sign in. Their followed categories, channels, alerts, blacklist and history are deleted too.`" confirm-label="Delete" @confirm="confirmDelete" @cancel="deleting = null" />
 </template>

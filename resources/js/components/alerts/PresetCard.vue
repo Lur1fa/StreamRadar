@@ -28,7 +28,7 @@ const lines = computed(() => {
     <article class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
         <div class="flex flex-wrap items-start gap-x-4 gap-y-3 p-4">
             <div class="min-w-0 flex-1 basis-64 space-y-1 text-sm text-gray-600 dark:text-zinc-400 break-words">
-                <h3 class="font-semibold text-gray-900 dark:text-white">{{ preset.name }}</h3>
+                <h2 class="font-semibold text-gray-900 dark:text-white">{{ preset.name }}</h2>
                 <p v-if="lines.when">{{ lines.when }}</p>
                 <p v-if="lines.onlyIf">{{ lines.onlyIf }}</p>
                 <p v-if="lines.notIf" class="flex items-start gap-1.5 text-red-700 dark:text-red-400"><BellOff aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" /><span class="min-w-0">{{ lines.notIf }}</span></p>
@@ -39,7 +39,7 @@ const lines = computed(() => {
                 <button type="button" :class="pillButton" :aria-label="`New alert with ${preset.name}`" @click="emit('use')"><Plus class="h-3.5 w-3.5" />New alert</button>
                 <button v-if="canApply" type="button" :class="pillButton" :aria-label="`Add ${preset.name} to rules`" @click="emit('apply')"><ListPlus class="h-3.5 w-3.5" />Add to rules</button>
                 <span class="flex">
-                    <button type="button" :class="iconButton" :aria-label="`Edit ${preset.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="h-4 w-4" /></button>
+                    <button type="button" :class="iconButton" :data-edit="`preset-${preset.id}`" :aria-label="`Edit ${preset.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="h-4 w-4" /></button>
                     <button type="button" :class="iconButton" :aria-label="`Delete ${preset.name}`" @click="emit('delete')"><Trash2 class="h-4 w-4" /></button>
                 </span>
             </div>

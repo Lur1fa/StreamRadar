@@ -223,6 +223,8 @@ export interface AuthUser {
 export interface Flash {
     success: string | null;
     error: string | null;
+    /** The request that takes the action back, offered as Undo in the message. */
+    undo?: { method: 'post' | 'delete'; url: string; data?: Record<string, string> } | null;
 }
 
 // A type alias (not an interface) so it satisfies Inertia's PageProps index-signature constraint.

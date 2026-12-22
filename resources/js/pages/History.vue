@@ -36,6 +36,11 @@ function filterByType(type: string | null) {
     go(type, searchInput.value);
 }
 
+function clearSearch() {
+    searchInput.value = '';
+    go(null, '');
+}
+
 const showClearConfirm = ref(false);
 function clearHistory() { router.delete('/history', { preserveScroll: true, onSuccess: () => { showClearConfirm.value = false; } }); }
 
@@ -80,7 +85,7 @@ const types = Object.keys(typeConfig);
     <Head title="History" />
 
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-        <h2 class="text-xl font-bold text-gray-900 dark:text-white">History</h2>
+        <h1 class="text-xl font-bold text-gray-900 dark:text-white">History</h1>
         <div class="flex items-center gap-3">
             <label for="history-retention" class="text-xs text-gray-500 dark:text-zinc-400">Keep history:</label>
             <select id="history-retention" :value="historyRetentionDays" :disabled="savingRetention" @change="updateRetention"
@@ -101,7 +106,7 @@ const types = Object.keys(typeConfig);
     <div class="flex flex-col sm:flex-row gap-3 mb-6">
         <div class="relative flex-1">
             <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input :value="searchInput" @input="onSearch" autocomplete="off" type="text" placeholder="Search history..."
+            <input :value="searchInput" @input="onSearch" autocomplete="off" type="text" placeholder="Search history..." aria-label="Search history"
                 class="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 focus:ring-2 focus:ring-purple-500 outline-none" />
         </div>
         <div class="flex gap-1 flex-wrap">
@@ -118,8 +123,14 @@ const types = Object.keys(typeConfig);
 
     <div v-if="events.data.length === 0" class="text-center py-16">
         <Clock class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-        <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No events yet</h3>
-        <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">Events will appear here after syncing streams.</p>
+        <template v-if="filters.type || filters.search">
+            <h2 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No events match your search</h2>
+            <button type="button" class="mt-3 px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="clearSearch">Show all events</button>
+        </template>
+        <template v-else>
+            <h2 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No events yet</h2>
+            <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">Events will appear here after syncing streams.</p>
+        </template>
     </div>
 
     <div v-else class="space-y-0">

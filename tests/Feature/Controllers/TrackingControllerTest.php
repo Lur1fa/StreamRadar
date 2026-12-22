@@ -2,6 +2,7 @@
 
 use App\Models\Category;
 use App\Models\Stream;
+use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
@@ -246,4 +247,17 @@ test('following a category whose first sync throws says its streams come with th
         ->assertSessionHas('success', 'Following "Hades". Twitch couldn\'t be reached, so its streams will appear after the next sync.');
 
     $this->assertDatabaseHas('categories', ['twitch_id' => '12345', 'name' => 'Hades']);
+});
+
+test('category and tag filters take only languages Twitch has', function () {
+    $category = Category::factory()->create();
+    $filter = TagFilter::createFor(testOwner(), ['tag' => 'retro']);
+    $wrong = ['languages' => ['de', 'english']];
+    $error = ['languages' => 'Twitch does not accept: english'];
+
+    $this->put("/tracking/categories/{$category->id}", ['filter_source' => 'custom', ...$wrong])->assertSessionHasErrors($error);
+    $this->post('/tracking/tag-filters', ['tag' => 'cozy', ...$wrong])->assertSessionHasErrors($error);
+    $this->put("/tracking/tag-filters/{$filter->id}", $wrong)->assertSessionHasErrors($error);
+
+    expect($category->fresh()->languages)->toBe($category->languages)->and(TagFilter::count())->toBe(1);
 });

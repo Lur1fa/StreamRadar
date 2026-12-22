@@ -14,6 +14,7 @@ use App\Services\Mail\SmtpSettings;
 use App\Services\Notifications\AlertPresenter;
 use App\Services\Notifications\DeliveryFailed;
 use App\Services\Notifications\DestinationType;
+use App\Services\Notifications\NoMailServer;
 use App\Support\Brand;
 use App\Support\Redactor;
 use App\Support\Text;
@@ -453,6 +454,10 @@ class AlertService
     private function sendEmail(NotificationDestination $destination, array $alerts): void
     {
         SmtpSettings::apply();
+        // Laravel's default without a mail server: messages only go to a log.
+        if (config('mail.default') === 'log') {
+            throw new NoMailServer('No mail server is set up yet.');
+        }
 
         $prefix = trim((string) ($destination->config['subject_prefix'] ?? ''));
 

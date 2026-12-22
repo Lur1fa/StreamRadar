@@ -139,3 +139,8 @@ test('presets follow the account\'s data', function () {
     $data->purge($to);
     expect(AlertPreset::count())->toBe(0);
 });
+
+test('a preset takes only a language Twitch has', function () {
+    $this->post('/alerts/presets', ['name' => 'English', 'parts' => ['only_if' => ['language' => 'english']]])->assertSessionHasErrors(['parts.only_if.language' => 'Twitch does not accept: english']);
+    expect(AlertPreset::count())->toBe(0);
+});

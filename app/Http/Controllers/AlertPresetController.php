@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AlertPreset;
 use App\Models\AlertRule;
+use App\Rules\TwitchLanguage;
 use App\Services\AlertPresetInput;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,16 +15,24 @@ class AlertPresetController extends Controller
 {
     public function store(Request $request, AlertPresetInput $input): RedirectResponse
     {
-        AlertPreset::createFor($request->user(), $input->validate($request->user(), $request->all()));
+        AlertPreset::createFor($request->user(), $this->validated($request, $input));
 
         return back()->with('success', 'Preset saved.');
     }
 
     public function update(Request $request, AlertPreset $preset, AlertPresetInput $input): RedirectResponse
     {
-        $preset->update($input->validate($request->user(), $request->all()));
+        $preset->update($this->validated($request, $input));
 
         return back()->with('success', 'Preset saved.');
+    }
+
+    /** Not in AlertPresetInput: a backup may hold a language that was accepted before. */
+    private function validated(Request $request, AlertPresetInput $input): array
+    {
+        $request->validate(['parts.only_if.language' => ['nullable', new TwitchLanguage]]);
+
+        return $input->validate($request->user(), $request->all());
     }
 
     public function destroy(AlertPreset $preset): RedirectResponse

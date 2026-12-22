@@ -123,7 +123,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/browse', [BrowseController::class, 'index'])->middleware('throttle:browse')->name('browse.index');
     Route::get('/browse/more', [BrowseController::class, 'more'])->middleware('throttle:browse')->name('browse.more');
 
-    // Following: live channels, their videos, categories (Task 6) and channels
+    // Following: live channels, their videos, categories and channels
     Route::get('/following', [FollowingController::class, 'index'])->name('following.index');
     Route::get('/following/videos', [FollowingController::class, 'videos'])->middleware('throttle:browse')->name('following.videos');
     Route::get('/following/videos/more', [FollowingController::class, 'moreVideos'])->middleware('throttle:browse')->name('following.more-videos');

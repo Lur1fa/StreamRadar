@@ -63,7 +63,7 @@ RUN mkdir -p /var/cache/nginx/relay-img \
 COPY docker/php-fpm-pool.conf /usr/local/etc/php-fpm.d/zz-streamradar.conf
 
 # Configure supervisor
-COPY docker/supervisord.conf /etc/supervisor/conf.d/streampigeon.conf
+COPY docker/supervisord.conf /etc/supervisor/conf.d/streamradar.conf
 
 # Set permissions
 RUN chown -R www-data:www-data storage bootstrap/cache database

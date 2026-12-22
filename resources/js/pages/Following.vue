@@ -9,6 +9,7 @@ import StreamCard from '@/components/StreamCard.vue';
 import ContinueWatching from '@/components/ContinueWatching.vue';
 import SmartImage from '@/components/SmartImage.vue';
 import FieldError from '@/components/FieldError.vue';
+import UnavailableNotice from '@/components/UnavailableNotice.vue';
 import { followChannel } from '@/composables/useFollow';
 import { channelUrl } from '@/utils';
 import type { ContinueItem, FollowingChannel, FollowingChannelRow, Flash, LiveStream } from '@/types';
@@ -60,10 +61,7 @@ const firstSteps = [
 
         <FollowingTabs />
 
-        <div v-if="unavailable" class="p-4 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400">
-            Twitch is not answering right now, so live status is unknown.
-            <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
-        </div>
+        <UnavailableNotice v-if="unavailable" @retry="retry">Twitch is not answering right now, so live status is unknown.</UnavailableNotice>
 
         <!-- ==================== LIVE ==================== -->
         <template v-if="props.tab === 'live'">

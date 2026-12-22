@@ -16,6 +16,7 @@ import type { CategoryDetail, ClipItem, GlobalFilters, LiveStream, Paged, Stream
 import CategoryFilters, { type CategorySettings } from '@/components/CategoryFilters.vue';
 import KeptStreamList from '@/components/KeptStreamList.vue';
 import SmartImage from '@/components/SmartImage.vue';
+import UnavailableNotice from '@/components/UnavailableNotice.vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -275,18 +276,14 @@ function retry() {
             @update:density="setDensity"
         />
 
-        <div v-if="unavailable" class="p-4 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400">
-            Twitch is not answering right now.
-            <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
-        </div>
+        <UnavailableNotice v-if="unavailable" @retry="retry" />
 
         <template v-else-if="tab === 'clips'">
             <p v-if="!clipList.items.value.length" class="py-8 text-center text-sm text-gray-500 dark:text-zinc-400">No clips found.</p>
             <div v-else class="grid grid-cards gap-4">
                 <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" show-broadcaster />
             </div>
-            <p v-if="clipList.failed.value" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
-            <LoadMore :loading="clipList.loading.value" :done="clipList.done.value" @more="clipList.loadMore" />
+            <LoadMore :loading="clipList.loading.value" :failed="clipList.failed.value" :done="clipList.done.value" @more="clipList.loadMore" />
         </template>
 
         <KeptStreamList
@@ -328,8 +325,7 @@ function retry() {
             <div v-else class="grid grid-cards gap-4">
                 <StreamCard v-for="stream in items" :key="stream.id" :stream="stream" hide-category :is-tracked-channel="trackedLogins?.includes(stream.login)" />
             </div>
-            <p v-if="failed" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
-            <LoadMore :loading="loading" :done="done" @more="loadMore" />
+            <LoadMore :loading="loading" :failed="failed" :done="done" @more="loadMore" />
         </template>
     </div>
 </template>

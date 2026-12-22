@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { ExternalLink } from 'lucide-vue-next';
 import SmartImage from '@/components/SmartImage.vue';
+import UnavailableNotice from '@/components/UnavailableNotice.vue';
 import type { ChannelAboutData, ChannelSocial } from '@/types';
 
 /**
@@ -75,10 +76,7 @@ const empty = computed(() => props.about != null && props.about.description === 
             </div>
         </div>
 
-        <div v-else-if="about === null" class="p-4 rounded-lg bg-white dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400 shadow-sm dark:shadow-none">
-            About is unavailable right now.
-            <button type="button" class="ml-1 font-medium text-purple-700 dark:text-purple-400 hover:underline" @click="emit('retry')">Retry</button>
-        </div>
+        <UnavailableNotice v-else-if="about === null" @retry="emit('retry')" />
 
         <template v-else>
             <p v-if="about.description" class="max-w-3xl text-sm text-gray-700 dark:text-zinc-300 whitespace-pre-line break-words">{{ about.description }}</p>

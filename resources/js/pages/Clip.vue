@@ -9,6 +9,7 @@ import PlayerSlot from '@/components/PlayerSlot.vue';
 import ReplayChatPanel from '@/components/ReplayChatPanel.vue';
 import SmartImage from '@/components/SmartImage.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
+import UnavailableNotice from '@/components/UnavailableNotice.vue';
 import { useNow } from '@/composables/useNow';
 import { positionOf } from '@/composables/usePlayerHost';
 import { categoryUrl, channelUrl, formatDuration, relativeTime } from '@/utils';
@@ -53,10 +54,7 @@ function retry() {
     <Head :title="clip?.title ?? 'Clip'" />
 
     <div v-if="unavailable || !clip || !session" class="px-4 sm:px-6 lg:px-8 py-6 space-y-3">
-        <div class="p-4 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400">
-            Twitch is not answering right now.
-            <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
-        </div>
+        <UnavailableNotice @retry="retry" />
         <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-purple-600 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-500/10 transition-colors">
             <ExternalLink class="w-4 h-4" />
             Open on Twitch

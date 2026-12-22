@@ -1,6 +1,7 @@
 <script setup lang="ts">
 defineProps<{
     loading: boolean;
+    failed: boolean;
     done: boolean;
 }>();
 
@@ -8,7 +9,8 @@ defineEmits<{ more: [] }>();
 </script>
 
 <template>
-    <div v-if="!done" class="flex justify-center py-4">
+    <div v-if="!done" class="flex flex-col items-center gap-3 py-4">
+        <p v-if="failed" role="alert" class="text-sm text-red-600 dark:text-red-400">Could not load more. Try again.</p>
         <button
             type="button"
             :disabled="loading"

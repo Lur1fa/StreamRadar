@@ -39,3 +39,10 @@ jobs:
         run: |
           docker run --rm --entrypoint php-fpm streamradar:ci -tt 2>&1 \
             | grep -E 'listen = 127\.0\.0\.1:9000$'
+
+      - name: Check that a new install starts with an empty database folder
+        run: |
+          docker run -d --name fresh -p 127.0.0.1:8080:80 -v "$(mktemp -d):/app/database" \
+            -e APP_ENV=production -e APP_KEY="base64:$(openssl rand -base64 32)" streamradar:ci
+          curl -fsS -o /dev/null --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:8080/setup \
+            || { docker logs fresh; exit 1; }

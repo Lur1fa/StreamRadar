@@ -37,7 +37,7 @@ chown www-data:www-data /app/database/database.sqlite
 mkdir -p /app/storage/logs /app/storage/framework/sessions /app/storage/framework/views /app/storage/framework/cache
 
 # Run migrations
-php /app/artisan migrate --force --no-interaction
+php /app/artisan migrate --force --no-interaction --realpath --path=/app/migrations
 
 # Cache only in production
 if [ "$APP_ENV" = "production" ]; then

@@ -147,12 +147,31 @@ function rerunThenLive(): array
 
 const NO_RERUNS = ['titles' => [['text' => 'rerun', 'whole_word' => true, 'case' => false]], 'tags' => [], 'channels' => []];
 
-test('an excluded stream does not alert and is not marked as seen', function () {
-    AlertRule::factory()->create(['exclude' => NO_RERUNS]);
-    [$rerun] = rerunThenLive();
+test('an excluded stream does not alert and is counted once', function () {
+    $service = app(AlertService::class);
+    $rule = AlertRule::factory()->create(['exclude' => NO_RERUNS]);
+    [$rerun, $live] = rerunThenLive();
 
-    expect(app(AlertService::class)->checkAlerts($rerun, null))->toBe([])
-        ->and(StreamAlertTracking::count())->toBe(0);
+    expect($service->checkAlerts($rerun, null))->toBe([])
+        ->and($service->checkAlerts($rerun, null))->toBe([])
+        ->and($rule->silenced()->count())->toBe(1);
+
+    $service->checkAlerts($live, $rerun);
+    expect($rule->silenced()->count())->toBe(0);
+});
+
+test('only streams the rule would have alerted for count as silenced', function () {
+    $service = app(AlertService::class);
+    AlertRule::factory()->create(['exclude' => NO_RERUNS, 'min_viewers' => 1_000_000]);
+    AlertRule::factory()->withCategoryChange()->create(['exclude' => NO_RERUNS, 'notify_on_stream_start' => false]);
+    [$rerun, $live] = rerunThenLive();
+    $service->checkAlerts($rerun, null);
+    expect(StreamAlertTracking::count())->toBe(0);
+
+    AlertRule::factory()->create(['exclude' => NO_RERUNS]);
+    $service->checkAlerts($rerun, null, silent: true); // Already live at the first sync.
+    $service->checkAlerts($rerun, $live); // Renamed later on.
+    expect(StreamAlertTracking::count())->toBe(0);
 });
 
 test('another rule without the exclusion still alerts', function () {

@@ -9,7 +9,7 @@ import ContinueWatching from '@/components/ContinueWatching.vue';
 import SmartImage from '@/components/SmartImage.vue';
 import FieldError from '@/components/FieldError.vue';
 import { channelUrl } from '@/utils';
-import type { ContinueItem, FollowingChannel, FollowingChannelRow, LiveStream } from '@/types';
+import type { ContinueItem, FollowingChannel, FollowingChannelRow, Flash, LiveStream } from '@/types';
 
 defineOptions({ layout: AppLayout });
 
@@ -37,7 +37,7 @@ function followChannel() {
     adding.value = true;
     router.post('/tracking/channels', { user_login: login }, {
         preserveScroll: true,
-        onSuccess: () => { loginInput.value = ''; },
+        onSuccess: ({ props: { flash } }) => { if (!(flash as Flash).error) loginInput.value = ''; },
         onFinish: () => { adding.value = false; },
     });
 }
@@ -94,7 +94,7 @@ function unfollow(channel: FollowingChannelRow) {
         <template v-else>
             <form @submit.prevent="followChannel">
                 <div class="flex gap-2">
-                    <label for="follow-channel-login" class="sr-only">Channel login</label>
+                    <label for="follow-channel-login" class="sr-only">Channel name or twitch.tv link</label>
                     <input
                         id="follow-channel-login"
                         v-model="loginInput"
@@ -106,7 +106,7 @@ function unfollow(channel: FollowingChannelRow) {
                         type="text"
                         :aria-invalid="loginError ? 'true' : undefined"
                         aria-describedby="follow-channel-error"
-                        placeholder="Follow a channel (login, e.g. shroud)"
+                        placeholder="Channel name or twitch.tv link"
                         class="flex-1 min-w-0 max-w-sm px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"
                     />
                     <button
@@ -119,11 +119,11 @@ function unfollow(channel: FollowingChannelRow) {
                         Follow
                     </button>
                 </div>
-                <div id="follow-channel-error" role="alert"><FieldError :message="loginError" /></div>
+                <FieldError id="follow-channel-error" :message="loginError" />
             </form>
 
             <div v-if="!channels?.length" class="p-6 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400 text-center">
-                You don't follow any channels yet. Enter a channel login above, or find some in
+                You don't follow any channels yet. Enter a channel name above, or find some in
                 <Link href="/browse" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Browse</Link>.
             </div>
 

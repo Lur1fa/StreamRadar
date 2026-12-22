@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Http;
  */
 class PlaybackService
 {
-    private const USHER = 'https://usher.ttvnw.net/api/v2/channel/hls/%s.m3u8';
+    private const USHER = 'https://usher.ttvnw.net/';
 
     private const MAX_CACHE_SECONDS = 600;
 
@@ -195,6 +195,31 @@ class PlaybackService
         $key = $this->masterKey($login);
         [$playerType, $platform] = PlayerTypes::split($source);
         $token = $this->twitch->streamPlaybackToken($login, bin2hex(random_bytes(16)), $playerType, $platform);
+        $master = $this->usher('api/v2/channel/hls/'.rawurlencode($login).'.m3u8', $token, ['allow_audio_only' => 'true', 'fast_bread' => 'true']);
+        if ($master === null) {
+            $this->forgetMaster($login);
+            throw new ChannelOffline("{$login} is offline");
+        }
+
+        ['variants' => $variants, 'ttl' => $ttl] = $master;
+        if ($ttl > 0) {
+            Cache::put($key, ['source' => $source, 'variants' => array_map(fn (Variant $v) => (array) $v, $variants)], $ttl);
+        }
+
+        return $variants;
+    }
+
+    /**
+     * The master playlist usher has for a playback token and the seconds it can be cached; null when there is none.
+     *
+     * @param  array{value: string, signature: string}  $token
+     * @param  array<string, string>  $query
+     * @return ?array{variants: list<Variant>, ttl: int}
+     *
+     * @throws PlaybackForbidden|TwitchUnavailable
+     */
+    public function usher(string $path, array $token, array $query = []): ?array
+    {
         $value = json_decode($token['value'], true);
         if (! is_array($value)) {
             throw new TwitchUnavailable('Unreadable playback token');
@@ -203,18 +228,16 @@ class PlaybackService
             throw new PlaybackForbidden((string) ($value['authorization']['reason'] ?? ''));
         }
 
-        $response = $this->get(sprintf(self::USHER, rawurlencode($login)).'?'.http_build_query([
+        $response = $this->get(self::USHER.$path.'?'.http_build_query([
             'sig' => $token['signature'],
             'token' => $token['value'],
             'allow_source' => 'true',
-            'allow_audio_only' => 'true',
-            'fast_bread' => 'true',
+            ...$query,
             'p' => random_int(0, 9999999),
         ]));
 
         if ($response->status() === 404) {
-            $this->forgetMaster($login);
-            throw new ChannelOffline("{$login} is offline");
+            return null;
         }
         if ($response->status() === 403) {
             $code = $response->json('0.error_code');
@@ -229,12 +252,10 @@ class PlaybackService
             throw new TwitchUnavailable('Usher returned no variants');
         }
 
-        $ttl = min(self::MAX_CACHE_SECONDS, (int) ($value['expires'] ?? 0) - self::EXPIRY_MARGIN_SECONDS - now()->timestamp);
-        if ($ttl > 0) {
-            Cache::put($key, ['source' => $source, 'variants' => array_map(fn (Variant $v) => (array) $v, $variants)], $ttl);
-        }
-
-        return $variants;
+        return [
+            'variants' => $variants,
+            'ttl' => min(self::MAX_CACHE_SECONDS, (int) ($value['expires'] ?? 0) - self::EXPIRY_MARGIN_SECONDS - now()->timestamp),
+        ];
     }
 
     /** The stream has ended: the next request asks Twitch whether the channel is live. */

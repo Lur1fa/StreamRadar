@@ -3,8 +3,6 @@
 namespace App\Services\Chat;
 
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
-use Throwable;
 
 class RecentMessages
 {
@@ -21,18 +19,7 @@ class RecentMessages
     /** @return list<array<string, mixed>> */
     private function fetch(string $login, int $limit): array
     {
-        try {
-            $response = Http::withHeaders(['User-Agent' => config('relay.user_agent')])
-                ->withoutRedirecting()
-                ->timeout(5)
-                ->get('https://recent-messages.robotty.de/api/v2/recent-messages/'.rawurlencode($login), ['limit' => $limit]);
-            if (! $response->successful()) {
-                return [];
-            }
-            $lines = $response->json('messages');
-        } catch (Throwable) {
-            return [];
-        }
+        $lines = ThirdPartyApi::get('https://recent-messages.robotty.de/api/v2/recent-messages/'.rawurlencode($login), ['limit' => $limit])['messages'] ?? null;
 
         $parsed = array_filter(array_map(
             fn ($line) => is_string($line) ? IrcMessage::parse($line) : null,

@@ -4,8 +4,6 @@ namespace App\Services\Chat;
 
 use App\Services\Relay\ImageRelay;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
-use Throwable;
 
 /**
  * FrankerFaceZ and Chatterino badges, which those services list per Twitch user id.
@@ -62,25 +60,10 @@ class ThirdPartyBadges
         return $cached['list'];
     }
 
-    /** @return ?array<mixed> null on any failure */
-    private function get(string $url): ?array
-    {
-        try {
-            $response = Http::withHeaders(['User-Agent' => config('relay.user_agent')])
-                ->withoutRedirecting()
-                ->timeout(5)
-                ->get($url);
-
-            return $response->successful() && is_array($response->json('badges')) ? $response->json() : null;
-        } catch (Throwable) {
-            return null;
-        }
-    }
-
     private function ffz(): ?array
     {
-        $data = $this->get('https://api.frankerfacez.com/v1/badges/ids');
-        if ($data === null) {
+        $data = ThirdPartyApi::get('https://api.frankerfacez.com/v1/badges/ids');
+        if (! is_array($data['badges'] ?? null)) {
             return null;
         }
 
@@ -105,8 +88,8 @@ class ThirdPartyBadges
 
     private function chatterino(): ?array
     {
-        $data = $this->get('https://api.chatterino.com/badges');
-        if ($data === null) {
+        $data = ThirdPartyApi::get('https://api.chatterino.com/badges');
+        if (! is_array($data['badges'] ?? null)) {
             return null;
         }
 

@@ -5,7 +5,6 @@ namespace App\Services\Chat;
 use App\Services\Relay\ImageRelay;
 use App\Services\Twitch\TwitchGqlService;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Throwable;
 
 class ChatAssets
@@ -101,21 +100,6 @@ class ChatAssets
         return $result ?? [];
     }
 
-    /** @return ?array<mixed> null on any failure */
-    private function get(string $url): ?array
-    {
-        try {
-            $response = Http::withHeaders(['User-Agent' => config('relay.user_agent')])
-                ->withoutRedirecting()
-                ->timeout(5)
-                ->get($url);
-
-            return $response->successful() && is_array($response->json()) ? $response->json() : null;
-        } catch (Throwable) {
-            return null;
-        }
-    }
-
     /**
      * @param  list<array{0: mixed, 1: ?string, 2: ?string, 3?: array<string, bool|int>}>  $emotes  name, 1x, 2x, flags
      * @return array<string, array<string, mixed>>
@@ -145,7 +129,7 @@ class ChatAssets
 
     private function ffz(string $url): ?array
     {
-        $data = $this->get($url);
+        $data = ThirdPartyApi::get($url);
         if ($data === null) {
             return null;
         }
@@ -179,21 +163,21 @@ class ChatAssets
 
     private function bttvList(string $url): ?array
     {
-        $data = $this->get($url);
+        $data = ThirdPartyApi::get($url);
 
         return $data === null ? null : $this->bttvEmotes($data);
     }
 
     private function bttvUser(string $url): ?array
     {
-        $data = $this->get($url);
+        $data = ThirdPartyApi::get($url);
 
         return $data === null ? null : $this->bttvEmotes(array_merge($data['channelEmotes'] ?? [], $data['sharedEmotes'] ?? []));
     }
 
     private function seventv(string $url, string $path, string $format): ?array
     {
-        $data = $this->get($url);
+        $data = ThirdPartyApi::get($url);
         if ($data === null) {
             return null;
         }

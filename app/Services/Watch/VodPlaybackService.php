@@ -14,12 +14,6 @@ use InvalidArgumentException;
  */
 class VodPlaybackService
 {
-    private const USHER = 'https://usher.ttvnw.net/vod/v2/%s.m3u8';
-
-    private const MAX_CACHE_SECONDS = 600;
-
-    private const EXPIRY_MARGIN_SECONDS = 60;
-
     private const FINISHED_TTL = 600;
 
     private const UNFINISHED_TTL = 10;
@@ -43,39 +37,12 @@ class VodPlaybackService
         }
 
         $token = $this->twitch->videoPlaybackToken($videoId);
-        if ($token === null) {
+        $master = $token === null ? null : $this->playback->usher('vod/v2/'.rawurlencode($videoId).'.m3u8', $token);
+        if ($master === null) {
             throw new VideoUnavailable("Video {$videoId} not found");
         }
-        $value = json_decode($token['value'], true);
-        if (! is_array($value)) {
-            throw new TwitchUnavailable('Unreadable playback token');
-        }
-        if (($value['authorization']['forbidden'] ?? false) === true) {
-            throw new PlaybackForbidden((string) ($value['authorization']['reason'] ?? ''));
-        }
 
-        $response = $this->playback->get(sprintf(self::USHER, rawurlencode($videoId)).'?'.http_build_query([
-            'sig' => $token['signature'],
-            'token' => $token['value'],
-            'allow_source' => 'true',
-            'p' => random_int(0, 9999999),
-        ]));
-
-        if ($response->status() === 404) {
-            throw new VideoUnavailable("Video {$videoId} not found");
-        }
-        if ($response->status() === 403) {
-            $code = $response->json('0.error_code');
-            throw new PlaybackForbidden(is_string($code) ? $code : 'forbidden');
-        }
-        if (! $response->successful() || ! str_starts_with(ltrim($response->body(), "\xEF\xBB\xBF"), '#EXTM3U')) {
-            throw new TwitchUnavailable("Usher answered {$response->status()}");
-        }
-
-        $variants = MasterPlaylist::parse($response->body());
-        if ($variants === []) {
-            throw new TwitchUnavailable('Usher returned no variants');
-        }
+        ['variants' => $variants, 'ttl' => $ttl] = $master;
         foreach ($variants as $v) {
             $host = parse_url($v->url, PHP_URL_HOST);
             if (is_string($host) && str_ends_with(strtolower($host), '.playlist.ttvnw.net')) {
@@ -84,7 +51,6 @@ class VodPlaybackService
             }
         }
 
-        $ttl = min(self::MAX_CACHE_SECONDS, (int) ($value['expires'] ?? 0) - self::EXPIRY_MARGIN_SECONDS - now()->timestamp);
         if ($ttl > 0) {
             Cache::put($key, ['variants' => array_map(fn (Variant $v) => (array) $v, $variants)], $ttl);
         }

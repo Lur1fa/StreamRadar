@@ -3,6 +3,8 @@ import { computed, ref } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { RefreshCw, X } from 'lucide-vue-next';
 import FieldError from '@/components/FieldError.vue';
+import LanguageSelect from '@/components/LanguageSelect.vue';
+import { languageName } from '@/utils/languages';
 import { useChipInput } from '@/composables/useChipInput';
 import { describeFilters } from '@/utils';
 import type { GlobalFilters, StreamFilterSet, TagFilter } from '@/types';
@@ -125,10 +127,10 @@ const filterSourceOptions = computed(() => [
             <div>
                 <span class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Languages <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">any if empty</span></span>
                 <div v-if="editForm.languages.length" class="flex flex-wrap gap-1 mt-0.5">
-                    <span v-for="lang in editForm.languages" :key="lang" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">{{ lang }} <button type="button" :aria-label="`Remove ${lang}`" @click="removeLang(lang)" class="hover:text-red-500"><X class="w-2.5 h-2.5" /></button></span>
+                    <span v-for="lang in editForm.languages" :key="lang" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">{{ languageName(lang) }} <button type="button" :aria-label="`Remove ${languageName(lang)}`" @click="removeLang(lang)" class="hover:text-red-500"><X class="w-2.5 h-2.5" /></button></span>
                 </div>
                 <div class="flex gap-1 mt-0.5">
-                    <input aria-label="Add language" v-model="langInput" @keydown.enter.prevent="addLang" autocomplete="off" placeholder="en" class="flex-1 px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                    <LanguageSelect aria-label="Add language" v-model="langInput" none="Choose" :without="editForm.languages" @keydown.enter.prevent="addLang" class="flex-1 min-w-0 px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <button type="button" @click="addLang" class="px-2 py-1.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 rounded-lg">Add</button>
                 </div>
             </div>

@@ -247,7 +247,9 @@ OIDC_ADMIN_VALUES=streamradar-admins
 
 Group mapping only works if the provider sends the claim. If it needs its own scope (Authelia: `groups`), request it with `OIDC_SCOPES="openid profile email groups"` and allow that scope on the client. The role is re-evaluated on every sign-in.
 
-By default, anyone who signs in through the provider gets a regular account on first sign-in. Admins can turn that off on the **Users** page (or set `OIDC_AUTO_PROVISION=false` as the starting value); after that only people who already have an account can use SSO. To add someone, create the account on the Users page with the e-mail address they have at the provider; the password can be left empty for an account that signs in with SSO only.
+> **Note:** by default, everyone your provider lets sign in gets a regular StreamRadar account on their first sign-in. If more people use the provider than should use StreamRadar, limit who may use this client at the provider, or set `OIDC_AUTO_PROVISION=false` before you turn SSO on.
+
+With `OIDC_AUTO_PROVISION=false` only people who already have an account can use SSO. Admins can also switch this on the **Users** page; once they have, the switch there counts and the variable is ignored. Accounts that already exist are kept. To add someone, create the account on the Users page with the e-mail address they have at the provider; the password can be left empty for an account that signs in with SSO only.
 
 The redirect URI is `https://your-host/auth/oidc/callback`. SSO is additive: local password login stays available (set `AUTH_LOCAL_LOGIN=false` to require SSO), and the `user:*` commands always work, so an unreachable identity provider never locks admins out.
 

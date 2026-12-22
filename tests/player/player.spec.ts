@@ -82,3 +82,18 @@ test('a live stream can be rewound and brought back to live', async ({ page }) =
     await expect.poll(() => channel.masterRequests).toBeGreaterThan(before);
     await expectPlaying(page);
 });
+
+test("a browser's own player starts again after an error", async ({ page }) => {
+    // Without these the player leaves the playlist to the browser, as on an iPhone.
+    await page.addInitScript(() => {
+        for (const name of ['MediaSource', 'ManagedMediaSource', 'WebKitMediaSource']) Reflect.deleteProperty(window, name);
+    });
+    const channel = new FakeChannel();
+    channel.broken = true;
+    await open(page, channel);
+    await expect.poll(() => page.locator('video').evaluate((video: HTMLVideoElement) => video.error?.code ?? 0)).toBeGreaterThan(0);
+
+    channel.broken = false;
+
+    await expectPlaying(page);
+});

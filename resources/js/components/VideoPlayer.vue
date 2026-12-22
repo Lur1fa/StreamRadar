@@ -113,6 +113,7 @@ const savedQuality = readStored<unknown>('player.quality', null);
 let wantedQuality: Quality | null = isQuality(savedQuality) ? savedQuality : null; // null is Auto
 
 let clipUrls: string[] = []; // by level index
+let browserPlays = false; // a clip's file, or the playlist itself where hls.js can't run (iPhone)
 let rebuilds = 0;
 let endChecks = 0; // rebuilds caused by an ended playlist while the master stayed up
 let checkingEnd = false;
@@ -156,6 +157,7 @@ async function start() {
     const mine = ++generation;
     clearTimers();
     destroyHls();
+    browserPlays = false;
     loading.value = true;
     failed.value = false;
     failureMessage.value = 'Playback failed';
@@ -281,6 +283,7 @@ async function start() {
         instance.loadSource(url);
         instance.attachMedia(el);
     } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
+        browserPlays = true;
         el.src = url;
         if (startPosition >= 0) el.addEventListener('loadedmetadata', () => { el.currentTime = startPosition; }, { once: true });
         if (wantsPlay) play();
@@ -318,13 +321,14 @@ function playClip(position: number) {
     if (!el) return;
     startPending = position > 0 ? { position, until: Date.now() + START_PENDING_MS } : null;
     if (position > 0) el.addEventListener('loadedmetadata', () => { el.currentTime = position; }, { once: true });
+    browserPlays = true;
     el.src = clipUrls[selectedLevel.value];
     if (wantsPlay) play();
 }
 
 /** hls.js handles its own errors. */
 function onVideoError() {
-    if (props.clip && !failed.value) scheduleRebuild();
+    if (browserPlays && !failed.value) scheduleRebuild();
 }
 
 /**

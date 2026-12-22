@@ -101,7 +101,7 @@ const types = Object.keys(typeConfig);
     <div class="flex flex-col sm:flex-row gap-3 mb-6">
         <div class="relative flex-1">
             <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input :value="searchInput" @input="onSearch" autocomplete="off" type="text" placeholder="Search history..."
+            <input :value="searchInput" @input="onSearch" autocomplete="off" type="text" placeholder="Search history..." aria-label="Search history"
                 class="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 focus:ring-2 focus:ring-purple-500 outline-none" />
         </div>
         <div class="flex gap-1 flex-wrap">

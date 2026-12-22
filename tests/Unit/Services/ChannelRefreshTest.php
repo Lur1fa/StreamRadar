@@ -161,3 +161,24 @@ test('channels are refreshed once a day', function () {
 
     expect($event->expression)->toBe('30 4 * * *');
 });
+
+test('a channel blocked while Twitch was down gets its id later, under its login', function (string $stored) {
+    $rule = BlacklistRule::factory()->create(['type' => 'channel', 'value' => $stored, 'twitch_user_id' => null]);
+    $unreadable = BlacklistRule::factory()->create(['type' => 'channel', 'value' => 'not a name', 'twitch_user_id' => null]);
+    twitchKnows(twitchUser('9', 'streamer'));
+
+    app(ChannelRefresh::class)->run();
+
+    expect($rule->fresh()->only(['value', 'twitch_user_id']))->toBe(['value' => 'streamer', 'twitch_user_id' => '9'])
+        ->and($unreadable->fresh()->value)->toBe('not a name');
+})->with(['streamer', '@streamer', 'https://www.twitch.tv/streamer']);
+
+test('a channel that turns out to be blocked twice is kept once', function () {
+    $known = BlacklistRule::factory()->create(['type' => 'channel', 'value' => 'streamer', 'twitch_user_id' => '9']);
+    BlacklistRule::factory()->create(['type' => 'channel', 'value' => '@streamer', 'twitch_user_id' => null]);
+    twitchKnows(twitchUser('9', 'streamer'));
+
+    app(ChannelRefresh::class)->run();
+
+    expect(BlacklistRule::sole()->id)->toBe($known->id);
+});

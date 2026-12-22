@@ -8,6 +8,7 @@ use App\Models\Stream;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Rules\TextList;
+use App\Rules\TwitchChannel;
 use App\Rules\TwitchLanguageList;
 use App\Services\AlertService;
 use App\Services\Radar\FilterChange;
@@ -224,7 +225,7 @@ class TrackingController extends Controller
 
     public function storeChannel(Request $request, TwitchUserLookup $lookup, SyncService $sync): RedirectResponse
     {
-        $request->validate(['user_login' => 'required|string|max:255']);
+        $request->validate(['user_login' => ['required', 'string', 'max:255', new TwitchChannel]]);
 
         $user = $request->user();
         $login = Twitch::loginFrom($request->input('user_login'));

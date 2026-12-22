@@ -131,3 +131,19 @@ test('blocking what is already blocked has nothing to undo', function () {
 
     $this->post('/blacklist', ['type' => 'keyword', 'value' => 'rerun'])->assertSessionMissing('undo');
 });
+
+test('blocking a channel reads a name the way following does', function (string $typed) {
+    $this->mock(TwitchGqlService::class)->shouldReceive('getUsers')->andThrow(new RuntimeException('down'));
+
+    $this->post('/blacklist', ['type' => 'channel', 'value' => $typed])->assertSessionHas('success', 'Blocked "someone".');
+})->with(['@SomeOne', 'https://www.twitch.tv/SomeOne', ' someone ']);
+
+test('what can not be a channel name is refused, also while Twitch is down', function () {
+    $this->mock(TwitchGqlService::class)->shouldReceive('getUsers')->andThrow(new RuntimeException('down'));
+
+    $this->post('/blacklist', ['type' => 'channel', 'value' => 'not a name'])->assertSessionHasErrors(['value' => '“not a name” is not a Twitch channel name.']);
+    $this->post('/tracking/channels', ['user_login' => 'not a name'])->assertSessionHasErrors('user_login');
+    $this->post('/blacklist', ['type' => 'keyword', 'value' => 'any words'])->assertSessionHasNoErrors();
+
+    expect(BlacklistRule::sole()->value)->toBe('any words');
+});

@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\BlacklistRule;
 use App\Models\Stream;
+use App\Rules\TwitchChannel;
 use App\Services\TwitchUserLookup;
 use App\Support\Text;
+use App\Support\Twitch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -37,11 +39,11 @@ class BlacklistController extends Controller
     {
         $validated = $request->validate([
             'type' => ['required', Rule::in(BlacklistRule::TYPES)],
-            'value' => 'required|string|max:255',
+            'value' => ['required', 'string', 'max:255', Rule::when($request->input('type') === BlacklistRule::CHANNEL, [new TwitchChannel])],
         ]);
 
         $type = $validated['type'];
-        $value = $type === BlacklistRule::CHANNEL ? strtolower($validated['value']) : $validated['value'];
+        $value = $type === BlacklistRule::CHANNEL ? Twitch::loginFrom($validated['value']) : $validated['value'];
         $extra = [];
 
         $unknown = false;

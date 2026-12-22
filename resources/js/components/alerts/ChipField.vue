@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { X } from 'lucide-vue-next';
 import { chipButton, chipTones, field } from '@/components/alerts/styles';
+import { loginFrom } from '@/utils/login';
 
 /** A list of words as chips with an input to add more. Enter, a comma or leaving the field adds. */
 const props = defineProps<{ modelValue: string[]; label: string; placeholder: string; tone: keyof typeof chipTones; /** Entries are channel logins. */ login?: boolean }>();
@@ -12,7 +13,7 @@ const draft = ref('');
 function add() {
     const next = [...props.modelValue];
     for (let word of draft.value.split(',').map((w) => w.trim()).filter(Boolean)) {
-        if (props.login) word = word.replace(/^@/, '').toLowerCase();
+        if (props.login) word = loginFrom(word);
         if (!next.some((w) => w.toLowerCase() === word.toLowerCase())) next.push(word);
     }
     draft.value = '';

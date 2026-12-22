@@ -11,6 +11,7 @@ use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
 use App\Support\AlertConditions;
 use App\Support\Redactor;
+use App\Support\Twitch;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -29,6 +30,7 @@ class ChannelRefresh
     {
         try {
             $this->fillMissingIds();
+            $this->fillMissingBlockedIds();
             $this->followRenames();
             $this->followRenamesInExclusions();
         } catch (TwitchUnavailable $e) {
@@ -53,6 +55,29 @@ class ChannelRefresh
                 $channel->delete();
             } else {
                 $channel->update(['twitch_user_id' => $id]);
+            }
+        }
+    }
+
+    /** A channel blocked while Twitch was down has no id, so a rename would unblock it. */
+    private function fillMissingBlockedIds(): void
+    {
+        $rules = BlacklistRule::query()->channels()->whereNull('twitch_user_id')->get();
+        // An @name or a twitch.tv address may be stored as it was typed: older versions did not read them.
+        $logins = $rules->mapWithKeys(fn (BlacklistRule $rule) => [$rule->id => Twitch::loginFrom($rule->value)])
+            ->filter(fn (string $login) => preg_match(Twitch::LOGIN_PATTERN, $login) === 1);
+        $ids = $this->idsByLogin($logins->unique()->values()->all());
+
+        foreach ($rules as $rule) {
+            $login = $logins->get($rule->id);
+            if ($login === null || ! $ids->has($login)) {
+                continue;
+            }
+
+            if (BlacklistRule::ownedBy((int) $rule->owner_id)->channels()->where('value', $login)->whereKeyNot($rule->id)->exists()) {
+                $rule->delete();
+            } else {
+                $rule->update(['value' => $login, 'twitch_user_id' => $ids[$login]]);
             }
         }
     }

@@ -141,7 +141,7 @@ class AlertController extends Controller
     }
 
     /**
-     * Validated input as stored (AlertRuleInput), the streamer login lower-cased
+     * Validated input as stored (AlertRuleInput), the streamer as a login
      * and tracked. `$current` is the channel the rule already has.
      *
      * @param  array<string, mixed>  $validated
@@ -150,7 +150,7 @@ class AlertController extends Controller
     private function prepare(Request $request, array $validated, TwitchUserLookup $lookup, ?string $current = null): array
     {
         if (! empty($validated['streamer_login'])) {
-            $validated['streamer_login'] = ltrim(strtolower(trim($validated['streamer_login'])), '@');
+            $validated['streamer_login'] = Twitch::loginFrom($validated['streamer_login']);
             $this->ensureChannelTracked($request->user(), $validated['streamer_login'], $lookup, $current);
         }
         if (! empty($validated['language'])) {

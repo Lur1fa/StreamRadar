@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { Plus, Trash2 } from 'lucide-vue-next';
 import ColorField from '@/components/settings/ColorField.vue';
 import { ruleError } from '@/utils/chatRules';
+import { loginFrom } from '@/utils/login';
 
 type Item = Record<string, any>;
 
@@ -38,7 +39,7 @@ function blank(value: string): Item {
 }
 
 function normalise(value: string): string {
-    return props.field === 'login' ? value.trim().toLowerCase().replace(/^@/, '') : props.field === 'badge' ? value.trim() : value;
+    return props.field === 'login' ? loginFrom(value) : props.field === 'badge' ? value.trim() : value;
 }
 
 const VALID: Record<string, RegExp> = { badge: /^[a-z0-9_-]+\/[A-Za-z0-9_.-]+$/, login: /^[a-z0-9_]{1,25}$/ };

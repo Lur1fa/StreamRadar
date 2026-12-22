@@ -134,3 +134,16 @@ test('failures surface as TwitchUnavailable', function () {
     Http::fake(['gql.twitch.tv/*' => Http::response('nope', 500)]);
     expect(fn () => app(TwitchGqlService::class)->getUsers(['a']))->toThrow(TwitchUnavailable::class);
 });
+
+test('getAllStreamsForCategory reports a missing stream list as unavailable, not as empty', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response([
+        'data' => ['game' => ['streams' => null]],
+        'errors' => [['message' => 'service timeout', 'path' => ['game', 'streams']]],
+    ])]);
+    expect(fn () => app(TwitchGqlService::class)->getAllStreamsForCategory('1'))->toThrow(TwitchUnavailable::class);
+});
+
+test('getAllStreamsForCategory finds nothing in a category Twitch does not know', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response(['data' => ['game' => null]])]);
+    expect(app(TwitchGqlService::class)->getAllStreamsForCategory('1'))->toBe([]);
+});

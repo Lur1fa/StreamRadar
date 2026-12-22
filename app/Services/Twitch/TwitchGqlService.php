@@ -292,8 +292,12 @@ class TwitchGqlService
         $all = [];
         foreach ($scans as $scan) {
             $variables = ['id' => $gameId, 'first' => $first] + $this->languageVariables($scan);
-            $edges = $this->gql->query(GqlQueries::CATEGORY_STREAMS_FILTERED, $variables)['game']['streams']['edges'] ?? [];
-            foreach ($edges as $edge) {
+            $game = $this->gql->query(GqlQueries::CATEGORY_STREAMS_FILTERED, $variables)['game'] ?? null;
+            if ($game !== null && ! isset($game['streams'])) {
+                // An empty list would make the sync remove every stream it has stored.
+                throw new TwitchUnavailable('Twitch returned no stream list for the category');
+            }
+            foreach ($game['streams']['edges'] ?? [] as $edge) {
                 if (! empty($edge['node'])) {
                     $stream = StreamMapper::toHelix($edge['node']);
                     $all[$stream['id']] ??= $stream;

@@ -5,6 +5,7 @@ import { ShieldBan, User, Type, Tag, Trash2, Plus } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate, channelUrl } from '@/utils';
 import type { BlacklistRule } from '@/types';
+import FieldError from '@/components/FieldError.vue';
 import SmartImage from '@/components/SmartImage.vue';
 
 defineOptions({ layout: AppLayout });
@@ -18,6 +19,7 @@ const props = defineProps<{
 
 const activeTab = ref(props.tab || 'channels');
 const inputValue = ref('');
+const error = ref('');
 const inputEl = ref<HTMLInputElement | null>(null);
 
 // Not on touch screens: focus would open the keyboard over the list.
@@ -26,12 +28,13 @@ function focusInput() {
 }
 watch(activeTab, () => {
     inputValue.value = '';
+    error.value = '';
     setTimeout(focusInput, 50);
 });
 onMounted(() => setTimeout(focusInput, 100));
 
 const tabConfig = [
-    { key: 'channels', label: 'Channels', icon: User, placeholder: 'Channel to block...', type: 'channel' },
+    { key: 'channels', label: 'Channels', icon: User, placeholder: 'Channel name or twitch.tv link', type: 'channel' },
     { key: 'keywords', label: 'Keywords', icon: Type, placeholder: 'Keyword to block...', type: 'keyword' },
     { key: 'tags', label: 'Tags', icon: Tag, placeholder: 'Tag to block...', type: 'tag' },
 ];
@@ -56,7 +59,9 @@ function addRule() {
     const type = currentType();
     router.post('/blacklist', { type, value }, {
         preserveScroll: true,
+        onStart: () => { error.value = ''; },
         onSuccess: () => { inputValue.value = ''; },
+        onError: (errors) => { error.value = errors.value ?? ''; },
     });
 }
 
@@ -92,25 +97,30 @@ function removeRule(rule: BlacklistRule) {
     </div>
 
     <!-- Single form, changes placeholder per tab -->
-    <form @submit.prevent="addRule" class="flex gap-2 mb-6" autocomplete="off" data-bwignore>
-        <input
-            ref="inputEl"
-            v-model="inputValue"
-            type="text"
-            name="blacklist-entry"
-            autocomplete="off"
-            data-1p-ignore
-            data-lpignore="true"
-            data-bwignore
-            data-form-type="other"
-            :placeholder="currentPlaceholder()"
-            :aria-label="currentPlaceholder().replace('...', '')"
-            class="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"
-        />
-        <button type="submit" :disabled="!inputValue.trim()"
-            class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center gap-1.5">
-            <Plus class="w-4 h-4" /> Block
-        </button>
+    <form @submit.prevent="addRule" class="mb-6" autocomplete="off" data-bwignore>
+        <div class="flex gap-2">
+            <input
+                ref="inputEl"
+                v-model="inputValue"
+                type="text"
+                name="blacklist-entry"
+                autocomplete="off"
+                data-1p-ignore
+                data-lpignore="true"
+                data-bwignore
+                data-form-type="other"
+                :placeholder="currentPlaceholder()"
+                :aria-label="currentPlaceholder().replace('...', '')"
+                :aria-invalid="!!error"
+                aria-describedby="blocked-entry-error"
+                class="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"
+            />
+            <button type="submit" :disabled="!inputValue.trim()"
+                class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center gap-1.5">
+                <Plus class="w-4 h-4" /> Block
+            </button>
+        </div>
+        <FieldError id="blocked-entry-error" :message="error" />
     </form>
 
     <!-- Empty -->

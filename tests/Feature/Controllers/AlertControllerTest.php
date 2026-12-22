@@ -327,3 +327,12 @@ test('categories that are all gone are refused instead of meaning any category',
     $this->post('/alerts', ['name' => 'Rule', 'category_ids' => [$gone->id]])->assertSessionHasErrors('category_ids');
     expect(AlertRule::count())->toBe(0);
 });
+
+test('a rule reads channel names the way following does', function () {
+    $this->mock(TwitchGqlService::class)->shouldReceive('getUsers')->andThrow(new TwitchUnavailable('down'));
+
+    $this->post('/alerts', ['name' => 'Rule', 'streamer_login' => 'https://www.twitch.tv/SomeOne', 'exclude' => ['channels' => ['@Other', 'twitch.tv/other', null]]])->assertSessionHasNoErrors();
+
+    expect(AlertRule::sole()->streamer_login)->toBe('someone')
+        ->and(AlertRule::sole()->exclude['channels'])->toBe(['other']);
+});

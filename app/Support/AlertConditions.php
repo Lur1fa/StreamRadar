@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Rules\TwitchChannel;
 use Closure;
 
 /**
@@ -35,11 +36,7 @@ final class AlertConditions
             "{$prefix}exclude" => ['nullable', 'array:'.implode(',', self::LISTS)],
             "{$prefix}exclude.titles.*" => ['nullable', self::phraseRule()],
             "{$prefix}exclude.tags.*" => ['nullable', 'string', 'max:'.self::MAX_LENGTH],
-            "{$prefix}exclude.channels.*" => ['nullable', function (string $attribute, mixed $value, Closure $fail) {
-                if (! is_string($value) || preg_match(Twitch::LOGIN_PATTERN, $value) !== 1) {
-                    $fail(is_string($value) ? "“{$value}” is not a channel login." : 'Enter channel logins.');
-                }
-            }],
+            "{$prefix}exclude.channels.*" => ['nullable', new TwitchChannel],
         ];
         foreach (self::LISTS as $key) {
             $rules["{$prefix}exclude.{$key}"] = $list;
@@ -84,7 +81,7 @@ final class AlertConditions
             $exclude = [
                 'titles' => self::phrases($data['exclude']['titles'] ?? null, wholeWord: true),
                 'tags' => self::words($data['exclude']['tags'] ?? null),
-                'channels' => array_map('strtolower', self::words($data['exclude']['channels'] ?? null)),
+                'channels' => self::words(array_map(fn (?string $channel) => Twitch::loginFrom((string) $channel), $data['exclude']['channels'] ?? [])),
             ];
             $data['exclude'] = array_filter($exclude) ? $exclude : null;
         }

@@ -99,6 +99,7 @@ function removeRule(rule: BlacklistRule) {
             data-bwignore
             data-form-type="other"
             :placeholder="currentPlaceholder()"
+            :aria-label="currentPlaceholder().replace('...', '')"
             class="flex-1 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"
         />
         <button type="submit" :disabled="!inputValue.trim()"

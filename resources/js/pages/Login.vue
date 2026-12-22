@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { LogIn, KeyRound, ShieldAlert } from 'lucide-vue-next';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import { usePageErrors } from '@/composables/usePageErrors';
 
@@ -21,8 +21,10 @@ const form = useForm({
     password: '',
 });
 
+const passwordInput = ref<HTMLInputElement | null>(null);
 function submit() {
     form.post('/login', {
+        onError: () => passwordInput.value?.focus(),
         onFinish: () => { form.password = ''; },
     });
 }
@@ -34,7 +36,7 @@ function submit() {
     <AuthLayout title="StreamRadar" subtitle="Sign in to continue">
             <div class="bg-white dark:bg-zinc-900 rounded-xl p-6 shadow-sm dark:shadow-none space-y-4">
                 <div v-if="flash?.success" class="text-sm text-green-700 dark:text-green-400 text-center">{{ flash.success }}</div>
-                <div v-if="errors.oidc" class="text-sm text-red-600 dark:text-red-400 text-center">{{ errors.oidc }}</div>
+                <div v-if="errors.oidc" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">{{ errors.oidc }}</div>
 
                 <div v-if="noMethods" class="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 rounded-lg p-3">
                     <ShieldAlert class="w-4 h-4 mt-0.5 shrink-0" />
@@ -59,15 +61,15 @@ function submit() {
                 </div>
 
                 <form v-if="localLogin" @submit.prevent="submit" class="space-y-4">
-                    <div v-if="errors.email" class="text-sm text-red-600 dark:text-red-400 text-center">{{ errors.email }}</div>
+                    <div v-if="errors.email" id="login-error" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">{{ errors.email }}</div>
                     <div>
-                        <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">E-mail</label>
-                        <input v-model="form.email" autocomplete="username" type="email" autofocus required
+                        <label for="login-email" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">E-mail</label>
+                        <input id="login-email" :aria-invalid="!!errors.email" aria-describedby="login-error" v-model="form.email" autocomplete="username" type="email" autofocus required
                             class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Password</label>
-                        <input v-model="form.password" type="password" autocomplete="current-password" required
+                        <label for="login-password" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Password</label>
+                        <input id="login-password" ref="passwordInput" :aria-invalid="!!errors.email" aria-describedby="login-error" v-model="form.password" type="password" autocomplete="current-password" required
                             class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     </div>
                     <button type="submit" :disabled="form.processing || !form.email || !form.password"

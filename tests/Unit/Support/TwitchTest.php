@@ -37,3 +37,7 @@ test('offline thumbnails are recognised', function () {
     expect(Twitch::isOfflineThumbnail(null))->toBeFalse();
     expect(Twitch::isOfflineThumbnail(''))->toBeFalse();
 });
+
+test('reads the login from what a person typed', function (string $input) {
+    expect(Twitch::loginFrom($input))->toBe('shroud');
+})->with(['shroud', ' Shroud ', '@shroud', 'twitch.tv/shroud', 'https://www.twitch.tv/Shroud?referrer=raid', 'https://m.twitch.tv/shroud/videos']);

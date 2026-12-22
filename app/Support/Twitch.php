@@ -24,6 +24,17 @@ final class Twitch
         'ms', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'sk', 'sv', 'th', 'tl', 'tr', 'uk', 'vi', 'zh',
     ];
 
+    /** The login in what a person typed: a login, @login or a twitch.tv address. */
+    public static function loginFrom(string $input): string
+    {
+        $input = trim($input);
+        if (preg_match('~^(?:https?://)?(?:www\.|m\.)?twitch\.tv/(\w+)~i', $input, $match)) {
+            $input = $match[1];
+        }
+
+        return strtolower(ltrim($input, '@'));
+    }
+
     public static function channelUrl(string $login): string
     {
         return 'https://www.twitch.tv/'.rawurlencode($login);

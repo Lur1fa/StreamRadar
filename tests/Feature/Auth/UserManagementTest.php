@@ -166,3 +166,10 @@ test('a password stays required when SSO cannot pick up existing accounts', func
     $this->post('/users', ['name' => 'No Password', 'email' => 'nopass@example.com', 'role' => 'user'])
         ->assertSessionHasErrors('password');
 });
+
+test('an address that is taken is refused whatever its capitals', function () {
+    $this->actingAs(User::factory()->admin()->create(['email' => 'dup@example.com']));
+
+    $this->post('/users', ['name' => 'Second', 'email' => 'DUP@example.com', 'role' => 'user', 'password' => 'a-strong-passphrase-123'])
+        ->assertSessionHasErrors('email');
+});

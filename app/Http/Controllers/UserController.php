@@ -57,6 +57,11 @@ class UserController extends Controller
         // password may be left out only when SSO will pick the account up.
         $passwordOptional = $oidc->linksAccountsByEmail();
 
+        // Addresses are stored in lower case, so the check for one that is taken needs it too.
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => strtolower($request->input('email'))]);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email:rfc', 'max:255', Rule::unique('users', 'email')],
@@ -68,7 +73,7 @@ class UserController extends Controller
 
         User::create([
             'name' => $data['name'],
-            'email' => strtolower($data['email']),
+            'email' => $data['email'],
             'role' => $data['role'],
             'password' => $password,
             'email_verified_at' => now(),

@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref } from 'vue';
+import { appFetch } from '@/utils/getJson';
 import type { Chapter, Previews, Span } from '@/utils/seekBar';
 
 /** Chapters, muted parts and seek previews of a recording. Without them the player works as usual. */
@@ -14,7 +15,7 @@ export function useVodExtras(getUrl: () => string) {
         if (asked && !again) return;
         asked = true;
         try {
-            const res = await fetch(getUrl(), { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: abort.signal });
+            const res = await appFetch(getUrl(), { signal: abort.signal });
             if (!res.ok) return;
             const body = await res.json();
             chapters.value = body.chapters ?? [];

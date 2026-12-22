@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, ref } from 'vue';
+import { appFetch } from '@/utils/getJson';
 import { missing } from '@/utils/rewind';
 
 const FIRST_RETRY_MS = 60_000;
@@ -41,7 +42,7 @@ export function useRewind(getUrl: () => string, options: { rewound: () => boolea
     async function ask() {
         askedAt = Date.now();
         try {
-            const res = await fetch(getUrl(), { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: abort.signal });
+            const res = await appFetch(getUrl(), { signal: abort.signal });
             // What plays stays: a new recording is taken up when the stream is live again.
             if (!res.ok || options.rewound()) return;
             const body: { video_id: string | null; uptime: number | null } = await res.json();

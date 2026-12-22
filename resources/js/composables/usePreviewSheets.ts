@@ -1,4 +1,5 @@
 import { onBeforeUnmount, reactive } from 'vue';
+import { appFetch } from '@/utils/getJson';
 
 /**
  * Preview sheets, loaded when first needed and kept while the player is open. Twitch serves them
@@ -14,7 +15,7 @@ export function usePreviewSheets() {
         if (asked.has(url)) return;
         asked.add(url);
         try {
-            const res = await fetch(url, { credentials: 'same-origin', signal: abort.signal });
+            const res = await appFetch(url, { signal: abort.signal });
             if (!res.ok) throw new Error(String(res.status));
             const blob = new Blob([await res.arrayBuffer()], { type: 'image/jpeg' });
             if (!abort.signal.aborted) sheets[url] = URL.createObjectURL(blob);

@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref } from 'vue';
+import { appFetch } from '@/utils/getJson';
 
 const STATE_POLL_MS = 2000;
 
@@ -15,7 +16,7 @@ export function useLiveState(getUrl: () => string) {
 
     async function poll(mine: number) {
         try {
-            const res = await fetch(getUrl(), { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            const res = await appFetch(getUrl());
             if (!res.ok || mine !== run) return;
             const body = await res.json();
             adBreak.value = body?.ad_break ? { remaining: typeof body.ad_break.remaining === 'number' ? body.ad_break.remaining : null } : null;

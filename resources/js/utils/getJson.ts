@@ -5,19 +5,25 @@ export class SignedOutError extends Error {
     }
 }
 
+let leaving = false;
+
 /**
- * fetch() for an endpoint of this app. A 401 or 419 means the session ended:
- * the page is reloaded, which sends a signed-out visitor to the sign-in page
- * with this page as the address to return to, and SignedOutError is thrown so
- * the caller does not report a failure.
+ * Whether an answer of this app means that the session has ended. The page is then reloaded, which sends a
+ * signed-out visitor to the sign-in page with this page as the address to return to.
  */
-export async function appFetch(url: string): Promise<Response> {
+export function leaveIfSignedOut(status: number | undefined): boolean {
+    if (status !== 401 && status !== 419) return false;
+    // Once: more requests can fail before the page is gone, and someone may have chosen to stay for unsaved changes.
+    if (!leaving) window.location.reload();
+    leaving = true;
+    return true;
+}
+
+/** fetch() for an endpoint of this app. Throws SignedOutError when the session has ended, which is not a failure to report. */
+export async function appFetch(url: string, init: RequestInit = {}): Promise<Response> {
     // Without this header a signed-out visitor gets the sign-in page with status 200.
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (res.status === 401 || res.status === 419) {
-        window.location.reload();
-        throw new SignedOutError();
-    }
+    const res = await fetch(url, { ...init, headers: { Accept: 'application/json', ...(init.headers as Record<string, string> | undefined) } });
+    if (leaveIfSignedOut(res.status)) throw new SignedOutError();
     return res;
 }
 

@@ -9,7 +9,8 @@ import { createPositionSaver } from '@/utils/positionSaver';
  */
 export function useSavedPosition() {
     const saver = createPositionSaver(({ id, position, length }) => {
-        // A failed save is not worth a message: the next one follows within seconds.
+        // A failed save is not worth a message: the next one follows within seconds. Nor is it worth
+        // stopping the recording when the session has ended, which appFetch() would do.
         fetch(`/videos/${id}/position`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrfToken() },

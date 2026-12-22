@@ -73,6 +73,7 @@ function retry() {
 
 <template>
     <Head :title="q ? `Search: ${q}` : 'Search'" />
+    <h1 class="sr-only">{{ q ? `Search results for “${q}”` : 'Search' }}</h1>
 
     <div class="space-y-8">
         <p v-if="!q" class="py-12 text-center text-sm text-gray-500 dark:text-zinc-400">

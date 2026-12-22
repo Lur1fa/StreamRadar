@@ -90,7 +90,7 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
 <template>
     <div ref="root" data-testid="tag-filters">
         <div class="flex items-center justify-between mb-2">
-            <h4 data-heading tabindex="-1" class="text-sm font-semibold text-gray-900 dark:text-white outline-none">Tag filters</h4>
+            <h3 data-heading tabindex="-1" class="text-sm font-semibold text-gray-900 dark:text-white outline-none">Tag filters</h3>
             <button v-if="freeTags.length && !showNew" type="button" data-new-button class="text-xs text-purple-600 dark:text-purple-400 hover:underline inline-flex items-center gap-0.5" @click="showNew = true; focusLater('[data-new-first]')">
                 <Plus class="w-3 h-3" /> New tag filter
             </button>

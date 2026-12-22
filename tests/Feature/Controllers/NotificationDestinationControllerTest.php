@@ -265,3 +265,17 @@ test('testing an e-mail destination without a mail server fails', function () {
     $this->postJson("/settings/destinations/{$theirs->id}/test")
         ->assertJson(['success' => false, 'message' => 'No mail server is set up yet. Ask an administrator to set it up.']);
 });
+
+test('saving a destination or a successful test clears its last failure', function (Closure $act) {
+    Http::fake();
+    $destination = destination('ntfy', ['server_url' => 'https://ntfy.example.com', 'topic' => 'alerts']);
+    $destination->recordFailure(new RuntimeException('down'));
+    expect($destination->fresh()->failed_at)->not->toBeNull();
+
+    $act($this, $destination);
+
+    expect($destination->fresh()->failed_at)->toBeNull();
+})->with([
+    'saving' => [fn ($test, $d) => $test->put("/settings/destinations/{$d->id}", ntfyPayload())->assertSessionHasNoErrors()],
+    'testing' => [fn ($test, $d) => $test->postJson("/settings/destinations/{$d->id}/test")->assertJson(['success' => true])],
+]);

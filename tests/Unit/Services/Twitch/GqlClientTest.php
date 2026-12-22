@@ -33,6 +33,23 @@ test('throws TwitchUnavailable when errors come without data', function () {
     expect(fn () => app(GqlClient::class)->query('query { x }'))->toThrow(TwitchUnavailable::class, 'service timeout');
 });
 
+test('throws TwitchUnavailable when a requested field failed', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response([
+        'data' => ['video' => null],
+        'errors' => [['message' => 'service timeout', 'path' => ['video']]],
+    ])]);
+    expect(fn () => app(GqlClient::class)->query('query { video(id: "1") { id } }'))->toThrow(TwitchUnavailable::class, 'service timeout');
+});
+
+test('returns the data when only a part inside a field failed', function () {
+    $data = ['user' => ['id' => '1', 'followers' => null]];
+    Http::fake(['gql.twitch.tv/*' => Http::response([
+        'data' => $data,
+        'errors' => [['message' => 'service timeout', 'path' => ['user', 'followers']]],
+    ])]);
+    expect(app(GqlClient::class)->query('query { user(login: "x") { id followers { totalCount } } }'))->toBe($data);
+});
+
 test('returns partial data even when errors are present', function () {
     Http::fake(['gql.twitch.tv/*' => Http::response([
         'data' => ['a' => null, 'b' => ['id' => '2']],

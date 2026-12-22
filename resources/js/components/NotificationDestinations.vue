@@ -6,12 +6,14 @@ import ConfirmModal from '@/components/ConfirmModal.vue';
 import FieldError from '@/components/FieldError.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useModalFocus } from '@/composables/useModalFocus';
-import { formatDate, requestErrorMessage } from '@/utils';
+import { useNow } from '@/composables/useNow';
+import { formatDate, relativeTime, requestErrorMessage } from '@/utils';
 import type { DestinationType, DestinationTypeInfo, NotificationDestination } from '@/types';
 
 /** `types` is the server's list of destination types (DestinationType::forBrowser()). */
 const props = defineProps<{ destinations: NotificationDestination[]; types: DestinationTypeInfo[]; emailAvailable: boolean }>();
 const { isAdmin } = useAuth();
+const now = useNow();
 
 const typeLabel = (type: string) => props.types.find(t => t.value === type)?.label ?? type;
 
@@ -250,6 +252,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                         <p v-if="d.updated_at" class="text-xs text-gray-500 dark:text-zinc-400 mt-1.5">Updated {{ formatDate(d.updated_at) }}</p>
                         <p v-if="savedSecrets(d)" class="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">Saved secrets: {{ savedSecrets(d) }}</p>
                         <p v-if="d.missing.length" class="text-xs text-amber-700 dark:text-amber-400 mt-0.5">Missing: {{ d.missing.map(k => LABELS[k] ?? k).join(', ') }}</p>
+                        <p v-if="d.failure && !results[d.id]?.success" class="text-xs text-red-600 dark:text-red-400 mt-0.5 break-words">Last alert not delivered ({{ relativeTime(d.failure.at, now) }}): {{ d.failure.message }}</p>
                     </div>
                     <div class="flex items-center gap-0.5 shrink-0">
                         <button type="button" @click="test(d)" :disabled="testing === d.id" v-tooltip="'Send a test alert'" :aria-label="`Send a test alert to ${d.name}`"

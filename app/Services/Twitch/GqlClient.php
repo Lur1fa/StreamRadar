@@ -127,6 +127,15 @@ class GqlClient
 
         $this->recordSuccess();
 
+        // Twitch answers null without an error for something that does not exist. Null with an
+        // error means it could not look, which callers must not read as "not found".
+        foreach ($errors as $error) {
+            $field = $error['path'][0] ?? null;
+            if (is_string($field) && ! isset($json['data'][$field])) {
+                throw new TwitchUnavailable("Twitch GraphQL error for {$field}: ".($error['message'] ?? 'unknown'));
+            }
+        }
+
         return $json;
     }
 

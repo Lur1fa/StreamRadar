@@ -2,6 +2,7 @@
 
 use App\Models\Setting;
 use App\Services\Twitch\TwitchGqlService;
+use Illuminate\Console\Scheduling\Schedule;
 
 test('skips when auto_sync_enabled is disabled without --force', function () {
     Setting::set('auto_sync_enabled', '0');
@@ -56,4 +57,11 @@ test('scans on the scheduler tick the frequency is reached, even if the last sca
     $this->artisan('streams:sync')
         ->expectsOutputToContain('Starting stream sync')
         ->assertSuccessful();
+});
+
+test('a killed sync blocks the schedule for at most half an hour', function () {
+    $sync = collect(app(Schedule::class)->events())->sole(fn ($event) => str_contains((string) $event->command, 'streams:sync'));
+
+    expect($sync->withoutOverlapping)->toBeTrue()
+        ->and($sync->expiresAt)->toBe(30);
 });

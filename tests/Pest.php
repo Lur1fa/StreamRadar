@@ -1,8 +1,12 @@
 <?php
 
+use App\Models\AlertRule;
 use App\Models\NotificationDestination;
+use App\Models\Stream;
+use App\Models\StreamAlertTracking;
 use App\Models\User;
 use App\Models\UserSetting;
+use App\Services\AlertService;
 use App\Services\Chat\ThirdPartyBadges;
 use App\Services\Http\OutboundUrlGuard;
 use Database\Factories\Concerns\DefaultOwner;
@@ -49,6 +53,14 @@ function destination(string $type, array $config = [], array $secrets = [], ?Use
         'config' => $config,
         'secrets' => $secrets,
     ]);
+}
+
+/** Let a rule fire for a stream, also when it did before, and send the alert to the account's destinations. */
+function sendAlert(AlertRule $rule, Stream $stream): void
+{
+    StreamAlertTracking::query()->delete();
+    app(AlertService::class)->checkAlerts($stream, null);
+    app(AlertService::class)->sendPending((int) $rule->owner_id);
 }
 
 function getAccountSetting(string $key, mixed $default = null, ?User $user = null): mixed

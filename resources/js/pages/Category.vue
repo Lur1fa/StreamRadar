@@ -9,7 +9,7 @@ import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import { usePagedList } from '@/composables/usePagedList';
-import { countLabel, describeFilters, sizedImage } from '@/utils';
+import { clipPeriods, countLabel, describeFilters, sizedImage } from '@/utils';
 import { getJson } from '@/utils/getJson';
 import type { CategoryDetail, ClipItem, GlobalFilters, LiveStream, Paged, Stream, StreamFilterValues, TagFilter } from '@/types';
 import CategoryFilters, { type CategorySettings } from '@/components/CategoryFilters.vue';
@@ -75,13 +75,6 @@ const tabs = [
     { key: 'streams', label: 'Live' },
     { key: 'clips', label: 'Clips' },
 ] as const;
-
-const clipPeriods = [
-    { value: 'day', label: 'Last 24 hours' },
-    { value: 'week', label: 'Last 7 days' },
-    { value: 'month', label: 'Last 30 days' },
-    { value: 'all', label: 'All time' },
-];
 
 function tabHref(key: string) {
     const params = new URLSearchParams({ tab: key });

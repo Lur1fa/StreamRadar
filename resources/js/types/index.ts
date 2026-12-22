@@ -362,6 +362,8 @@ export interface NotificationDestination {
     secret_masks: Record<string, string>;
     missing: string[];
     updated_at: string | null;
+    /** The last alert it did not get; null once one arrives again. */
+    failure: { at: string; message: string } | null;
 }
 
 export interface ChannelStream {

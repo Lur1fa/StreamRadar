@@ -12,7 +12,7 @@ import WatchLayout from '@/components/WatchLayout.vue';
 import UnavailableNotice from '@/components/UnavailableNotice.vue';
 import { useNow } from '@/composables/useNow';
 import { positionOf } from '@/composables/usePlayerHost';
-import { categoryUrl, channelUrl, formatDuration, relativeTime } from '@/utils';
+import { countLabel, categoryUrl, channelUrl, formatDuration, relativeTime } from '@/utils';
 import type { ClipDetail } from '@/types';
 
 defineOptions({ layout: AppLayout });
@@ -113,7 +113,7 @@ function retry() {
                     </span>
                     <span>{{ relativeTime(clip.created_at, now, { dateStyle: 'medium' }, '') }}</span>
                     <span class="inline-flex items-center gap-1"><Clock class="w-3.5 h-3.5" />{{ formatDuration(clip.duration_seconds) }}</span>
-                    <span class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ clip.views.toLocaleString() }} views</span>
+                    <span class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ countLabel(clip.views, 'view') }}</span>
                 </div>
             </div>
         </header>

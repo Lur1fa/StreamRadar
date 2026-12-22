@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { Eye } from 'lucide-vue-next';
-import { channelUrl, formatDuration, relativeTime, sizedImage } from '@/utils';
+import { countLabel, channelUrl, formatDuration, relativeTime, sizedImage } from '@/utils';
 import type { ClipItem } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
 
@@ -22,7 +22,7 @@ defineProps<{ clip: ClipItem; now?: number; showBroadcaster?: boolean }>();
         </div>
         <p class="mt-1.5 text-sm font-medium text-gray-900 dark:text-white truncate" :title="clip.title">{{ clip.title }}</p>
         <p class="flex flex-wrap items-center gap-x-2 text-xs text-gray-500 dark:text-zinc-400">
-            <span class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ clip.views.toLocaleString() }} views</span>
+            <span class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ countLabel(clip.views, 'view') }}</span>
             <span>{{ relativeTime(clip.created_at, now, { dateStyle: 'medium' }, '') }}</span>
             <span v-if="clip.curator" class="truncate">Clipped by {{ clip.curator.display_name }}</span>
         </p>

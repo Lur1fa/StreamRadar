@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { Eye } from 'lucide-vue-next';
-import { categoryUrl, channelUrl, formatDuration, relativeTime, sizedImage } from '@/utils';
+import { countLabel, categoryUrl, channelUrl, formatDuration, relativeTime, sizedImage } from '@/utils';
 import type { VideoDetail, VideoItem } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
 import WatchProgress from '@/components/WatchProgress.vue';
@@ -35,7 +35,7 @@ const owner = computed(() => ('owner' in props.video ? props.video.owner : null)
                 <Link v-if="owner" :href="channelUrl(owner.login)" class="block w-fit max-w-full text-[13px] leading-6 text-gray-600 dark:text-zinc-400 truncate hover:underline">{{ owner.display_name }}</Link>
                 <Link v-if="owner && video.category" :href="categoryUrl(video.category.name)" class="block w-fit max-w-full text-xs leading-6 font-medium text-purple-700 dark:text-purple-300 truncate hover:underline">{{ video.category.name }}</Link>
                 <p class="flex flex-wrap items-center gap-x-2 text-xs text-gray-500 dark:text-zinc-400">
-                    <span class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ video.views.toLocaleString() }} views</span>
+                    <span class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ countLabel(video.views, 'view') }}</span>
                     <span>{{ relativeTime(video.published_at, now, { dateStyle: 'medium' }, '') }}</span>
                 </p>
             </div>

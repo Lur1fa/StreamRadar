@@ -6,7 +6,8 @@ import LanguageBadge from '@/components/LanguageBadge.vue';
 import StreamActions from '@/components/StreamActions.vue';
 import SmartImage from '@/components/SmartImage.vue';
 import { useNow } from '@/composables/useNow';
-import { sizedImage, categoryUrl, channelUrl } from '@/utils';
+import { formatUptime } from '@/utils/format';
+import { countLabel, sizedImage, categoryUrl, channelUrl } from '@/utils';
 import type { LiveStream, Stream } from '@/types';
 
 /**
@@ -51,17 +52,11 @@ const allTags = ref(false);
 const shownTags = computed(() => (allTags.value ? s.value.tags : s.value.tags.slice(0, 3)));
 const moreTags = computed(() => s.value.tags.length - 3);
 
-const uptime = computed(() => {
-    if (!s.value.startedAt) return '';
-    const seconds = Math.max(0, Math.floor((now.value - new Date(s.value.startedAt).getTime()) / 1000));
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    return h > 0 ? `${h}h ${m}m` : `${m}m`;
-});
+const uptime = computed(() => (s.value.startedAt ? formatUptime(s.value.startedAt, now.value) : ''));
 
 /** What the picture shows, for the title link: screen readers skip the picture. */
 const spokenBadges = computed(() => [
-    '', 'live', `${s.value.viewers.toLocaleString()} viewers`, uptime.value && `for ${uptime.value}`,
+    '', 'live', countLabel(s.value.viewers, 'viewer'), uptime.value && `for ${uptime.value}`,
     props.isNew && 'new', s.value.mature && 'mature', props.isPinned && 'pinned',
 ].filter((part) => part === '' || part).join(', '));
 </script>
@@ -84,7 +79,7 @@ const spokenBadges = computed(() => [
             <Link :href="href" class="block text-xs text-gray-600 dark:text-zinc-400 truncate" :title="s.title">{{ s.title }}</Link>
         </div>
         <span class="shrink-0 inline-flex items-center gap-1 text-sm font-semibold text-red-600 dark:text-red-400">
-            <span class="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true"></span>{{ s.viewers.toLocaleString() }}<span class="sr-only"> viewers</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true"></span><span aria-hidden="true">{{ s.viewers.toLocaleString() }}</span><span class="sr-only">{{ countLabel(s.viewers, 'viewer') }}</span>
         </span>
         <span class="shrink-0 w-16 text-right text-xs text-gray-600 dark:text-zinc-400 hidden md:block">{{ uptime }}</span>
         <StreamActions :login="s.login" :name="s.name" :is-pinned="isPinned" :pinnable="pinnable" :is-tracked-channel="isTrackedChannel" @toggle-pin="emit('togglePin', $event)" />
@@ -100,7 +95,7 @@ const spokenBadges = computed(() => [
                     <span class="w-1.5 h-1.5 rounded-full bg-white" aria-hidden="true"></span>LIVE
                 </span>
                 <span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-semibold bg-black/70 text-white rounded">
-                    <Eye class="w-3 h-3" aria-hidden="true" />{{ s.viewers.toLocaleString() }}<span class="sr-only"> viewers</span>
+                    <Eye class="w-3 h-3" aria-hidden="true" /><span aria-hidden="true">{{ s.viewers.toLocaleString() }}</span><span class="sr-only">{{ countLabel(s.viewers, 'viewer') }}</span>
                 </span>
             </span>
             <span class="absolute top-2 right-2 flex gap-1">

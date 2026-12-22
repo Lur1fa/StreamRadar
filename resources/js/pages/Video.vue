@@ -10,7 +10,7 @@ import FollowButton from '@/components/FollowButton.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
 import { useNow } from '@/composables/useNow';
 import { positionOf } from '@/composables/usePlayerHost';
-import { categoryUrl, channelUrl, formatDuration, relativeTime } from '@/utils';
+import { countLabel, categoryUrl, channelUrl, formatDuration, relativeTime } from '@/utils';
 import type { VideoDetail } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
 import UnavailableNotice from '@/components/UnavailableNotice.vue';
@@ -119,7 +119,7 @@ function retry() {
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 dark:text-zinc-400">
                     <span>{{ relativeTime(video.published_at, now, { dateStyle: 'medium' }, '') }}</span>
                     <span class="inline-flex items-center gap-1"><Clock class="w-3.5 h-3.5" />{{ formatDuration(video.length_seconds) }}</span>
-                    <span class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ video.views.toLocaleString() }} views</span>
+                    <span class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ countLabel(video.views, 'view') }}</span>
                 </div>
             </div>
         </header>

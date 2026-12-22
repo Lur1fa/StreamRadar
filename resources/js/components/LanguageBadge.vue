@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { usePage } from '@inertiajs/vue3';
+import { languageName } from '@/utils/languages';
 
 /**
  * A stream's language as a short code ("EN") or a country flag, as the account chose in Settings → Display.
@@ -34,11 +35,7 @@ const flag = computed(() => {
     return country ? flagFiles[`../../images/flags/${country}.svg`] ?? null : null;
 });
 
-let names: Intl.DisplayNames | null = null;
-try { names = new Intl.DisplayNames(undefined, { type: 'language' }); } catch { names = null; }
-const label = computed(() => {
-    try { return names?.of(props.code.toLowerCase()) ?? props.code.toUpperCase(); } catch { return props.code.toUpperCase(); }
-});
+const label = computed(() => languageName(props.code.toLowerCase()));
 </script>
 
 <template>

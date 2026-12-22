@@ -127,7 +127,7 @@ const filterSourceOptions = computed(() => [
             <div>
                 <span class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Languages <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">any if empty</span></span>
                 <div v-if="editForm.languages.length" class="flex flex-wrap gap-1 mt-0.5">
-                    <span v-for="lang in editForm.languages" :key="lang" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">{{ languageName(lang) }} <button type="button" :aria-label="`Remove ${languageName(lang)}`" @click="removeLang(lang)" class="hover:text-red-500"><X class="w-2.5 h-2.5" /></button></span>
+                    <span v-for="lang in editForm.languages" :key="lang" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">{{ languageName(lang) }} <button type="button" :aria-label="`Remove ${languageName(lang)}`" @click="removeLang(lang)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button></span>
                 </div>
                 <div class="flex gap-1 mt-0.5">
                     <LanguageSelect aria-label="Add language" v-model="langInput" none="Choose" :without="editForm.languages" @keydown.enter.prevent="addLang" class="flex-1 min-w-0 px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
@@ -137,7 +137,7 @@ const filterSourceOptions = computed(() => [
             <div>
                 <span class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Keywords <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">any if empty</span></span>
                 <div v-if="editForm.keywords.length" class="flex flex-wrap gap-1 mt-0.5">
-                    <span v-for="kw in editForm.keywords" :key="kw" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">{{ kw }} <button type="button" :aria-label="`Remove ${kw}`" @click="removeKw(kw)" class="hover:text-red-500"><X class="w-2.5 h-2.5" /></button></span>
+                    <span v-for="kw in editForm.keywords" :key="kw" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">{{ kw }} <button type="button" :aria-label="`Remove ${kw}`" @click="removeKw(kw)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button></span>
                 </div>
                 <div class="flex gap-1 mt-0.5">
                     <input aria-label="Add keyword" v-model="kwInput" @keydown.enter.prevent="addKw" autocomplete="off" placeholder="keyword" class="flex-1 px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
@@ -149,7 +149,7 @@ const filterSourceOptions = computed(() => [
         <!-- Row 3: tags -->
         <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-xs text-gray-500 dark:text-zinc-400">Tags:</span>
-            <span v-for="tag in editForm.tags" :key="tag" class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[10px] bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 rounded-full">{{ tag }} <button type="button" :aria-label="`Remove ${tag}`" @click="removeTag(tag)" class="hover:text-red-500"><X class="w-2.5 h-2.5" /></button></span>
+            <span v-for="tag in editForm.tags" :key="tag" class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[10px] bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 rounded-full">{{ tag }} <button type="button" :aria-label="`Remove ${tag}`" @click="removeTag(tag)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button></span>
             <input aria-label="Add tag" v-model="tagInput" @keydown.enter.prevent="addTag" autocomplete="off" placeholder="add tag" class="w-20 px-2 py-0.5 text-xs rounded bg-transparent text-gray-600 dark:text-zinc-400 outline-none placeholder:text-gray-500 dark:placeholder:text-zinc-400 ring-1 ring-gray-200 dark:ring-zinc-700 focus:ring-2 focus:ring-purple-500" />
         </div>
 

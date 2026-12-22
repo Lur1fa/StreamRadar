@@ -51,6 +51,16 @@ textarea {
     border: none !important;
 }
 
+/* Placeholders carry format hints, so they need 4.5:1. */
+@layer base {
+    ::placeholder {
+        @apply text-gray-600;
+    }
+    .dark ::placeholder {
+        @apply text-zinc-400;
+    }
+}
+
 /* Floating-vue tooltip theme */
 .v-popper--theme-tooltip .v-popper__inner {
     background: #18181b;

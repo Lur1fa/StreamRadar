@@ -116,7 +116,7 @@ const menu = 'absolute z-30 mt-1 p-1.5 rounded-xl bg-white dark:bg-zinc-900 shad
                     data-bwignore
                     :maxlength="controls.tag ? 50 : 100"
                     :placeholder="controls.tag ? 'Filter by tag, press Enter' : 'Search names, titles, tags'"
-                    class="w-full min-w-0 bg-transparent text-sm text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none"
+                    class="w-full min-w-0 bg-transparent text-sm text-gray-900 dark:text-white placeholder-gray-600 dark:placeholder-zinc-400 outline-none"
                     @input="onInput"
                     @keydown.enter.prevent="onEnter"
                 />

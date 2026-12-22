@@ -84,7 +84,6 @@ const AUDIO_ONLY = 'Audio only';
 
 const container = ref<HTMLElement | null>(null);
 const video = ref<HTMLVideoElement | null>(null);
-const captions = reactive(useCaptions(video));
 const hls = shallowRef<Hls | null>(null);
 
 const loading = ref(true);
@@ -703,6 +702,12 @@ const { tapped, touchOnly, inside, moving, overControls, onPointerDown, onPointe
 const controlsShown = computed(() => tapped.value || moving.value || menu.value !== null
     || (inside.value && (overControls.value || !playing.value)) || (touchOnly && !playing.value));
 
+const controls = ref<HTMLElement | null>(null);
+const controlsFocused = ref(false);
+const captions = reactive(useCaptions(video, () => (controlsShown.value || controlsFocused.value) && controls.value && video.value
+    ? controls.value.offsetHeight / video.value.offsetHeight
+    : 0));
+
 /** An unassigned button keeps the browser's own behaviour (the context menu, middle-click scrolling). */
 function onMouse(e: MouseEvent, button: number) {
     if (button === 0 && !props.mini && takesTap(controlsShown.value)) return;
@@ -897,7 +902,11 @@ usePlayerShortcuts({
     enabled: () => !props.mini || document.activeElement?.closest('[data-miniplayer]') != null,
 });
 
-watch(() => props.mini, (mini) => { if (mini) menu.value = null; });
+watch(() => props.mini, (mini) => {
+    if (!mini) return;
+    menu.value = null;
+    controlsFocused.value = false;
+});
 
 const silent = computed(() => muted.value || volume.value === 0);
 watch(silent, (off) => { if (!off) startedMuted.value = false; });
@@ -1015,7 +1024,7 @@ onBeforeUnmount(() => {
             <button v-if="rewound && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-zinc-900 hover:bg-purple-100 transition-colors" @click="goLive()">Go live</button>
         </div>
 
-        <div v-if="!mini" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" :class="['absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white has-focus-visible:opacity-100 transition-opacity', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
+        <div v-if="!mini" ref="controls" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" @focusin="controlsFocused = ($event.target as Element).matches(':focus-visible')" @focusout="controlsFocused = false" :class="['absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white has-focus-visible:opacity-100 transition-opacity', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
             <div v-if="!live || recordingId !== null" class="flex items-center gap-2 text-xs tabular-nums">
                 <!-- Room for 10:00:00, so the bar stays where it is. -->
                 <span class="w-[8ch] shrink-0 text-right">{{ clock(position) }}</span>

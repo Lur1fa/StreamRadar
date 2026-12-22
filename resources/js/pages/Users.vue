@@ -4,8 +4,10 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { Users as UsersIcon, Plus, Trash2, ShieldCheck, Ban, KeyRound, X } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { useAuth } from '@/composables/useAuth';
-import { confirmed } from '@/composables/useConfirm';
+import { closeForm, confirmed } from '@/composables/useConfirm';
+import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { usePageErrors } from '@/composables/usePageErrors';
+import { useUnsaved } from '@/composables/useUnsaved';
 import { formatDate } from '@/utils';
 import type { AuthUser, Role } from '@/types';
 
@@ -25,8 +27,14 @@ const showForm = ref(false);
 const form = useForm({ name: '', email: '', role: 'user' as Role, password: '' });
 
 function submit() {
-    form.post('/users', { preserveScroll: true, onSuccess: () => { form.reset(); showForm.value = false; } });
+    form.post('/users', { preserveScroll: true, onSuccess: closeNew });
 }
+function closeNew() {
+    form.reset();
+    showForm.value = false;
+}
+const unsavedUser = useUnsaved(form, () => showForm.value);
+useLeaveGuard(unsavedUser);
 
 function update(u: AuthUser, change: { role: Role } | { disabled: boolean }) {
     router.put(`/users/${u.id}`, change, { preserveScroll: true });
@@ -78,7 +86,7 @@ async function remove(u: AuthUser) {
                 <h1 class="text-lg font-bold text-gray-900 dark:text-white">Users</h1>
                 <span class="text-xs text-gray-500 dark:text-zinc-400">{{ users.length }}</span>
             </div>
-            <button @click="showForm = !showForm"
+            <button @click="showForm ? closeForm(unsavedUser, closeNew) : (showForm = true)"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
                 <Plus v-if="!showForm" class="w-4 h-4" /><X v-else class="w-4 h-4" />
                 {{ showForm ? 'Cancel' : 'New user' }}

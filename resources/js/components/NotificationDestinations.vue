@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue';
+import { ref, reactive, computed, watch } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { Bell, Plus, Send, SquarePen, Trash2, X, WandSparkles, Loader2 } from 'lucide-vue-next';
 import FieldError from '@/components/FieldError.vue';
 import { useAuth } from '@/composables/useAuth';
-import { confirmed, confirmedDiscard } from '@/composables/useConfirm';
+import { closeForm, confirmed } from '@/composables/useConfirm';
 import { useModalFocus } from '@/composables/useModalFocus';
 import { useNow } from '@/composables/useNow';
+import { useUnsaved } from '@/composables/useUnsaved';
 import { formatDate, relativeTime, requestErrorMessage } from '@/utils';
 import type { DestinationType, DestinationTypeInfo, NotificationDestination } from '@/types';
 
 /** `types` is the server's list of destination types (DestinationType::forBrowser()). */
 const props = defineProps<{ destinations: NotificationDestination[]; types: DestinationTypeInfo[]; emailAvailable: boolean }>();
+const emit = defineEmits<{ unsaved: [value: boolean] }>();
 const { isAdmin } = useAuth();
 const now = useNow();
 
@@ -86,7 +88,6 @@ function openCreate() {
     form.name = '';
     form.enabled = true;
     loadType('ntfy');
-    opened = entered();
     showDialog.value = true;
 }
 
@@ -95,7 +96,6 @@ function openEdit(destination: NotificationDestination) {
     form.name = destination.name;
     form.enabled = destination.enabled;
     loadType(destination.type);
-    opened = entered();
     showDialog.value = true;
 }
 
@@ -103,12 +103,9 @@ function close() {
     showDialog.value = false;
 }
 
-// Escape or a click beside the dialog closes it only while nothing would be lost.
-const entered = () => JSON.stringify(form.data());
-let opened = '';
-async function requestClose() {
-    if (entered() === opened || await confirmedDiscard('Discard this destination?')) close();
-}
+const unsaved = useUnsaved(form, () => showDialog.value);
+watch(unsaved, (value) => emit('unsaved', value));
+const requestClose = () => closeForm(unsaved.value, close);
 
 function stored(key: string): boolean {
     return !!editing.value && editing.value.type === form.type && !!editing.value.secrets_set[key] && !form.clear_secrets.includes(key);
@@ -274,7 +271,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                         <form novalidate @submit.prevent="submit">
                         <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-zinc-800">
                             <h2 id="destination-dialog-title" class="text-lg font-bold text-gray-900 dark:text-white">{{ editing ? 'Edit Destination' : 'New Destination' }}</h2>
-                            <button type="button" @click="close" aria-label="Close" class="p-1.5 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:hover:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800">
+                            <button type="button" @click="requestClose" aria-label="Close" class="p-1.5 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:hover:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800">
                                 <X class="w-5 h-5" />
                             </button>
                         </div>
@@ -475,7 +472,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                         </div>
 
                         <div class="flex justify-end gap-2 px-6 py-4 border-t border-gray-100 dark:border-zinc-800">
-                            <button type="button" @click="close"
+                            <button type="button" @click="requestClose"
                                 class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
                             <button type="submit" :disabled="form.processing"
                                 class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center gap-1.5">

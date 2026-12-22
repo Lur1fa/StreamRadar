@@ -6,6 +6,9 @@ import FieldError from '@/components/FieldError.vue';
 import LanguageSelect from '@/components/LanguageSelect.vue';
 import { languageName } from '@/utils/languages';
 import { useChipInput } from '@/composables/useChipInput';
+import { closeForm } from '@/composables/useConfirm';
+import { useLeaveGuard } from '@/composables/useLeaveGuard';
+import { useUnsaved } from '@/composables/useUnsaved';
 import { describeFilters } from '@/utils';
 import type { GlobalFilters, StreamFilterSet, TagFilter } from '@/types';
 
@@ -47,6 +50,12 @@ const editForm = useForm({
 const { input: tagInput, add: addTag, remove: removeTag } = useChipInput(() => editForm.tags, v => (editForm.tags = v), { lowercase: true });
 const { input: langInput, add: addLang, remove: removeLang } = useChipInput(() => editForm.languages, v => (editForm.languages = v), { lowercase: true });
 const { input: kwInput, add: addKw, remove: removeKw } = useChipInput(() => editForm.keywords, v => (editForm.keywords = v));
+
+// What is typed but not added yet counts too.
+const unsaved = useUnsaved({ data: () => ({ ...editForm.data(), tag: tagInput.value, language: langInput.value, keyword: kwInput.value }) }, () => true);
+useLeaveGuard(unsaved);
+const requestClose = () => closeForm(unsaved.value, () => emit('cancel'));
+defineExpose({ requestClose });
 
 const errors = computed(() => Object.values(editForm.errors as Record<string, string>));
 
@@ -158,7 +167,7 @@ const filterSourceOptions = computed(() => [
         <!-- Row 4: actions -->
         <div class="flex gap-2 pt-1">
             <button type="button" @click="save" :disabled="editForm.processing" class="px-3 py-1.5 text-xs font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">Save</button>
-            <button type="button" @click="emit('cancel')" class="px-3 py-1.5 text-xs font-medium text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">Cancel</button>
+            <button type="button" @click="requestClose" class="px-3 py-1.5 text-xs font-medium text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">Cancel</button>
             <button type="button" :disabled="syncing" class="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 dark:text-zinc-300 bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 rounded-lg disabled:opacity-50 transition-colors" @click="syncNow">
                 <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': syncing }" /> Sync now
             </button>

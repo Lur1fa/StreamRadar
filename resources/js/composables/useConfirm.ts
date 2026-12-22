@@ -38,7 +38,7 @@ export function useQuestion() {
     return { question: readonly(question), open: readonly(open), settle };
 }
 
-/** The question before input is lost. */
-export function confirmedDiscard(title = 'Discard your changes?'): Promise<boolean> {
-    return confirmed({ title, message: 'What you entered has not been saved.', confirmLabel: 'Discard', cancelLabel: 'Keep editing' });
+/** Closes a form, after a question when its input would be lost. For every way to close it: Escape, beside it, X and Cancel. */
+export async function closeForm(unsaved: boolean, close: () => void) {
+    if (!unsaved || await confirmed({ title: 'Discard your changes?', message: 'What you entered has not been saved.', confirmLabel: 'Discard', cancelLabel: 'Keep editing' })) close();
 }

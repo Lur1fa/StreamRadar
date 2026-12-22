@@ -9,7 +9,7 @@ import ApplyPresetDialog from '@/components/alerts/ApplyPresetDialog.vue';
 import PresetCard from '@/components/alerts/PresetCard.vue';
 import SavePresetDialog from '@/components/alerts/SavePresetDialog.vue';
 import { pillButton } from '@/components/alerts/styles';
-import { confirmed, confirmedDiscard } from '@/composables/useConfirm';
+import { closeForm, confirmed } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useNow } from '@/composables/useNow';
 import { useUnsaved } from '@/composables/useUnsaved';
@@ -138,10 +138,6 @@ const newOpened = ref(0);
 const unsavedRule = useUnsaved(form, () => showForm.value && newOpened.value);
 const unsavedEdit = useUnsaved(editForm, () => editingId.value);
 
-async function orAsk(unsaved: boolean, action: () => void) {
-    if (!unsaved || await confirmedDiscard()) action();
-}
-
 // ── Presets ─────────────────────────────────────────────────────────
 const presetForm = useForm({ ...blankRule(), parts: [] as AlertPresetPart[] });
 /** The preset being edited, or a new one. */
@@ -200,7 +196,7 @@ const formProps = computed(() => ({
 
     <div class="flex items-center justify-between gap-3">
         <h1 class="text-xl font-bold text-gray-900 dark:text-white">Alerts</h1>
-        <button type="button" data-new class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5" @click="tab === 'rules' ? orAsk(unsavedEdit, () => openForm()) : editingPreset !== 'new' && orAsk(unsavedPreset, () => editPreset(null))">
+        <button type="button" data-new class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5" @click="tab === 'rules' ? closeForm(unsavedEdit, () => openForm()) : editingPreset !== 'new' && closeForm(unsavedPreset, () => editPreset(null))">
             <Plus class="w-4 h-4" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
         </button>
     </div>
@@ -217,7 +213,7 @@ const formProps = computed(() => ({
         <template v-if="tab === 'rules'">
             <div v-if="showForm" class="mb-4 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
                 <h2 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New alert</h2>
-                <AlertRuleForm :form="form" variant="create" v-bind="formProps" :presets="alertPresets" @submit="submit" @cancel="orAsk(unsavedRule, () => { showForm = false; })" @save-preset="presetSource = $event" />
+                <AlertRuleForm :form="form" variant="create" v-bind="formProps" :presets="alertPresets" @submit="submit" @cancel="closeForm(unsavedRule, () => { showForm = false; })" @save-preset="presetSource = $event" />
             </div>
 
             <div v-if="alertRules.length === 0 && !showForm" class="text-center py-16">
@@ -228,11 +224,11 @@ const formProps = computed(() => ({
 
             <TransitionGroup v-else name="list" tag="div" class="space-y-3">
                 <AlertRuleCard v-for="rule in alertRules" :key="rule.id" :rule="rule" :categories="categories" :channels="channels" :now="now" :editing="editingId === rule.id"
-                    @edit="orAsk(unsavedRule || unsavedEdit, () => { editingId === rule.id ? editingId = null : startEdit(rule); })" @toggle="toggleActive(rule)" @duplicate="duplicateRule(rule)" @delete="deleteRule(rule)">
+                    @edit="closeForm(unsavedRule || unsavedEdit, () => { editingId === rule.id ? editingId = null : startEdit(rule); })" @toggle="toggleActive(rule)" @duplicate="duplicateRule(rule)" @delete="deleteRule(rule)">
                     <template #menu="{ item, pick }">
                         <button type="button" role="menuitem" :class="item" @click="pick(() => { presetSource = fieldsOf(rule); })"><Bookmark class="w-4 h-4" />Save as preset</button>
                     </template>
-                    <AlertRuleForm :form="editForm" variant="edit" v-bind="formProps" :lost-categories="rule.lost_category !== null" :presets="alertPresets" @submit="saveEdit(rule)" @cancel="orAsk(unsavedEdit, () => { editingId = null; })" @save-preset="presetSource = $event" />
+                    <AlertRuleForm :form="editForm" variant="edit" v-bind="formProps" :lost-categories="rule.lost_category !== null" :presets="alertPresets" @submit="saveEdit(rule)" @cancel="closeForm(unsavedEdit, () => { editingId = null; })" @save-preset="presetSource = $event" />
                 </AlertRuleCard>
             </TransitionGroup>
         </template>
@@ -240,7 +236,7 @@ const formProps = computed(() => ({
         <template v-else>
             <div v-if="editingPreset === 'new'" class="mb-4 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
                 <h2 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New preset</h2>
-                <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" @submit="savePreset" @cancel="orAsk(unsavedPreset, () => { editingPreset = null; })" />
+                <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" @submit="savePreset" @cancel="closeForm(unsavedPreset, () => { editingPreset = null; })" />
             </div>
 
             <div v-if="alertPresets.length === 0 && editingPreset !== 'new'" class="text-center py-16">
@@ -252,8 +248,8 @@ const formProps = computed(() => ({
 
             <TransitionGroup v-else name="list" tag="div" class="space-y-3">
                 <PresetCard v-for="preset in alertPresets" :key="preset.id" :preset="preset" :categories="categories" :channels="channels" :editing="editingPreset === preset.id" :can-apply="alertRules.length > 0"
-                    @use="orAsk(unsavedRule || unsavedEdit, () => openForm(preset))" @apply="applying = preset" @edit="orAsk(unsavedPreset, () => { editingPreset === preset.id ? editingPreset = null : editPreset(preset); })" @delete="deletePreset(preset)">
-                    <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" :lost-categories="!!preset.parts.when?.category_ids?.length && !preset.parts.when.category_ids.some(id => categoryIds.includes(id))" @submit="savePreset" @cancel="orAsk(unsavedPreset, () => { editingPreset = null; })" />
+                    @use="closeForm(unsavedRule || unsavedEdit, () => openForm(preset))" @apply="applying = preset" @edit="closeForm(unsavedPreset, () => { editingPreset === preset.id ? editingPreset = null : editPreset(preset); })" @delete="deletePreset(preset)">
+                    <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" :lost-categories="!!preset.parts.when?.category_ids?.length && !preset.parts.when.category_ids.some(id => categoryIds.includes(id))" @submit="savePreset" @cancel="closeForm(unsavedPreset, () => { editingPreset = null; })" />
                 </PresetCard>
             </TransitionGroup>
         </template>

@@ -119,7 +119,10 @@ const { input: langInput, add: addLang, remove: removeLang } = useChipInput(() =
 const { input: kwInput, add: addKw, remove: removeKw } = useChipInput(() => form.global_keywords, v => (form.global_keywords = v));
 const isFormDirty = computed(() => form.isDirty || !!langInput.value.trim() || !!kwInput.value.trim());
 
-useLeaveGuard(isFormDirty);
+// These two save on their own, but leaving loses their input just the same.
+const unsavedTagFilter = ref(false);
+const unsavedDestination = ref(false);
+useLeaveGuard(computed(() => isFormDirty.value || unsavedTagFilter.value || unsavedDestination.value));
 
 /** Change some chat or player options in the form; their old errors no longer apply. */
 function changePrefs<K extends keyof Prefs>(kind: K, patch: Partial<Prefs[K]>) {
@@ -548,7 +551,7 @@ onMounted(() => {
                     </div>
                 </div>
                 <div class="mt-6 pt-5 border-t border-gray-100 dark:border-zinc-800">
-                    <TagFilterManager :tag-filters="tagFilters" :available-tags="availableTags" />
+                    <TagFilterManager :tag-filters="tagFilters" :available-tags="availableTags" @unsaved="unsavedTagFilter = $event" />
                 </div>
             </div>
 
@@ -594,7 +597,7 @@ onMounted(() => {
 
             <!-- Notifications: the account's alert destinations -->
             <div id="section-notifications" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
-                <NotificationDestinations :destinations="destinations" :types="destinationTypes" :email-available="emailAvailable" />
+                <NotificationDestinations :destinations="destinations" :types="destinationTypes" :email-available="emailAvailable" @unsaved="unsavedDestination = $event" />
             </div>
 
             <!-- Mail server (installation) -->

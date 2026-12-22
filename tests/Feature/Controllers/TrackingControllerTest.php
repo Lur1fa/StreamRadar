@@ -268,3 +268,15 @@ test('unfollowing a channel offers a way back', function () {
     $this->delete("/tracking/channels/{$channel->id}")
         ->assertSessionHas('undo', ['method' => 'post', 'url' => '/tracking/channels', 'data' => ['user_login' => 'shroud']]);
 });
+
+test('filter lists that are not texts are refused everywhere they can be saved', function () {
+    $category = Category::factory()->create();
+    $tagFilter = TagFilter::createFor(testOwner(), ['tag' => 'FPS']);
+    $bad = [['a' => 1]];
+
+    $this->put("/tracking/categories/{$category->id}", ['keywords' => $bad])->assertSessionHasErrors('keywords');
+    $this->put("/tracking/categories/{$category->id}", ['tags' => $bad])->assertSessionHasErrors('tags');
+    $this->post('/tracking/tag-filters', ['tag' => 'RPG', 'keywords' => $bad])->assertSessionHasErrors('keywords');
+    $this->put("/tracking/tag-filters/{$tagFilter->id}", ['keywords' => $bad])->assertSessionHasErrors('keywords');
+    $this->put('/settings', ['global_keywords' => json_encode($bad)])->assertSessionHasErrors('global_keywords');
+});

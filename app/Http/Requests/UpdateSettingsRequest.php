@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Rules\TextList;
 use App\Rules\TwitchLanguageList;
 use App\Services\Watch\PlayerTypes;
 use App\Support\LanguageFlags;
@@ -78,7 +79,7 @@ class UpdateSettingsRequest extends FormRequest
             'global_min_viewers' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'global_min_avg_viewers' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'global_languages' => ['nullable', 'json', 'max:2000', new TwitchLanguageList],
-            'global_keywords' => ['nullable', 'json', 'max:5000'],
+            'global_keywords' => ['nullable', 'json', 'max:5000', new TextList],
             'theme' => ['nullable', 'in:light,dark,system'],
             'history_retention_days' => ['nullable', 'integer', 'in:0,7,30,90,365'],
             'language_display' => ['nullable', 'in:code,flag'],

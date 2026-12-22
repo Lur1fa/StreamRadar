@@ -1,4 +1,5 @@
 import { shallowRef } from 'vue';
+import { getJson } from '@/utils/getJson';
 
 const BATCH = 50;
 const DELAY_MS = 100;
@@ -16,12 +17,7 @@ export function lazyMap<T, R = T>(url: (ids: string) => string, convert: (value:
         queue = queue.slice(BATCH);
         if (queue.length > 0) timer = setTimeout(flush, DELAY_MS);
         try {
-            const res = await fetch(url(ids.join(',')), {
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                credentials: 'same-origin',
-            });
-            if (!res.ok) throw new Error(`${res.status}`);
-            const found = Object.entries((await res.json()) as Record<string, R>).map(([id, v]) => [id, convert(v)] as const);
+            const found = Object.entries(await getJson<Record<string, R>>(url(ids.join(',')))).map(([id, v]) => [id, convert(v)] as const);
             values.value = new Map([...values.value, ...found]);
         } catch {
             // Asked again with the next message that uses them.

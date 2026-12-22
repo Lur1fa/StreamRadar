@@ -15,6 +15,7 @@ import { useChatScroll } from '@/composables/useChatScroll';
 import { usePrefs } from '@/composables/usePrefs';
 import { CARD_HIGHLIGHT, useUserCard } from '@/composables/useUserCard';
 import { makeHideFilter, makeHighlighter } from '@/utils/chatRules';
+import { appFetch, SignedOutError } from '@/utils/getJson';
 import type { ChatBootstrap, ChatMessage, EmoteEntry } from '@/types';
 
 type ReplayMessage = Omit<ChatMessage, 'type' | 'channel'> & { offset: number };
@@ -112,10 +113,7 @@ watch(
 
 async function loadAssets() {
     try {
-        const res = await fetch(`/chat/${encodeURIComponent(props.login)}/bootstrap?format=${chat.value?.emote_format ?? 'webp'}`, {
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            credentials: 'same-origin',
-        });
+        const res = await appFetch(`/chat/${encodeURIComponent(props.login)}/bootstrap?format=${chat.value?.emote_format ?? 'webp'}`);
         if (!res.ok || disposed) return;
         // Only badges and third-party emotes are used; `recent` is live chat and is ignored.
         const data = (await res.json()) as ChatBootstrap;
@@ -159,10 +157,7 @@ function backOff(retryAfter: string | null) {
 async function fetchWindow(gen: number): Promise<ReplayMessage[] | null> {
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         try {
-            const res = await fetch(`/chat/video/${encodeURIComponent(props.videoId)}?offset=${requestOffset}`, {
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                credentials: 'same-origin',
-            });
+            const res = await appFetch(`/chat/video/${encodeURIComponent(props.videoId)}?offset=${requestOffset}`);
             if (gen !== generation) return null;
             if (res.ok) {
                 rateLimited = 0;
@@ -173,8 +168,8 @@ async function fetchWindow(gen: number): Promise<ReplayMessage[] | null> {
                 return null;
             }
             // Any other failure (503, 500, 422, ...) is retried a few times, then reported.
-        } catch {
-            if (gen !== generation) return null;
+        } catch (e) {
+            if (gen !== generation || e instanceof SignedOutError) return null;
         }
         if (attempt === MAX_RETRIES) break;
         await new Promise<void>((resolve) => {

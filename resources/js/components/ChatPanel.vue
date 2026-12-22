@@ -12,6 +12,7 @@ import { usePrefs } from '@/composables/usePrefs';
 import { CARD_HIGHLIGHT, useUserCard, type CardMessage } from '@/composables/useUserCard';
 import { makeHideFilter, makeHighlighter } from '@/utils/chatRules';
 import { reduceChat, type Item } from '@/utils/chatState';
+import { appFetch, getJson, SignedOutError } from '@/utils/getJson';
 import { ChatHistory } from '@/utils/userHistory';
 import { xsrfToken } from '@/csrf';
 import { getEcho } from '@/echo';
@@ -66,10 +67,9 @@ const chips = computed(() => {
 });
 
 function sendPresence() {
-    fetch(`/chat/${encodeURIComponent(props.login)}/presence`, {
+    appFetch(`/chat/${encodeURIComponent(props.login)}/presence`, {
         method: 'POST',
-        headers: { 'X-XSRF-TOKEN': xsrfToken(), 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-        credentials: 'same-origin',
+        headers: { 'X-XSRF-TOKEN': xsrfToken() },
     }).catch(() => {});
 }
 
@@ -139,12 +139,8 @@ async function loadRooms(events: ChatEvent[]) {
     const batch = [...ids].slice(0, 20);
     batch.forEach((id) => askedRooms.add(id));
     try {
-        const res = await fetch(`/chat/rooms?ids=${batch.join(',')}`, {
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            credentials: 'same-origin',
-        });
-        if (!res.ok || disposed) return;
-        rooms.value = new Map([...rooms.value, ...Object.entries((await res.json()) as Record<string, ChatRoom>)]);
+        const found = await getJson<Record<string, ChatRoom>>(`/chat/rooms?ids=${batch.join(',')}`);
+        if (!disposed) rooms.value = new Map([...rooms.value, ...Object.entries(found)]);
     } catch {
         // The messages show without the channel's avatar.
     }
@@ -153,10 +149,7 @@ async function loadRooms(events: ChatEvent[]) {
 async function load() {
     state.value = 'loading';
     try {
-        const res = await fetch(`/chat/${encodeURIComponent(props.login)}/bootstrap?format=${chat.value?.emote_format ?? 'webp'}`, {
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            credentials: 'same-origin',
-        });
+        const res = await appFetch(`/chat/${encodeURIComponent(props.login)}/bootstrap?format=${chat.value?.emote_format ?? 'webp'}`);
         if (disposed) return;
         if (res.status === 404) {
             state.value = 'missing';
@@ -182,8 +175,8 @@ async function load() {
         resetScroll();
         apply(data.recent ?? []);
         start();
-    } catch {
-        if (!disposed) state.value = 'unavailable';
+    } catch (e) {
+        if (!disposed && !(e instanceof SignedOutError)) state.value = 'unavailable';
     }
 }
 

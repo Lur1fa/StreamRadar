@@ -8,6 +8,7 @@ import { usePrefs } from '@/composables/usePrefs';
 import type { CardBadges, CardMessage } from '@/composables/useUserCard';
 import { channelUrl, formatDuration } from '@/utils';
 import { formatTimestamp } from '@/utils/chatFormat';
+import { appFetch, SignedOutError } from '@/utils/getJson';
 import { describe, type ModEntry } from '@/utils/userHistory';
 import type { ChatUser } from '@/types';
 
@@ -36,15 +37,12 @@ const time = (ts: number) => (ts ? formatTimestamp(ts, chat.value?.timestamp_for
 
 async function load() {
     try {
-        const res = await fetch(`/chat/user?login=${encodeURIComponent(props.message.login)}`, {
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            credentials: 'same-origin',
-        });
+        const res = await appFetch(`/chat/user?login=${encodeURIComponent(props.message.login)}`);
         if (disposed) return;
         if (res.ok) user.value = (await res.json()) as ChatUser;
         state.value = res.ok ? 'ready' : res.status === 404 ? 'missing' : 'failed';
-    } catch {
-        if (!disposed) state.value = 'failed';
+    } catch (e) {
+        if (!disposed && !(e instanceof SignedOutError)) state.value = 'failed';
     }
 }
 

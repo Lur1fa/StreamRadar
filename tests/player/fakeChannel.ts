@@ -60,6 +60,7 @@ export class FakeChannel {
             case 'rewind':
                 return route.fulfill({ json: { video_id: '1', uptime: Math.floor(this.uptime) } });
             case 'state':
+                if (!this.signedIn) return this.signInPage(route);
                 return route.fulfill({ json: { ad_break: null, source: null, switching: false } });
             default:
                 return route.fulfill({ status: 404 });

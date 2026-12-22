@@ -98,7 +98,17 @@ test("a browser's own player starts again after an error", async ({ page }) => {
     await expectPlaying(page);
 });
 
-test('the page is loaded again when the session has ended', async ({ page }) => {
+test('the page is loaded again when the session has ended, also while the stream still plays', async ({ page }) => {
+    const channel = new FakeChannel();
+    await open(page, channel);
+    await expectPlaying(page);
+
+    channel.signedIn = false;
+
+    await page.waitForEvent('load', { timeout: 15_000 });
+});
+
+test('the page is loaded again when a restart finds that the session has ended', async ({ page }) => {
     const channel = new FakeChannel();
     await open(page, channel);
     await expectPlaying(page);

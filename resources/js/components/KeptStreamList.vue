@@ -212,7 +212,7 @@ const sortOptions = [
 
         <!-- Grouped View -->
         <template v-else-if="isGrouped && groupedStreams.length">
-            <div v-for="group in groupedStreams" :key="group.name" class="mb-4">
+            <section v-for="group in groupedStreams" :key="group.name" class="mb-4" :aria-label="group.name">
                 <div class="w-full flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none mb-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors" @click="toggleGroup(group.name)">
                     <SmartImage :src="sizedImage(group.boxArtUrl, 40, 54)" kind="category" :alt="group.name" class="w-8 h-10 rounded object-cover" />
                     <span class="min-w-0" @click.stop><Link :href="categoryUrl(group.name)" class="block text-base font-bold text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 transition-colors truncate">{{ group.name }}</Link></span>
@@ -221,7 +221,10 @@ const sortOptions = [
                     <span class="text-sm text-gray-500 dark:text-zinc-400 shrink-0">
                         {{ countLabel(group.streams.length, 'stream') }} &middot; {{ countLabel(group.streams.reduce((s, x) => s + x.viewer_count, 0), 'viewer') }}
                     </span>
-                    <ChevronDown class="w-4 h-4 text-gray-400 transition-transform duration-200 shrink-0" :class="{ 'rotate-180': collapsed[group.name] }" />
+                    <!-- The keyboard's way in; a click anywhere else on the bar works too. -->
+                    <button type="button" class="p-1 -m-1 rounded shrink-0" :aria-label="`${group.name} streams`" :aria-expanded="!collapsed[group.name]" @click.stop="toggleGroup(group.name)">
+                        <ChevronDown class="w-4 h-4 text-gray-500 dark:text-zinc-400 transition-transform duration-200" :class="{ 'rotate-180': collapsed[group.name] }" aria-hidden="true" />
+                    </button>
                 </div>
                 <div v-show="!collapsed[group.name]">
                     <div v-if="density === 'compact'" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none divide-y divide-gray-100/60 dark:divide-zinc-800/60">
@@ -236,7 +239,7 @@ const sortOptions = [
                         </button>
                     </div>
                 </div>
-            </div>
+            </section>
         </template>
 
         <!-- Flat View -->

@@ -8,7 +8,8 @@
         "dev": "vite",
         "typecheck": "vue-tsc --noEmit && vue-tsc --noEmit -p tsconfig.test.json",
         "test:js": "node --test \"resources/js/**/*.test.ts\"",
-        "test:player": "playwright test"
+        "test:player": "playwright test",
+        "test:browser": "playwright test --config playwright.app.config.ts"
     },
     "devDependencies": {
         "@playwright/test": "^1.66.1",

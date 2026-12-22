@@ -375,6 +375,7 @@ function removeReplacing() {
     if (target && inEditor(target)) {
         target.remove();
         sync();
+        editor.value!.focus({ preventScroll: true });
     }
 }
 

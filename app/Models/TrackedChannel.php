@@ -15,26 +15,18 @@ class TrackedChannel extends Model
     protected array $relayedImages = ['profile_image_url'];
 
     /** Columns in a configuration backup. */
-    public const EXPORT_COLUMNS = ['twitch_user_id', 'user_login', 'user_name', 'profile_image_url', 'is_active'];
+    public const EXPORT_COLUMNS = ['twitch_user_id', 'user_login', 'user_name', 'profile_image_url'];
 
     protected $fillable = [
         'twitch_user_id',
         'user_login',
         'user_name',
         'profile_image_url',
-        'is_active',
     ];
 
-    /** Whether the account follows the channel; a paused one does not count. $login is lowercase, as Twitch keeps it. */
+    /** Whether the account follows the channel. $login is lowercase, as Twitch keeps it. */
     public static function follows(User $user, string $login): bool
     {
-        return self::ownedBy($user)->where('user_login', $login)->where('is_active', true)->exists();
-    }
-
-    protected function casts(): array
-    {
-        return [
-            'is_active' => 'boolean',
-        ];
+        return self::ownedBy($user)->where('user_login', $login)->exists();
     }
 }

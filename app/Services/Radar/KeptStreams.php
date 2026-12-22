@@ -151,6 +151,6 @@ class KeptStreams
     /** @return list<string> */
     public static function followedLogins(User $user): array
     {
-        return TrackedChannel::ownedBy($user)->where('is_active', true)->pluck('user_login')->toArray();
+        return TrackedChannel::ownedBy($user)->pluck('user_login')->toArray();
     }
 }

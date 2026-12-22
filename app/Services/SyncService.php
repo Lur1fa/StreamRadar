@@ -180,7 +180,7 @@ class SyncService
             ->whereNull('disabled_at')
             ->where(function ($q) {
                 $q->whereHas('categories', fn ($c) => $c->where('is_active', true))
-                    ->orWhereHas('trackedChannels', fn ($c) => $c->where('is_active', true))
+                    ->orWhereHas('trackedChannels')
                     // Accounts that stopped tracking still need their remaining streams ended.
                     ->orWhereHas('streams');
             })
@@ -198,7 +198,6 @@ class SyncService
     {
         $logins = TrackedChannel::query()
             ->whereIn('owner_id', $accounts->modelKeys())
-            ->where('is_active', true)
             ->pluck('user_login')
             ->map(fn ($login) => strtolower($login))
             ->unique()
@@ -486,7 +485,7 @@ class SyncService
     public function syncTrackedChannels(User|int $owner, bool $silentAlerts = false): array
     {
         $ownerId = $owner instanceof User ? (int) $owner->id : $owner;
-        $logins = TrackedChannel::ownedBy($ownerId)->where('is_active', true)->pluck('user_login')->all();
+        $logins = TrackedChannel::ownedBy($ownerId)->pluck('user_login')->all();
 
         if ($logins === []) {
             return self::EMPTY_RESULT;

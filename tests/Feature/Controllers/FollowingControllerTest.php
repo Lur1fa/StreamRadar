@@ -35,9 +35,8 @@ test('splits live and offline channels', function () {
     assertNoThirdPartyImageUrls($response->inertiaProps());
 });
 
-test('only this accounts active tracked channels', function () {
+test('only this accounts tracked channels', function () {
     TrackedChannel::factory()->create(['user_login' => 'twitch', 'user_name' => 'Twitch']);
-    TrackedChannel::factory()->inactive()->create(['user_login' => 'inactive1']);
     TrackedChannel::factory()->create(['user_login' => 'someoneelse', 'owner_id' => User::factory()->create()->id]);
     Http::fake(['gql.twitch.tv/*' => Http::response(usersFixture())]);
 
@@ -45,7 +44,7 @@ test('only this accounts active tracked channels', function () {
         ->has('offline', 1)->where('offline.0.login', 'twitch'));
 
     Http::assertSent(fn ($r) => str_contains($r->body(), 'twitch')
-        && ! str_contains($r->body(), 'inactive1') && ! str_contains($r->body(), 'someoneelse'));
+        && ! str_contains($r->body(), 'someoneelse'));
 });
 
 test('no tracked channels sends no request', function () {
@@ -129,7 +128,6 @@ test('empty account sees empty states', function () {
 test('channels tab lists followed channels with live state', function () {
     TrackedChannel::factory()->create(['user_login' => 'twitch', 'user_name' => 'Twitch', 'profile_image_url' => 'https://static-cdn.jtvnw.net/jtv_user_pictures/x-300x300.png']);
     TrackedChannel::factory()->create(['user_login' => 'tumblurr', 'user_name' => 'Tumblurr']);
-    TrackedChannel::factory()->inactive()->create(['user_login' => 'paused1', 'user_name' => 'Paused1']);
     TrackedChannel::factory()->create(['user_login' => 'someoneelse', 'owner_id' => User::factory()->create()->id]);
     Http::fake(['gql.twitch.tv/*' => Http::response(usersFixture())]);
 
@@ -138,17 +136,13 @@ test('channels tab lists followed channels with live state', function () {
             ->component('Following')
             ->where('tab', 'channels')
             ->where('unavailable', false)
-            ->has('channels', 3)
-            ->where('channels.0.login', 'paused1')
-            ->where('channels.0.is_live', false)
-            ->where('channels.0.is_active', false)
-            ->where('channels.1.login', 'tumblurr')
-            ->where('channels.1.is_live', true)
-            ->where('channels.1.is_active', true)
-            ->where('channels.2.login', 'twitch')
-            ->where('channels.2.is_live', false));
+            ->has('channels', 2)
+            ->where('channels.0.login', 'tumblurr')
+            ->where('channels.0.is_live', true)
+            ->where('channels.1.login', 'twitch')
+            ->where('channels.1.is_live', false));
 
-    expect($response->inertiaProps('channels.2.profile_image_url'))->toStartWith('/relay/img/');
+    expect($response->inertiaProps('channels.1.profile_image_url'))->toStartWith('/relay/img/');
     assertNoThirdPartyImageUrls($response->inertiaProps());
 });
 
@@ -187,10 +181,9 @@ function usersVideosFixture(): array
     return json_decode(file_get_contents(base_path('tests/Fixtures/twitch/gql/users_videos.json')), true);
 }
 
-test('videos tab defers the videos of this accounts active channels', function () {
+test('videos tab defers the videos of this accounts channels', function () {
     TrackedChannel::factory()->create(['user_login' => 'shroud']);
     TrackedChannel::factory()->create(['user_login' => 'gorgc']);
-    TrackedChannel::factory()->inactive()->create(['user_login' => 'inactive1']);
     TrackedChannel::factory()->create(['user_login' => 'someoneelse', 'owner_id' => User::factory()->create()->id]);
     BlacklistRule::factory()->channel('gorgc')->create();
     Http::fake(['gql.twitch.tv/*' => Http::response(usersVideosFixture())]);

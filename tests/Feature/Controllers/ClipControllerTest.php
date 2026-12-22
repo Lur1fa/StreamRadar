@@ -56,10 +56,7 @@ test('tracked tells whether the account follows the channel', function () {
 
     $this->get('/clip/'.CLIP_SLUG)->assertInertia(fn ($page) => $page->where('tracked', false));
 
-    $channel = TrackedChannel::factory()->create(['user_login' => 'shroud', 'is_active' => false]);
-    $this->get('/clip/'.CLIP_SLUG)->assertInertia(fn ($page) => $page->where('tracked', false));
-
-    $channel->update(['is_active' => true]);
+    TrackedChannel::factory()->create(['user_login' => 'shroud']);
     $this->get('/clip/'.CLIP_SLUG)->assertInertia(fn ($page) => $page->where('tracked', true));
 });
 

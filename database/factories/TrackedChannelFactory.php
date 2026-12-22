@@ -22,12 +22,6 @@ class TrackedChannelFactory extends Factory
             'user_login' => strtolower($login),
             'user_name' => $login,
             'profile_image_url' => null,
-            'is_active' => true,
         ];
-    }
-
-    public function inactive(): static
-    {
-        return $this->state(['is_active' => false]);
     }
 }

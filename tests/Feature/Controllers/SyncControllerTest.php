@@ -36,7 +36,7 @@ test('sync status reports last, next and counts', function () {
     Setting::set('sync_frequency_minutes', '10');
     $category = Category::factory()->create(['is_active' => true]);
     Category::factory()->inactive()->create();
-    TrackedChannel::factory()->create(['is_active' => true]);
+    TrackedChannel::factory()->create();
     Stream::factory()->count(3)->create(['category_id' => $category->id]);
     // Not kept: a stream gone missing, and one of a paused category (the All categories badge leaves both out).
     Stream::factory()->create(['category_id' => $category->id, 'missing_since' => now()]);

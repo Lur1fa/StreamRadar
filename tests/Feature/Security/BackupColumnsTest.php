@@ -71,6 +71,13 @@ test('presets in a backup keep their settings and find their categories again', 
         ->and($preset->parts['dont_alert'])->toBe($original->parts['dont_alert']);
 });
 
+test('a channel that was paused in an older version is followed after an import', function () {
+    $owner = adminUser();
+    app(ConfigImportService::class)->import(['channels' => [['twitch_user_id' => '1', 'user_login' => 'shroud', 'user_name' => 'shroud', 'is_active' => false]]], $owner);
+
+    expect(TrackedChannel::follows($owner, 'shroud'))->toBeTrue();
+});
+
 test('a backup with an unusable preset is rejected and nothing is imported', function (array $parts) {
     $import = fn () => app(ConfigImportService::class)->import(['tag_filters' => [['tag' => 'retro']], 'alert_presets' => [['name' => 'Bad', 'parts' => $parts]]], adminUser());
 

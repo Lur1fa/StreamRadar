@@ -159,7 +159,7 @@ class AlertService
 
         // Syncs can overlap, and two of them must not send the same alert. The one that
         // finds the lock taken leaves its alerts to the next sync.
-        Cache::lock("alerts:send:{$ownerId}", 600)->get(function () use ($ownerId) {
+        Cache::lock(self::sendLockKey($ownerId), 600)->get(function () use ($ownerId) {
             foreach (NotificationDestination::ownedBy($ownerId)->orderBy('id')->get() as $destination) {
                 $waiting = AlertDelivery::query()->where('notification_destination_id', $destination->id);
 
@@ -171,6 +171,11 @@ class AlertService
                 }
             }
         });
+    }
+
+    public static function sendLockKey(int $ownerId): string
+    {
+        return "alerts:send:{$ownerId}";
     }
 
     /** @param  Collection<int, AlertDelivery>  $waiting */

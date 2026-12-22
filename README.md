@@ -73,20 +73,29 @@ APP_URL=https://streamradar.example.com
 TRUSTED_PROXIES=172.16.0.0/12
 ```
 
-Chat uses a WebSocket on `/app/`, so the proxy must pass the upgrade headers through. nginx:
+The proxy must set `X-Forwarded-For` itself, otherwise visitors can choose the address that login throttling and logs see. Chat uses a WebSocket on `/app/`, so the upgrade headers must be passed through too. nginx:
 
 ```nginx
-location /app/ {
+location / {
     proxy_pass http://127.0.0.1:8080;   # the published port of the container
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;   # replaces what the visitor sent
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+
+location /app/ {
+    proxy_pass http://127.0.0.1:8080;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";
     proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
     proxy_read_timeout 3600s;
 }
 ```
 
-Caddy passes WebSocket upgrades through by default:
+Caddy does both by default:
 
 ```
 streamradar.example.com {

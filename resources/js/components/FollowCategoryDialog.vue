@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { router } from '@inertiajs/vue3';
 import { Search, Loader2, Plus, Check, X } from 'lucide-vue-next';
+import { followCategory } from '@/composables/useFollow';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
 import { useModalFocus } from '@/composables/useModalFocus';
 import { requestErrorMessage, sizedImage } from '@/utils';
@@ -59,8 +59,7 @@ function onKeydown(e: KeyboardEvent) {
 
 function follow(cat: SearchResult) {
     following.value = cat.id;
-    router.post('/tracking/categories', { twitch_id: cat.id, name: cat.name, box_art_url: cat.box_art_url || null }, {
-        preserveScroll: true,
+    followCategory(cat, {
         onSuccess: () => { searchResults.value = searchResults.value.map(r => r.id === cat.id ? { ...r, is_tracked: true } : r); },
         onError: (errors) => { searchError.value = Object.values(errors)[0] ?? 'Could not follow this category'; },
         onFinish: () => { following.value = null; },

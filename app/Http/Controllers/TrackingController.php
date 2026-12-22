@@ -262,26 +262,14 @@ class TrackingController extends Controller
         return back()->with('success', "Following \"{$userName}\".");
     }
 
-    public function destroyChannel(TrackedChannel $channel): RedirectResponse
-    {
-        return $this->unfollowed($channel);
-    }
-
-    public function destroyChannelByLogin(Request $request, string $login): RedirectResponse
+    public function destroyChannel(Request $request, string $login): RedirectResponse
     {
         $channel = TrackedChannel::ownedBy($request->user())->where('user_login', strtolower($login))->first();
         if (! $channel) {
             return back()->with('error', 'Channel not found.');
         }
 
-        return $this->unfollowed($channel);
-    }
-
-    private function unfollowed(TrackedChannel $channel): RedirectResponse
-    {
-        return back()
-            ->with('success', "Unfollowed \"{$this->untrack($channel)}\".")
-            ->with('undo', ['method' => 'post', 'url' => route('tracking.store-channel', [], false), 'data' => ['user_login' => $channel->user_login]]);
+        return back()->with('success', "Unfollowed \"{$this->untrack($channel)}\".");
     }
 
     /**

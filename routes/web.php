@@ -78,8 +78,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/tracking/tag-filters/{tagFilter}', [TrackingController::class, 'updateTagFilter'])->middleware('throttle:follow')->name('tracking.update-tag-filter');
     Route::delete('/tracking/tag-filters/{tagFilter}', [TrackingController::class, 'destroyTagFilter'])->middleware('throttle:follow')->name('tracking.destroy-tag-filter');
     Route::post('/tracking/channels', [TrackingController::class, 'storeChannel'])->middleware('throttle:follow')->name('tracking.store-channel');
-    Route::delete('/tracking/channels/{channel}', [TrackingController::class, 'destroyChannel'])->name('tracking.destroy-channel');
-    Route::delete('/tracking/channels/by-login/{login}', [TrackingController::class, 'destroyChannelByLogin'])->name('tracking.destroy-channel-by-login');
+    Route::delete('/tracking/channels/by-login/{login}', [TrackingController::class, 'destroyChannel'])->name('tracking.destroy-channel');
 
     // Alerts
     Route::get('/alerts', [AlertController::class, 'index'])->name('alerts.index');

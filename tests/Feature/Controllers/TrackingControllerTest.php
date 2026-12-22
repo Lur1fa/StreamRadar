@@ -179,10 +179,10 @@ test('POST /tracking/channels rejects duplicate', function () {
         ->assertSessionHas('error');
 });
 
-test('DELETE /tracking/channels/{id} deletes channel', function () {
+test('unfollowing a channel deletes it', function () {
     $channel = TrackedChannel::factory()->create();
 
-    $this->delete("/tracking/channels/{$channel->id}")->assertRedirect();
+    $this->delete("/tracking/channels/by-login/{$channel->user_login}")->assertRedirect();
 
     $this->assertDatabaseMissing('tracked_channels', ['id' => $channel->id]);
 });
@@ -260,13 +260,6 @@ test('category and tag filters take only languages Twitch has', function () {
     $this->put("/tracking/tag-filters/{$filter->id}", $wrong)->assertSessionHasErrors($error);
 
     expect($category->fresh()->languages)->toBe($category->languages)->and(TagFilter::count())->toBe(1);
-});
-
-test('unfollowing a channel offers a way back', function () {
-    $channel = TrackedChannel::factory()->create(['user_login' => 'shroud']);
-
-    $this->delete("/tracking/channels/{$channel->id}")
-        ->assertSessionHas('undo', ['method' => 'post', 'url' => '/tracking/channels', 'data' => ['user_login' => 'shroud']]);
 });
 
 test('filter lists that are not texts are refused everywhere they can be saved', function () {

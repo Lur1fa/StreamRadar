@@ -129,7 +129,6 @@ test('another account\'s records cannot be changed or deleted and look like they
     $this->post("/tracking/categories/{$category->id}/sync")->assertNotFound();
     $this->put("/tracking/tag-filters/{$tagFilter->id}", ['min_viewers' => 999])->assertNotFound();
     $this->delete("/tracking/tag-filters/{$tagFilter->id}")->assertNotFound();
-    $this->delete("/tracking/channels/{$channel->id}")->assertNotFound();
     $this->put("/alerts/{$alert->id}", ['name' => 'Hijacked'])->assertNotFound();
     $this->delete("/alerts/{$alert->id}")->assertNotFound();
     $this->delete("/blacklist/{$blacklist->id}")->assertNotFound();

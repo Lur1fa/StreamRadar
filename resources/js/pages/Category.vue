@@ -2,13 +2,13 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import type { RequestPayload } from '@inertiajs/core';
-import { Eye, Users, ExternalLink, Plus, Check, SlidersHorizontal, Pause, Video } from 'lucide-vue-next';
+import { Eye, Users, ExternalLink, SlidersHorizontal, Pause, Video } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
+import FollowButton from '@/components/FollowButton.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
-import { confirmed } from '@/composables/useConfirm';
 import { usePagedList } from '@/composables/usePagedList';
 import { clipPeriods, countLabel, describeFilters, sizedImage } from '@/utils';
 import { getJson } from '@/utils/getJson';
@@ -122,25 +122,6 @@ function setDensity(value: string) {
     localStorage.setItem('sp_density', value);
 }
 
-const toggling = ref(false);
-
-async function toggleTracking() {
-    if (toggling.value || !props.category) return;
-    if (props.followed && !await confirmed({ title: `Unfollow ${categoryName.value}?`, message: 'Its streams and filters will be removed.', confirmLabel: 'Unfollow' })) return;
-    toggling.value = true;
-    // A full reload: following changes which view the page opens on.
-    const options = { preserveScroll: true, onFinish: () => { toggling.value = false; } };
-    if (props.followed) {
-        router.delete(`/tracking/categories/${props.followed.id}`, options);
-    } else {
-        router.post('/tracking/categories', {
-            twitch_id: props.category.id,
-            name: props.category.name,
-            box_art_url: props.category.box_art_url,
-        }, options);
-    }
-}
-
 // ---- Your matches / Filters ----
 const inMatches = computed(() => props.view === 'matches' && !!props.matches);
 
@@ -209,22 +190,14 @@ function retry() {
                     </a>
                 </div>
             </div>
-            <button
-                type="button"
-                :disabled="toggling"
-                :class="['inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors disabled:opacity-50', followed ? 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700' : 'bg-purple-600 text-white hover:bg-purple-700']"
-                @click="toggleTracking"
-            >
-                <Check v-if="followed" class="w-4 h-4" /><Plus v-else class="w-4 h-4" />
-                {{ followed ? 'Unfollow' : 'Follow' }}
-            </button>
+            <FollowButton :category="{ id: category.id, name: category.name, box_art_url: category.box_art_url, followId: followed?.id ?? null }" />
             <button
                 v-if="followed && tab === 'streams'"
                 ref="filtersButton"
                 type="button"
                 aria-controls="category-filters"
                 :aria-expanded="filtersOpen"
-                :class="['inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors', filtersOpen ? 'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700']"
+                :class="['inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors', filtersOpen ? 'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700']"
                 @click="filtersOpen ? closeFilters() : openFilters()"
             >
                 <SlidersHorizontal class="w-4 h-4" /> Filters

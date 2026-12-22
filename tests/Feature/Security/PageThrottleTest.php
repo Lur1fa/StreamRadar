@@ -37,7 +37,7 @@ test('the changes without a limiter are the ones that never ask Twitch', functio
         'alert-presets.apply', 'alert-presets.destroy', 'alert-presets.store', 'alert-presets.update',
         'alerts.destroy', 'alerts.duplicate', 'broadcasting/auth', 'destinations.destroy',
         'destinations.store', 'destinations.update', 'history.clear', 'logout',
-        'tracking.destroy-category', 'tracking.destroy-channel', 'tracking.destroy-channel-by-login', 'users.destroy',
+        'tracking.destroy-category', 'tracking.destroy-channel', 'users.destroy',
         'users.sso', 'users.store', 'users.update', 'video.forget-position',
     ]);
 });

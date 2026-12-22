@@ -2,6 +2,7 @@
 import { computed, type Component } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import { ExternalLink, ShieldBan, UserMinus, UserPlus, Pin, PinOff } from 'lucide-vue-next';
+import { followChannel, unfollowChannel } from '@/composables/useFollow';
 import { channelUrl } from '@/utils';
 
 /**
@@ -10,6 +11,7 @@ import { channelUrl } from '@/utils';
  */
 const props = defineProps<{
     login: string;
+    name: string;
     isPinned?: boolean;
     /** Offers Pin; only the radar's lists keep pins. */
     pinnable?: boolean;
@@ -37,7 +39,6 @@ interface Action {
 }
 
 const neutral = 'text-gray-500 hover:bg-gray-50 dark:text-zinc-400 dark:hover:bg-zinc-800';
-const post = (url: string, data: Record<string, string>) => router.post(url, data, { preserveScroll: true });
 
 const actions = computed<Action[]>(() => [
     ...(props.pinnable ? [{
@@ -65,16 +66,16 @@ const actions = computed<Action[]>(() => [
             icon: UserMinus,
             label: 'Unfollow',
             tooltip: 'Unfollow channel',
-            run: () => router.delete(`/tracking/channels/by-login/${encodeURIComponent(props.login)}`, { preserveScroll: true }),
-            iconClass: 'hover:text-orange-500',
-            labelledClass: `${neutral} hover:text-orange-600 dark:hover:text-orange-400`,
+            run: () => unfollowChannel(props.login, props.name),
+            iconClass: 'hover:text-red-500',
+            labelledClass: `${neutral} hover:text-red-600 dark:hover:text-red-400`,
         }]
         : [{
             key: 'track',
             icon: UserPlus,
             label: 'Follow',
             tooltip: 'Follow channel',
-            run: () => post('/tracking/channels', { user_login: props.login }),
+            run: () => followChannel(props.login),
             iconClass: 'hover:text-green-500',
             labelledClass: `${neutral} hover:text-green-600 dark:hover:text-green-400`,
         }, {
@@ -82,7 +83,7 @@ const actions = computed<Action[]>(() => [
             icon: ShieldBan,
             label: 'Block',
             tooltip: 'Block',
-            run: () => post('/blacklist', { type: 'channel', value: props.login }),
+            run: () => router.post('/blacklist', { type: 'channel', value: props.login }, { preserveScroll: true }),
             iconClass: 'hover:text-red-500',
             labelledClass: `${neutral} hover:text-red-600 dark:hover:text-red-400`,
         }]),
@@ -100,7 +101,7 @@ const actions = computed<Action[]>(() => [
             :rel="action.href && !action.inApp ? 'noopener noreferrer' : undefined"
             :type="action.href ? undefined : 'button'"
             v-tooltip="labelled ? null : action.tooltip"
-            :aria-label="labelled ? `${action.label} ${login}` : `${action.tooltip} (${login})`"
+            :aria-label="labelled ? `${action.label} ${name}` : `${action.tooltip} (${name})`"
             :class="labelled
                 ? ['flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md transition-colors', action.labelledClass]
                 : ['p-1 text-gray-500 dark:text-zinc-400', action.iconClass]"

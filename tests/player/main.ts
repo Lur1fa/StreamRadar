@@ -4,13 +4,21 @@ import { createInertiaApp } from '@inertiajs/vue3';
 import FloatingVue from 'floating-vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 
-/** A live channel's player, and whether it said that the channel is offline. */
+/** What the page's address asks for: `?video=50&resumed`, `?clip`, or by default a live channel. */
+function asked() {
+    const query = new URLSearchParams(location.search);
+    if (query.has('clip')) return { src: '/watch/clip/test', live: false, clip: true };
+    if (query.has('video')) return { src: '/watch/video/1/master.m3u8', live: false, startAt: Number(query.get('video')), resumed: query.has('resumed') };
+    return { src: '/watch/live/test/master.m3u8', live: true };
+}
+
+/** The player, and whether it said that the channel is offline. */
 const PlayerPage = defineComponent({
     setup() {
         const offline = ref(false);
 
         return () => h('main', { style: 'width: 640px' }, [
-            h(VideoPlayer, { src: '/watch/live/test/master.m3u8', live: true, onOffline: () => { offline.value = true; } }),
+            h(VideoPlayer, { ...asked(), onOffline: () => { offline.value = true; } }),
             offline.value ? h('p', 'The channel is offline') : null,
         ]);
     },

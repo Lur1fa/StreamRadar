@@ -1,21 +1,7 @@
-import { readFileSync } from 'node:fs';
 import type { Page, Route } from '@playwright/test';
+import { init, m3u8, master, playlist, SEGMENT_S, segmentAt } from './fakeVideo';
 
-const SEGMENT_S = 2;
 const LIVE_SEGMENTS = 8;
-const media = (name: string) => readFileSync(new URL(`./media/${name}`, import.meta.url));
-const init = media('init.mp4');
-const segment = media('segment.m4s');
-/** From `ffprobe media/init.mp4`. */
-const TIMESCALE = 10240;
-
-/** The one recorded segment, moved to its place in the stream. */
-function segmentAt(index: number): Buffer {
-    const moved = Buffer.from(segment);
-    const time = moved.indexOf('tfdt') + 8; // after the name, version and flags
-    moved.writeBigUInt64BE(BigInt(index * SEGMENT_S * TIMESCALE), time);
-    return moved;
-}
 
 /** Answers the player's requests as StreamRadar does for a channel that has been live for a while. */
 export class FakeChannel {
@@ -31,6 +17,8 @@ export class FakeChannel {
     requested: number[] = [];
     /** Seconds between the newest picture and the first segment the player asked for. */
     startedBehind = 0;
+    /** The segments that were ads; `to` is not one any more. */
+    private ads: { from: number; to: number } | null = null;
     readonly startedAt: number;
 
     constructor(uptimeSeconds = 120) {
@@ -52,16 +40,16 @@ export class FakeChannel {
             case 'master.m3u8':
                 this.masterRequests++;
                 if (!this.signedIn) return this.signInPage(route);
-                return this.online ? this.master(route) : route.fulfill({ status: 404 });
+                return this.online ? master(route) : route.fulfill({ status: 404 });
             case '720p30.m3u8':
                 return this.playlistStatus === 200
-                    ? this.playlist(route, Math.max(0, this.segments() - LIVE_SEGMENTS), this.online ? '' : '#EXT-X-ENDLIST')
+                    ? this.livePlaylist(route)
                     : route.fulfill({ status: this.playlistStatus });
             case 'rewind':
                 return route.fulfill({ json: { video_id: '1', uptime: Math.floor(this.uptime) } });
             case 'state':
                 if (!this.signedIn) return this.signInPage(route);
-                return route.fulfill({ json: { ad_break: null, source: null, switching: false } });
+                return route.fulfill({ json: { ad_break: this.ads?.to === Infinity ? { remaining: 15 } : null, source: null, switching: false } });
             default:
                 return route.fulfill({ status: 404 });
         }
@@ -77,9 +65,9 @@ export class FakeChannel {
     private recording(route: Route) {
         switch (route.request().url().split('/').pop()) {
             case 'master.m3u8':
-                return this.master(route);
+                return master(route);
             case '720p30.m3u8':
-                return this.playlist(route, 0);
+                return playlist(route, 0, Array.from({ length: this.segments() }, (_, i) => this.segmentLines(i)).flat());
             default:
                 return route.fulfill({ status: 404 });
         }
@@ -98,26 +86,29 @@ export class FakeChannel {
         return Math.floor(this.uptime / SEGMENT_S);
     }
 
-    private master(route: Route) {
-        return this.m3u8(route, [
-            '#EXT-X-STREAM-INF:BANDWIDTH=400000,CODECS="avc1.42D00B",RESOLUTION=160x90,FRAME-RATE=30.000',
-            '720p30.m3u8',
-        ]);
+    /** As the relay does: the ads are left out, and the stream goes on after them under the next number. */
+    private livePlaylist(route: Route) {
+        const { from, to } = this.ads ?? { from: 0, to: 0 };
+        const listed = Array.from({ length: this.segments() }, (_, i) => i).filter((i) => i < from || i >= to);
+        const first = Math.max(0, listed.length - LIVE_SEGMENTS);
+        const lines = listed.slice(first).flatMap((i) => [...(this.ads && i === to && i > 0 ? ['#EXT-X-DISCONTINUITY'] : []), ...this.segmentLines(i)]);
+        const passed = this.ads !== null && listed[first] > to ? 1 : 0;
+        return playlist(route, first, [`#EXT-X-DISCONTINUITY-SEQUENCE:${passed}`, ...lines], !this.online);
     }
 
-    private playlist(route: Route, from: number, end = '') {
-        const lines = [`#EXT-X-TARGETDURATION:${SEGMENT_S}`, `#EXT-X-MEDIA-SEQUENCE:${from}`, '#EXT-X-MAP:URI="/video/init.mp4"'];
-        for (let i = from; i < this.segments(); i++) {
-            lines.push(
-                `#EXT-X-PROGRAM-DATE-TIME:${new Date(this.startedAt + i * SEGMENT_S * 1000).toISOString()}`,
-                `#EXTINF:${SEGMENT_S}.000,`,
-                `/video/${i}.m4s`,
-            );
-        }
-        return this.m3u8(route, [...lines, end]);
+    private segmentLines(i: number): string[] {
+        return [
+            `#EXT-X-PROGRAM-DATE-TIME:${new Date(this.startedAt + i * SEGMENT_S * 1000).toISOString()}`,
+            `#EXTINF:${SEGMENT_S}.000,`,
+            `/video/${i}.m4s`,
+        ];
     }
 
-    private m3u8(route: Route, lines: string[]) {
-        return route.fulfill({ contentType: 'application/vnd.apple.mpegurl', body: ['#EXTM3U', '#EXT-X-VERSION:7', ...lines, ''].join('\n') });
+    startAds(): void {
+        this.ads = { from: this.segments(), to: Infinity };
+    }
+
+    endAds(): void {
+        this.ads!.to = this.segments();
     }
 }

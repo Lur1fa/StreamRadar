@@ -1,0 +1,105 @@
+import { expect, test, type Page } from '@playwright/test';
+import { FakeClip, FakeRecording } from './fakeVideo';
+import { currentTime, expectPlaying } from './playback';
+
+async function openChapter(page: Page, title: string) {
+    await page.getByRole('button', { name: /^Chapters/ }).click();
+    await page.getByRole('menuitemradio', { name: title }).click();
+}
+
+test('a past broadcast plays from where it was left, or from the start', async ({ page }) => {
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=50&resumed');
+
+    await expectPlaying(page);
+    expect(await currentTime(page)).toBeGreaterThanOrEqual(50);
+    await expect(page.getByText('Resumed at 0:50')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Start over' }).click();
+    await expect.poll(() => currentTime(page)).toBeLessThan(10);
+    await expectPlaying(page);
+});
+
+test('a chapter of a past broadcast can be opened', async ({ page }) => {
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0');
+    await expectPlaying(page);
+
+    await openChapter(page, 'Final');
+
+    await expect.poll(() => currentTime(page)).toBeGreaterThanOrEqual(80);
+    await expectPlaying(page);
+});
+
+test('a past broadcast goes on in the same place after its files were refused', async ({ page }) => {
+    test.setTimeout(90_000);
+    const recording = new FakeRecording();
+    await recording.serve(page);
+    await page.goto('/?video=0');
+    await expectPlaying(page);
+
+    recording.refused = true;
+    await openChapter(page, 'Final');
+    await expect(page.getByText('Loading video')).toHaveCount(1);
+    // hls.js asks for the same file for half a minute before the player starts again.
+    await page.waitForRequest('**/master.m3u8', { timeout: 60_000 });
+    recording.refused = false;
+
+    await expectPlaying(page);
+    expect(await currentTime(page)).toBeGreaterThanOrEqual(80);
+});
+
+for (const [name, refusal, message] of [
+    ['deleted', { status: 404 }, 'This video is not available'],
+    ['for subscribers', { status: 403, json: { reason: 'vod_manifest_restricted' } }, 'This video is only available to subscribers'],
+] as const) {
+    test(`a past broadcast that is ${name} says so`, async ({ page }) => {
+        const recording = new FakeRecording();
+        recording.refusal = refusal;
+        await recording.serve(page);
+        await page.goto('/?video=0');
+
+        await expect(page.getByRole('alert')).toHaveText(message);
+    });
+}
+
+test('a clip goes on in the same place in another quality', async ({ page }) => {
+    const clip = new FakeClip();
+    await clip.serve(page);
+    await page.goto('/?clip');
+    await expectPlaying(page);
+    expect(new Set(clip.files)).toEqual(new Set(['720']));
+    await expect.poll(() => currentTime(page)).toBeGreaterThan(2);
+
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.getByRole('menuitemradio', { name: '360p' }).click();
+
+    await expect.poll(() => clip.files).toContain('360');
+    await expectPlaying(page);
+    expect(await currentTime(page)).toBeGreaterThan(2);
+});
+
+test('a clip whose address has expired gets a new one', async ({ page }) => {
+    const clip = new FakeClip();
+    await clip.serve(page);
+    await page.goto('/?clip');
+    await expectPlaying(page);
+    await expect.poll(() => currentTime(page)).toBeGreaterThan(2);
+
+    clip.expire();
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.getByRole('menuitemradio', { name: '360p' }).click();
+
+    await expectPlaying(page);
+    expect(await currentTime(page)).toBeGreaterThan(2);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('a clip that is gone says so', async ({ page }) => {
+    const clip = new FakeClip();
+    clip.gone = true;
+    await clip.serve(page);
+    await page.goto('/?clip');
+
+    await expect(page.getByRole('alert')).toHaveText('This clip is not available');
+});

@@ -209,7 +209,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                 <Plus class="w-4 h-4" /> Add Destination
             </button>
         </div>
-        <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Where your alerts go. Each alert rule picks the types it sends to; every enabled destination of that type receives it.</p>
+        <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Where your alerts go. Each alert rule picks the types it sends to; every enabled destination of that type receives it. Changes to destinations are saved right away, without Save Settings.</p>
 
         <div v-if="destinations.length === 0" class="py-8 text-center rounded-lg border border-dashed border-gray-200 dark:border-zinc-800">
             <p class="text-sm text-gray-500 dark:text-zinc-400">No destinations yet.</p>

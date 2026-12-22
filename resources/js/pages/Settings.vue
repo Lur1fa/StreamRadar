@@ -519,7 +519,7 @@ onMounted(() => {
                                 {{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" @click="removeLang(l)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button>
                             </span>
                         </div>
-                        <div class="flex gap-2 [&>input]:min-w-0">
+                        <div class="flex gap-2 [&>:first-child]:min-w-0">
                             <LanguageSelect id="setting-languages" v-model="langInput" none="Choose a language" :without="globalLangs" @keydown.enter.prevent="addLang"
                                 class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                             <button @click="addLang" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 flex items-center gap-1"><Plus class="w-3 h-3" /> Add</button>
@@ -532,7 +532,7 @@ onMounted(() => {
                                 {{ k }} <button type="button" :aria-label="`Remove ${k}`" @click="removeKw(k)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button>
                             </span>
                         </div>
-                        <div class="flex gap-2 [&>input]:min-w-0">
+                        <div class="flex gap-2 [&>:first-child]:min-w-0">
                             <input id="setting-keywords" v-model="kwInput" @keydown.enter.prevent="addKw" placeholder="keyword"
                                 class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                             <button @click="addKw" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 flex items-center gap-1"><Plus class="w-3 h-3" /> Add</button>

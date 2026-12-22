@@ -173,7 +173,6 @@ class OidcService
 
         $state = (string) $request->query('state', '');
         if ($state === '' || ! hash_equals($flow['state'], $state)) {
-            Log::warning('OIDC callback with invalid state.', ['ip' => $request->ip()]);
             throw new OidcException('The sign-in request could not be verified. Please try again.');
         }
 

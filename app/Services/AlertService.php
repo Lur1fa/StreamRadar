@@ -178,6 +178,8 @@ class AlertService
     {
         $alerts = $waiting->map(fn (AlertDelivery $d) => ['rule' => $d->rule, 'stream' => $d->stream, 'delivery' => $d->id])->all();
 
+        $failure = null;
+
         foreach (self::messages($destination, $alerts) as $message) {
             $deliveries = AlertDelivery::query()->whereKey(array_column($message, 'delivery'));
 
@@ -185,14 +187,21 @@ class AlertService
                 $this->sendMessage($destination, $message);
                 $deliveries->delete();
             } catch (Throwable $e) {
+                $failure ??= $e;
                 $this->logFailure("Failed to send alerts to a {$destination->type->label()} destination", $e, $destination);
                 $deliveries->clone()->increment('attempts');
                 $deliveries->where('attempts', '>=', AlertDelivery::MAX_ATTEMPTS)->delete();
 
                 if ($e instanceof ConnectionException) {
-                    return; // Every further message would wait for the same timeout.
+                    break; // Every further message would wait for the same timeout.
                 }
             }
+        }
+
+        if ($failure !== null) {
+            $destination->recordFailure($failure);
+        } elseif ($alerts !== []) {
+            $destination->clearFailure();
         }
     }
 

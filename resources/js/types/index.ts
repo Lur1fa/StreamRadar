@@ -39,29 +39,6 @@ export interface GlobalFilters {
     keywords: string[];
 }
 
-export interface Stream {
-    id: number;
-    twitch_id: string;
-    user_id: string;
-    user_login: string;
-    user_name: string;
-    category_id: number | null;
-    category?: Category;
-    game_name: string | null;
-    game_box_art_url: string | null;
-    title: string;
-    viewer_count: number;
-    avg_viewers: number | null;
-    language: string | null;
-    thumbnail_url: string | null;
-    profile_image_url: string | null;
-    started_at: string | null;
-    tags: string[] | null;
-    is_mature: boolean;
-    synced_at: string | null;
-    created_at: string | null;
-}
-
 /** A word to look for in stream titles. */
 export interface TitlePhrase {
     text: string;
@@ -607,13 +584,21 @@ export interface LiveStream {
     name: string;
     title: string;
     viewers: number;
-    language: string;
+    language: string | null;
     started_at: string | null;
     tags: string[];
     is_mature: boolean;
     category: string | null;
     thumbnail_url: string | null;
     profile_image_url: string | null;
+}
+
+/** A stream the radar keeps (Stream::toLiveStream()). */
+export interface KeptStream extends LiveStream {
+    box_art_url: string | null;
+    category_followed: boolean;
+    /** When the radar found it. */
+    created_at: string | null;
 }
 
 export interface CategoryDetail extends CategoryItem {

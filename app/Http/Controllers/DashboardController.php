@@ -15,7 +15,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $filters = KeptStreams::filtersFrom($request);
-        $streams = KeptStreams::query($user, $filters)->get();
+        $streams = KeptStreams::query($user, $filters)->get()->map->toLiveStream();
 
         // Available languages for filter
         $languages = Stream::ownedBy($user)->whereNotNull('language')

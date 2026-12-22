@@ -27,7 +27,7 @@ test('filters by language', function () {
     $this->get('/following/categories/all?lang=en')
         ->assertInertia(fn ($page) => $page
             ->has('streams', 1)
-            ->where('streams.0.user_login', 'english')
+            ->where('streams.0.login', 'english')
         );
 });
 
@@ -39,7 +39,7 @@ test('filters by min_viewers', function () {
     $this->get('/following/categories/all?min_viewers=100')
         ->assertInertia(fn ($page) => $page
             ->has('streams', 1)
-            ->where('streams.0.viewer_count', 500)
+            ->where('streams.0.viewers', 500)
         );
 });
 
@@ -51,7 +51,7 @@ test('filters by hide_mature', function () {
     $this->get('/following/categories/all?hide_mature=1')
         ->assertInertia(fn ($page) => $page
             ->has('streams', 1)
-            ->where('streams.0.user_login', 'clean')
+            ->where('streams.0.login', 'clean')
         );
 });
 
@@ -63,7 +63,7 @@ test('filters by search term matching user_name', function () {
     $this->get('/following/categories/all?search=Target')
         ->assertInertia(fn ($page) => $page
             ->has('streams', 1)
-            ->where('streams.0.user_login', 'target')
+            ->where('streams.0.login', 'target')
         );
 });
 
@@ -74,7 +74,7 @@ test('sorts by viewers descending by default', function () {
 
     $this->get('/following/categories/all')
         ->assertInertia(fn ($page) => $page
-            ->where('streams.0.viewer_count', 500)
+            ->where('streams.0.viewers', 500)
         );
 });
 
@@ -85,7 +85,7 @@ test('sorts by viewers ascending', function () {
 
     $this->get('/following/categories/all?sort=viewers_asc')
         ->assertInertia(fn ($page) => $page
-            ->where('streams.0.viewer_count', 100)
+            ->where('streams.0.viewers', 100)
         );
 });
 
@@ -96,7 +96,7 @@ test('sorts by name', function () {
 
     $this->get('/following/categories/all?sort=name')
         ->assertInertia(fn ($page) => $page
-            ->where('streams.0.user_name', 'Alpha')
+            ->where('streams.0.name', 'Alpha')
         );
 });
 
@@ -120,5 +120,5 @@ test('filters by several languages at once', function () {
     $response = $this->get('/following/categories/all?languages[]=en&languages[]=DE&languages[]=not-a-code')
         ->assertInertia(fn ($page) => $page->where('filters.languages', ['en', 'de']));
 
-    expect(collect($response->inertiaProps('streams'))->pluck('user_login')->sort()->values()->all())->toBe(['english', 'german']);
+    expect(collect($response->inertiaProps('streams'))->pluck('login')->sort()->values()->all())->toBe(['english', 'german']);
 });

@@ -202,7 +202,7 @@ class CategoryController extends Controller
 
         // A paused category keeps nothing; it says so instead of showing a stale list.
         $streams = $category->is_active
-            ? KeptStreams::query($user, $filters + ['category_id' => $category->id])->get()
+            ? KeptStreams::query($user, $filters + ['category_id' => $category->id])->get()->map->toLiveStream()
             : collect();
 
         return [

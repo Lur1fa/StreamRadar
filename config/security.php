@@ -15,6 +15,9 @@ return [
 
     'local_login' => filter_var(env('AUTH_LOCAL_LOGIN', true), FILTER_VALIDATE_BOOLEAN),
 
+    // Days after which everyone signs in again, however active the session is. 0 = never.
+    'session_max_days' => (int) env('AUTH_SESSION_MAX_DAYS', 30),
+
     'password_min_length' => (int) env('AUTH_PASSWORD_MIN_LENGTH', 12),
 
     /*

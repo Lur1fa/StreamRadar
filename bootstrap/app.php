@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ContentSecurityPolicy;
+use App\Http\Middleware\EndStaleSessions;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\UseConfiguredOrigin;
 use Illuminate\Foundation\Application;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(UseConfiguredOrigin::class);
 
         $middleware->web(append: [
+            EndStaleSessions::class,
             HandleInertiaRequests::class,
             ContentSecurityPolicy::class,
         ]);

@@ -113,7 +113,7 @@ async function remove(u: AuthUser) {
                     <p v-if="sso.passwordOptional && !errors.password" class="text-xs text-gray-500 dark:text-zinc-400 mt-1">Leave empty for an account that can only sign in with SSO. Use the same e-mail as at the provider.</p>
                 </div>
             </div>
-            <p class="text-xs text-gray-500 dark:text-zinc-400">Every account has its own followed categories and channels, alerts, block list and history. An <strong>admin</strong> can also change the app settings (Twitch connection, scanning, SMTP server) and manage users.</p>
+            <p class="text-xs text-gray-500 dark:text-zinc-400">Every account has its own followed categories and channels, alerts, block list and history. An <strong>admin</strong> can also change the app settings (Twitch connection, background sync, mail server) and manage users.</p>
             <button type="submit" :disabled="form.processing" class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">Create user</button>
         </form>
 

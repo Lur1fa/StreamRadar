@@ -221,7 +221,7 @@ Authentication is always required — there is no open mode and no default passw
 - **user** — their own streams, followed categories and channels, alerts, block list and history, their own default filters, and their own alert destinations (ntfy, webhook, e-mail, Telegram, Discord).
 - **admin** — the same for their own account, plus the installation: Twitch connection settings, background sync, SMTP server, backup, and user management.
 
-**Each account has its own data.** Followed categories and channels, alerts, block list, history and the stream list belong to the account that created them; no account sees or changes another account's. Alerts are delivered to the destinations of the account that owns the alert. Twitch is still asked only once per category on each scan, however many accounts follow it. Deleting an account deletes its data.
+**Each account has its own data.** Followed categories and channels, alerts, block list, history and the stream list belong to the account that created them; no account sees or changes another account's. Alerts are delivered to the destinations of the account that owns the alert. Twitch is still asked only once per category in each sync, however many accounts follow it. Deleting an account deletes its data.
 
 Because every account can follow categories and outbound alert destinations, only give accounts to people you trust with that: each followed category costs Twitch requests, e-mails go out through your SMTP server, and webhooks can reach the hosts listed in `WEBHOOK_ALLOWED_HOSTS`.
 

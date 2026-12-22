@@ -8,6 +8,7 @@ import StreamCard from '@/components/StreamCard.vue';
 import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
+import { confirmed } from '@/composables/useConfirm';
 import { usePagedList } from '@/composables/usePagedList';
 import { clipPeriods, countLabel, describeFilters, sizedImage } from '@/utils';
 import { getJson } from '@/utils/getJson';
@@ -15,7 +16,6 @@ import type { CategoryDetail, ClipItem, GlobalFilters, LiveStream, Paged, Stream
 import CategoryFilters, { type CategorySettings } from '@/components/CategoryFilters.vue';
 import KeptStreamList from '@/components/KeptStreamList.vue';
 import SmartImage from '@/components/SmartImage.vue';
-import ConfirmModal from '@/components/ConfirmModal.vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -124,16 +124,9 @@ function setDensity(value: string) {
 
 const toggling = ref(false);
 
-const confirmingUnfollow = ref(false);
-
-function onToggle() {
-    if (props.followed) confirmingUnfollow.value = true;
-    else toggleTracking();
-}
-
-function toggleTracking() {
-    confirmingUnfollow.value = false;
+async function toggleTracking() {
     if (toggling.value || !props.category) return;
+    if (props.followed && !await confirmed({ title: `Unfollow ${categoryName.value}?`, message: 'Its streams and filters will be removed.', confirmLabel: 'Unfollow' })) return;
     toggling.value = true;
     // A full reload: following changes which view the page opens on.
     const options = { preserveScroll: true, onFinish: () => { toggling.value = false; } };
@@ -204,14 +197,6 @@ function retry() {
     <Head :title="categoryName || 'Category'" />
 
     <div class="space-y-4">
-        <ConfirmModal
-            :show="confirmingUnfollow"
-            :title="`Unfollow ${categoryName}?`"
-            message="Its streams and filters will be removed."
-            confirm-label="Unfollow"
-            @confirm="toggleTracking"
-            @cancel="confirmingUnfollow = false"
-        />
         <header v-if="category" class="flex flex-wrap items-center gap-4">
             <SmartImage :src="sizedImage(category.box_art_url, 144, 192)" kind="category" :alt="category.name" class="w-16 h-[5.333rem] rounded-lg object-cover shrink-0" />
             <div class="min-w-0 flex-1 basis-48">
@@ -228,7 +213,7 @@ function retry() {
                 type="button"
                 :disabled="toggling"
                 :class="['inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors disabled:opacity-50', followed ? 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700' : 'bg-purple-600 text-white hover:bg-purple-700']"
-                @click="onToggle"
+                @click="toggleTracking"
             >
                 <Check v-if="followed" class="w-4 h-4" /><Plus v-else class="w-4 h-4" />
                 {{ followed ? 'Unfollow' : 'Follow' }}

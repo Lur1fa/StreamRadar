@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AppNav from '@/components/AppNav.vue';
 import AppPlayer from '@/components/AppPlayer.vue';
+import ConfirmModal from '@/components/ConfirmModal.vue';
 import FlashMessage from '@/components/FlashMessage.vue';
 import { useKeepFocus } from '@/composables/useKeepFocus';
 import { miniHeight } from '@/composables/usePlayerHost';
@@ -51,6 +52,8 @@ const flush = computed(() => ['/channel/', '/videos/', '/clip/'].some((p) => pag
         </main>
 
         <AppPlayer />
+
+        <ConfirmModal />
 
         <p class="sr-only" role="status">{{ announcement }}</p>
     </div>

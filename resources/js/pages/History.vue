@@ -3,8 +3,8 @@ import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Search, Clock, Radio, WifiOff, Bell, RefreshCw, Trash2, Eye } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
-import ConfirmModal from '@/components/ConfirmModal.vue';
 import { useNow } from '@/composables/useNow';
+import { confirmed } from '@/composables/useConfirm';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
 import { countLabel, relativeTime, categoryUrl, channelUrl } from '@/utils';
 import type { HistoryEvent, PaginatedData } from '@/types';
@@ -41,8 +41,9 @@ function clearSearch() {
     go(null, '');
 }
 
-const showClearConfirm = ref(false);
-function clearHistory() { router.delete('/history', { preserveScroll: true, onSuccess: () => { showClearConfirm.value = false; } }); }
+async function clearHistory() {
+    if (await confirmed({ title: 'Clear all history?', message: 'All events will be permanently deleted.', confirmLabel: 'Clear all' })) router.delete('/history', { preserveScroll: true });
+}
 
 const savingRetention = ref(false);
 function updateRetention(event: Event) {
@@ -96,7 +97,7 @@ const types = Object.keys(typeConfig);
                 <option :value="90">90 days</option>
                 <option :value="365">1 year</option>
             </select>
-            <button v-if="events.total > 0" @click="showClearConfirm = true"
+            <button v-if="events.total > 0" @click="clearHistory"
                 class="px-3 py-1.5 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors flex items-center gap-1.5">
                 <Trash2 class="w-4 h-4" /> Clear All
             </button>
@@ -189,5 +190,4 @@ const types = Object.keys(typeConfig);
                 v-html="link.label" />
         </template>
     </div>
-    <ConfirmModal :show="showClearConfirm" title="Clear all history?" message="All events will be permanently deleted." confirm-label="Clear All" @confirm="clearHistory" @cancel="showClearConfirm = false" />
 </template>

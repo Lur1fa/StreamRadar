@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref, reactive, computed, nextTick } from 'vue';
+import { ref, reactive, computed } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { Bell, Plus, Send, SquarePen, Trash2, X, WandSparkles, Loader2 } from 'lucide-vue-next';
-import ConfirmModal from '@/components/ConfirmModal.vue';
 import FieldError from '@/components/FieldError.vue';
 import { useAuth } from '@/composables/useAuth';
+import { confirmed, confirmedDiscard } from '@/composables/useConfirm';
 import { useModalFocus } from '@/composables/useModalFocus';
 import { useNow } from '@/composables/useNow';
 import { formatDate, relativeTime, requestErrorMessage } from '@/utils';
@@ -106,17 +106,8 @@ function close() {
 // Escape or a click beside the dialog closes it only while nothing would be lost.
 const entered = () => JSON.stringify(form.data());
 let opened = '';
-const askingToDiscard = ref(false);
-function requestClose() {
-    if (askingToDiscard.value) return;
-    if (entered() === opened) close();
-    else askingToDiscard.value = true;
-}
-async function discard() {
-    askingToDiscard.value = false;
-    // The question gives focus and scroll back to the dialog before the dialog gives them back to the page.
-    await nextTick();
-    close();
+async function requestClose() {
+    if (entered() === opened || await confirmedDiscard('Discard this destination?')) close();
 }
 
 function stored(key: string): boolean {
@@ -196,10 +187,8 @@ async function test(destination: NotificationDestination) {
     }
 }
 
-const deleting = ref<NotificationDestination | null>(null);
-function destroy() {
-    if (!deleting.value) return;
-    router.delete(`/settings/destinations/${deleting.value.id}`, { preserveScroll: true, onFinish: () => { deleting.value = null; } });
+async function remove(d: NotificationDestination) {
+    if (await confirmed({ title: `Delete "${d.name}"?`, message: 'Alerts will no longer be sent to this destination.', confirmLabel: 'Delete' })) router.delete(`/settings/destinations/${d.id}`, { preserveScroll: true });
 }
 
 function savedSecrets(d: NotificationDestination): string {
@@ -264,7 +253,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                             class="p-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
                             <SquarePen class="w-4 h-4" />
                         </button>
-                        <button type="button" @click="deleting = d" v-tooltip="'Delete'" :aria-label="`Delete ${d.name}`"
+                        <button type="button" @click="remove(d)" v-tooltip="'Delete'" :aria-label="`Delete ${d.name}`"
                             class="p-2 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
                             <Trash2 class="w-4 h-4" />
                         </button>
@@ -273,9 +262,6 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                 <p v-if="results[d.id]" role="status" :class="['text-xs mt-2', results[d.id].success ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400']">{{ results[d.id].message }}</p>
             </li>
         </ul>
-
-        <ConfirmModal :show="!!deleting" :title="`Delete &quot;${deleting?.name}&quot;?`" message="Alerts will no longer be sent to this destination." confirm-label="Delete"
-            @confirm="destroy" @cancel="deleting = null" />
 
         <!-- Add / edit dialog -->
         <Teleport to="body">
@@ -503,7 +489,5 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
             </Transition>
         </Teleport>
 
-        <ConfirmModal :show="askingToDiscard" title="Discard this destination?" message="What you entered has not been saved." confirm-label="Discard" cancel-label="Keep editing"
-            @confirm="discard" @cancel="askingToDiscard = false" />
     </div>
 </template>

@@ -17,7 +17,7 @@ interface ModalFocusOptions {
 }
 
 /**
- * Focus handling for a modal dialog, shared by ConfirmModal and FollowCategoryDialog. While `show`
+ * Focus handling for a modal dialog. While `show`
  * is true it locks page scroll, focuses `initialFocus`, keeps Tab inside `panel`, turns Escape into
  * `onEscape` and keeps Enter and Space on the page behind from activating anything. On close,
  * scroll comes back and focus returns to the element that opened the dialog.

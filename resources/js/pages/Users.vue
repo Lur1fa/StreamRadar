@@ -3,8 +3,8 @@ import { ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Users as UsersIcon, Plus, Trash2, ShieldCheck, Ban, KeyRound, X } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
-import ConfirmModal from '@/components/ConfirmModal.vue';
 import { useAuth } from '@/composables/useAuth';
+import { confirmed } from '@/composables/useConfirm';
 import { usePageErrors } from '@/composables/usePageErrors';
 import { formatDate } from '@/utils';
 import type { AuthUser, Role } from '@/types';
@@ -28,22 +28,18 @@ function submit() {
     form.post('/users', { preserveScroll: true, onSuccess: () => { form.reset(); showForm.value = false; } });
 }
 
-/** A change to an account that asks first. */
-const asking = ref<{ title: string; message: string; confirm: string; user: AuthUser; change: { role: Role } | { disabled: boolean } } | null>(null);
 function update(u: AuthUser, change: { role: Role } | { disabled: boolean }) {
-    asking.value = null;
     router.put(`/users/${u.id}`, change, { preserveScroll: true });
 }
 
-function setRole(u: AuthUser, select: HTMLSelectElement) {
+async function setRole(u: AuthUser, select: HTMLSelectElement) {
     const role = select.value as Role;
     if (u.role === role) return;
-    if (role !== 'admin') return update(u, { role });
-    select.value = u.role; // Until it is confirmed.
-    asking.value = {
-        title: `Make ${u.name} an administrator?`, confirm: 'Make admin', user: u, change: { role },
-        message: 'They can change the app settings, manage every account and export backups.',
-    };
+    if (role === 'admin') {
+        select.value = u.role; // Until it is confirmed.
+        if (!await confirmed({ title: `Make ${u.name} an administrator?`, message: 'They can change the app settings, manage every account and export backups.', confirmLabel: 'Make admin' })) return;
+    }
+    update(u, { role });
 }
 
 const savingSso = ref(false);
@@ -55,12 +51,9 @@ function setAutoProvision(enabled: boolean) {
     });
 }
 
-function toggleDisabled(u: AuthUser) {
-    if (u.disabled) return update(u, { disabled: false });
-    asking.value = {
-        title: `Disable ${u.name}?`, confirm: 'Disable', user: u, change: { disabled: true },
-        message: 'They are signed out everywhere and can’t sign in until you enable the account again. Their data stays.',
-    };
+async function toggleDisabled(u: AuthUser) {
+    if (!u.disabled && !await confirmed({ title: `Disable ${u.name}?`, message: 'They are signed out everywhere and can’t sign in until you enable the account again. Their data stays.', confirmLabel: 'Disable' })) return;
+    update(u, { disabled: !u.disabled });
 }
 
 const resettingId = ref<number | null>(null);
@@ -69,10 +62,9 @@ function submitReset(u: AuthUser) {
     resetForm.put(`/users/${u.id}`, { preserveScroll: true, onSuccess: () => { resetForm.reset(); resettingId.value = null; } });
 }
 
-const deleting = ref<AuthUser | null>(null);
-function confirmDelete() {
-    if (!deleting.value) return;
-    router.delete(`/users/${deleting.value.id}`, { preserveScroll: true, onSuccess: () => { deleting.value = null; } });
+async function remove(u: AuthUser) {
+    if (!await confirmed({ title: `Delete ${u.name}?`, message: 'They will no longer be able to sign in. Their followed categories, channels, alerts, block list and history are deleted too.', confirmLabel: 'Delete' })) return;
+    router.delete(`/users/${u.id}`, { preserveScroll: true });
 }
 </script>
 
@@ -161,7 +153,7 @@ function confirmDelete() {
                     <button @click="toggleDisabled(u)" :disabled="u.id === me?.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-amber-600 dark:hover:text-amber-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30" v-tooltip="u.disabled ? 'Enable account' : 'Disable account'" :aria-label="`${u.disabled ? 'Enable' : 'Disable'} ${u.name}`">
                         <ShieldCheck v-if="u.disabled" class="w-4 h-4" /><Ban v-else class="w-4 h-4" />
                     </button>
-                    <button @click="deleting = u" :disabled="u.id === me?.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30" v-tooltip="'Delete'" :aria-label="`Delete ${u.name}`">
+                    <button @click="remove(u)" :disabled="u.id === me?.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30" v-tooltip="'Delete'" :aria-label="`Delete ${u.name}`">
                         <Trash2 class="w-4 h-4" />
                     </button>
                 </div>
@@ -181,6 +173,4 @@ function confirmDelete() {
         </p>
     </div>
 
-    <ConfirmModal :show="!!asking" :title="asking?.title" :message="asking?.message" :confirm-label="asking?.confirm" @confirm="asking && update(asking.user, asking.change)" @cancel="asking = null" />
-    <ConfirmModal :show="!!deleting" title="Delete user?" :message="`${deleting?.name} will no longer be able to sign in. Their followed categories, channels, alerts, block list and history are deleted too.`" confirm-label="Delete" @confirm="confirmDelete" @cancel="deleting = null" />
 </template>

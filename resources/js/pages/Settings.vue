@@ -5,7 +5,6 @@ import { Key, RefreshCw, Check, ChevronDown, Filter, Mail, MessageSquare, Monito
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import LanguageSelect from '@/components/LanguageSelect.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import ConfirmModal from '@/components/ConfirmModal.vue';
 import NotificationDestinations from '@/components/NotificationDestinations.vue';
 import FieldError from '@/components/FieldError.vue';
 import SecretHint from '@/components/SecretHint.vue';
@@ -120,7 +119,7 @@ const { input: langInput, add: addLang, remove: removeLang } = useChipInput(() =
 const { input: kwInput, add: addKw, remove: removeKw } = useChipInput(() => form.global_keywords, v => (form.global_keywords = v));
 const isFormDirty = computed(() => form.isDirty || !!langInput.value.trim() || !!kwInput.value.trim());
 
-const { asking: askingToLeave, leave, stay } = useLeaveGuard(isFormDirty);
+useLeaveGuard(isFormDirty);
 
 /** Change some chat or player options in the form; their old errors no longer apply. */
 function changePrefs<K extends keyof Prefs>(kind: K, patch: Partial<Prefs[K]>) {
@@ -704,9 +703,7 @@ onMounted(() => {
         </div>
     </div>
 
-    <ConfirmModal :show="askingToLeave" title="Leave without saving?" message="Your changes to the settings have not been saved." confirm-label="Leave" cancel-label="Stay" @confirm="leave" @cancel="stay" />
 
-    <ConfirmModal :show="!!importing" :title="`Import “${importing?.file.name}”?`" :message="importing?.summary" confirm-label="Import" @confirm="runImport" @cancel="importing = null" />
 
     <!-- Sticky Save Bar -->
     <Transition

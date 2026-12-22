@@ -14,6 +14,7 @@ use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Models\User;
 use App\Rules\SafeWebhookUrl;
+use App\Rules\TextList;
 use App\Rules\TwitchLanguageList;
 use App\Services\Notifications\DestinationType;
 use App\Services\Notifications\LegacyDestinations;
@@ -192,10 +193,8 @@ class ConfigImportService
             'categories.*.min_avg_viewers' => ['nullable', 'integer', 'min:0'],
             'categories.*.languages' => $stringList,
             'categories.*.languages.*' => ['string', 'max:10'],
-            'categories.*.keywords' => $stringList,
-            'categories.*.keywords.*' => ['string', 'max:100'],
-            'categories.*.tags' => $stringList,
-            'categories.*.tags.*' => ['string', 'max:100'],
+            'categories.*.keywords' => ['nullable', 'array', new TextList],
+            'categories.*.tags' => ['nullable', 'array', new TextList],
 
             'channels' => ['sometimes', 'array', "max:{$max}"],
             'channels.*.twitch_user_id' => ['required', 'string', 'max:64'],
@@ -216,8 +215,7 @@ class ConfigImportService
             'tag_filters.*.min_avg_viewers' => ['nullable', 'integer', 'min:0'],
             'tag_filters.*.languages' => $stringList,
             'tag_filters.*.languages.*' => ['string', 'max:10'],
-            'tag_filters.*.keywords' => $stringList,
-            'tag_filters.*.keywords.*' => ['string', 'max:100'],
+            'tag_filters.*.keywords' => ['nullable', 'array', new TextList],
 
             'alerts' => ['sometimes', 'array', "max:{$max}"],
             'alerts.*.name' => ['required', 'string', 'max:255'],

@@ -13,6 +13,7 @@ import { usePlayerControls } from '@/composables/usePlayerControls';
 import type { RewindState } from '@/composables/usePlayerHost';
 import { useCaptions } from '@/composables/useCaptions';
 import { usePrefs } from '@/composables/usePrefs';
+import { useRecovery } from '@/composables/useRecovery';
 import { useRewind } from '@/composables/useRewind';
 import { useVodExtras } from '@/composables/useVodExtras';
 import { appFetch, SignedOutError } from '@/utils/getJson';
@@ -75,10 +76,8 @@ const { videoId: recordingId, length: streamLength } = rewind;
 const recordingSrc = () => (props.live ? `/watch/video/${recordingId.value}/master.m3u8` : props.src);
 const { chapters, mutedParts, previews, loadExtras } = useVodExtras(() => recordingSrc().replace(/master\.m3u8$/, 'extras'));
 
-const MAX_REBUILDS = 5;
 /** A jump past the end of a recording lands this far before it. */
 const RECORDING_END_S = 4;
-const REBUILD_DELAY_MS = 3000;
 const RESUME_DELAY_MS = 2000;
 const QUALITY_RETURN_MS = 30_000;
 const AUDIO_ONLY = 'Audio only';
@@ -87,11 +86,14 @@ const container = ref<HTMLElement | null>(null);
 const video = ref<HTMLVideoElement | null>(null);
 const hls = shallowRef<Hls | null>(null);
 
-const loading = ref(true);
-const failed = ref(false);
-const failureMessage = ref('Playback failed');
-const failureRetry = ref(true);
-let reloadToRetry = false;
+const recovery = useRecovery({
+    start: () => start(),
+    stop: () => destroyHls(),
+    isGone: async () => (await appFetch(props.src)).status === 404,
+    onGone: () => emit('offline'),
+});
+const { loading, failure } = recovery;
+const failed = computed(() => failure.value !== null);
 const playing = ref(false);
 const currentTime = ref(0);
 const duration = ref(0);
@@ -115,12 +117,6 @@ let wantedQuality: Quality | null = isQuality(savedQuality) ? savedQuality : nul
 
 let clipUrls: string[] = []; // by level index
 let browserPlays = false; // a clip's file, or the playlist itself where hls.js can't run (iPhone)
-let rebuilds = 0;
-let endChecks = 0; // rebuilds caused by an ended playlist while the master stayed up
-let checkingEnd = false;
-let unavailable = false; // the last master probe answered 503
-let stableTimer: number | undefined;
-let generation = 0; // bumped on every (re)build and on unmount so stale async work stops
 let timers: number[] = [];
 const scrubAt = ref<number | null>(null); // the seek thumb while it is dragged
 /** A paused live stream: since when, and where the bar ended. */
@@ -147,7 +143,6 @@ function levelLabel(name: string | undefined, height: number | undefined, index:
 }
 
 function destroyHls() {
-    clearTimeout(stableTimer);
     hls.value?.destroy();
     hls.value = null;
     levels.value = [];
@@ -155,14 +150,10 @@ function destroyHls() {
 }
 
 async function start() {
-    const mine = ++generation;
+    const isCurrent = recovery.begin();
     clearTimers();
     destroyHls();
     browserPlays = false;
-    loading.value = true;
-    failed.value = false;
-    failureMessage.value = 'Playback failed';
-    failureRetry.value = true;
 
     const el = video.value;
     if (!el) return;
@@ -177,35 +168,32 @@ async function start() {
     startPending = !atLive.value && startPosition > 0 ? { position: startPosition, until: Date.now() + START_PENDING_MS } : null;
 
     if (props.clip) {
-        await startClip(mine, startPosition);
+        await startClip(isCurrent, startPosition);
         return;
     }
 
     // A channel that is offline answers 404 (a gone video too); hls.js would only retry forever.
     try {
         const res = await appFetch(url);
-        if (mine !== generation) return;
+        if (!isCurrent()) return;
         if (res.status === 404) {
             if (atLive.value) emit('offline');
-            else giveUp('This video is not available', false);
+            else recovery.giveUp('This video is not available', 'none');
             return;
         }
         if (res.status === 403) {
             // Not playable here (geo, subscriber-only): retrying cannot help.
             const body = await res.json().catch(() => null);
-            if (mine !== generation) return;
+            if (!isCurrent()) return;
             const reason = typeof body?.message === 'string' ? body.message : typeof body?.reason === 'string' ? body.reason : '';
-            giveUp(atLive.value ? forbiddenLive(reason) : forbiddenVod(reason), false);
+            recovery.giveUp(atLive.value ? forbiddenLive(reason) : forbiddenVod(reason), 'none');
             return;
         }
-        if (!res.ok) {
-            if (res.status === 503) unavailable = true;
-            throw new Error(`master ${res.status}`);
-        }
-        unavailable = false;
+        recovery.noteAnswer(res.status);
+        if (!res.ok) throw new Error(`master ${res.status}`);
         if (!props.live) loadExtras();
     } catch (error) {
-        if (mine === generation && !(error instanceof SignedOutError)) scheduleRebuild();
+        if (isCurrent() && !(error instanceof SignedOutError)) recovery.startAgainSoon();
         return;
     }
 
@@ -214,13 +202,10 @@ async function start() {
         HlsLib = (await import('hls.js')).default;
     } catch {
         // A failed dynamic import can stay cached by the browser: only a reload helps.
-        if (mine === generation) {
-            reloadToRetry = true;
-            giveUp('The player could not be loaded');
-        }
+        if (isCurrent()) recovery.giveUp('The player could not be loaded', 'reload');
         return;
     }
-    if (mine !== generation) return;
+    if (!isCurrent()) return;
 
     if (HlsLib.isSupported()) {
         const instance = new HlsLib({ enableWorker: true, lowLatencyMode: false, liveSyncDurationCount: 3, startPosition });
@@ -244,7 +229,7 @@ async function start() {
         instance.on(HlsLib.Events.LEVEL_SWITCHED, (_event, data) => { activeLevel.value = data.level; });
 
         instance.on(HlsLib.Events.LEVEL_LOADED, (_event, data) => {
-            if (mine !== generation || atLive.value || !props.live) return;
+            if (!isCurrent() || atLive.value || !props.live) return;
             const { totalduration, live } = data.details;
             rewind.measure(totalduration, live);
             if (rewindTarget === null) return;
@@ -257,11 +242,11 @@ async function start() {
         });
 
         instance.on(HlsLib.Events.LEVEL_UPDATED, (_event, data) => {
-            if (atLive.value && mine === generation && data.details.live === false && wantsPlay) checkEnded();
+            if (atLive.value && isCurrent() && data.details.live === false && wantsPlay) recovery.checkGone();
         });
 
         instance.on(HlsLib.Events.ERROR, (_event, data) => {
-            if (mine !== generation) return;
+            if (!isCurrent()) return;
             // On a load error hls.js leaves a chosen quality for Auto: go back to it later, keeping the buffer.
             if (!data.fatal && !returning && selectedLevel.value !== AUTO && instance.autoLevelEnabled) {
                 returning = true;
@@ -271,7 +256,7 @@ async function start() {
                 }, QUALITY_RETURN_MS);
             }
             if (data.fatal) {
-                scheduleRebuild();
+                recovery.startAgainSoon();
             } else if (data.details === HlsLib.ErrorDetails.INTERNAL_ABORTED) {
                 if (abortsLoop()) restartLoading(instance);
             } else if (data.details === HlsLib.ErrorDetails.LEVEL_EMPTY_ERROR
@@ -289,28 +274,28 @@ async function start() {
         if (startPosition >= 0) el.addEventListener('loadedmetadata', () => { el.currentTime = startPosition; }, { once: true });
         if (wantsPlay) play();
     } else {
-        giveUp('This browser cannot play the stream', false);
+        recovery.giveUp('This browser cannot play the stream', 'none');
     }
 }
 
 /** Its answer also renews the relay cookie, so starting again recovers a clip that was paused for hours. */
-async function startClip(mine: number, position: number) {
+async function startClip(isCurrent: () => boolean, position: number) {
     let files: ClipFile[];
     try {
         const res = await appFetch(props.src);
-        if (mine !== generation) return;
+        if (!isCurrent()) return;
         if (res.status === 404) {
-            giveUp('This clip is not available', false);
+            recovery.giveUp('This clip is not available', 'none');
             return;
         }
-        unavailable = res.status === 503;
+        recovery.noteAnswer(res.status);
         if (!res.ok) throw new Error(`clip ${res.status}`);
         files = (await res.json()).qualities;
     } catch (error) {
-        if (mine === generation && !(error instanceof SignedOutError)) scheduleRebuild();
+        if (isCurrent() && !(error instanceof SignedOutError)) recovery.startAgainSoon();
         return;
     }
-    if (mine !== generation) return;
+    if (!isCurrent()) return;
     clipUrls = files.map((file) => file.url);
     levels.value = files.map(clipLevel);
     selectedLevel.value = Math.max(0, matchLevel(levels.value, wantedQuality)); // no Auto: the best comes first
@@ -329,7 +314,7 @@ function playClip(position: number) {
 
 /** hls.js handles its own errors. */
 function onVideoError() {
-    if (browserPlays && !failed.value) scheduleRebuild();
+    if (browserPlays && !failed.value) recovery.startAgainSoon();
 }
 
 /**
@@ -373,65 +358,9 @@ function forbiddenVod(reason: string): string {
     return "This video can't be played here";
 }
 
-function giveUp(message: string, canRetry = true) {
-    failureMessage.value = message;
-    failureRetry.value = canRetry;
-    failed.value = true;
-    loading.value = false;
-}
-
-/** The stream ended or went away: ask the master once more. 404 means offline. */
-async function checkEnded() {
-    if (checkingEnd) return;
-    checkingEnd = true;
-    const mine = generation;
-    try {
-        await probeEnded(mine);
-    } finally {
-        checkingEnd = false;
-    }
-}
-
-async function probeEnded(mine: number) {
-    try {
-        const res = await appFetch(props.src);
-        if (mine !== generation) return;
-        if (res.status === 404) {
-            destroyHls();
-            emit('offline');
-            return;
-        }
-    } catch (error) {
-        if (mine !== generation || error instanceof SignedOutError) return;
-    }
-    // Still live: rebuild once; if it ends again, fall back to the bounded retry path.
-    if (endChecks >= 1) {
-        scheduleRebuild();
-        return;
-    }
-    endChecks++;
-    start();
-}
-
-function scheduleRebuild() {
-    destroyHls();
-    if (rebuilds >= MAX_REBUILDS) {
-        giveUp(unavailable ? 'Twitch is not answering right now' : 'Playback failed');
-        return;
-    }
-    rebuilds++;
-    loading.value = true;
-    later(start, REBUILD_DELAY_MS);
-}
-
 function retry() {
-    if (reloadToRetry) {
-        window.location.reload();
-        return;
-    }
-    rebuilds = 0;
     wantsPlay = true; // Retry is an explicit request to play
-    start();
+    recovery.retry();
 }
 
 /** The browser refused sound: offer it on the picture. */
@@ -476,17 +405,10 @@ function startOver() {
 }
 
 function onPlaying() {
-    loading.value = false;
     playing.value = true;
     if (atLive.value) rewind.onLive();
     announceResume();
-    armStableTimer();
-}
-
-/** Only playback (or a paused rebuild with data) that holds for a while counts as recovered. */
-function armStableTimer() {
-    clearTimeout(stableTimer);
-    stableTimer = window.setTimeout(() => { rebuilds = 0; endChecks = 0; }, 10000);
+    recovery.plays();
 }
 
 function togglePlay() {
@@ -521,15 +443,12 @@ function onPlay() {
 /** The last picture stands: the recording of a stream that ended, or the live stream itself. */
 function onEnded() {
     if (rewound.value) goLive('');
-    else if (atLive.value && wantsPlay) checkEnded();
+    else if (atLive.value && wantsPlay) recovery.checkGone();
 }
 
 /** A rebuilt stream that stays paused never fires `playing`: stop the spinner once it has data. */
 function onLoadedData() {
-    if (video.value?.paused) {
-        loading.value = false;
-        armStableTimer();
-    }
+    if (video.value?.paused) recovery.plays();
 }
 
 function toggleStats() {
@@ -833,8 +752,7 @@ function rewindTo(seconds: number) {
         rewound.value = true;
         stopPolling();
         watchState = initialWatch();
-        rebuilds = 0;
-        endChecks = 0;
+        recovery.forget();
     }
     lastTime = Math.max(0.1, seconds); // 0 would mean that there is no position yet
     rewindTarget = lastTime + rewind.gap.value;
@@ -849,8 +767,7 @@ function goLive(message = 'Back to live') {
     rewound.value = false;
     rewindTarget = null;
     lastTime = 0;
-    rebuilds = 0;
-    endChecks = 0;
+    recovery.forget();
     wantsPlay = true;
     menu.value = null;
     startPolling();
@@ -950,11 +867,9 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-    generation++;
     clearTimers();
     stopPolling();
     clearInterval(timeTimer);
-    clearTimeout(stableTimer);
     clearTimeout(hintTimer);
     clearTimeout(resumedTimer);
     clearTimeout(mutedNoticeTimer);
@@ -1024,8 +939,8 @@ onBeforeUnmount(() => {
         <VideoStats v-if="showStats && !mini" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
 
         <div v-if="failed" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
-            <p class="text-sm font-medium">{{ failureMessage }}</p>
-            <button v-if="failureRetry && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-purple-600 hover:bg-purple-500 transition-colors" @click="retry">Retry</button>
+            <p class="text-sm font-medium">{{ failure?.message }}</p>
+            <button v-if="failure?.canRetry && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-purple-600 hover:bg-purple-500 transition-colors" @click="retry">Retry</button>
             <button v-if="rewound && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-zinc-900 hover:bg-purple-100 transition-colors" @click="goLive()">Go live</button>
         </div>
 

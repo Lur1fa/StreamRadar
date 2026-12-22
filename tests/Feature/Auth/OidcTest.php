@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Services\Auth\JwtVerifier;
 use App\Services\Auth\OidcException;
+use App\Services\Auth\OidcIdentity;
 use App\Services\Auth\OidcService;
 use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
@@ -261,6 +262,25 @@ test('an existing account can still sign in with SSO when automatic creation is 
     $user = $service->resolveUser($service->handleCallback($callback));
     expect($user->is($existing))->toBeTrue()->and($user->oidc_subject)->toBe('subject-123');
 });
+
+test('without automatic creation only the first administrator gets an account', function (array $config, array $groups, bool $created) {
+    config(['oidc.auto_provision' => null, ...$config]);
+    $signIn = fn (string $name) => app(OidcService::class)->resolveUser(new OidcIdentity(
+        issuer: ISSUER, subject: $name, email: "{$name}@example.com", emailVerified: true, name: $name, claims: ['groups' => $groups], idToken: null,
+    ));
+
+    if ($created) {
+        expect($signIn('alice')->isAdmin())->toBeTrue();
+    } else {
+        expect(fn () => $signIn('alice'))->toThrow(OidcException::class, 'has not been provisioned');
+    }
+    expect(fn () => $signIn('bob'))->toThrow(OidcException::class, 'has not been provisioned');
+})->with([
+    'in the admin group' => [['oidc.admin_values' => ['admins']], ['admins'], true],
+    'first user is admin' => [['oidc.first_user_admin' => true], [], true],
+    'not in the admin group' => [['oidc.admin_values' => ['admins']], ['users'], false],
+    'nothing set up' => [[], [], false],
+]);
 
 test('group claims can map a user to the admin role', function () {
     $kp = oidcKeypair();

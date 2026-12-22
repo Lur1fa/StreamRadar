@@ -33,8 +33,8 @@ function runUndo() {
     if (!undo.value) return;
     const { method, url, data } = undo.value;
     visible.value = false;
-    // A channel page only needs its Follow button again; reloading the rest would disturb the player.
-    router.visit(url, { method, data: data ?? {}, preserveScroll: true, preserveState: true, only: 'tracked' in page.props ? ['tracked', 'flash'] : [] });
+    // A channel page only needs its Follow button and block notice again; reloading the rest would disturb the player.
+    router.visit(url, { method, data: data ?? {}, preserveScroll: true, preserveState: true, only: 'tracked' in page.props ? ['tracked', 'blacklistRuleId', 'flash'] : [] });
 }
 
 watch(() => props.flash, present, { immediate: true, deep: true });

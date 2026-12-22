@@ -95,8 +95,14 @@ class SafeHttpClient
             ->withOptions([
                 'curl' => [CURLOPT_RESOLVE => self::resolveEntries($validated)],
                 'protocols' => ['http', 'https'],
-                // Returning true aborts the transfer: caps bodies without a Content-Length.
-                'progress' => static fn ($downloadTotal, $downloaded) => $downloaded > $max,
+                // The size limit counts bytes on the wire, so nothing may be unpacked.
+                'decode_content' => false,
+                // Caps bodies without a Content-Length. Only an exception aborts the transfer.
+                'progress' => static function ($downloadTotal, $downloaded) use ($max): void {
+                    if ($downloaded > $max) {
+                        throw new RuntimeException('Response body exceeds the allowed size.');
+                    }
+                },
                 'on_headers' => static function ($response) use ($max): void {
                     $length = $response->getHeaderLine('Content-Length');
                     if ($length !== '' && (int) $length > $max) {

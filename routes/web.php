@@ -74,9 +74,9 @@ Route::middleware('auth')->group(function () {
     Route::put('/tracking/categories/{category}', [TrackingController::class, 'updateCategory'])->middleware('throttle:follow')->name('tracking.update-category');
     Route::delete('/tracking/categories/{category}', [TrackingController::class, 'destroyCategory'])->name('tracking.destroy-category');
     Route::post('/tracking/categories/{category}/sync', [TrackingController::class, 'syncCategory'])->middleware('throttle:sync')->name('tracking.sync-category');
-    Route::post('/tracking/tag-filters', [TrackingController::class, 'storeTagFilter'])->name('tracking.store-tag-filter');
-    Route::put('/tracking/tag-filters/{tagFilter}', [TrackingController::class, 'updateTagFilter'])->name('tracking.update-tag-filter');
-    Route::delete('/tracking/tag-filters/{tagFilter}', [TrackingController::class, 'destroyTagFilter'])->name('tracking.destroy-tag-filter');
+    Route::post('/tracking/tag-filters', [TrackingController::class, 'storeTagFilter'])->middleware('throttle:follow')->name('tracking.store-tag-filter');
+    Route::put('/tracking/tag-filters/{tagFilter}', [TrackingController::class, 'updateTagFilter'])->middleware('throttle:follow')->name('tracking.update-tag-filter');
+    Route::delete('/tracking/tag-filters/{tagFilter}', [TrackingController::class, 'destroyTagFilter'])->middleware('throttle:follow')->name('tracking.destroy-tag-filter');
     Route::post('/tracking/channels', [TrackingController::class, 'storeChannel'])->middleware('throttle:follow')->name('tracking.store-channel');
     Route::delete('/tracking/channels/{channel}', [TrackingController::class, 'destroyChannel'])->name('tracking.destroy-channel');
     Route::delete('/tracking/channels/by-login/{login}', [TrackingController::class, 'destroyChannelByLogin'])->name('tracking.destroy-channel-by-login');
@@ -94,8 +94,8 @@ Route::middleware('auth')->group(function () {
 
     // Blacklist
     Route::get('/blacklist', [BlacklistController::class, 'index'])->name('blacklist.index');
-    Route::post('/blacklist', [BlacklistController::class, 'store'])->name('blacklist.store');
-    Route::delete('/blacklist/{blacklist}', [BlacklistController::class, 'destroy'])->name('blacklist.destroy');
+    Route::post('/blacklist', [BlacklistController::class, 'store'])->middleware('throttle:follow')->name('blacklist.store');
+    Route::delete('/blacklist/{blacklist}', [BlacklistController::class, 'destroy'])->middleware('throttle:follow')->name('blacklist.destroy');
 
     // History
     Route::get('/history', [HistoryController::class, 'index'])->name('history.index');
@@ -108,7 +108,7 @@ Route::middleware('auth')->group(function () {
     // Settings: the account's own filters and appearance.
     // Installation settings in the same request are accepted from administrators only.
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
-    Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::put('/settings', [SettingsController::class, 'update'])->middleware('throttle:follow')->name('settings.update');
 
     // Where the account's alerts go
     Route::post('/settings/destinations', [NotificationDestinationController::class, 'store'])->name('destinations.store');
@@ -124,10 +124,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/browse/more', [BrowseController::class, 'more'])->middleware('throttle:browse')->name('browse.more');
 
     // Following: live channels, their videos, categories and channels
-    Route::get('/following', [FollowingController::class, 'index'])->name('following.index');
+    Route::get('/following', [FollowingController::class, 'index'])->middleware('throttle:browse')->name('following.index');
     Route::get('/following/videos', [FollowingController::class, 'videos'])->middleware('throttle:browse')->name('following.videos');
     Route::get('/following/videos/more', [FollowingController::class, 'moreVideos'])->middleware('throttle:browse')->name('following.more-videos');
-    Route::get('/following/channels', [FollowingController::class, 'channels'])->name('following.channels');
+    Route::get('/following/channels', [FollowingController::class, 'channels'])->middleware('throttle:browse')->name('following.channels');
     Route::get('/following/categories', [FollowingController::class, 'categories'])->name('following.categories');
     Route::get('/following/categories/all', [DashboardController::class, 'index'])->name('following.all');
 
@@ -137,7 +137,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/category/{slug}/clips', [CategoryController::class, 'moreClips'])->where('slug', '[a-z0-9-]{1,100}')->middleware('throttle:browse')->name('category.more-clips');
 
     // Search channels, categories and live streams
-    Route::get('/search', [SearchController::class, 'index'])->name('search.index');
+    Route::get('/search', [SearchController::class, 'index'])->middleware('throttle:browse')->name('search.index');
     Route::get('/search/more', [SearchController::class, 'more'])->middleware('throttle:browse')->name('search.more');
 
     // Channel page (search must precede {login})
@@ -216,7 +216,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'can:admin'])->group(function () {
     // Installation settings and backup
     Route::get('/settings/export', [SettingsController::class, 'export'])->name('settings.export');
-    Route::post('/settings/import', [SettingsController::class, 'import'])->name('settings.import');
+    Route::post('/settings/import', [SettingsController::class, 'import'])->middleware('throttle:follow')->name('settings.import');
     Route::post('/settings/test-twitch', [SettingsController::class, 'testTwitch'])->middleware('throttle:settings-tests')->name('settings.test-twitch');
 
     // Users

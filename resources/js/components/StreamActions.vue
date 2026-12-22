@@ -100,7 +100,7 @@ const actions = computed<Action[]>(() => [
             :rel="action.href && !action.inApp ? 'noopener noreferrer' : undefined"
             :type="action.href ? undefined : 'button'"
             v-tooltip="labelled ? null : action.tooltip"
-            :aria-label="labelled ? undefined : `${action.tooltip} (${login})`"
+            :aria-label="labelled ? `${action.label} ${login}` : `${action.tooltip} (${login})`"
             :class="labelled
                 ? ['flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md transition-colors', action.labelledClass]
                 : ['p-1 text-gray-500 dark:text-zinc-400', action.iconClass]"

@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Bell, LayoutGrid, Loader2, Plus, UserMinus, UserPlus } from 'lucide-vue-next';
+import { Bell, LayoutGrid, Loader2, Plus, UserPlus } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';
+import FollowButton from '@/components/FollowButton.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import ContinueWatching from '@/components/ContinueWatching.vue';
 import SmartImage from '@/components/SmartImage.vue';
 import FieldError from '@/components/FieldError.vue';
+import { followChannel } from '@/composables/useFollow';
 import { channelUrl } from '@/utils';
 import type { ContinueItem, FollowingChannel, FollowingChannelRow, Flash, LiveStream } from '@/types';
 
@@ -33,12 +35,11 @@ const loginError = computed(() => (page.props.errors as Record<string, string> |
 const loginInput = ref('');
 const adding = ref(false);
 
-function followChannel() {
+function submitChannel() {
     const login = loginInput.value.trim();
     if (!login) return;
     adding.value = true;
-    router.post('/tracking/channels', { user_login: login }, {
-        preserveScroll: true,
+    followChannel(login, {
         onSuccess: ({ props: { flash } }) => { if (!(flash as Flash).error) loginInput.value = ''; },
         onFinish: () => { adding.value = false; },
     });
@@ -49,10 +50,6 @@ const firstSteps = [
     { href: '/following/channels', icon: UserPlus, title: 'Follow a channel', text: 'See it here when it goes live.' },
     { href: '/alerts', icon: Bell, title: 'Set up an alert', text: 'Get a message when something you want to watch starts.' },
 ];
-
-function unfollow(channel: FollowingChannelRow) {
-    router.delete(`/tracking/channels/${channel.id}`, { preserveScroll: true });
-}
 </script>
 
 <template>
@@ -116,7 +113,7 @@ function unfollow(channel: FollowingChannelRow) {
 
         <!-- ==================== CHANNELS ==================== -->
         <template v-else>
-            <form @submit.prevent="followChannel">
+            <form @submit.prevent="submitChannel">
                 <div class="flex gap-2">
                     <label for="follow-channel-login" class="sr-only">Channel name or twitch.tv link</label>
                     <input
@@ -163,14 +160,7 @@ function unfollow(channel: FollowingChannelRow) {
                             <span v-else>Offline</span>
                         </p>
                     </div>
-                    <button
-                        type="button"
-                        class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
-                        :aria-label="`Unfollow ${channel.display_name}`"
-                        @click="unfollow(channel)"
-                    >
-                        <UserMinus class="w-4 h-4" aria-hidden="true" /> Unfollow
-                    </button>
+                    <FollowButton :channel="{ login: channel.login, name: channel.display_name }" followed quiet />
                 </li>
             </ul>
         </template>

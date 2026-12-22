@@ -87,7 +87,7 @@ const spokenBadges = computed(() => [
             <span class="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true"></span>{{ s.viewers.toLocaleString() }}<span class="sr-only"> viewers</span>
         </span>
         <span class="shrink-0 w-16 text-right text-xs text-gray-600 dark:text-zinc-400 hidden md:block">{{ uptime }}</span>
-        <StreamActions :login="s.login" :is-pinned="isPinned" :pinnable="pinnable" :is-tracked-channel="isTrackedChannel" @toggle-pin="emit('togglePin', $event)" />
+        <StreamActions :login="s.login" :name="s.name" :is-pinned="isPinned" :pinnable="pinnable" :is-tracked-channel="isTrackedChannel" @toggle-pin="emit('togglePin', $event)" />
     </div>
 
     <!-- Card view -->
@@ -131,6 +131,6 @@ const spokenBadges = computed(() => [
             </div>
         </div>
 
-        <StreamActions :login="s.login" :is-pinned="isPinned" :pinnable="pinnable" :is-tracked-channel="isTrackedChannel" labelled @toggle-pin="emit('togglePin', $event)" />
+        <StreamActions :login="s.login" :name="s.name" :is-pinned="isPinned" :pinnable="pinnable" :is-tracked-channel="isTrackedChannel" labelled @toggle-pin="emit('togglePin', $event)" />
     </article>
 </template>

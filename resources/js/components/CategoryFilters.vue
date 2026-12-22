@@ -84,8 +84,8 @@ const filterSourceOptions = computed(() => [
     <div class="px-4 py-3 bg-gray-50 dark:bg-zinc-950/50 space-y-3">
         <!-- Row 1: toggles + filter source -->
         <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" v-model="editForm.is_active" class="rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" /><span class="text-xs text-gray-600 dark:text-zinc-400">Active</span></label>
-            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" v-model="editForm.notifications_enabled" class="rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" /><span class="text-xs text-gray-600 dark:text-zinc-400">Notifications</span></label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" v-model="editForm.is_active" class="rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" /><span class="text-xs text-gray-600 dark:text-zinc-400">Look for streams in this category</span></label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" v-model="editForm.notifications_enabled" class="rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" /><span class="text-xs text-gray-600 dark:text-zinc-400">Send alerts for its streams</span></label>
             <div class="flex items-center gap-1.5">
                 <span class="text-xs text-gray-600 dark:text-zinc-400">Filters:</span>
                 <select aria-label="Filter source" v-model="editForm.filter_source" class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500">

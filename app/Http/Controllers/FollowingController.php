@@ -20,8 +20,6 @@ use Inertia\Response;
 
 class FollowingController extends Controller
 {
-    private const VIDEO_TYPES = ['archive', 'highlight', 'upload'];
-
     /** The Live tab: followed channels that are streaming now, plus the ones that are not. */
     public function index(Request $request, TwitchGqlService $twitch, ImageRelay $images): Response
     {
@@ -142,9 +140,7 @@ class FollowingController extends Controller
     /** The requested video type; null (all types) when it is missing or unknown. */
     private function videoType(Request $request): ?string
     {
-        $type = $request->query('type');
-
-        return is_string($type) && in_array($type, self::VIDEO_TYPES, true) ? $type : null;
+        return self::option($request, 'type', array_keys(TwitchGqlService::VIDEO_TYPES), null);
     }
 
     /**

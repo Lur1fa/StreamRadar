@@ -341,36 +341,34 @@ test('seedTrackingForRule creates records without triggered_at', function () {
     expect($tracking->triggered_at)->toBeNull();
 });
 
-// sendNotifications()
+// sendPending()
 
-test('sendNotifications does nothing when array is empty', function () {
+test('sendPending does nothing when no alert waits', function () {
     Http::fake();
     Mail::fake();
     $service = app(AlertService::class);
 
-    $service->sendNotifications([]);
+    $service->sendPending(testOwner());
 
     Http::assertNothingSent();
     Mail::assertNothingSent();
 });
 
-test('sendNotifications sends Discord webhook when configured', function () {
+test('sendPending sends Discord webhook when configured', function () {
     Http::fake();
     destination('discord', [], ['webhook_url' => 'https://discord.com/api/webhooks/test']);
-    $service = app(AlertService::class);
 
     $rule = AlertRule::factory()->withDiscord()->create();
     $stream = Stream::factory()->create();
 
-    $service->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Http::assertSentCount(1);
 });
 
-test('sendNotifications uses the shared fallback format for Discord', function () {
+test('sendPending uses the shared fallback format for Discord', function () {
     Http::fake();
     destination('discord', [], ['webhook_url' => 'https://discord.com/api/webhooks/test']);
-    $service = app(AlertService::class);
 
     $rule = AlertRule::factory()->withDiscord()->create(['name' => 'My rule']);
     $stream = Stream::factory()->create([
@@ -381,15 +379,14 @@ test('sendNotifications uses the shared fallback format for Discord', function (
         'tags' => ['English', 'Ranked'],
     ]);
 
-    $service->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Http::assertSent(fn ($request) => $request['embeds'][0]['description'] === "Playing now\nSome Game · 42 viewers\nTags: English, Ranked\nAlert: My rule");
 });
 
-test('sendNotifications renders a custom template for Discord', function () {
+test('sendPending renders a custom template for Discord', function () {
     Http::fake();
     destination('discord', [], ['webhook_url' => 'https://discord.com/api/webhooks/test']);
-    $service = app(AlertService::class);
 
     $rule = AlertRule::factory()->withDiscord()->create([
         'notification_template' => [
@@ -402,59 +399,55 @@ test('sendNotifications renders a custom template for Discord', function () {
     ]);
     $stream = Stream::factory()->create(['title' => 'Custom title']);
 
-    $service->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Http::assertSent(fn ($request) => $request['embeds'][0]['description'] === 'LIVE: Custom title');
 });
 
-test('sendNotifications sends email when configured', function () {
+test('sendPending sends email when configured', function () {
     Mail::fake();
     destination('email', ['to' => 'test@example.com']);
-    $service = app(AlertService::class);
 
     $rule = AlertRule::factory()->withEmail()->create();
     $stream = Stream::factory()->create();
 
-    $service->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Mail::assertSentCount(1);
 });
 
-test('sendNotifications sends Telegram when configured', function () {
+test('sendPending sends Telegram when configured', function () {
     Http::fake();
     destination('telegram', ['chat_id' => '12345'], ['bot_token' => 'test-token']);
-    $service = app(AlertService::class);
 
     $rule = AlertRule::factory()->withTelegram()->create();
     $stream = Stream::factory()->create();
 
-    $service->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Http::assertSentCount(1);
 });
 
-test('sendNotifications sends webhook when configured', function () {
+test('sendPending sends webhook when configured', function () {
     Http::fake();
     destination('webhook', ['method' => 'POST', 'auth' => 'none'], ['url' => 'https://example.com/webhook']);
-    $service = app(AlertService::class);
 
     $rule = AlertRule::factory()->withWebhook()->create();
     $stream = Stream::factory()->create();
 
-    $service->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Http::assertSentCount(1);
 });
 
-test('sendNotifications sends JSON payload by default', function () {
+test('sendPending sends JSON payload by default', function () {
     Http::fake();
     destination('webhook', ['method' => 'POST', 'auth' => 'none'], ['url' => 'https://example.com/webhook']);
-    $service = app(AlertService::class);
 
     $rule = AlertRule::factory()->withWebhook()->create();
     $stream = Stream::factory()->create();
 
-    $service->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Http::assertSent(fn ($request) => $request['event'] === 'stream.alerts.batch'
         && $request['count'] === 1);
@@ -463,7 +456,6 @@ test('sendNotifications sends JSON payload by default', function () {
 test('JSON webhook ignores a custom notification template', function () {
     Http::fake();
     destination('webhook', ['method' => 'POST', 'auth' => 'none'], ['url' => 'https://example.com/webhook']);
-    $service = app(AlertService::class);
 
     $rule = AlertRule::factory()->withWebhook()->create([
         'notification_template' => [
@@ -473,21 +465,20 @@ test('JSON webhook ignores a custom notification template', function () {
     ]);
     $stream = Stream::factory()->create();
 
-    $service->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Http::assertSent(fn ($request) => $request['event'] === 'stream.alerts.batch'
         && ! str_contains($request->body(), 'Do not include this'));
 });
 
-test('sendNotifications sends plain text with ntfy headers to an ntfy destination', function () {
+test('sendPending sends plain text with ntfy headers to an ntfy destination', function () {
     Http::fake();
     destination('ntfy', ['server_url' => 'https://ntfy.example.com', 'topic' => 'topic']);
-    $service = app(AlertService::class);
 
     $rule = AlertRule::factory()->withNtfy()->create();
     $stream = Stream::factory()->create();
 
-    $service->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Http::assertSentCount(1);
     Http::assertSent(fn ($request) => $request->url() === 'https://ntfy.example.com/topic'
@@ -498,41 +489,38 @@ test('sendNotifications sends plain text with ntfy headers to an ntfy destinatio
         && str_contains($request->body(), $stream->title));
 });
 
-test('sendNotifications does not send Discord when no rule has notify_discord', function () {
+test('sendPending does not send Discord when no rule has notify_discord', function () {
     Http::fake();
     destination('discord', [], ['webhook_url' => 'https://discord.com/api/webhooks/test']);
-    $service = app(AlertService::class);
 
     $rule = AlertRule::factory()->create(['notify_discord' => false]);
     $stream = Stream::factory()->create();
 
-    $service->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Http::assertNothingSent();
 });
 
-test('sendNotifications skips a disabled Discord destination', function () {
+test('sendPending skips a disabled Discord destination', function () {
     Http::fake();
     destination('discord', [], ['webhook_url' => 'https://discord.com/api/webhooks/test'], enabled: false);
-    $service = app(AlertService::class);
 
     $rule = AlertRule::factory()->withDiscord()->create();
     $stream = Stream::factory()->create();
 
-    $service->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Http::assertNothingSent();
 });
 
-test('sendNotifications skips a disabled email destination', function () {
+test('sendPending skips a disabled email destination', function () {
     Mail::fake();
     destination('email', ['to' => 'test@example.com'], enabled: false);
-    $service = app(AlertService::class);
 
     $rule = AlertRule::factory()->withEmail()->create();
     $stream = Stream::factory()->create();
 
-    $service->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Mail::assertNothingSent();
 });
@@ -545,7 +533,7 @@ test('an ntfy access token is sent as a Bearer header and the title gets the pre
     $rule = AlertRule::factory()->withNtfy()->create();
     $stream = Stream::factory()->create(['user_name' => 'Streamer']);
 
-    app(AlertService::class)->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Http::assertSent(fn ($request) => $request->url() === 'https://ntfy.example.com/alerts'
         && $request->header('Authorization')[0] === 'Bearer tk_secret123'
@@ -558,12 +546,12 @@ test('an ntfy user name and password are sent as Basic authentication; a token w
     $rule = AlertRule::factory()->withNtfy()->create();
     $stream = Stream::factory()->create();
 
-    app(AlertService::class)->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
     Http::assertSent(fn ($request) => $request->header('Authorization')[0] === 'Basic '.base64_encode('phil:pa55word'));
 
     $destination->update(['secrets' => ['password' => 'pa55word', 'access_token' => 'tk_wins']]);
     Http::fake();
-    app(AlertService::class)->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
     Http::assertSent(fn ($request) => $request->header('Authorization')[0] === 'Bearer tk_wins');
 });
 
@@ -578,7 +566,7 @@ test('a webhook uses its method, headers, query parameters and authentication', 
     ]);
     $rule = AlertRule::factory()->withWebhook()->create();
 
-    app(AlertService::class)->sendNotifications([['rule' => $rule, 'stream' => Stream::factory()->create()]]);
+    sendAlert($rule, Stream::factory()->create());
 
     Http::assertSent(fn ($request) => $request->method() === 'PUT'
         && $request->url() === 'https://hooks.example.com/in?existing=1&source=stream%20radar'
@@ -592,7 +580,7 @@ test('a webhook with a Bearer token sends it as the Authorization header', funct
     destination('webhook', ['method' => 'POST', 'auth' => 'bearer'], ['url' => 'https://hooks.example.com/in', 'auth_token' => 'bearer-xyz']);
     $rule = AlertRule::factory()->withWebhook()->create();
 
-    app(AlertService::class)->sendNotifications([['rule' => $rule, 'stream' => Stream::factory()->create()]]);
+    sendAlert($rule, Stream::factory()->create());
 
     Http::assertSent(fn ($request) => $request->header('Authorization')[0] === 'Bearer bearer-xyz');
 });
@@ -602,7 +590,7 @@ test('an e-mail destination sends to all its addresses with its subject prefix',
     destination('email', ['to' => 'a@example.com, b@example.com', 'subject_prefix' => '[Live]']);
     $rule = AlertRule::factory()->withEmail()->create();
 
-    app(AlertService::class)->sendNotifications([['rule' => $rule, 'stream' => Stream::factory()->create(['user_name' => 'Someone'])]]);
+    sendAlert($rule, Stream::factory()->create(['user_name' => 'Someone']));
 
     Mail::assertSent(StreamAlertMail::class, fn (StreamAlertMail $mail) => $mail->hasTo('a@example.com') && $mail->hasTo('b@example.com')
         && str_starts_with($mail->envelope()->subject, '[Live] Someone is live'));
@@ -616,7 +604,7 @@ test('every enabled destination of a type receives the alert; other types and in
     destination('ntfy', ['server_url' => 'https://ntfy.example.com', 'topic' => 'alerts']);
     $rule = AlertRule::factory()->withDiscord()->create();
 
-    app(AlertService::class)->sendNotifications([['rule' => $rule, 'stream' => Stream::factory()->create()]]);
+    sendAlert($rule, Stream::factory()->create());
 
     Http::assertSentCount(2);
     Http::assertSent(fn ($request) => str_ends_with($request->url(), '/1/one'));
@@ -661,7 +649,7 @@ test('ntfy uses a custom click link with URL-encoded fields, the chosen attachme
         'profile_image_url' => 'https://static-cdn.jtvnw.net/jtv_user_pictures/zoe-profile_image-300x300.png',
     ]);
 
-    app(AlertService::class)->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Http::assertSent(function ($request) {
         $actions = json_decode($request->header('Actions')[0], true);
@@ -683,7 +671,7 @@ test('ntfy sends no Click, Attach or Actions header when the rule turns them off
     destination('ntfy', ['server_url' => 'https://ntfy.example.com', 'topic' => 'topic']);
     $rule = ruleWithTemplate('Ntfy', ['click' => 'none', 'attachment' => 'none']);
 
-    app(AlertService::class)->sendNotifications([['rule' => $rule, 'stream' => Stream::factory()->create()]]);
+    sendAlert($rule, Stream::factory()->create());
 
     Http::assertSent(fn ($request) => ! $request->hasHeader('Click') && ! $request->hasHeader('Attach') && ! $request->hasHeader('Actions'));
 });
@@ -696,7 +684,7 @@ test('an action button whose label comes out empty is left out', function () {
         ['label' => [['type' => 'field', 'field' => 'tags']], 'url' => [['type' => 'text', 'value' => 'https://example.com/tags']]],
     ]]);
 
-    app(AlertService::class)->sendNotifications([['rule' => $rule, 'stream' => Stream::factory()->create(['tags' => null])]]);
+    sendAlert($rule, Stream::factory()->create(['tags' => null]));
 
     Http::assertSent(fn ($request) => json_decode($request->header('Actions')[0], true) === [
         ['action' => 'view', 'label' => 'Fine', 'url' => 'https://example.com'],
@@ -709,7 +697,7 @@ test('Discord leaves out the link when clicking does nothing and shows the chose
     $rule = ruleWithTemplate('Discord', ['click' => 'none', 'attachment' => 'box_art']);
     $stream = Stream::factory()->create(['game_box_art_url' => 'https://static-cdn.jtvnw.net/ttv-boxart/1_IGDB-{width}x{height}.jpg']);
 
-    app(AlertService::class)->sendNotifications([['rule' => $rule, 'stream' => $stream]]);
+    sendAlert($rule, $stream);
 
     Http::assertSent(fn ($request) => ! isset($request['embeds'][0]['url'])
         && ! isset($request['embeds'][0]['author']['url'])
@@ -722,7 +710,7 @@ test('Telegram sends a text message when the rule attaches nothing', function ()
     destination('telegram', ['chat_id' => '12345'], ['bot_token' => '123456:ABCDEFGHIJKLMNOP']);
     $rule = ruleWithTemplate('Telegram', ['attachment' => 'none']);
 
-    app(AlertService::class)->sendNotifications([['rule' => $rule, 'stream' => Stream::factory()->create()]]);
+    sendAlert($rule, Stream::factory()->create());
 
     Http::assertSent(fn ($request) => str_ends_with($request->url(), '/sendMessage'));
 });

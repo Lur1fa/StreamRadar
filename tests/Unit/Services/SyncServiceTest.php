@@ -6,11 +6,13 @@ use App\Models\BlacklistRule;
 use App\Models\Category;
 use App\Models\Setting;
 use App\Models\Stream;
+use App\Models\StreamAlertTracking;
 use App\Models\TrackedChannel;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
 use App\Services\TwitchTrackerService;
+use Illuminate\Support\Facades\Cache;
 
 function makeTwitchStream(array $overrides = []): array
 {
@@ -46,6 +48,23 @@ test('syncCategory creates new streams from Twitch data', function () {
 
     expect($result['new'])->toBe(1)
         ->and(Stream::count())->toBe(1);
+});
+
+test('streams are stored while no other sync of the account can store any', function () {
+    $twitch = $this->mock(TwitchGqlService::class);
+    $this->mock(TwitchTrackerService::class);
+    $category = Category::factory()->create();
+    $twitch->shouldReceive('getAllStreamsForCategory')->andReturn([makeTwitchStream()]);
+    $twitch->shouldReceive('getUsersByIds')->andReturn([]);
+    $free = null;
+    Stream::created(function () use ($category, &$free) {
+        $free = Cache::lock(SyncService::storeLockKey((int) $category->owner_id), 5)->get();
+    });
+
+    app(SyncService::class)->syncCategory($category);
+
+    expect($free)->toBeFalse()
+        ->and(Cache::lock(SyncService::storeLockKey((int) $category->owner_id), 5)->get())->toBeTrue();
 });
 
 test('syncCategory updates existing streams', function () {
@@ -345,7 +364,8 @@ test('a rule for any category fires for a followed channel in a category that is
 
     $result = app(SyncService::class)->syncTrackedChannels(testOwner());
 
-    expect(array_map(fn (array $a) => $a['rule']->id, $result['triggered_alerts']))->toBe([$any->id]);
+    expect($result['alerts'])->toBe(1)
+        ->and(StreamAlertTracking::pluck('alert_rule_id')->all())->toBe([$any->id]);
 });
 
 // Streams that drop below the scanned depth of a category listing
@@ -488,15 +508,28 @@ test('a below-depth live stream that passes the filters stays visible on every r
     $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
 });
 
-test('when the confirmation fails on the first miss, nothing is ended and grace starts as before', function () {
+test('when Twitch cannot confirm a first miss, the stream stays visible', function () {
     [$twitch] = belowDepthSetup();
     $twitch->shouldReceive('getStreamsByUsers')->andThrow(new TwitchUnavailable('down'));
 
     $result = app(SyncService::class)->sync();
 
     expect($result->endedStreams)->toBe(0);
-    expect(Stream::where('twitch_id', 'deep_stream')->first()->missing_since)->not->toBeNull();
+    expect(Stream::where('twitch_id', 'deep_stream')->first()->missing_since)->toBeNull();
     $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
+});
+
+test('a followed channel outside the categories stays visible when the channel lookup fails', function () {
+    $twitch = $this->mock(TwitchGqlService::class);
+    $this->mock(TwitchTrackerService::class);
+    TrackedChannel::factory()->create(['user_login' => 'loosestreamer']);
+    Stream::factory()->create(['twitch_id' => 'loose_stream', 'user_login' => 'loosestreamer', 'category_id' => null, 'missing_since' => null]);
+    $twitch->shouldReceive('getStreamsByUsers')->andThrow(new TwitchUnavailable('down'));
+    $twitch->shouldReceive('getUsersByIds')->andReturn([]);
+
+    app(SyncService::class)->sync();
+
+    expect(Stream::where('twitch_id', 'loose_stream')->first()->missing_since)->toBeNull();
 });
 
 test('an uncategorised stream past grace is kept when the confirmation lookup fails', function () {

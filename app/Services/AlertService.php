@@ -3,12 +3,14 @@
 namespace App\Services;
 
 use App\Mail\StreamAlertMail;
+use App\Models\AlertDelivery;
 use App\Models\AlertRule;
 use App\Models\HistoryEvent;
 use App\Models\NotificationDestination;
 use App\Models\Stream;
 use App\Models\StreamAlertTracking;
 use App\Models\TrackedChannel;
+use App\Models\User;
 use App\Services\Http\SafeHttpClient;
 use App\Services\Mail\SmtpSettings;
 use App\Services\Notifications\AlertPresenter;
@@ -18,7 +20,10 @@ use App\Services\Notifications\NoMailServer;
 use App\Support\Brand;
 use App\Support\Redactor;
 use App\Support\Text;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -32,7 +37,7 @@ class AlertService
 
     /**
      * @param  bool  $silent  If true, records tracking but does not trigger notifications (used for initial sync)
-     * @return array<array{rule: AlertRule, stream: Stream}>
+     * @return array<array{rule: AlertRule, stream: Stream}> the alerts that now wait for sendPending()
      */
     public function checkAlerts(Stream $stream, ?Stream $oldStream, bool $silent = false): array
     {
@@ -51,6 +56,9 @@ class AlertService
             }
 
             $silent = $silent || ($muted ??= self::isMuted($stream));
+            if (! $silent) {
+                self::queue($rule, $stream);
+            }
             self::track($rule, $stream, triggered: ! $silent);
 
             if (! $silent) {
@@ -123,48 +131,77 @@ class AlertService
     }
 
     /**
-     * Deliver triggered alerts to the destinations of the account each rule
-     * belongs to: every enabled destination whose type the rule has switched
-     * on. Each account and each destination is isolated: a failure (network
-     * error, bad template, misconfiguration) is logged and never propagates
-     * to the caller, so a scheduled sync always completes and one account
-     * cannot hold up another.
-     *
-     * @param  array<array{rule: AlertRule, stream: Stream}>  $allTriggered
+     * Note an alert for every destination that should receive it: the enabled
+     * ones whose type the rule has switched on. sendPending() sends them.
      */
-    public function sendNotifications(array $allTriggered): void
+    private static function queue(AlertRule $rule, Stream $stream): void
     {
-        $byOwner = [];
-        foreach ($allTriggered as $alert) {
-            $ownerId = $alert['rule']->owner_id;
-            if ($ownerId !== null) {
-                $byOwner[(int) $ownerId][] = $alert;
+        foreach (NotificationDestination::ownedBy((int) $rule->owner_id)->where('enabled', true)->get() as $destination) {
+            if ($rule->getAttribute($destination->type->ruleFlag()) && $destination->isComplete()) {
+                AlertDelivery::query()->insertOrIgnore([
+                    'notification_destination_id' => $destination->id,
+                    'alert_rule_id' => $rule->id,
+                    'stream_id' => $stream->id,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Send the alerts an account's destinations are still waiting for. What
+     * fails stays for the next call, up to AlertDelivery::MAX_ATTEMPTS times.
+     * Failures are logged and never propagate to the caller, so a scheduled
+     * sync always completes and one destination cannot hold up another.
+     */
+    public function sendPending(User|int $owner): void
+    {
+        $ownerId = $owner instanceof User ? (int) $owner->id : $owner;
+
+        // Syncs can overlap, and two of them must not send the same alert. The one that
+        // finds the lock taken leaves its alerts to the next sync.
+        Cache::lock("alerts:send:{$ownerId}", 600)->get(function () use ($ownerId) {
+            foreach (NotificationDestination::ownedBy($ownerId)->orderBy('id')->get() as $destination) {
+                $waiting = AlertDelivery::query()->where('notification_destination_id', $destination->id);
+
+                if ($destination->enabled && $destination->isComplete()) {
+                    // A stream Twitch no longer lists waits: it is back with the next sync, or gone and this with it.
+                    $this->sendWaiting($destination, $waiting->whereRelation('stream', 'missing_since', null)->with(['rule', 'stream.category'])->orderBy('id')->get());
+                } else {
+                    $waiting->delete();
+                }
+            }
+        });
+    }
+
+    /** @param  Collection<int, AlertDelivery>  $waiting */
+    private function sendWaiting(NotificationDestination $destination, Collection $waiting): void
+    {
+        $alerts = $waiting->map(fn (AlertDelivery $d) => ['rule' => $d->rule, 'stream' => $d->stream, 'delivery' => $d->id])->all();
+
+        $failure = null;
+
+        foreach (self::messages($destination, $alerts) as $message) {
+            $deliveries = AlertDelivery::query()->whereKey(array_column($message, 'delivery'));
+
+            try {
+                $this->sendMessage($destination, $message);
+                $deliveries->delete();
+            } catch (Throwable $e) {
+                $failure ??= $e;
+                $this->logFailure("Failed to send alerts to a {$destination->type->label()} destination", $e, $destination);
+                $deliveries->clone()->increment('attempts');
+                $deliveries->where('attempts', '>=', AlertDelivery::MAX_ATTEMPTS)->delete();
+
+                if ($e instanceof ConnectionException) {
+                    break; // Every further message would wait for the same timeout.
+                }
             }
         }
 
-        foreach ($byOwner as $ownerId => $alerts) {
-            try {
-                $destinations = NotificationDestination::ownedBy($ownerId)->where('enabled', true)->orderBy('id')->get();
-            } catch (Throwable $e) {
-                $this->logFailure('Failed to load alert destinations', $e);
-
-                continue;
-            }
-
-            foreach ($destinations as $destination) {
-                $flag = $destination->type->ruleFlag();
-                $selected = array_values(array_filter($alerts, fn (array $a) => (bool) $a['rule']->getAttribute($flag)));
-
-                if ($selected === [] || ! $destination->isComplete()) {
-                    continue;
-                }
-
-                try {
-                    $this->deliver($destination, $selected);
-                } catch (Throwable $e) {
-                    $this->logFailure("Failed to send alerts to a {$destination->type->label()} destination", $e, $destination);
-                }
-            }
+        if ($failure !== null) {
+            $destination->recordFailure($failure);
+        } elseif ($alerts !== []) {
+            $destination->clearFailure();
         }
     }
 
@@ -179,27 +216,11 @@ class AlertService
      */
     public function deliver(NotificationDestination $destination, array $alerts): void
     {
-        match ($destination->type) {
-            DestinationType::Ntfy => $this->sendNtfy($destination, $alerts),
-            DestinationType::Webhook => $this->sendWebhook($destination, $alerts),
-            DestinationType::Email => $this->sendEmail($destination, $alerts),
-            DestinationType::Telegram => $this->sendTelegram($destination, $alerts),
-            DestinationType::Discord => $this->sendDiscord($destination, $alerts),
-        };
-    }
-
-    /**
-     * Run $send for every item; rethrow the first failure once all were tried.
-     *
-     * @param  array<mixed>  $items
-     */
-    private function eachMessage(array $items, callable $send): void
-    {
         $failure = null;
 
-        foreach ($items as $item) {
+        foreach (self::messages($destination, $alerts) as $message) {
             try {
-                $send($item);
+                $this->sendMessage($destination, $message);
             } catch (Throwable $e) {
                 $failure ??= $e;
             }
@@ -208,6 +229,41 @@ class AlertService
         if ($failure !== null) {
             throw $failure;
         }
+    }
+
+    /**
+     * The alerts split into what a destination receives as one message: a
+     * stream for ntfy and Telegram, ten streams for Discord (its limit), and
+     * everything at once for a webhook or an e-mail.
+     *
+     * @param  array<array{rule: AlertRule, stream: Stream}>  $alerts
+     * @return array<array<array{rule: AlertRule, stream: Stream}>>
+     */
+    private static function messages(NotificationDestination $destination, array $alerts): array
+    {
+        $perStream = array_column(AlertPresenter::group($alerts), 'alerts');
+
+        return match ($destination->type) {
+            DestinationType::Ntfy, DestinationType::Telegram => $perStream,
+            DestinationType::Discord => array_map(fn (array $streams) => array_merge(...$streams), array_chunk($perStream, 10)),
+            DestinationType::Webhook, DestinationType::Email => $alerts === [] ? [] : [$alerts],
+        };
+    }
+
+    /**
+     * @param  array<array{rule: AlertRule, stream: Stream}>  $alerts  one entry of messages()
+     *
+     * @throws Throwable
+     */
+    private function sendMessage(NotificationDestination $destination, array $alerts): void
+    {
+        match ($destination->type) {
+            DestinationType::Ntfy => $this->sendNtfy($destination, $alerts),
+            DestinationType::Webhook => $this->sendWebhook($destination, $alerts),
+            DestinationType::Email => $this->sendEmail($destination, $alerts),
+            DestinationType::Telegram => $this->sendTelegram($destination, $alerts),
+            DestinationType::Discord => $this->sendDiscord($destination, $alerts),
+        };
     }
 
     private static function ensureSuccessful(Response $response, string $service): void
@@ -255,13 +311,11 @@ class AlertService
             $embeds[] = $embed;
         }
 
-        $this->eachMessage(array_chunk($embeds, 10), function (array $chunk) use ($webhookUrl) {
-            self::ensureSuccessful($this->http->post($webhookUrl, [
-                'embeds' => $chunk,
-                // Stream titles are attacker-controlled; never let them ping anyone.
-                'allowed_mentions' => ['parse' => []],
-            ], [], self::discordPolicy()), 'Discord');
-        });
+        self::ensureSuccessful($this->http->post($webhookUrl, [
+            'embeds' => $embeds,
+            // Stream titles are attacker-controlled; never let them ping anyone.
+            'allowed_mentions' => ['parse' => []],
+        ], [], self::discordPolicy()), 'Discord');
     }
 
     /**
@@ -289,28 +343,27 @@ class AlertService
         $apiBase = "https://api.telegram.org/bot{$token}";
         $policy = ['allowed_hosts' => ['api.telegram.org'], 'require_https' => true];
 
-        $this->eachMessage(AlertPresenter::group($alerts), function (array $entry) use ($apiBase, $chatId, $policy) {
-            $thumbnail = AlertPresenter::attachment(AlertPresenter::details($entry['stream'], 188, 250), $this->presenter->options($entry)['attachment']);
+        [$entry] = AlertPresenter::group($alerts);
+        $thumbnail = AlertPresenter::attachment(AlertPresenter::details($entry['stream'], 188, 250), $this->presenter->options($entry)['attachment']);
 
-            $caption = '<b>'.htmlspecialchars(AlertPresenter::headline($entry['stream']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</b>\n"
-                .$this->presenter->message($entry, 'telegram');
+        $caption = '<b>'.htmlspecialchars(AlertPresenter::headline($entry['stream']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</b>\n"
+            .$this->presenter->message($entry, 'telegram');
 
-            $response = $thumbnail
-                ? $this->http->post("{$apiBase}/sendPhoto", [
-                    'chat_id' => $chatId,
-                    'photo' => $thumbnail,
-                    'caption' => $caption,
-                    'parse_mode' => 'HTML',
-                ], [], $policy)
-                : $this->http->post("{$apiBase}/sendMessage", [
-                    'chat_id' => $chatId,
-                    'text' => $caption,
-                    'parse_mode' => 'HTML',
-                    'disable_web_page_preview' => true,
-                ], [], $policy);
+        $response = $thumbnail
+            ? $this->http->post("{$apiBase}/sendPhoto", [
+                'chat_id' => $chatId,
+                'photo' => $thumbnail,
+                'caption' => $caption,
+                'parse_mode' => 'HTML',
+            ], [], $policy)
+            : $this->http->post("{$apiBase}/sendMessage", [
+                'chat_id' => $chatId,
+                'text' => $caption,
+                'parse_mode' => 'HTML',
+                'disable_web_page_preview' => true,
+            ], [], $policy);
 
-            self::ensureSuccessful($response, 'Telegram');
-        });
+        self::ensureSuccessful($response, 'Telegram');
     }
 
     // ── Webhook ──────────────────────────────────────────────────────────
@@ -393,38 +446,37 @@ class AlertService
             $options['basic_auth'] = [(string) $config['username'], (string) $destination->secret('password')];
         }
 
-        $this->eachMessage(AlertPresenter::group($alerts), function (array $entry) use ($url, $prefix, $options) {
-            $p = AlertPresenter::details($entry['stream'], 188, 250);
-            $notification = $this->presenter->options($entry);
-            $title = trim($prefix.' '.AlertPresenter::headline($entry['stream']));
+        [$entry] = AlertPresenter::group($alerts);
+        $p = AlertPresenter::details($entry['stream'], 188, 250);
+        $notification = $this->presenter->options($entry);
+        $title = trim($prefix.' '.AlertPresenter::headline($entry['stream']));
 
-            $headers = [
-                'Title' => '=?UTF-8?B?'.base64_encode($title).'?=',
-            ];
+        $headers = [
+            'Title' => '=?UTF-8?B?'.base64_encode($title).'?=',
+        ];
 
-            // Never put a value with whitespace or control characters into a
-            // header (links from the presenter are checked already).
-            if ($notification['click'] !== null && ! preg_match('/\s/', $notification['click']) && ! Text::hasControlChars($notification['click'])) {
-                $headers['Click'] = $notification['click'];
-            }
-            if ($attach = AlertPresenter::attachment($p, $notification['attachment'])) {
-                [$headers['Attach'], $headers['Filename']] = self::ntfyAttachment($attach, $notification['attachment']);
-            }
-            if ($p['avatar']) {
-                $headers['Icon'] = $p['avatar'];
-            }
-            if ($notification['actions'] !== []) {
-                // The JSON form of the header; json_encode() escapes every
-                // non-ASCII and control character, so the value is plain ASCII.
-                $headers['Actions'] = json_encode(array_map(fn (array $action) => [
-                    'action' => 'view',
-                    'label' => $action['label'],
-                    'url' => $action['url'],
-                ], $notification['actions']), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-            }
+        // Never put a value with whitespace or control characters into a
+        // header (links from the presenter are checked already).
+        if ($notification['click'] !== null && ! preg_match('/\s/', $notification['click']) && ! Text::hasControlChars($notification['click'])) {
+            $headers['Click'] = $notification['click'];
+        }
+        if ($attach = AlertPresenter::attachment($p, $notification['attachment'])) {
+            [$headers['Attach'], $headers['Filename']] = self::ntfyAttachment($attach, $notification['attachment']);
+        }
+        if ($p['avatar']) {
+            $headers['Icon'] = $p['avatar'];
+        }
+        if ($notification['actions'] !== []) {
+            // The JSON form of the header; json_encode() escapes every
+            // non-ASCII and control character, so the value is plain ASCII.
+            $headers['Actions'] = json_encode(array_map(fn (array $action) => [
+                'action' => 'view',
+                'label' => $action['label'],
+                'url' => $action['url'],
+            ], $notification['actions']), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        }
 
-            self::ensureSuccessful($this->http->send('POST', $url, $this->presenter->message($entry, 'plain'), $headers, $options), 'ntfy');
-        });
+        self::ensureSuccessful($this->http->send('POST', $url, $this->presenter->message($entry, 'plain'), $headers, $options), 'ntfy');
     }
 
     /**

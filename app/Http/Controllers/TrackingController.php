@@ -8,6 +8,7 @@ use App\Models\Stream;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Rules\TwitchLanguageList;
+use App\Services\AlertService;
 use App\Services\Radar\FilterChange;
 use App\Services\Radar\KeptStreams;
 use App\Services\Relay\ImageRelay;
@@ -198,7 +199,7 @@ class TrackingController extends Controller
         });
     }
 
-    public function syncCategory(Request $request, Category $category, SyncService $sync): RedirectResponse
+    public function syncCategory(Request $request, Category $category, SyncService $sync, AlertService $alerts): RedirectResponse
     {
         $result = $sync->syncCategory($category);
 
@@ -215,7 +216,7 @@ class TrackingController extends Controller
         }
         $staleQuery->delete();
 
-        $sync->getAlertService()->sendNotifications($result['triggered_alerts']);
+        $alerts->sendPending($request->user());
 
         return back()->with('success', "\"{$category->name}\" synced — {$result['new']} new, {$result['updated']} updated.");
     }

@@ -18,6 +18,7 @@ use App\Support\Redactor;
 use App\Support\Twitch;
 use Closure;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -31,7 +32,7 @@ use Throwable;
 class SyncService
 {
     /** What syncCategory() / syncTrackedChannels() return when nothing was stored. */
-    private const EMPTY_RESULT = ['new' => 0, 'updated' => 0, 'alerts' => 0, 'stream_ids' => [], 'all_api_ids' => [], 'triggered_alerts' => []];
+    private const EMPTY_RESULT = ['new' => 0, 'updated' => 0, 'alerts' => 0, 'stream_ids' => [], 'all_api_ids' => []];
 
     /** @var array<int, bool> per account: does any active alert need average viewers? */
     private array $alertsNeedAvg = [];
@@ -59,11 +60,6 @@ class SyncService
         private AlertService $alerts,
         private TwitchTrackerService $tracker,
     ) {}
-
-    public function getAlertService(): AlertService
-    {
-        return $this->alerts;
-    }
 
     /**
      * Sync every account that tracks something (what the scheduler runs).
@@ -94,6 +90,7 @@ class SyncService
                         'exception' => $e::class,
                         'error' => Redactor::message($e->getMessage()),
                     ]);
+                    $this->sendAlerts($account);
                 }
             }
         } finally {
@@ -122,6 +119,7 @@ class SyncService
             $run = $this->collect($account);
         } catch (Throwable $e) {
             static::recordFailure($account, $e);
+            $this->sendAlerts($account);
 
             throw $e;
         }
@@ -219,10 +217,10 @@ class SyncService
     }
 
     /**
-     * Bring one account's streams up to date and work out which of its
-     * alerts fired. Sends nothing yet.
+     * Bring one account's streams up to date and queue the alerts that fired.
+     * Sends nothing yet.
      *
-     * @return array{account: User, new: int, updated: int, ended: int, alerts: int, triggered: array<int, array{rule: AlertRule, stream: Stream}>}
+     * @return array{account: User, new: int, updated: int, ended: int, alerts: int}
      */
     private function collect(User $account): array
     {
@@ -261,7 +259,6 @@ class SyncService
             'updated' => $result['updated'],
             'ended' => $pruned + $this->endMissingStreams($account, $result['stream_ids'], $result['all_api_ids']),
             'alerts' => $result['alerts'],
-            'triggered' => $result['triggered_alerts'],
         ];
     }
 
@@ -284,6 +281,7 @@ class SyncService
 
         $live = array_flip($liveIds);
         $gracePeriodMinutes = max(3 * Setting::syncFrequencyMinutes(), 3);
+        $channelLookupFailed = ($this->softFailures[$account->id]['channels'] ?? 0) > 0;
         $ended = 0;
 
         $missing = $missingQuery->get();
@@ -311,6 +309,11 @@ class SyncService
                     continue;
                 }
 
+                // Twitch could not be asked: neither hide nor end the stream.
+                if ($confirmed === null || (! $stream->category && ! $stream->missing_since && $channelLookupFailed)) {
+                    continue;
+                }
+
                 if (! $stream->missing_since) {
                     $stream->update(['missing_since' => now()]);
 
@@ -319,10 +322,6 @@ class SyncService
 
                 if ($stream->missing_since->diffInMinutes(now()) < $gracePeriodMinutes) {
                     continue;
-                }
-
-                if ($confirmed === null) {
-                    continue; // Twitch could not confirm: end nothing rather than record a false offline.
                 }
 
                 // Still live in another category: gone from the matches, not offline.
@@ -405,11 +404,8 @@ class SyncService
 
     /**
      * Deliver the alerts of each account and record the sync in its history.
-     * Notification delivery is best-effort: whatever happens inside, every
-     * account's sync is recorded, so the scheduler never gets stuck on a
-     * failing provider.
      *
-     * @param  array<int, array{account: User, new: int, updated: int, ended: int, alerts: int, triggered: array}>  $runs
+     * @param  array<int, array{account: User, new: int, updated: int, ended: int, alerts: int}>  $runs
      */
     private function finish(array $runs, float $start): SyncResult
     {
@@ -419,27 +415,19 @@ class SyncService
         $totals = ['new' => 0, 'updated' => 0, 'ended' => 0, 'alerts' => 0];
 
         foreach ($runs as $run) {
-            try {
-                $this->alerts->sendNotifications($run['triggered']);
-            } catch (Throwable $e) {
-                Log::error('Alert notification dispatch failed', [
-                    'exception' => $e::class,
-                    'error' => Redactor::message($e->getMessage()),
-                ]);
-            } finally {
-                $duration = round(microtime(true) - $start, 2);
+            $this->sendAlerts($run['account']);
+            $duration = round(microtime(true) - $start, 2);
 
-                HistoryEvent::createFor($run['account'], [
-                    'type' => HistoryEvent::SYNC_COMPLETED,
-                    'metadata' => [
-                        'new' => $run['new'],
-                        'updated' => $run['updated'],
-                        'ended' => $run['ended'],
-                        'alerts' => $run['alerts'],
-                        'duration' => $duration,
-                    ],
-                ]);
-            }
+            HistoryEvent::createFor($run['account'], [
+                'type' => HistoryEvent::SYNC_COMPLETED,
+                'metadata' => [
+                    'new' => $run['new'],
+                    'updated' => $run['updated'],
+                    'ended' => $run['ended'],
+                    'alerts' => $run['alerts'],
+                    'duration' => $duration,
+                ],
+            ]);
 
             foreach ($totals as $key => $_) {
                 $totals[$key] += $run[$key];
@@ -453,6 +441,19 @@ class SyncService
             alertsTriggered: $totals['alerts'],
             durationSeconds: $duration,
         );
+    }
+
+    /** Whatever goes wrong while sending, the sync itself must still be completed and recorded. */
+    private function sendAlerts(User $account): void
+    {
+        try {
+            $this->alerts->sendPending($account);
+        } catch (Throwable $e) {
+            Log::error('Alert notification dispatch failed', [
+                'exception' => $e::class,
+                'error' => Redactor::message($e->getMessage()),
+            ]);
+        }
     }
 
     public function syncCategory(Category $category, bool $silentAlerts = false): array
@@ -530,6 +531,26 @@ class SyncService
      */
     private function storeStreams(int $ownerId, array $twitchStreams, bool $silentAlerts, Closure $skip, Closure $columns, ?Category $category = null): array
     {
+        // The scheduled sync, "Sync now" and filter changes can run at once. Two of them storing the same
+        // new stream would both insert it, and the one that fails would lose the alerts it had found.
+        $result = Cache::lock(self::storeLockKey($ownerId), 120)->block(30,
+            fn () => $this->storeLocked($ownerId, $twitchStreams, $silentAlerts, $skip, $columns, $category));
+
+        if (! $this->deferAvatars) {
+            $this->fetchMissingAvatars();
+        }
+
+        return $result;
+    }
+
+    public static function storeLockKey(int $ownerId): string
+    {
+        return "sync:store:{$ownerId}";
+    }
+
+    /** storeStreams() while its lock is held. */
+    private function storeLocked(int $ownerId, array $twitchStreams, bool $silentAlerts, Closure $skip, Closure $columns, ?Category $category): array
+    {
         $result = self::EMPTY_RESULT;
         $blacklist = Blacklist::for($ownerId);
 
@@ -562,9 +583,7 @@ class SyncService
 
             $category ? $stream->setRelation('category', $category) : $stream->load('category');
 
-            $triggered = $this->alerts->checkAlerts($stream, $oldStream, $silentAlerts);
-            $result['alerts'] += count($triggered);
-            array_push($result['triggered_alerts'], ...$triggered);
+            $result['alerts'] += count($this->alerts->checkAlerts($stream, $oldStream, $silentAlerts));
 
             if ($oldStream === null) {
                 $result['new']++;
@@ -575,10 +594,6 @@ class SyncService
             } else {
                 $result['updated']++;
             }
-        }
-
-        if (! $this->deferAvatars) {
-            $this->fetchMissingAvatars();
         }
 
         return $result;
@@ -596,7 +611,7 @@ class SyncService
             foreach (['new', 'updated', 'alerts'] as $count) {
                 $merged[$count] += $result[$count];
             }
-            foreach (['stream_ids', 'all_api_ids', 'triggered_alerts'] as $list) {
+            foreach (['stream_ids', 'all_api_ids'] as $list) {
                 array_push($merged[$list], ...$result[$list]);
             }
         }

@@ -20,7 +20,7 @@ import { usePagedList } from '@/composables/usePagedList';
 import { useNow } from '@/composables/useNow';
 import type { RewindState } from '@/composables/usePlayerHost';
 import { usePrefs } from '@/composables/usePrefs';
-import { countLabel, relativeTime, categoryUrl, channelUrl, videoTypes } from '@/utils';
+import { clipPeriods, countLabel, relativeTime, categoryUrl, channelUrl, videoTypes } from '@/utils';
 import { formatTimestamp } from '@/utils/chatFormat';
 import { clock } from '@/utils/seekBar';
 import { getJson } from '@/utils/getJson';
@@ -162,12 +162,6 @@ const tabHref = (key: string) => `${channelUrl(props.channel.login)}?tab=${key}`
 const videoSorts = [
     { value: 'time', label: 'Newest' },
     { value: 'views', label: 'Most viewed' },
-];
-const clipPeriods = [
-    { value: 'day', label: 'Last 24 hours' },
-    { value: 'week', label: 'Last 7 days' },
-    { value: 'month', label: 'Last 30 days' },
-    { value: 'all', label: 'All time' },
 ];
 
 const EMPTY = { items: [], cursor: null } as Paged<never>;

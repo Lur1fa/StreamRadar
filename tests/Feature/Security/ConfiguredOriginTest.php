@@ -68,3 +68,15 @@ test('an http APP_URL leaves the app reachable on any address', function () {
 
     $this->get(INTERNAL.'/tracking')->assertRedirect(INTERNAL.'/login');
 });
+
+test('browsers are told to stay on https only when HSTS_MAX_AGE is set and APP_URL is https', function (string $url, int $maxAge, ?string $header) {
+    config(['app.url' => $url, 'security.hsts_max_age' => $maxAge]);
+
+    $response = $this->get('/login');
+
+    expect($response->headers->get('Strict-Transport-Security'))->toBe($header);
+})->with([
+    'set' => [PUBLIC_URL, 86400, 'max-age=86400'],
+    'off by default' => [PUBLIC_URL, 0, null],
+    'plain http' => ['http://localhost:8080', 86400, null],
+]);

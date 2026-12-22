@@ -75,4 +75,8 @@ return [
 
     'image_host_suffixes' => ['jtvnw.net', 'twitch.tv'],
 
+    // Seconds a browser refuses plain http for this host name, on every port. 0 = off.
+    // Only sent when APP_URL is https://.
+    'hsts_max_age' => (int) env('HSTS_MAX_AGE', 0),
+
 ];

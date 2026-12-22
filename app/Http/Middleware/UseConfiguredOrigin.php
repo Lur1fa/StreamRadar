@@ -42,7 +42,14 @@ class UseConfiguredOrigin
             $request->server->set('HTTPS', 'on');
         }
 
-        return $next($request);
+        $response = $next($request);
+
+        $maxAge = (int) config('security.hsts_max_age', 0);
+        if ($origin && $maxAge > 0) {
+            $response->headers->set('Strict-Transport-Security', "max-age={$maxAge}");
+        }
+
+        return $response;
     }
 
     /**

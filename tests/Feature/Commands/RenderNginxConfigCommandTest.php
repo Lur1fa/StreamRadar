@@ -140,6 +140,16 @@ test('every relay location marks responses nosniff and sandboxed, keeping its ow
         ->and($blocks[1][2])->toContain('add_header Cache-Control "private, max-age=60";');
 });
 
+test('every other response is nosniff, keeps its referrer and hides server versions', function () {
+    $template = file_get_contents(base_path('docker/nginx.conf.template'));
+
+    // Directives of the server itself, at four spaces; locations without add_header inherit them.
+    expect($template)->toMatch('/^    add_header X-Content-Type-Options nosniff always;$/m')
+        ->toMatch('/^    add_header Referrer-Policy same-origin always;$/m')
+        ->toMatch('/^    server_tokens off;$/m')
+        ->toMatch('/^    fastcgi_hide_header X-Powered-By;$/m');
+});
+
 test('the nginx video location accepts CloudFront hosts and forwards Range', function () {
     $template = file_get_contents(base_path('docker/nginx.conf.template'));
     preg_match('#location ~ "(\^/relay/v/[^"]+)" \{\n(.*?)^    \}#ms', $template, $m);

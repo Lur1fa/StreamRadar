@@ -13,6 +13,12 @@ server {
 
     client_max_body_size 10M;
 
+    # A location with its own add_header (the relay) does not inherit these.
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy same-origin always;
+    server_tokens off;
+    fastcgi_hide_header X-Powered-By;
+
     resolver __RESOLVER__ ipv6=off valid=300s;
 
     # Live previews: short cache. Must come before the general image location.

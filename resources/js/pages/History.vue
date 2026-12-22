@@ -36,6 +36,11 @@ function filterByType(type: string | null) {
     go(type, searchInput.value);
 }
 
+function clearSearch() {
+    searchInput.value = '';
+    go(null, '');
+}
+
 const showClearConfirm = ref(false);
 function clearHistory() { router.delete('/history', { preserveScroll: true, onSuccess: () => { showClearConfirm.value = false; } }); }
 
@@ -118,8 +123,14 @@ const types = Object.keys(typeConfig);
 
     <div v-if="events.data.length === 0" class="text-center py-16">
         <Clock class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-        <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No events yet</h3>
-        <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">Events will appear here after syncing streams.</p>
+        <template v-if="filters.type || filters.search">
+            <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No events match your search</h3>
+            <button type="button" class="mt-3 px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="clearSearch">Show all events</button>
+        </template>
+        <template v-else>
+            <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No events yet</h3>
+            <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">Events will appear here after syncing streams.</p>
+        </template>
     </div>
 
     <div v-else class="space-y-0">

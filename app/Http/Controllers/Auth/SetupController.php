@@ -31,6 +31,7 @@ class SetupController extends Controller
         return Inertia::render('Setup', [
             'tokenActive' => $this->setup->hasActiveToken(),
             'ttlMinutes' => $this->setup->ttlMinutes(),
+            'passwordMinLength' => (int) config('security.password_min_length'),
         ]);
     }
 

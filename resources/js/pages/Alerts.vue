@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, nextTick } from 'vue';
+import { ref, computed, nextTick, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Plus, Bell, Bookmark } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -184,6 +184,15 @@ function presetApplied(preset: AlertPreset, ruleIds: number[]) {
 const deletingPreset = ref<AlertPreset | null>(null);
 function deletePreset() { if (!deletingPreset.value) return; router.delete(`/alerts/presets/${deletingPreset.value.id}`, { preserveScroll: true, onSuccess: () => { deletingPreset.value = null; } }); }
 
+// A closed form takes focus with it: go back to the button that opened it.
+async function focusAfterClose(selector: string) {
+    await nextTick();
+    if (document.activeElement === document.body) document.querySelector<HTMLElement>(selector)?.focus();
+}
+watch(showForm, (shown) => { if (!shown) focusAfterClose('[data-new]'); });
+watch(editingId, (_, closed) => { if (closed !== null) focusAfterClose(`[data-edit="${closed}"]`); });
+watch(editingPreset, (_, closed) => { if (closed !== null) focusAfterClose(closed === 'new' ? '[data-new]' : `[data-edit="preset-${closed}"]`); });
+
 const now = useNow();
 const formProps = computed(() => ({
     categories: props.categories, types: props.destinationTypes, readyTypes: props.readyTypes,
@@ -196,7 +205,7 @@ const formProps = computed(() => ({
 
     <div class="flex items-center justify-between gap-3">
         <h2 class="text-xl font-bold text-gray-900 dark:text-white">Alerts</h2>
-        <button type="button" class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5" @click="tab === 'rules' ? orAsk(unsavedEdit, () => openForm()) : editingPreset !== 'new' && orAsk(unsavedPreset, () => editPreset(null))">
+        <button type="button" data-new class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5" @click="tab === 'rules' ? orAsk(unsavedEdit, () => openForm()) : editingPreset !== 'new' && orAsk(unsavedPreset, () => editPreset(null))">
             <Plus class="w-4 h-4" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
         </button>
     </div>

@@ -3,12 +3,12 @@ import { Head } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';
 import KeptStreamList from '@/components/KeptStreamList.vue';
-import type { Stream } from '@/types';
+import type { KeptStream } from '@/types';
 
 defineOptions({ layout: AppLayout });
 
 defineProps<{
-    streams: Stream[];
+    streams: KeptStream[];
     trackedLogins: string[];
     languages: string[];
     filters: { sort: string; search: string | null; languages: string[]; min_viewers: string | null; hide_mature: string | null };

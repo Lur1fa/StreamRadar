@@ -66,7 +66,7 @@ test('a followed category shows its matches while Twitch is down', function () {
             ->where('category.box_art_url', fn (string $url) => str_starts_with($url, '/relay/img/'))
             ->where('fromRadar', true)
             ->has('matches.items', 1)
-            ->where('matches.items.0.user_login', 'here')
+            ->where('matches.items.0.login', 'here')
             ->has('tagFilters')
             ->has('availableTags')
             ->has('globalFilters')

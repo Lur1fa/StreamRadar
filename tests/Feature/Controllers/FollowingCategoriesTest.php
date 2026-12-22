@@ -59,13 +59,13 @@ test('all categories shows today\'s dashboard list', function () {
         ->assertInertia(fn ($page) => $page
             ->component('Dashboard')
             ->has('streams', 2)
-            ->where('streams.0.user_login', 'viachannel'));
+            ->where('streams.0.login', 'viachannel'));
 
     $this->get('/following/categories/all?search=incat')
-        ->assertInertia(fn ($page) => $page->has('streams', 1)->where('streams.0.user_login', 'incat'));
+        ->assertInertia(fn ($page) => $page->has('streams', 1)->where('streams.0.login', 'incat'));
 
     $this->get('/following/categories/all?sort=viewers_asc')
-        ->assertInertia(fn ($page) => $page->where('streams.0.user_login', 'incat'));
+        ->assertInertia(fn ($page) => $page->where('streams.0.login', 'incat'));
 });
 
 test('categories tab says which categories have notifications off', function () {

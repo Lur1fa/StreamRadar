@@ -77,7 +77,7 @@ test('every page shows only the signed-in account\'s data', function () {
 
     $this->get('/following/categories/all')->assertInertia(fn ($page) => $page
         ->has('streams', 1)
-        ->where('streams.0.user_login', 'alice_stream')
+        ->where('streams.0.login', 'alice_stream')
         ->where('trackedLogins', ['alice_channel']));
 
     $this->get('/following/categories')->assertInertia(fn ($page) => $page

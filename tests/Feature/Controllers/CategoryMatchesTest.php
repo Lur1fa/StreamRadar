@@ -78,7 +78,7 @@ test('matches view lists only this category\'s kept streams', function () {
     $this->get('/category/just-chatting')
         ->assertInertia(fn ($page) => $page
             ->has('matches.items', 1)
-            ->where('matches.items.0.user_login', 'here')
+            ->where('matches.items.0.login', 'here')
             ->where('matches.paused', false));
 });
 
@@ -90,11 +90,11 @@ test('matches view applies the list filters and sort', function () {
     $this->get('/category/just-chatting?min_viewers=100')
         ->assertInertia(fn ($page) => $page
             ->has('matches.items', 1)
-            ->where('matches.items.0.user_login', 'big')
+            ->where('matches.items.0.login', 'big')
             ->where('matches.filters.min_viewers', '100'));
 
     $this->get('/category/just-chatting?sort=viewers_asc')
-        ->assertInertia(fn ($page) => $page->where('matches.items.0.user_login', 'small'));
+        ->assertInertia(fn ($page) => $page->where('matches.items.0.login', 'small'));
 });
 
 test('paused category explains itself', function () {

@@ -14,7 +14,7 @@ import { useDensity } from '@/composables/useDensity';
 import { usePagedList } from '@/composables/usePagedList';
 import { clipPeriods, countLabel, describeFilters, sizedImage } from '@/utils';
 import { getJson } from '@/utils/getJson';
-import type { CategoryDetail, ClipItem, GlobalFilters, LiveStream, Paged, Stream, StreamFilterValues, TagFilter } from '@/types';
+import type { CategoryDetail, ClipItem, GlobalFilters, LiveStream, Paged, KeptStream, StreamFilterValues, TagFilter } from '@/types';
 import CategoryFilters, { type CategorySettings } from '@/components/CategoryFilters.vue';
 import KeptStreamList from '@/components/KeptStreamList.vue';
 import SmartImage from '@/components/SmartImage.vue';
@@ -41,7 +41,7 @@ const props = defineProps<{
     followed?: CategorySettings | null;
     view?: 'matches' | 'live';
     matches?: {
-        items: Stream[];
+        items: KeptStream[];
         paused: boolean;
         trackedLogins: string[];
         languages: string[];

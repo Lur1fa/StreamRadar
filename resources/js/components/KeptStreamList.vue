@@ -8,13 +8,13 @@ import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import { sizedImage, categoryUrl, countLabel } from '@/utils';
 import { useDensity } from '@/composables/useDensity';
 import { readStored, writeStored } from '@/utils/storage';
-import type { Stream, StreamFilterValues } from '@/types';
+import type { KeptStream, StreamFilterValues } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
 
 interface StreamGroup {
     name: string;
     boxArtUrl: string | null;
-    streams: Stream[];
+    streams: KeptStream[];
     tracked: boolean;
 }
 
@@ -25,7 +25,7 @@ interface StreamGroup {
  * query that page needs besides the filters (e.g. the category name).
  */
 const props = withDefaults(defineProps<{
-    streams: Stream[];
+    streams: KeptStream[];
     trackedLogins: string[];
     languages: string[];
     filters: { sort: string; search: string | null; languages: string[]; min_viewers: string | null; hide_mature: string | null };
@@ -61,7 +61,7 @@ function toggleGroup(key: string) {
 
 
 const groupLimits = ref<Record<string, number>>({});
-function groupVisible(group: StreamGroup): Stream[] {
+function groupVisible(group: StreamGroup): KeptStream[] {
     return group.streams.slice(0, groupLimits.value[group.name] || BATCH);
 }
 function groupHasMore(group: StreamGroup): boolean {
@@ -77,7 +77,7 @@ function toggleAll() {
     for (const g of groupedStreams.value) collapsed.value[g.name] = s;
 }
 
-function isNewStream(stream: Stream): boolean {
+function isNewStream(stream: KeptStream): boolean {
     if (!stream.created_at) return false;
     return (Date.now() - new Date(stream.created_at).getTime()) < 10 * 60 * 1000;
 }
@@ -111,12 +111,12 @@ function setGrouped(value: boolean) {
 }
 
 /** The same bindings for every card, in every view. */
-function cardProps(stream: Stream) {
+function cardProps(stream: KeptStream) {
     return {
         stream,
         isNew: isNewStream(stream),
-        isTrackedChannel: props.trackedLogins.includes(stream.user_login),
-        isPinned: pinnedLogins.value.includes(stream.user_login),
+        isTrackedChannel: props.trackedLogins.includes(stream.login),
+        isPinned: pinnedLogins.value.includes(stream.login),
         pinnable: true,
         hideCategory: props.hideCategory,
     };
@@ -124,8 +124,8 @@ function cardProps(stream: Stream) {
 
 // Sort streams with pinned on top
 const sortedStreams = computed(() => {
-    const pinned = props.streams.filter(s => pinnedLogins.value.includes(s.user_login));
-    const rest = props.streams.filter(s => !pinnedLogins.value.includes(s.user_login));
+    const pinned = props.streams.filter(s => pinnedLogins.value.includes(s.login));
+    const rest = props.streams.filter(s => !pinnedLogins.value.includes(s.login));
     return [...pinned, ...rest];
 });
 
@@ -139,17 +139,17 @@ function showMore() { visibleCount.value += BATCH; }
 const groupedStreams = computed<StreamGroup[]>(() => {
     const map = new Map<string, StreamGroup>();
     for (const stream of sortedStreams.value) {
-        const name = stream.game_name || stream.category?.name || 'No category';
-        if (!map.has(name)) map.set(name, { name, boxArtUrl: stream.game_box_art_url || stream.category?.box_art_url || null, streams: [], tracked: false });
+        const name = stream.category ?? 'No category';
+        if (!map.has(name)) map.set(name, { name, boxArtUrl: stream.box_art_url, streams: [], tracked: false });
         const group = map.get(name)!;
         group.streams.push(stream);
-        if (stream.category?.is_active) group.tracked = true;
+        if (stream.category_followed) group.tracked = true;
     }
     const groups = Array.from(map.values());
     const sort = props.filters.sort;
     groups.sort((a, b) => {
-        const aT = a.streams.reduce((s, x) => s + x.viewer_count, 0);
-        const bT = b.streams.reduce((s, x) => s + x.viewer_count, 0);
+        const aT = a.streams.reduce((s, x) => s + x.viewers, 0);
+        const bT = b.streams.reduce((s, x) => s + x.viewers, 0);
         if (sort === 'viewers_asc') return aT - bT;
         if (sort === 'name') return a.name.localeCompare(b.name);
         return bT - aT;
@@ -209,7 +209,7 @@ const sortOptions = [
                     <span v-if="!group.tracked" class="px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 rounded shrink-0">Not followed</span>
                     <span class="flex-1"></span>
                     <span class="text-sm text-gray-500 dark:text-zinc-400 shrink-0">
-                        {{ countLabel(group.streams.length, 'stream') }} &middot; {{ countLabel(group.streams.reduce((s, x) => s + x.viewer_count, 0), 'viewer') }}
+                        {{ countLabel(group.streams.length, 'stream') }} &middot; {{ countLabel(group.streams.reduce((s, x) => s + x.viewers, 0), 'viewer') }}
                     </span>
                     <!-- The keyboard's way in; a click anywhere else on the bar works too. -->
                     <button type="button" class="p-1 -m-1 rounded shrink-0" :aria-label="`${group.name} streams`" :aria-expanded="!collapsed[group.name]" @click.stop="toggleGroup(group.name)">

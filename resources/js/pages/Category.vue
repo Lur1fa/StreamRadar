@@ -28,6 +28,7 @@ type CategoryHeader = Omit<CategoryDetail, 'viewers' | 'followers'> & { viewers:
 
 const props = defineProps<{
     category: CategoryHeader | null;
+    twitchUrl?: string;
     fromRadar?: boolean;
     slug?: string;
     name?: string | null;
@@ -186,7 +187,7 @@ function retry() {
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-zinc-400">
                     <span v-if="category.viewers !== null" class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ countLabel(category.viewers, 'viewer') }}</span>
                     <span v-if="category.followers !== null" class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ countLabel(category.followers, 'follower') }}</span>
-                    <a :href="`https://www.twitch.tv/directory/category/${category.slug}`" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 hover:underline">
+                    <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 hover:underline">
                         <ExternalLink class="w-3.5 h-3.5" />Open on Twitch
                     </a>
                 </div>

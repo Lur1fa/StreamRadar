@@ -336,3 +336,10 @@ test('a rule reads channel names the way following does', function () {
     expect(AlertRule::sole()->streamer_login)->toBe('someone')
         ->and(AlertRule::sole()->exclude['channels'])->toBe(['other']);
 });
+
+test('a rule takes only texts as category tags, and viewer limits up to the maximum', function () {
+    $this->post('/alerts', ['name' => 'Rule', 'category_tags' => [['nested']], 'min_viewers' => 100_000_001])
+        ->assertSessionHasErrors(['category_tags', 'min_viewers']);
+    $this->post('/alerts', ['name' => 'Rule', 'category_tags' => ['RPG'], 'min_viewers' => 100_000_000])->assertSessionHasNoErrors();
+    expect(AlertRule::sole()->category_tags)->toBe(['RPG']);
+});

@@ -63,6 +63,7 @@ class CategoryController extends Controller
             'defaultLanguages' => UserSetting::defaultFilters($user)['languages'],
             'trackedLogins' => KeptStreams::followedLogins($user),
             'category' => $header,
+            'twitchUrl' => Twitch::categoryUrl($header['slug']),
             'tab' => $tab,
             'followed' => $tracked === null ? null : $this->followed($tracked),
             // Count on the "Your matches" switch, before page filters.

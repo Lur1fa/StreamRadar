@@ -42,6 +42,7 @@ test('renders the category with relayed images', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('Category')
+            ->where('twitchUrl', 'https://www.twitch.tv/directory/category/just-chatting')
             ->where('category.name', 'Just Chatting')
             ->where('category.followers', 53395071)
             ->where('followed', null)

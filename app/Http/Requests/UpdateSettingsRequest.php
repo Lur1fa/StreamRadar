@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Rules\TextList;
 use App\Rules\TwitchLanguageList;
+use App\Rules\ViewerLimit;
 use App\Services\Watch\PlayerTypes;
 use App\Support\LanguageFlags;
 use App\Support\Preferences;
@@ -76,8 +77,8 @@ class UpdateSettingsRequest extends FormRequest
             }],
             'auto_sync_enabled' => ['nullable', 'boolean'],
             'sync_frequency_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
-            'global_min_viewers' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'global_min_avg_viewers' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            'global_min_viewers' => ViewerLimit::rules(),
+            'global_min_avg_viewers' => ViewerLimit::rules(),
             'global_languages' => ['nullable', 'json', 'max:2000', new TwitchLanguageList],
             'global_keywords' => ['nullable', 'json', 'max:5000', new TextList],
             'theme' => ['nullable', 'in:light,dark,system'],

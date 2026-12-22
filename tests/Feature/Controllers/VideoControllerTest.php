@@ -107,3 +107,12 @@ test('guests are redirected', function () {
 
     $this->get('/videos/2958742009')->assertRedirect('/login');
 });
+
+test('a video that does not exist is looked up once a minute', function () {
+    fakeVideo(['data' => ['video' => null]]);
+
+    $this->get('/videos/1')->assertNotFound();
+    $this->get('/videos/1')->assertNotFound();
+
+    Http::assertSentCount(1);
+});

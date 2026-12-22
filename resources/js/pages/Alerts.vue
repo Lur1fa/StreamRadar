@@ -10,7 +10,9 @@ import ApplyPresetDialog from '@/components/alerts/ApplyPresetDialog.vue';
 import PresetCard from '@/components/alerts/PresetCard.vue';
 import SavePresetDialog from '@/components/alerts/SavePresetDialog.vue';
 import { pillButton } from '@/components/alerts/styles';
+import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useNow } from '@/composables/useNow';
+import { useUnsaved } from '@/composables/useUnsaved';
 import { destinationChannels } from '@/utils';
 import { ALL_PARTS, applyPreset, partsFrom, RERUN_WORDS } from '@/utils/alertPresets';
 import { ruleCategoryIds } from '@/utils/alertRules';
@@ -100,6 +102,7 @@ function openForm(preset?: AlertPreset) {
     form.clearErrors();
     tab.value = 'rules';
     editingId.value = null;
+    newOpened.value++;
     showForm.value = true;
 }
 
@@ -129,10 +132,28 @@ function deleteRule() { if (!deletingRule.value) return; router.delete(`/alerts/
 
 function duplicateRule(rule: AlertRule) { router.post(`/alerts/${rule.id}/duplicate`, {}, { preserveScroll: true }); }
 
+// ── Unsaved input ───────────────────────────────────────────────────
+const newOpened = ref(0);
+const unsavedRule = useUnsaved(form, () => showForm.value && newOpened.value);
+const unsavedEdit = useUnsaved(editForm, () => editingId.value);
+
+/** What to do once the person agrees to lose their input. */
+const discarding = ref<(() => void) | null>(null);
+function orAsk(unsaved: boolean, action: () => void) {
+    if (unsaved) discarding.value = action;
+    else action();
+}
+function discard() {
+    discarding.value?.();
+    discarding.value = null;
+}
+
 // ── Presets ─────────────────────────────────────────────────────────
 const presetForm = useForm({ ...blankRule(), parts: [] as AlertPresetPart[] });
 /** The preset being edited, or a new one. */
 const editingPreset = ref<number | 'new' | null>(null);
+const unsavedPreset = useUnsaved(presetForm, () => editingPreset.value);
+const { asking: askingToLeave, leave, stay } = useLeaveGuard(computed(() => unsavedRule.value || unsavedEdit.value || unsavedPreset.value));
 
 function editPreset(preset: AlertPreset | null) {
     Object.assign(presetForm, blankRule(), { parts: preset ? ALL_PARTS.filter(p => preset.parts[p]) : [] });
@@ -175,7 +196,7 @@ const formProps = computed(() => ({
 
     <div class="flex items-center justify-between gap-3">
         <h2 class="text-xl font-bold text-gray-900 dark:text-white">Alerts</h2>
-        <button type="button" class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5" @click="tab === 'rules' ? openForm() : editingPreset !== 'new' && editPreset(null)">
+        <button type="button" class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5" @click="tab === 'rules' ? orAsk(unsavedEdit, () => openForm()) : editingPreset !== 'new' && orAsk(unsavedPreset, () => editPreset(null))">
             <Plus class="w-4 h-4" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
         </button>
     </div>
@@ -192,7 +213,7 @@ const formProps = computed(() => ({
         <template v-if="tab === 'rules'">
             <div v-if="showForm" class="mb-4 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
                 <h3 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New alert</h3>
-                <AlertRuleForm :form="form" variant="create" v-bind="formProps" :presets="alertPresets" @submit="submit" @cancel="showForm = false" @save-preset="presetSource = $event" />
+                <AlertRuleForm :form="form" variant="create" v-bind="formProps" :presets="alertPresets" @submit="submit" @cancel="orAsk(unsavedRule, () => { showForm = false; })" @save-preset="presetSource = $event" />
             </div>
 
             <div v-if="alertRules.length === 0 && !showForm" class="text-center py-16">
@@ -203,11 +224,11 @@ const formProps = computed(() => ({
 
             <TransitionGroup v-else name="list" tag="div" class="space-y-3">
                 <AlertRuleCard v-for="rule in alertRules" :key="rule.id" :rule="rule" :categories="categories" :channels="channels" :now="now" :editing="editingId === rule.id"
-                    @edit="editingId === rule.id ? editingId = null : startEdit(rule)" @toggle="toggleActive(rule)" @duplicate="duplicateRule(rule)" @delete="deletingRule = rule">
+                    @edit="orAsk(unsavedRule || unsavedEdit, () => { editingId === rule.id ? editingId = null : startEdit(rule); })" @toggle="toggleActive(rule)" @duplicate="duplicateRule(rule)" @delete="deletingRule = rule">
                     <template #menu="{ item, pick }">
                         <button type="button" role="menuitem" :class="item" @click="pick(() => { presetSource = fieldsOf(rule); })"><Bookmark class="w-4 h-4" />Save as preset</button>
                     </template>
-                    <AlertRuleForm :form="editForm" variant="edit" v-bind="formProps" :lost-categories="rule.lost_category !== null" :presets="alertPresets" @submit="saveEdit(rule)" @cancel="editingId = null" @save-preset="presetSource = $event" />
+                    <AlertRuleForm :form="editForm" variant="edit" v-bind="formProps" :lost-categories="rule.lost_category !== null" :presets="alertPresets" @submit="saveEdit(rule)" @cancel="orAsk(unsavedEdit, () => { editingId = null; })" @save-preset="presetSource = $event" />
                 </AlertRuleCard>
             </TransitionGroup>
         </template>
@@ -215,7 +236,7 @@ const formProps = computed(() => ({
         <template v-else>
             <div v-if="editingPreset === 'new'" class="mb-4 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
                 <h3 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New preset</h3>
-                <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" @submit="savePreset" @cancel="editingPreset = null" />
+                <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" @submit="savePreset" @cancel="orAsk(unsavedPreset, () => { editingPreset = null; })" />
             </div>
 
             <div v-if="alertPresets.length === 0 && editingPreset !== 'new'" class="text-center py-16">
@@ -227,8 +248,8 @@ const formProps = computed(() => ({
 
             <TransitionGroup v-else name="list" tag="div" class="space-y-3">
                 <PresetCard v-for="preset in alertPresets" :key="preset.id" :preset="preset" :categories="categories" :channels="channels" :editing="editingPreset === preset.id" :can-apply="alertRules.length > 0"
-                    @use="openForm(preset)" @apply="applying = preset" @edit="editingPreset === preset.id ? editingPreset = null : editPreset(preset)" @delete="deletingPreset = preset">
-                    <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" :lost-categories="!!preset.parts.when?.category_ids?.length && !preset.parts.when.category_ids.some(id => categoryIds.includes(id))" @submit="savePreset" @cancel="editingPreset = null" />
+                    @use="orAsk(unsavedRule || unsavedEdit, () => openForm(preset))" @apply="applying = preset" @edit="orAsk(unsavedPreset, () => { editingPreset === preset.id ? editingPreset = null : editPreset(preset); })" @delete="deletingPreset = preset">
+                    <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" :lost-categories="!!preset.parts.when?.category_ids?.length && !preset.parts.when.category_ids.some(id => categoryIds.includes(id))" @submit="savePreset" @cancel="orAsk(unsavedPreset, () => { editingPreset = null; })" />
                 </PresetCard>
             </TransitionGroup>
         </template>
@@ -236,6 +257,8 @@ const formProps = computed(() => ({
 
     <SavePresetDialog :source="presetSource" :blank="blankRule()" @close="presetSource = null" />
     <ApplyPresetDialog :preset="applying" :rules="alertRules" @applied="presetApplied" @close="applying = null" />
+    <ConfirmModal :show="!!discarding" title="Discard your changes?" message="What you entered has not been saved." confirm-label="Discard" cancel-label="Keep editing" @confirm="discard" @cancel="discarding = null" />
+    <ConfirmModal :show="askingToLeave" title="Leave without saving?" message="Your changes to the alert have not been saved." confirm-label="Leave" cancel-label="Stay" @confirm="leave" @cancel="stay" />
     <ConfirmModal :show="!!deletingRule" :title="`Delete &quot;${deletingRule?.name}&quot;?`" message="This alert rule and its trigger history will be permanently deleted." confirm-label="Delete" @confirm="deleteRule" @cancel="deletingRule = null" />
     <ConfirmModal :show="!!deletingPreset" :title="`Delete &quot;${deletingPreset?.name}&quot;?`" message="Rules that used this preset keep their settings." confirm-label="Delete" @confirm="deletePreset" @cancel="deletingPreset = null" />
 </template>

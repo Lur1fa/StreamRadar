@@ -28,9 +28,22 @@ function submit() {
     form.post('/users', { preserveScroll: true, onSuccess: () => { form.reset(); showForm.value = false; } });
 }
 
-function setRole(u: AuthUser, role: Role) {
+/** A change to an account that asks first. */
+const asking = ref<{ title: string; message: string; confirm: string; user: AuthUser; change: { role: Role } | { disabled: boolean } } | null>(null);
+function update(u: AuthUser, change: { role: Role } | { disabled: boolean }) {
+    asking.value = null;
+    router.put(`/users/${u.id}`, change, { preserveScroll: true });
+}
+
+function setRole(u: AuthUser, select: HTMLSelectElement) {
+    const role = select.value as Role;
     if (u.role === role) return;
-    router.put(`/users/${u.id}`, { role }, { preserveScroll: true });
+    if (role !== 'admin') return update(u, { role });
+    select.value = u.role; // Until it is confirmed.
+    asking.value = {
+        title: `Make ${u.name} an administrator?`, confirm: 'Make admin', user: u, change: { role },
+        message: 'They can change the app settings, manage every account and export backups.',
+    };
 }
 
 const savingSso = ref(false);
@@ -43,7 +56,11 @@ function setAutoProvision(enabled: boolean) {
 }
 
 function toggleDisabled(u: AuthUser) {
-    router.put(`/users/${u.id}`, { disabled: !u.disabled }, { preserveScroll: true });
+    if (u.disabled) return update(u, { disabled: false });
+    asking.value = {
+        title: `Disable ${u.name}?`, confirm: 'Disable', user: u, change: { disabled: true },
+        message: 'They are signed out everywhere and can’t sign in until you enable the account again. Their data stays.',
+    };
 }
 
 const resettingId = ref<number | null>(null);
@@ -133,7 +150,7 @@ function confirmDelete() {
                         <div class="text-xs text-gray-500 dark:text-zinc-400 truncate">{{ u.email }} · last login {{ formatDate(u.last_login_at, undefined, 'never') }}</div>
                     </div>
 
-                    <select :value="u.role" @change="setRole(u, ($event.target as HTMLSelectElement).value as Role)" :disabled="u.id === me?.id"
+                    <select :value="u.role" @change="setRole(u, $event.target as HTMLSelectElement)" :disabled="u.id === me?.id"
                         class="px-2 py-1 text-xs rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 outline-none disabled:opacity-50">
                         <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
                     </select>
@@ -164,5 +181,6 @@ function confirmDelete() {
         </p>
     </div>
 
+    <ConfirmModal :show="!!asking" :title="asking?.title" :message="asking?.message" :confirm-label="asking?.confirm" @confirm="asking && update(asking.user, asking.change)" @cancel="asking = null" />
     <ConfirmModal :show="!!deleting" title="Delete user?" :message="`${deleting?.name} will no longer be able to sign in. Their followed categories, channels, alerts, blacklist and history are deleted too.`" confirm-label="Delete" @confirm="confirmDelete" @cancel="deleting = null" />
 </template>

@@ -27,10 +27,12 @@ return [
         // Hard cap per client IP within the decay window (all accounts).
         'ip_max_attempts' => (int) env('AUTH_LOGIN_IP_MAX_ATTEMPTS', 20),
         'ip_decay_seconds' => (int) env('AUTH_LOGIN_IP_DECAY_SECONDS', 900),
-        // Per-account progressive lockout: after `lockout_threshold` failures the
-        // account is locked for `lockout_base_seconds`, doubling on every further
-        // failure up to `lockout_max_seconds`.
+        // Progressive lockout per account and client IP: after `lockout_threshold`
+        // failures that IP is locked out of the account for `lockout_base_seconds`,
+        // doubling on every further failure up to `lockout_max_seconds`.
         'lockout_threshold' => (int) env('AUTH_LOGIN_LOCKOUT_THRESHOLD', 5),
+        // The same lockout for the whole account, after this many failures from all IPs in a day.
+        'account_lockout_threshold' => (int) env('AUTH_LOGIN_ACCOUNT_LOCKOUT_THRESHOLD', 100),
         'lockout_base_seconds' => (int) env('AUTH_LOGIN_LOCKOUT_BASE_SECONDS', 60),
         'lockout_max_seconds' => (int) env('AUTH_LOGIN_LOCKOUT_MAX_SECONDS', 3600),
         'attempt_ttl_seconds' => 86400,

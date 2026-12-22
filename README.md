@@ -249,7 +249,7 @@ By default, anyone who signs in through the provider gets a regular account on f
 
 The redirect URI is `https://your-host/auth/oidc/callback`. SSO is additive: local password login stays available (set `AUTH_LOCAL_LOGIN=false` to require SSO), and the `user:*` commands always work, so an unreachable identity provider never locks admins out.
 
-**Lockout protection.** Failed logins are rate-limited per account (progressive lockout) and per IP. Passwords are bcrypt-hashed with a configurable minimum length (`AUTH_PASSWORD_MIN_LENGTH`, default 12).
+**Lockout protection.** Failed logins are rate-limited per IP, with a progressive lockout per account and IP, so failures from elsewhere don't lock you out. An account is locked for everyone only after 100 failures in a day. `php artisan user:password` ends a lockout. Passwords are bcrypt-hashed with a configurable minimum length (`AUTH_PASSWORD_MIN_LENGTH`, default 12).
 
 **Secrets.** SMTP passwords and every destination's credentials (tokens, passwords, webhook URLs, header and query values) are encrypted at rest, never sent to the browser (only a mask is shown) and never included in exports.
 

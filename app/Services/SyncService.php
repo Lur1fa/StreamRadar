@@ -18,6 +18,7 @@ use App\Support\Redactor;
 use App\Support\Twitch;
 use Closure;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -532,6 +533,26 @@ class SyncService
      */
     private function storeStreams(int $ownerId, array $twitchStreams, bool $silentAlerts, Closure $skip, Closure $columns, ?Category $category = null): array
     {
+        // The scheduled sync, "Sync now" and filter changes can run at once. Two of them storing the same
+        // new stream would both insert it, and the one that fails would lose the alerts it had found.
+        $result = Cache::lock(self::storeLockKey($ownerId), 120)->block(30,
+            fn () => $this->storeLocked($ownerId, $twitchStreams, $silentAlerts, $skip, $columns, $category));
+
+        if (! $this->deferAvatars) {
+            $this->fetchMissingAvatars();
+        }
+
+        return $result;
+    }
+
+    public static function storeLockKey(int $ownerId): string
+    {
+        return "sync:store:{$ownerId}";
+    }
+
+    /** storeStreams() while its lock is held. */
+    private function storeLocked(int $ownerId, array $twitchStreams, bool $silentAlerts, Closure $skip, Closure $columns, ?Category $category): array
+    {
         $result = self::EMPTY_RESULT;
         $blacklist = Blacklist::for($ownerId);
 
@@ -577,10 +598,6 @@ class SyncService
             } else {
                 $result['updated']++;
             }
-        }
-
-        if (! $this->deferAvatars) {
-            $this->fetchMissingAvatars();
         }
 
         return $result;

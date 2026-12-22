@@ -11,6 +11,7 @@ use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
 use App\Services\TwitchTrackerService;
+use Illuminate\Support\Facades\Cache;
 
 function makeTwitchStream(array $overrides = []): array
 {
@@ -46,6 +47,23 @@ test('syncCategory creates new streams from Twitch data', function () {
 
     expect($result['new'])->toBe(1)
         ->and(Stream::count())->toBe(1);
+});
+
+test('streams are stored while no other sync of the account can store any', function () {
+    $twitch = $this->mock(TwitchGqlService::class);
+    $this->mock(TwitchTrackerService::class);
+    $category = Category::factory()->create();
+    $twitch->shouldReceive('getAllStreamsForCategory')->andReturn([makeTwitchStream()]);
+    $twitch->shouldReceive('getUsersByIds')->andReturn([]);
+    $free = null;
+    Stream::created(function () use ($category, &$free) {
+        $free = Cache::lock(SyncService::storeLockKey((int) $category->owner_id), 5)->get();
+    });
+
+    app(SyncService::class)->syncCategory($category);
+
+    expect($free)->toBeFalse()
+        ->and(Cache::lock(SyncService::storeLockKey((int) $category->owner_id), 5)->get())->toBeTrue();
 });
 
 test('syncCategory updates existing streams', function () {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import type Hls from 'hls.js';
-import { List, Loader2, Maximize, Minimize, Pause, PanelTop, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
+import { Captions, CaptionsOff, List, Loader2, Maximize, Minimize, Pause, PanelTop, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils';
 import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
@@ -11,6 +11,7 @@ import { SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts'
 import { useLatency } from '@/composables/useLatency';
 import { usePlayerControls } from '@/composables/usePlayerControls';
 import type { RewindState } from '@/composables/usePlayerHost';
+import { useCaptions } from '@/composables/useCaptions';
 import { usePrefs } from '@/composables/usePrefs';
 import { useRewind } from '@/composables/useRewind';
 import { useVodExtras } from '@/composables/useVodExtras';
@@ -83,6 +84,7 @@ const AUDIO_ONLY = 'Audio only';
 
 const container = ref<HTMLElement | null>(null);
 const video = ref<HTMLVideoElement | null>(null);
+const captions = reactive(useCaptions(video));
 const hls = shallowRef<Hls | null>(null);
 
 const loading = ref(true);
@@ -1103,6 +1105,12 @@ onBeforeUnmount(() => {
                     </li>
                 </ul>
             </div>
+            <PlayerTooltip v-if="captions.available" v-slot="{ describedby }" :text="captions.shown ? 'Hide captions' : 'Show captions'">
+                <button type="button" data-captions class="p-1 hover:text-purple-300" aria-label="Captions" :aria-describedby="describedby" :aria-pressed="captions.shown" @click="captions.toggle">
+                    <Captions v-if="captions.shown" class="w-5 h-5" />
+                    <CaptionsOff v-else class="w-5 h-5" />
+                </button>
+            </PlayerTooltip>
             <div class="relative flex">
                 <PlayerTooltip v-slot="{ describedby }" text="Quality" :disabled="menu === 'quality'">
                     <button ref="menuButton" type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-describedby="describedby" :aria-expanded="menu === 'quality'" @click="toggleMenu('quality')">

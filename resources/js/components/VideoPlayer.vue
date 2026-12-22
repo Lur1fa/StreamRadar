@@ -48,7 +48,7 @@ const emit = defineEmits<{
 
 const TIME_EMIT_MS = 250;
 const HINT_MS = 1000;
-const RESUMED_MS = 8000;
+const RESUMED_MS = 20_000;
 /** After this the notice of a muted part shows with the controls only. */
 const MUTED_NOTICE_MS = 8000;
 /** A trackpad sends many wheel events for one gesture: take one volume step per gap. */
@@ -440,6 +440,7 @@ function play() {
 }
 
 let resumedTimer: number | undefined;
+const holdResumed = () => clearTimeout(resumedTimer);
 const showResumed = ref(false);
 let announceResumed = props.resumed;
 
@@ -448,6 +449,12 @@ function announceResume() {
     if (!announceResumed) return;
     announceResumed = false;
     showResumed.value = true;
+    hideResumedLater();
+}
+
+/** Not while the pointer or the focus is on it. */
+function hideResumedLater() {
+    clearTimeout(resumedTimer);
     resumedTimer = window.setTimeout(() => { showResumed.value = false; }, RESUMED_MS);
 }
 
@@ -946,7 +953,7 @@ onBeforeUnmount(() => {
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
         </div>
 
-        <div v-if="showResumed && !mini && !failed" data-resumed role="status" class="absolute top-3 left-3 z-20 flex items-center gap-1 rounded-lg bg-zinc-900/95 py-1 pl-3 pr-1 text-sm text-white shadow-lg ring-1 ring-white/10">
+        <div v-if="showResumed && !mini && !failed" data-resumed role="status" @pointerenter="holdResumed" @focusin="holdResumed" @pointerleave="hideResumedLater" @focusout="hideResumedLater" class="absolute top-3 left-3 z-20 flex items-center gap-1 rounded-lg bg-zinc-900/95 py-1 pl-3 pr-1 text-sm text-white shadow-lg ring-1 ring-white/10">
             <span>Resumed at <span class="tabular-nums">{{ clock(startAt ?? 0) }}</span></span>
             <button type="button" class="ml-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-purple-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" @click="startOver"><RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />Start over</button>
             <button type="button" class="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" aria-label="Dismiss" @click="showResumed = false"><X class="w-3.5 h-3.5" aria-hidden="true" /></button>

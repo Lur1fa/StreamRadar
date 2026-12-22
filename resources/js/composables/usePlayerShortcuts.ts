@@ -16,6 +16,8 @@ export interface PlayerShortcutActions {
     /** One step slower (-1) or faster (1). */
     changeSpeed(step: number): void;
     live: () => boolean;
+    /** The single keys K, M, F, < and > act; off for people whose voice control or keyboard presses them by accident. */
+    letters: () => boolean;
     /** Nothing acts while this is false. */
     enabled: () => boolean;
 }
@@ -29,6 +31,7 @@ export interface PlayerShortcutActions {
 export function usePlayerShortcuts(actions: PlayerShortcutActions): void {
     function onKeydown(e: KeyboardEvent) {
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target) || modalOpen() || !actions.enabled()) return;
+        if (/^[kmf<>]$/i.test(e.key) && !actions.letters()) return;
         const target = e.target instanceof HTMLElement ? e.target : null;
 
         switch (e.key) {

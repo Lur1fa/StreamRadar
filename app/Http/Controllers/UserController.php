@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\Auth\OidcService;
+use App\Support\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,7 @@ class UserController extends Controller
 
         $enabled = (bool) $data['auto_provision'];
         $oidc->setAutoProvision($enabled);
+        SecurityLog::event('Automatic SSO accounts changed', ['enabled' => $enabled]);
 
         return back()->with('success', $enabled
             ? 'New people signing in with SSO now get an account automatically.'

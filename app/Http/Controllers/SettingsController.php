@@ -23,6 +23,7 @@ use App\Services\Watch\PlayerTypes;
 use App\Support\LanguageFlags;
 use App\Support\Preferences;
 use App\Support\Redactor;
+use App\Support\SecurityLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -145,6 +146,7 @@ class SettingsController extends Controller
         $user = $request->user();
         $exportable = Setting::exportableKeys();
         $twitchIds = Category::ownedBy($user)->pluck('twitch_id', 'id')->all();
+        SecurityLog::event('Backup exported');
 
         return response()->json([
             'format' => 3,
@@ -203,6 +205,8 @@ class SettingsController extends Controller
 
             return back()->with('error', 'Import rejected: '.$first);
         }
+
+        SecurityLog::event('Backup imported');
 
         $summary = collect($counts)->filter()->map(fn ($n, $k) => "{$n} ".str_replace('_', ' ', $k))->implode(', ');
 

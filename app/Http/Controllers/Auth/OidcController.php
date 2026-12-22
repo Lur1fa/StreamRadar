@@ -48,6 +48,8 @@ class OidcController extends Controller
             $identity = $this->oidc->handleCallback($request);
             $user = $this->oidc->resolveUser($identity);
         } catch (OidcException $e) {
+            Log::notice('SSO sign-in refused', ['reason' => $e->getMessage(), 'ip' => $request->ip()]);
+
             return redirect()->route('login')->withErrors(['oidc' => $e->getMessage()]);
         } catch (Throwable $e) {
             Log::error('OIDC callback failed', ['error' => Redactor::message($e->getMessage())]);

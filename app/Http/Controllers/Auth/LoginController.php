@@ -84,7 +84,7 @@ class LoginController extends Controller
 
         if (! $valid) {
             $this->limiter->recordFailure($email, $ip);
-            Log::notice('Failed login attempt', ['ip' => $ip]);
+            Log::notice('Failed login attempt', ['user_id' => $user?->id, 'ip' => $ip]);
 
             return back()->withErrors(['email' => self::GENERIC_ERROR])->onlyInput('email');
         }

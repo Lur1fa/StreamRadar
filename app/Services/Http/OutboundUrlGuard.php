@@ -108,7 +108,10 @@ class OutboundUrlGuard
         }
 
         $host = strtolower(trim($parts['host'], '[]'));
-        $host = rtrim($host, '.');
+        // The DNS pin matches names literally, so the checked and requested host must be the same.
+        if (str_ends_with($host, '.')) {
+            throw new UnsafeUrlException('The hostname is invalid.');
+        }
         $port = (int) ($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
 
         if ($port < 1 || $port > 65535) {

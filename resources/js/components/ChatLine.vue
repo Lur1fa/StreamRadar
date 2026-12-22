@@ -63,9 +63,11 @@ const blurClass = (e: { unlisted: boolean }) => (e.unlisted && chat.value?.unlis
 const extraBadges = computed(() =>
     (props.message.extra_badges ?? []).filter((b) => (b.key.startsWith('ffz:') ? chat.value?.badges_ffz : b.key.startsWith('7tv:') ? chat.value?.badges_7tv : chat.value?.badges_chatterino) ?? true),
 );
+/** "sub-gifter" as "Sub gifter". */
+const badgeName = (set: string) => set.charAt(0).toUpperCase() + set.slice(1).replace(/[-_]/g, ' ');
 const badgeUrls = computed(() =>
     props.message.badges
-        .map((b) => ({ key: `${b.set}/${b.version}`, title: b.set, url: props.badges.get(`${b.set}/${b.version}`) }))
+        .map((b) => ({ key: `${b.set}/${b.version}`, title: badgeName(b.set), url: props.badges.get(`${b.set}/${b.version}`) }))
         .filter((b): b is { key: string; title: string; url: string } => !!b.url),
 );
 const background = computed(() => (isDark.value ? DARK_BACKGROUND : LIGHT_BACKGROUND));
@@ -118,7 +120,8 @@ const meStyle = computed(() => (props.message.action ? (chat.value?.me_style ?? 
             v-for="b in badgeUrls"
             :key="b.key"
             :src="b.url"
-            alt=""
+            :alt="b.title"
+            :title="b.title"
             width="18"
             height="18"
             class="inline-block w-[18px] h-[18px] mr-1 align-middle"

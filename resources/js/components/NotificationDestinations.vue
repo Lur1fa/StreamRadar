@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
-import { Bell, Plus, Send, SquarePen, Trash2, X, WandSparkles, Loader2 } from 'lucide-vue-next';
+import { Bell, Plus, Send, Pencil, Trash2, X, WandSparkles, Loader2 } from 'lucide-vue-next';
 import FormDialog from '@/components/FormDialog.vue';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import FieldError from '@/components/FieldError.vue';
@@ -124,6 +124,15 @@ function removeSecret(key: string) {
 function undoRemove(key: string) {
     form.clear_secrets = form.clear_secrets.filter(k => k !== key);
 }
+/** A username is not saved without a password, so both go. */
+function removeNtfyLogin() {
+    removeSecret('password');
+    form.config.username = '';
+}
+function undoRemoveNtfyLogin() {
+    undoRemove('password');
+    form.config.username = editing.value?.config.username ?? '';
+}
 const removable = (key: string) => !!editing.value && editing.value.type === form.type && !!editing.value.secrets_set[key];
 
 function rowPlaceholder(row: Row): string {
@@ -245,7 +254,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                         </button>
                         <button type="button" @click="openEdit(d)" v-tooltip="'Edit'" :aria-label="`Edit ${d.name}`"
                             class="p-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
-                            <SquarePen class="w-4 h-4" />
+                            <Pencil class="w-4 h-4" />
                         </button>
                         <button type="button" @click="remove(d)" v-tooltip="'Delete'" :aria-label="`Delete ${d.name}`"
                             class="p-2 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
@@ -317,6 +326,8 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                     <label for="destination-password" :class="label">Password</label>
                                     <input id="destination-password" aria-describedby="destination-password-error" v-model="form.secrets.password" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('password')" :aria-invalid="!!err('secrets.password')" :class="input" />
                                     <FieldError id="destination-password-error" :message="err('secrets.password')" />
+                                    <p v-if="stored('password')" :class="hint"><button type="button" @click="removeNtfyLogin" class="text-red-600 dark:text-red-400 hover:underline">Remove username and password</button></p>
+                                    <p v-else-if="removable('password')" class="text-[11px] text-amber-700 dark:text-amber-400 mt-1">Removed on save · <button type="button" @click="undoRemoveNtfyLogin" class="hover:underline">undo</button></p>
                                 </div>
                                 <div>
                                     <label for="destination-title-prefix" :class="label">Title prefix</label>

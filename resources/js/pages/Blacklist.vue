@@ -71,10 +71,12 @@ function removeRule(rule: BlacklistRule) {
     <div class="flex flex-wrap gap-2 mb-6">
         <button
             v-for="t in tabConfig" :key="t.key"
+            type="button"
+            :aria-pressed="activeTab === t.key"
             @click="activeTab = t.key"
             :class="['flex items-center gap-2 px-3 sm:px-4 py-2 text-sm font-medium rounded-lg transition-colors',
                 activeTab === t.key
-                    ? 'accent-soft'
+                    ? 'accent-soft ring-1 ring-inset ring-current'
                     : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']"
         >
             <component :is="t.icon" class="w-4 h-4" />

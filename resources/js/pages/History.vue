@@ -110,12 +110,12 @@ const types = Object.keys(typeConfig);
                 class="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 focus:ring-2 focus:ring-purple-500 outline-none" />
         </div>
         <div class="flex gap-1 flex-wrap">
-            <button @click="filterByType(null)"
-                :class="['px-3 py-1.5 text-xs font-medium rounded-lg transition-colors', !filters.type ? 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300' : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']">
+            <button type="button" :aria-pressed="!filters.type" @click="filterByType(null)"
+                :class="['px-3 py-1.5 text-xs font-medium rounded-lg transition-colors', !filters.type ? 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 ring-1 ring-inset ring-current' : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']">
                 All
             </button>
-            <button v-for="t in types" :key="t" @click="filterByType(t)"
-                :class="['px-3 py-1.5 text-xs font-medium rounded-lg transition-colors', filters.type === t ? 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300' : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']">
+            <button v-for="t in types" :key="t" type="button" :aria-pressed="filters.type === t" @click="filterByType(t)"
+                :class="['px-3 py-1.5 text-xs font-medium rounded-lg transition-colors', filters.type === t ? 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 ring-1 ring-inset ring-current' : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']">
                 {{ typeConfig[t]?.label || t }}
             </button>
         </div>

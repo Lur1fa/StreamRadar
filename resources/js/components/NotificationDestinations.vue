@@ -314,7 +314,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
 
                             <label class="inline-flex items-center gap-3 cursor-pointer select-none">
                                 <button type="button" role="switch" :aria-checked="form.enabled" @click="form.enabled = !form.enabled"
-                                    :class="['relative h-6 w-11 shrink-0 rounded-full transition-colors', form.enabled ? 'bg-purple-600' : 'bg-gray-200 dark:bg-zinc-700']">
+                                    :class="['relative h-6 w-11 shrink-0 rounded-full transition-colors', form.enabled ? 'bg-purple-600' : 'bg-gray-500 dark:bg-zinc-500']">
                                     <span :class="['absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform', form.enabled ? 'translate-x-5' : 'translate-x-0']" />
                                 </button>
                                 <span class="text-sm font-medium text-gray-700 dark:text-zinc-300">Enabled</span>

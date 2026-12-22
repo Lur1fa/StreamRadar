@@ -5,12 +5,16 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToOwner;
 use App\Models\Concerns\CachesSecretValues;
 use App\Services\Notifications\DestinationType;
+use App\Services\Notifications\FailureReason;
 use App\Support\Secrets;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * One place an account's alerts are delivered to (see DestinationType).
@@ -26,6 +30,8 @@ use Illuminate\Support\Facades\Log;
  * @property bool $enabled
  * @property array<string, mixed>|null $config
  * @property array<string, mixed> $secrets
+ * @property Carbon|null $failed_at when an alert last failed, until one arrives again
+ * @property string|null $failure why, safe to show to the account
  */
 class NotificationDestination extends Model
 {
@@ -50,6 +56,7 @@ class NotificationDestination extends Model
             'type' => DestinationType::class,
             'enabled' => 'boolean',
             'config' => 'array',
+            'failed_at' => 'datetime',
         ];
     }
 
@@ -232,7 +239,26 @@ class NotificationDestination extends Model
             'secret_masks' => $masks,
             'missing' => $this->missing(),
             'updated_at' => $this->updated_at?->toIso8601String(),
+            'failure' => $this->failed_at ? ['at' => $this->failed_at->toIso8601String(), 'message' => (string) $this->failure] : null,
         ];
+    }
+
+    public function recordFailure(Throwable $e): void
+    {
+        $this->writeFailure(['failed_at' => now(), 'failure' => Str::limit(FailureReason::of($e), 490, '…')]);
+    }
+
+    public function clearFailure(): void
+    {
+        if ($this->failed_at !== null) {
+            $this->writeFailure(['failed_at' => null, 'failure' => null]);
+        }
+    }
+
+    /** Leaves updated_at alone, which tells the account when it last changed the destination. */
+    private function writeFailure(array $columns): void
+    {
+        static::withoutTimestamps(fn () => $this->forceFill($columns)->saveQuietly());
     }
 
     protected static function collectSecretValues(): iterable

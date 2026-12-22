@@ -140,3 +140,27 @@ test('switching a destination off drops the alerts waiting for it', function () 
     Http::assertSentCount(1);
     $this->assertDatabaseCount('alert_deliveries', 0);
 });
+
+test('a destination remembers why its last alert failed until one arrives', function () {
+    ntfy('alerts');
+    twitchLists('one');
+    Http::fake(['*' => Http::sequence()->push('topic is full', 507)->whenEmpty(Http::response())]);
+
+    syncTimes(1);
+    expect(NotificationDestination::sole()->toBrowser()['failure'])
+        ->toBe(['at' => now()->toIso8601String(), 'message' => 'ntfy answered with HTTP 507 (topic is full).']);
+
+    syncTimes(1);
+    expect(NotificationDestination::sole()->toBrowser()['failure'])->toBeNull();
+});
+
+test('a remembered failure holds no address or credentials', function () {
+    destination('webhook', ['method' => 'POST', 'auth' => 'none'], ['url' => 'https://hooks.example.com/secret-path-123']);
+    AlertRule::query()->update(['notify_webhook' => true]);
+    twitchLists('one');
+    Http::fake(['*' => fn () => throw new ConnectionException('cURL error 28: timed out for https://hooks.example.com/secret-path-123')]);
+
+    syncTimes(1);
+
+    expect(NotificationDestination::sole()->toBrowser()['failure']['message'])->toBe('Could not connect: cURL error 28: timed out.');
+});

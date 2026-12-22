@@ -4,20 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\NotificationDestinationRequest;
 use App\Models\NotificationDestination;
-use App\Rules\SafeWebhookUrl;
 use App\Services\AlertService;
 use App\Services\Http\UnsafeUrlException;
 use App\Services\Notifications\DeliveryFailed;
 use App\Services\Notifications\DestinationType;
+use App\Services\Notifications\FailureReason;
 use App\Services\Notifications\NoMailServer;
 use App\Services\Notifications\SampleAlerts;
 use App\Support\Redactor;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -37,6 +35,7 @@ class NotificationDestinationController extends Controller
     public function update(NotificationDestinationRequest $request, NotificationDestination $destination): RedirectResponse
     {
         $destination->fill($request->destinationAttributes())->save();
+        $destination->clearFailure();
 
         return back()->with('success', 'Destination saved.');
     }
@@ -62,6 +61,8 @@ class NotificationDestinationController extends Controller
         try {
             $alerts->deliver($destination, $samples->make($destination->type === DestinationType::Email ? 2 : 1));
 
+            $destination->clearFailure();
+
             return response()->json(['success' => true, 'message' => 'Test sent.']);
         } catch (Throwable $e) {
             Log::warning('Destination test failed', [
@@ -85,14 +86,7 @@ class NotificationDestinationController extends Controller
         $status = $e instanceof DeliveryFailed ? $e->status : null;
         $refused = in_array($status, [401, 403], true);
 
-        // The account sees why: its own server's answer, or the error with
-        // every URL cut down to its host and every known secret removed.
-        $reason = match (true) {
-            $e instanceof DeliveryFailed => Redactor::message($e->getMessage()),
-            $e instanceof UnsafeUrlException => 'The address is not allowed: '.$e->getMessage().($e->allowable ? ' '.SafeWebhookUrl::localNetworkHint() : ''),
-            $e instanceof ConnectionException => 'Could not connect: '.self::cleanError($e->getMessage()),
-            default => 'Sending failed: '.class_basename($e).': '.self::cleanError($e->getMessage()),
-        };
+        $reason = FailureReason::of($e);
 
         $check = match ($destination->type) {
             DestinationType::Ntfy => $refused ? 'Check the access token, or the user name and password.' : 'Check the server URL and topic.',
@@ -105,19 +99,5 @@ class NotificationDestinationController extends Controller
         };
 
         return $e instanceof UnsafeUrlException ? $reason : "{$reason} {$check}";
-    }
-
-    /**
-     * "cURL error 60: SSL certificate problem: … (see https://curl.se/…) for
-     * https://ntfy.example.com/topic" becomes "cURL error 60: SSL certificate
-     * problem: …".
-     */
-    private static function cleanError(string $message): string
-    {
-        $message = (string) preg_replace('/\s*\(see https?:\/\/[^)]*\)/i', '', $message);
-        $message = (string) preg_replace('/\s+for https?:\/\/\S+\s*$/i', '', $message);
-        $message = rtrim(Redactor::message($message), '. ');
-
-        return Str::limit($message, 240, '…').'.';
     }
 }

@@ -305,14 +305,14 @@ function removeFromBlacklist() {
         </header>
 
         <div v-if="blacklistRuleId !== null" class="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
-            <p class="min-w-0 flex-1">You have blacklisted this channel. It is hidden from browsing and search.</p>
+            <p class="min-w-0 flex-1">You have blocked this channel. It is hidden from browsing and search.</p>
             <button
                 type="button"
                 :disabled="removing"
                 class="shrink-0 px-3 py-1.5 text-sm font-medium rounded-lg bg-amber-600 text-white hover:bg-amber-500 disabled:opacity-50 transition-colors"
                 @click="removeFromBlacklist"
             >
-                Remove from blacklist
+                Unblock
             </button>
         </div>
 

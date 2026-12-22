@@ -138,7 +138,7 @@ const itemClass = 'flex w-full items-center gap-2.5 px-3 py-2 text-sm text-left 
 
             <div class="py-1">
                 <Link href="/alerts" role="menuitem" :class="itemClass"><Bell class="h-4 w-4" /> Alerts</Link>
-                <Link href="/blacklist" role="menuitem" :class="itemClass"><ShieldBan class="h-4 w-4" /> Blacklist</Link>
+                <Link href="/blacklist" role="menuitem" :class="itemClass"><ShieldBan class="h-4 w-4" /> Blocked</Link>
                 <Link href="/history" role="menuitem" :class="itemClass"><Clock class="h-4 w-4" /> History</Link>
             </div>
 

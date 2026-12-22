@@ -22,14 +22,14 @@ StreamRadar watches the categories and channels you pick, checks for new streams
 - **Channel pages like Twitch** — a big player with chat on the right (collapsible), the channel's info and **Follow** button below it, and **Home**, **About**, **Schedule**, **Videos** and **Clips** tabs. **Theatre mode** (the player button or Alt+T, Esc to leave) hides everything but the player and chat
 - **Miniplayer** — leave a playing stream, past broadcast or clip and it plays on in the corner; click it to go back. **Settings → Player** turns it off
 - **Past broadcasts and clips** — play a past broadcast (VOD) with **chapters**, preview pictures on the seek bar, **playback speed** and a read-only **chat replay** that follows the player, or open a clip; both have the channel's **Follow** button. A past broadcast opens where you stopped, on any device. Category pages get a **Clips** tab next to **Live**
-- **Browse** — top categories, category pages with language and tag filters (and a **Follow** button), and search for live streams, channels and categories. Your blacklist applies to all of it; a blacklisted channel's page still opens, with a note and a **Remove from blacklist** button
+- **Browse** — top categories, category pages with language and tag filters (and a **Follow** button), and search for live streams, channels and categories. Your block list applies to all of it; a block listed channel's page still opens, with a note and a **Remove from block list** button
 - **Following** — **Live** shows your followed channels that are live and the past broadcasts you can **continue watching**, **Videos** their newest past broadcasts, highlights and uploads, **Categories** your followed categories with their matching streams (and an **All categories** view of every stream the radar keeps, with sorting, grouping and filtering), and **Channels** your followed channels
 - **Alerts** — get notified when streams go live via ntfy, email, Discord, Telegram, or generic webhook. **Don't alert if** keeps a rule quiet by title, tag or channel (reruns, for example), and **presets** hold settings you use in several rules
 - **Chat settings** — text size and spacing, timestamps, 7TV, BetterTTV and FrankerFaceZ emotes and badges, hidden phrases, highlights, and how deleted messages look (**Settings → Chat**)
-- **Blacklist** — block channels, keywords, or tags from appearing in results
+- **Blocked** — block channels, keywords, or tags from appearing in results
 - **Dark / Light mode** — system-aware theme with manual toggle
 - **Pin streams** — pin your favorites to the top
-- **Export / Import** — administrators can back up and restore the installation's settings and their own account: followed categories and channels, filters, blacklist, alerts, presets and destinations. Passwords and tokens, history and watch positions are not included
+- **Export / Import** — administrators can back up and restore the installation's settings and their own account: followed categories and channels, filters, block list, alerts, presets and destinations. Passwords and tokens, history and watch positions are not included
 - **Self-hosted** — your data stays on your machine, SQLite database, no account at another service required. Your server reads public data from Twitch, from 7TV, BetterTTV, FrankerFaceZ and Chatterino for chat, and from twitchtracker.com if you filter by average viewers
 
 ---
@@ -180,7 +180,7 @@ Click a live stream to open `/channel/<login>`: the player and the chat run insi
 - **Bandwidth.** Each viewer's video passes through the server, so traffic is about the stream bitrate times the number of viewers, both in from Twitch and out to the viewers: roughly 3.4 Mbit/s per viewer at 720p60 and 8.5 Mbit/s at 1080p60.
 - **Past broadcasts and clips.** The **Videos** tab lists a channel's videos (past broadcasts, highlights or uploads, with a type filter), and a VOD page (`/videos/<id>`) plays one in the channel page's layout, with chat replay beside it; seeking jumps the chat to the new position. Chapters are the broadcast's category changes; **Settings → Player** can also split the seek bar at them. Parts that Twitch muted are dashed on the bar. Preview pictures come from Twitch through the relay and are missing while a broadcast is still being recorded. The **Clips** tab lists the channel's most-viewed clips (the last week by default, or pick a period), and `/clip/<slug>` plays one in the same player and layout, with chat replay while Twitch still has the past broadcast. Chat replay is fetched from Twitch on demand. Subscriber-only or deleted videos show a message instead of a player. VODs are not ad-filtered. Past-broadcast and clip links stay valid for 6 hours, so a page left open can be paused and resumed.
 - **Bandwidth for VODs and clips.** Their video passes through the server too, in from Twitch's CDN and out to the viewer. A VOD can be watched at full source quality (several Mbit/s, like a live stream), and seeking or scrubbing fetches more data, so VODs can be heavy on a small server or a metered connection. Clips are short MP4 files and cost much less.
-- **Browsing.** Browse, category (Live and Clips) and search pages read the same unofficial API, anonymously and from your server. Images (box art, thumbnails, avatars) are relayed too. Lists show up to 100 items, the most Twitch serves without its website's integrity check. "Load more" reveals 30 at a time from that one page, after your blacklist is applied.
+- **Browsing.** Browse, category (Live and Clips) and search pages read the same unofficial API, anonymously and from your server. Images (box art, thumbnails, avatars) are relayed too. Lists show up to 100 items, the most Twitch serves without its website's integrity check. "Load more" reveals 30 at a time from that one page, after your block list is applied.
 - **Connection test.** **Settings → Twitch connection** (admins) checks the whole chain: GraphQL, playback token, playlist, video chunk and chat. `php artisan twitch:check` runs the same checks.
 
 ---
@@ -217,10 +217,10 @@ Authentication is always required — there is no open mode and no default passw
 
 **Accounts and roles.** Each person has their own account with one of two roles:
 
-- **user** — their own streams, followed categories and channels, alerts, blacklist and history, their own default filters, and their own alert destinations (ntfy, webhook, e-mail, Telegram, Discord).
+- **user** — their own streams, followed categories and channels, alerts, block list and history, their own default filters, and their own alert destinations (ntfy, webhook, e-mail, Telegram, Discord).
 - **admin** — the same for their own account, plus the installation: Twitch connection settings, scanning, SMTP server, backup, and user management.
 
-**Each account has its own data.** Followed categories and channels, alerts, blacklist, history and the stream list belong to the account that created them; no account sees or changes another account's. Alerts are delivered to the destinations of the account that owns the alert. Twitch is still asked only once per category on each scan, however many accounts follow it. Deleting an account deletes its data.
+**Each account has its own data.** Followed categories and channels, alerts, block list, history and the stream list belong to the account that created them; no account sees or changes another account's. Alerts are delivered to the destinations of the account that owns the alert. Twitch is still asked only once per category on each scan, however many accounts follow it. Deleting an account deletes its data.
 
 Because every account can follow categories and outbound alert destinations, only give accounts to people you trust with that: each followed category costs Twitch requests, e-mails go out through your SMTP server, and webhooks can reach the hosts listed in `WEBHOOK_ALLOWED_HOSTS`.
 
@@ -292,7 +292,7 @@ Run them inside the container: `docker compose exec streamradar php artisan <com
 | `php artisan user:password <email>` | Reset an account's password (recovery) |
 | `php artisan user:role <email> <role>` | Change an account's role |
 | `php artisan user:list` | List accounts |
-| `php artisan user:move-data <from> <to>` | Move one account's followed categories and channels, alerts, blacklist, history, alert presets and alert destinations to another account |
+| `php artisan user:move-data <from> <to>` | Move one account's followed categories and channels, alerts, block list, history, alert presets and alert destinations to another account |
 | `php artisan user:delete <email>` | Delete an account |
 
 ## License

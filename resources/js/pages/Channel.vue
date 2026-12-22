@@ -27,6 +27,7 @@ import { getJson } from '@/utils/getJson';
 import type { RequestPayload } from '@inertiajs/core';
 import type { Channel, ChannelAboutData, ClipItem, Paged, VideoItem } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
+import UnavailableNotice from '@/components/UnavailableNotice.vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -337,10 +338,7 @@ function removeFromBlacklist() {
                     <span class="sr-only">Loading {{ row.title.toLowerCase() }}</span>
                     <div v-for="i in 6" :key="i" class="aspect-video rounded-lg bg-gray-200 dark:bg-zinc-800 animate-pulse" aria-hidden="true"></div>
                 </div>
-                <div v-else-if="row.items === null" class="p-4 rounded-lg bg-white dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400 shadow-sm dark:shadow-none">
-                    Twitch is not answering right now.
-                    <button type="button" class="ml-1 font-medium text-purple-700 dark:text-purple-400 hover:underline" @click="reloadHome">Retry</button>
-                </div>
+                <UnavailableNotice v-else-if="row.items === null" @retry="reloadHome" />
                 <p v-else-if="!row.items.length" class="text-sm text-gray-600 dark:text-zinc-400">{{ row.empty }}</p>
                 <div v-else class="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-4">
                     <template v-if="row.key === 'videos'">
@@ -374,18 +372,14 @@ function removeFromBlacklist() {
                 </select>
             </div>
 
-            <div v-if="tabUnavailable" class="p-4 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400">
-                Twitch is not answering right now.
-                <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
-            </div>
+            <UnavailableNotice v-if="tabUnavailable" @retry="retry" />
 
             <template v-else-if="tab === 'videos'">
                 <p v-if="!videoList.items.value.length" class="py-8 text-center text-sm text-gray-500 dark:text-zinc-400">No videos found.</p>
                 <div v-else class="grid grid-cards gap-4">
                     <VideoTile v-for="video in videoList.items.value" :key="video.id" :video="video" :now="now" />
                 </div>
-                <p v-if="videoList.failed.value" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
-                <LoadMore :loading="videoList.loading.value" :done="videoList.done.value" @more="videoList.loadMore" />
+                <LoadMore :loading="videoList.loading.value" :failed="videoList.failed.value" :done="videoList.done.value" @more="videoList.loadMore" />
             </template>
 
             <template v-else>
@@ -393,8 +387,7 @@ function removeFromBlacklist() {
                 <div v-else class="grid grid-cards gap-4">
                     <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" :now="now" />
                 </div>
-                <p v-if="clipList.failed.value" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
-                <LoadMore :loading="clipList.loading.value" :done="clipList.done.value" @more="clipList.loadMore" />
+                <LoadMore :loading="clipList.loading.value" :failed="clipList.failed.value" :done="clipList.done.value" @more="clipList.loadMore" />
             </template>
         </template>
     </WatchLayout>

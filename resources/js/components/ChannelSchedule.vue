@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UnavailableNotice from '@/components/UnavailableNotice.vue';
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { categoryUrl } from '@/utils';
@@ -53,10 +54,7 @@ const days = computed(() => {
             <div v-for="i in 3" :key="i" class="h-14 rounded-lg bg-gray-200 dark:bg-zinc-800 animate-pulse" aria-hidden="true"></div>
         </div>
 
-        <div v-else-if="segments === null" class="p-4 rounded-lg bg-white dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400 shadow-sm dark:shadow-none">
-            The schedule is unavailable right now.
-            <button type="button" class="ml-1 font-medium text-purple-700 dark:text-purple-400 hover:underline" @click="emit('retry')">Retry</button>
-        </div>
+        <UnavailableNotice v-else-if="segments === null" @retry="emit('retry')" />
 
         <p v-else-if="!days.length" class="py-6 text-center text-sm text-gray-600 dark:text-zinc-400">{{ name }} has no upcoming streams scheduled.</p>
 

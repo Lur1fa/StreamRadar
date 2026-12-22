@@ -12,6 +12,7 @@ import { countLabel, channelUrl } from '@/utils';
 import { getJson } from '@/utils/getJson';
 import type { CategoryItem, ChannelResult, LiveStream, SearchSection, StreamFilterValues } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
+import UnavailableNotice from '@/components/UnavailableNotice.vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -92,10 +93,7 @@ function retry() {
 
             <section class="space-y-3" aria-labelledby="search-streams">
                 <h2 id="search-streams" class="text-base font-semibold text-gray-900 dark:text-white">Live streams</h2>
-                <div v-if="streams.unavailable" class="p-4 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400">
-                    Twitch is not answering right now.
-                    <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
-                </div>
+                <UnavailableNotice v-if="streams.unavailable" @retry="retry" />
                 <template v-else>
                     <StreamFilterBar
                         :controls="{ languages: true, minViewers: true, hideMature: true }"
@@ -115,16 +113,12 @@ function retry() {
                         <StreamCard v-for="stream in streamList.items.value" :key="stream.id" :stream="stream" :is-tracked-channel="trackedLogins?.includes(stream.login)" />
                     </div>
                 </template>
-                <p v-if="streamList.failed.value" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
-                <LoadMore v-if="!streams.unavailable" :loading="streamList.loading.value" :done="streamList.done.value" @more="streamList.loadMore" />
+                <LoadMore v-if="!streams.unavailable" :loading="streamList.loading.value" :failed="streamList.failed.value" :done="streamList.done.value" @more="streamList.loadMore" />
             </section>
 
             <section class="space-y-3" aria-labelledby="search-channels">
                 <h2 id="search-channels" class="text-base font-semibold text-gray-900 dark:text-white">Channels</h2>
-                <div v-if="channels.unavailable" class="p-4 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400">
-                    Twitch is not answering right now.
-                    <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
-                </div>
+                <UnavailableNotice v-if="channels.unavailable" @retry="retry" />
                 <p v-else-if="!channelList.items.value.length" class="text-sm text-gray-500 dark:text-zinc-400">No channels found.</p>
                 <ul v-else class="grid grid-cards gap-2">
                     <li v-for="channel in channelList.items.value" :key="channel.id">
@@ -142,22 +136,17 @@ function retry() {
                         </Link>
                     </li>
                 </ul>
-                <p v-if="channelList.failed.value" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
-                <LoadMore v-if="!channels.unavailable" :loading="channelList.loading.value" :done="channelList.done.value" @more="channelList.loadMore" />
+                <LoadMore v-if="!channels.unavailable" :loading="channelList.loading.value" :failed="channelList.failed.value" :done="channelList.done.value" @more="channelList.loadMore" />
             </section>
 
             <section class="space-y-3" aria-labelledby="search-categories">
                 <h2 id="search-categories" class="text-base font-semibold text-gray-900 dark:text-white">Categories</h2>
-                <div v-if="categories.unavailable" class="p-4 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400">
-                    Twitch is not answering right now.
-                    <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
-                </div>
+                <UnavailableNotice v-if="categories.unavailable" @retry="retry" />
                 <p v-else-if="!categoryList.items.value.length" class="text-sm text-gray-500 dark:text-zinc-400">No categories found.</p>
                 <div v-else class="grid grid-cols-3 sm:grid-tiles gap-4">
                     <CategoryTile v-for="category in categoryList.items.value" :key="category.id" :category="category" />
                 </div>
-                <p v-if="categoryList.failed.value" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
-                <LoadMore v-if="!categories.unavailable" :loading="categoryList.loading.value" :done="categoryList.done.value" @more="categoryList.loadMore" />
+                <LoadMore v-if="!categories.unavailable" :loading="categoryList.loading.value" :failed="categoryList.failed.value" :done="categoryList.done.value" @more="categoryList.loadMore" />
             </section>
         </template>
     </div>

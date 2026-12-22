@@ -6,6 +6,7 @@ import StreamCard from '@/components/StreamCard.vue';
 import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import CategoryTile from '@/components/CategoryTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
+import UnavailableNotice from '@/components/UnavailableNotice.vue';
 import { usePagedList } from '@/composables/usePagedList';
 import type { CategoryItem, LiveStream, Paged, StreamFilterValues } from '@/types';
 import { getJson } from '@/utils/getJson';
@@ -75,10 +76,7 @@ function setDensity(value: string) {
             >{{ t.label }}</Link>
         </nav>
 
-        <div v-if="unavailable" class="p-4 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400">
-            Twitch is not answering right now.
-            <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
-        </div>
+        <UnavailableNotice v-if="unavailable" @retry="retry" />
 
         <template v-else-if="tab === 'live'">
             <StreamFilterBar
@@ -109,8 +107,6 @@ function setDensity(value: string) {
             <CategoryTile v-for="category in items" :key="category.id" :category="category" />
         </div>
 
-        <p v-if="tab === 'categories' && failed" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
-
-        <LoadMore v-if="tab === 'categories' && !unavailable" :loading="loading" :done="done" @more="loadMore" />
+        <LoadMore v-if="tab === 'categories' && !unavailable" :loading="loading" :failed="failed" :done="done" @more="loadMore" />
     </div>
 </template>

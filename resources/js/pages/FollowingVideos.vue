@@ -4,6 +4,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import VideoTile from '@/components/VideoTile.vue';
+import UnavailableNotice from '@/components/UnavailableNotice.vue';
 import { useNow } from '@/composables/useNow';
 import { usePagedList } from '@/composables/usePagedList';
 import { videoTypes } from '@/utils';
@@ -66,10 +67,7 @@ function retry() {
                 <div v-for="i in 8" :key="i" class="aspect-video rounded-lg bg-gray-200 dark:bg-zinc-800 animate-pulse" aria-hidden="true"></div>
             </div>
 
-            <div v-else-if="videos === null" class="p-4 rounded-lg bg-gray-50 dark:bg-zinc-900 text-sm text-gray-600 dark:text-zinc-400">
-                Twitch is not answering right now.
-                <button type="button" class="ml-1 font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="retry">Retry</button>
-            </div>
+            <UnavailableNotice v-else-if="videos === null" @retry="retry" />
 
             <p v-else-if="!items.length" class="py-8 text-center text-sm text-gray-600 dark:text-zinc-400">No videos found.</p>
 
@@ -77,8 +75,7 @@ function retry() {
                 <div class="grid grid-cards gap-x-4 gap-y-6">
                     <VideoTile v-for="video in items" :key="video.id" :video="video" :now="now" />
                 </div>
-                <p v-if="failed" role="alert" class="text-sm text-red-600 dark:text-red-400 text-center">Could not load more. Try again.</p>
-                <LoadMore :loading="loading" :done="done" @more="loadMore" />
+                <LoadMore :loading="loading" :failed="failed" :done="done" @more="loadMore" />
             </template>
         </template>
     </div>

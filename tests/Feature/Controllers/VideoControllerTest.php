@@ -40,10 +40,7 @@ test('tracked tells whether the account follows the channel', function () {
 
     $this->get('/videos/2958742009')->assertInertia(fn ($page) => $page->where('tracked', false));
 
-    $channel = TrackedChannel::factory()->create(['user_login' => 'shroud', 'is_active' => false]);
-    $this->get('/videos/2958742009')->assertInertia(fn ($page) => $page->where('tracked', false));
-
-    $channel->update(['is_active' => true]);
+    TrackedChannel::factory()->create(['user_login' => 'shroud']);
     $this->get('/videos/2958742009')->assertInertia(fn ($page) => $page->where('tracked', true));
 });
 

@@ -25,7 +25,7 @@ class FollowingController extends Controller
     /** The Live tab: followed channels that are streaming now, plus the ones that are not. */
     public function index(Request $request, TwitchGqlService $twitch, ImageRelay $images): Response
     {
-        $channels = TrackedChannel::ownedBy($request->user())->where('is_active', true)->get();
+        $channels = TrackedChannel::ownedBy($request->user())->get();
         ['cards' => $cards, 'unavailable' => $unavailable] = $this->liveCards($request->user(), $channels, $twitch);
 
         $liveLogins = array_map(fn (array $c) => strtolower($c['user_login'] ?? ''), $cards);
@@ -50,11 +50,11 @@ class FollowingController extends Controller
         ]);
     }
 
-    /** The Channels tab: every followed channel, live or offline, active or paused. */
+    /** The Channels tab: every followed channel, live or offline. */
     public function channels(Request $request, TwitchGqlService $twitch, ImageRelay $images): Response
     {
         $all = TrackedChannel::ownedBy($request->user())->get();
-        ['cards' => $cards, 'unavailable' => $unavailable] = $this->liveCards($request->user(), $all->where('is_active', true), $twitch);
+        ['cards' => $cards, 'unavailable' => $unavailable] = $this->liveCards($request->user(), $all, $twitch);
 
         $liveLogins = array_map(fn (array $c) => strtolower($c['user_login'] ?? ''), $cards);
 
@@ -65,7 +65,6 @@ class FollowingController extends Controller
                 'login' => $c->user_login,
                 'display_name' => $c->user_name ?: $c->user_login,
                 'profile_image_url' => $images->url($c->getAttribute('profile_image_url')),
-                'is_active' => (bool) $c->is_active,
                 'is_live' => in_array(strtolower($c->user_login), $liveLogins, true),
             ])
             ->values()
@@ -78,10 +77,10 @@ class FollowingController extends Controller
         ]);
     }
 
-    /** The Videos tab: the newest videos of the active followed channels, loaded after the first render. */
+    /** The Videos tab: the newest videos of the followed channels, loaded after the first render. */
     public function videos(Request $request, TwitchGqlService $twitch, ImageRelay $images): Response
     {
-        $logins = $this->activeLogins($request->user());
+        $logins = $this->followedLogins($request->user());
 
         return Inertia::render('FollowingVideos', [
             'type' => $this->videoType($request) ?? 'all',
@@ -101,7 +100,7 @@ class FollowingController extends Controller
         $cursor = $request->query('cursor');
 
         try {
-            return response()->json($this->videoPage($request, $this->activeLogins($request->user()), is_string($cursor) ? $cursor : null, $twitch, $images));
+            return response()->json($this->videoPage($request, $this->followedLogins($request->user()), is_string($cursor) ? $cursor : null, $twitch, $images));
         } catch (TwitchUnavailable) {
             return response()->json(['error' => 'unavailable'], 503);
         }
@@ -134,9 +133,9 @@ class FollowingController extends Controller
     }
 
     /** @return list<string> */
-    private function activeLogins(User $user): array
+    private function followedLogins(User $user): array
     {
-        return TrackedChannel::ownedBy($user)->where('is_active', true)->pluck('user_login')->all();
+        return TrackedChannel::ownedBy($user)->pluck('user_login')->all();
     }
 
     /** The requested video type; null (all types) when it is missing or unknown. */

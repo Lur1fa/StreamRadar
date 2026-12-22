@@ -83,6 +83,7 @@ class ConfigImportService
             }
 
             foreach ($validated['channels'] ?? [] as $ch) {
+                unset($ch['is_active']); // Channels could be paused in older versions.
                 $ch['user_login'] = strtolower($ch['user_login']);
                 TrackedChannel::updateOrCreateFor($owner, ['twitch_user_id' => $ch['twitch_user_id']], collect($ch)->except('twitch_user_id')->toArray());
                 $counts['channels']++;

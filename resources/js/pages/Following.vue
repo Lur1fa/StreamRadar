@@ -137,7 +137,6 @@ function unfollow(channel: FollowingChannelRow) {
                         <p class="text-xs text-gray-600 dark:text-zinc-400">
                             <span v-if="channel.is_live" class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-red-700 text-white">Live</span>
                             <span v-else>Offline</span>
-                            <span v-if="!channel.is_active"> · Paused</span>
                         </p>
                     </div>
                     <button

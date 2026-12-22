@@ -74,7 +74,7 @@ class SyncController extends Controller
             'next_sync_at' => $next,
             'last_result' => $result,
             'categories_scanned' => Category::ownedBy($account)->where('is_active', true)->count(),
-            'channels_scanned' => TrackedChannel::ownedBy($account)->where('is_active', true)->count(),
+            'channels_scanned' => TrackedChannel::ownedBy($account)->count(),
             // The same streams the All categories badge counts.
             'streams_kept' => KeptStreams::query($account)->count(),
         ]);

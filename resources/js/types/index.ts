@@ -642,7 +642,6 @@ export interface FollowingChannelRow {
     login: string;
     display_name: string;
     profile_image_url: string | null;
-    is_active: boolean;
     is_live: boolean;
 }
 

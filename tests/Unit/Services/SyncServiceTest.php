@@ -304,7 +304,7 @@ test('sync returns SyncResult DTO', function () {
 
 // syncTrackedChannels()
 
-test('syncTrackedChannels returns empty result when no active channels', function () {
+test('syncTrackedChannels returns empty result when no channels are followed', function () {
     $twitch = $this->mock(TwitchGqlService::class);
     $this->mock(TwitchTrackerService::class);
     $sync = app(SyncService::class);

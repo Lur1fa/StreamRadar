@@ -3,9 +3,9 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
+use App\Support\SecurityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Starts a signed-in session the same way for every sign-in path (password,
@@ -29,6 +29,6 @@ final class SessionLogin
         $request->session()->put('auth.provider', $provider);
         $request->session()->put(self::STARTED_AT, now()->timestamp);
         $user->forceFill(['last_login_at' => now()])->save();
-        Log::notice('Signed in', ['user_id' => $user->id, 'provider' => $provider, 'ip' => $request->ip()]);
+        SecurityLog::event('Signed in', ['user_id' => $user->id, 'provider' => $provider]);
     }
 }

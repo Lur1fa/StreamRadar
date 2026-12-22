@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ChannelStats;
 use App\Support\Brand;
+use App\Support\Redactor;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -83,7 +84,7 @@ class TwitchTrackerService
             return $avgViewers;
         } catch (\Exception $e) {
             self::recordFailure();
-            Log::debug("TwitchTracker fetch failed for {$login}: {$e->getMessage()}");
+            Log::debug("TwitchTracker fetch failed for {$login}: ".Redactor::message($e->getMessage()));
 
             return $stats?->avg_viewers;
         }

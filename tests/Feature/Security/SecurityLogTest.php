@@ -22,17 +22,17 @@ test('signing in is logged with the account and address', function () {
 
     $lines = logged(fn () => $this->post('/login', ['email' => 'user@example.com', 'password' => 'correct horse battery staple']));
 
-    expect($lines)->toBe([['Signed in', ['user_id' => $user->id, 'provider' => 'local', 'ip' => '127.0.0.1']]]);
+    expect($lines)->toBe([['Signed in', ['user_id' => $user->id, 'provider' => 'local', 'by' => $user->id, 'ip' => '127.0.0.1']]]);
 });
 
 test('a failed sign-in is logged with the account it was aimed at, never with what was typed', function () {
     $user = User::factory()->create(['email' => 'user@example.com']);
 
     $known = logged(fn () => $this->post('/login', ['email' => 'user@example.com', 'password' => 'typed-secret']));
-    expect($known)->toBe([['Failed login attempt', ['user_id' => $user->id, 'ip' => '127.0.0.1']]]);
+    expect($known)->toBe([['Failed login attempt', ['user_id' => $user->id, 'by' => null, 'ip' => '127.0.0.1']]]);
 
     $unknown = logged(fn () => $this->post('/login', ['email' => 'ghost@example.com', 'password' => 'typed-secret']));
-    expect($unknown)->toBe([['Failed login attempt', ['user_id' => null, 'ip' => '127.0.0.1']]]);
+    expect($unknown)->toBe([['Failed login attempt', ['user_id' => null, 'by' => null, 'ip' => '127.0.0.1']]]);
 });
 
 test('account changes by an administrator are logged with who made them', function (string $method, array $data, string $message, array $details) {

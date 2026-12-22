@@ -433,7 +433,7 @@ class OidcService
         }
 
         if ($target === User::ROLE_USER && $user->isLastActiveAdmin()) {
-            Log::warning("OIDC role sync would demote the last administrator [{$user->email}]; keeping admin role.");
+            Log::warning('OIDC role sync would demote the last administrator; keeping admin role.', ['user_id' => $user->id]);
 
             return;
         }

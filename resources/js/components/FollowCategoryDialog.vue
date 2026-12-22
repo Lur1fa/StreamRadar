@@ -5,6 +5,7 @@ import { followCategory } from '@/composables/useFollow';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
 import { useModalFocus } from '@/composables/useModalFocus';
 import { requestErrorMessage, sizedImage } from '@/utils';
+import { getJson } from '@/utils/getJson';
 import SmartImage from '@/components/SmartImage.vue';
 
 interface SearchResult {
@@ -29,8 +30,7 @@ const panel = ref<HTMLElement | null>(null);
 const runSearch = useDebouncedFn(async () => {
     searching.value = true;
     try {
-        const { data } = await window.axios.get('/tracking/search', { params: { query: searchQuery.value } });
-        searchResults.value = Array.isArray(data) ? data : [];
+        searchResults.value = await getJson<SearchResult[]>(`/tracking/search?query=${encodeURIComponent(searchQuery.value)}`);
     } catch (e) {
         searchError.value = requestErrorMessage(e, 'Search failed');
     } finally {

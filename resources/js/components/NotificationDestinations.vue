@@ -9,6 +9,7 @@ import { useModalFocus } from '@/composables/useModalFocus';
 import { useNow } from '@/composables/useNow';
 import { useUnsaved } from '@/composables/useUnsaved';
 import { formatDate, relativeTime, requestErrorMessage } from '@/utils';
+import { postJson } from '@/utils/getJson';
 import type { DestinationType, DestinationTypeInfo, NotificationDestination } from '@/types';
 
 /** `types` is the server's list of destination types (DestinationType::forBrowser()). */
@@ -172,8 +173,7 @@ async function test(destination: NotificationDestination) {
     testing.value = destination.id;
     delete results[destination.id];
     try {
-        const { data } = await window.axios.post(`/settings/destinations/${destination.id}/test`);
-        results[destination.id] = data;
+        results[destination.id] = await postJson(`/settings/destinations/${destination.id}/test`);
     } catch (e) {
         results[destination.id] = {
             success: false,

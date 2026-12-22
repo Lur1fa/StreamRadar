@@ -4,6 +4,7 @@
  */
 
 import { atLeastViewers } from './format.ts';
+import { HttpError } from './getJson.ts';
 import type { DestinationType, DestinationTypeInfo, StreamFilterSet } from '@/types';
 
 // ── Twitch ──────────────────────────────────────────────────────────────
@@ -113,24 +114,16 @@ export function parseJson<T>(raw: string | null | undefined, fallback: T): T {
 
 // ── HTTP ────────────────────────────────────────────────────────────────
 
-interface HttpErrorLike {
-    response?: { status?: number; data?: { message?: unknown; error?: unknown } };
-    message?: unknown;
-}
-
-/** The message to show for a failed axios request. */
+/** The message to show for a failed getJson() or postJson(). */
 export function requestErrorMessage(
     error: unknown,
     fallback = 'Request failed.',
     tooManyRequests = 'Too many requests. Wait a minute and try again.',
 ): string {
-    const e = (error ?? {}) as HttpErrorLike;
-    if (e.response?.status === 429) return tooManyRequests;
-    if (e.response?.data?.error === 'unavailable') return 'Twitch is not answering. Try again in a moment.';
-    for (const candidate of [e.response?.data?.message, e.response?.data?.error, e.message]) {
-        if (typeof candidate === 'string' && candidate !== '') return candidate;
-    }
-    return fallback;
+    if (!(error instanceof HttpError)) return fallback;
+    if (error.status === 429) return tooManyRequests;
+    if (error.data?.error === 'unavailable') return 'Twitch is not answering. Try again in a moment.';
+    return [error.data?.message, error.data?.error].find((text): text is string => typeof text === 'string' && text !== '') ?? fallback;
 }
 
 // ── Lists ───────────────────────────────────────────────────────────────

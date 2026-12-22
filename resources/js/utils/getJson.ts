@@ -1,3 +1,17 @@
+import { xsrfToken } from '../csrf.ts';
+
+/** Thrown by getJson and postJson for an error status, with what the server answered. */
+export class HttpError extends Error {
+    readonly status: number;
+    readonly data: { message?: unknown; error?: unknown } | null;
+
+    constructor(status: number, data: HttpError['data']) {
+        super(String(status));
+        this.status = status;
+        this.data = data;
+    }
+}
+
 /** Thrown by appFetch when the session has ended; the browser is already on its way to the sign-in page. */
 export class SignedOutError extends Error {
     constructor() {
@@ -27,9 +41,21 @@ export async function appFetch(url: string, init: RequestInit = {}): Promise<Res
     return res;
 }
 
-/** GET a JSON endpoint of this app through appFetch(). Any error status throws an Error carrying the status code. */
-export async function getJson<T>(url: string): Promise<T> {
-    const res = await appFetch(url);
-    if (!res.ok) throw new Error(String(res.status));
+async function json<T>(res: Response): Promise<T> {
+    if (!res.ok) throw new HttpError(res.status, await res.json().catch(() => null));
     return res.json() as Promise<T>;
+}
+
+/** GET a JSON endpoint of this app through appFetch(). Any error status throws an HttpError. */
+export async function getJson<T>(url: string): Promise<T> {
+    return json<T>(await appFetch(url));
+}
+
+/** The same with a POST. */
+export async function postJson<T>(url: string, body: object = {}): Promise<T> {
+    return json<T>(await appFetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrfToken() },
+        body: JSON.stringify(body),
+    }));
 }

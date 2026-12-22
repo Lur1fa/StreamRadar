@@ -63,3 +63,10 @@ test('getJson returns the body and throws the status of a failure', async () => 
     answer(500);
     await assert.rejects(getJson('/x'), /500/);
 });
+
+test('a failure carries what the server answered', async () => {
+    answer(422, '{"message":"No."}');
+    await assert.rejects(getJson('/x'), { status: 422, data: { message: 'No.' } });
+    answer(502, '<html>');
+    await assert.rejects(getJson('/x'), { status: 502, data: null });
+});

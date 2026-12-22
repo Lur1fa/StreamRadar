@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Models\User;
+use App\Services\SyncService;
 use App\Services\Twitch\TwitchHealthCheck;
 use App\Services\Watch\PlayerTypes;
 use Illuminate\Http\UploadedFile;
@@ -381,3 +382,13 @@ test('flag choices are saved and shared', function () {
 test('flag choices must come from the list', function (array $map) {
     $this->from('/settings')->put('/settings', ['language_flags' => json_encode($map)])->assertSessionHasErrors('language_flags');
 })->with([[['en' => 'fr']], [['xx' => 'gb']]]);
+
+test('an import fetches the streams of what it added, and only that', function () {
+    Category::factory()->create(['filter_source' => 'custom', 'use_global_filters' => false]);
+    $sync = $this->mock(SyncService::class);
+    $sync->shouldReceive('syncCategory')->once()->withArgs(fn ($category) => $category->twitch_id === '509658');
+    $sync->shouldNotReceive('syncTrackedChannels');
+    $file = UploadedFile::fake()->createWithContent('backup.json', json_encode(['categories' => [['twitch_id' => '509658', 'name' => 'Just Chatting', 'filter_source' => 'custom']]]));
+
+    $this->post('/settings/import', ['file' => $file])->assertSessionHas('success');
+});

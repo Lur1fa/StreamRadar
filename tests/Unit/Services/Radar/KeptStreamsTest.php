@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\BlacklistRule;
 use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TrackedChannel;
@@ -66,4 +67,25 @@ test('prune follows a category\'s custom filters and pauses', function () {
     KeptStreams::prune(testOwner());
 
     expect(Stream::pluck('user_login')->all())->toBe(['runner']);
+});
+
+test('prune drops blocked streams whatever their capitals, also of a followed channel', function () {
+    $category = Category::factory()->create(['filter_source' => 'custom', 'use_global_filters' => false]);
+    Stream::factory()->forCategory($category)->create(['user_login' => 'tagged', 'tags' => ['English']]);
+    Stream::factory()->forCategory($category)->create(['user_login' => 'other', 'tags' => ['Deutsch']]);
+    Stream::factory()->create(['user_login' => 'followed', 'category_id' => null, 'tags' => ['ENGLISH']]);
+    TrackedChannel::factory()->create(['user_login' => 'followed']);
+    BlacklistRule::factory()->create(['type' => 'tag', 'value' => 'english']);
+
+    KeptStreams::prune(testOwner());
+
+    expect(Stream::pluck('user_login')->all())->toBe(['other']);
+});
+
+test('search finds a tag whatever its capitals', function () {
+    $category = Category::factory()->create();
+    Stream::factory()->forCategory($category)->create(['user_login' => 'tagged', 'tags' => ['English']]);
+    Stream::factory()->forCategory($category)->create(['user_login' => 'other', 'tags' => null]);
+
+    expect(KeptStreams::query(testOwner(), ['search' => 'english'])->pluck('user_login')->all())->toBe(['tagged']);
 });

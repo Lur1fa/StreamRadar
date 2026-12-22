@@ -17,7 +17,6 @@ use App\Services\ConfigImportService;
 use App\Services\Mail\SmtpSettings;
 use App\Services\Notifications\DestinationType;
 use App\Services\Radar\FilterChange;
-use App\Services\Radar\KeptStreams;
 use App\Services\Twitch\GqlClient;
 use App\Services\Twitch\TwitchHealthCheck;
 use App\Services\Watch\PlayerTypes;
@@ -190,7 +189,7 @@ class SettingsController extends Controller
         ]);
     }
 
-    public function import(Request $request, ConfigImportService $importer): RedirectResponse
+    public function import(Request $request, ConfigImportService $importer, FilterChange $filters): RedirectResponse
     {
         $request->validate(['file' => 'required|file|mimes:json|max:1024']);
 
@@ -202,7 +201,7 @@ class SettingsController extends Controller
         }
 
         try {
-            $counts = $importer->import($data, $request->user());
+            $counts = $filters->apply($request->user(), fn () => $importer->import($data, $request->user()));
         } catch (ValidationException $e) {
             $first = collect($e->errors())->flatten()->first();
 
@@ -217,8 +216,6 @@ class SettingsController extends Controller
         if ($notes !== '') {
             Log::warning('Configuration import left something out', ['warnings' => $importer->warnings()]);
         }
-
-        KeptStreams::prune($request->user());
 
         return back()->with('success', 'Configuration imported successfully'.($summary ? " ({$summary})." : '.').$notes);
     }

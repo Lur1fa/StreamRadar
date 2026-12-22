@@ -14,6 +14,7 @@ import PlayerSettings from '@/components/settings/PlayerSettings.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useElementHeight } from '@/composables/useElementHeight';
 import { bottomBar } from '@/composables/usePlayerHost';
+import { describeBackup } from '@/utils/backup';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useChipInput } from '@/composables/useChipInput';
 import { parseJson, requestErrorMessage } from '@/utils';
@@ -209,15 +210,28 @@ async function exportConfig() {
 
 const importFileInput = ref<HTMLInputElement | null>(null);
 function triggerImport() { importFileInput.value?.click(); }
-function handleImport(e: Event) {
-    const file = (e.target as HTMLInputElement).files?.[0];
+const importing = ref<{ file: File; summary: string } | null>(null);
+const importError = ref('');
+async function chooseImport(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
     if (!file) return;
+    importError.value = '';
+    const summary = describeBackup(await file.text().catch(() => ''));
+    input.value = ''; // The same file can be chosen again.
+    if (summary) importing.value = { file, summary };
+    else importError.value = `“${file.name}” is not a StreamRadar backup. Nothing was changed.`;
+}
+function runImport() {
+    if (!importing.value) return;
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', importing.value.file);
+    importing.value = null;
     router.post('/settings/import', formData as any, {
         preserveScroll: true,
         forceFormData: true,
         onSuccess: ({ props: { flash } }) => { if ((flash as Flash).success) nextTick(reloadForm); },
+        onError: (errors) => { importError.value = `Nothing was imported. ${Object.values(errors)[0] ?? ''}`; },
     });
 }
 
@@ -678,8 +692,9 @@ onMounted(() => {
                         class="px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors flex items-center gap-1.5">
                         <Upload class="w-4 h-4" /> Import
                     </button>
-                    <input ref="importFileInput" type="file" accept=".json" class="hidden" @change="handleImport" />
+                    <input ref="importFileInput" type="file" accept=".json" class="hidden" @change="chooseImport" />
                 </div>
+                <p v-if="importError" role="alert" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ importError }}</p>
             </div>
 
             <!-- Spacer for sticky bar -->
@@ -688,6 +703,8 @@ onMounted(() => {
     </div>
 
     <ConfirmModal :show="askingToLeave" title="Leave without saving?" message="Your changes to the settings have not been saved." confirm-label="Leave" cancel-label="Stay" @confirm="leave" @cancel="stay" />
+
+    <ConfirmModal :show="!!importing" :title="`Import “${importing?.file.name}”?`" :message="importing?.summary" confirm-label="Import" @confirm="runImport" @cancel="importing = null" />
 
     <!-- Sticky Save Bar -->
     <Transition

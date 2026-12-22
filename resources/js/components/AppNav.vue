@@ -47,7 +47,7 @@ function onSearchKey(event: KeyboardEvent) {
     }
 }
 
-const inputClass = 'w-full pl-9 pr-3 py-1.5 text-sm rounded-full bg-zinc-100 text-zinc-900 placeholder-zinc-600 border border-transparent focus:border-purple-500 focus:outline-none dark:bg-zinc-800 dark:text-white dark:placeholder-zinc-400';
+const inputClass = 'w-full pl-9 pr-3 py-1.5 text-sm rounded-full bg-zinc-100 text-zinc-900 placeholder-zinc-600 outline-none focus:ring-2 focus:ring-purple-500 dark:bg-zinc-800 dark:text-white dark:placeholder-zinc-400';
 </script>
 
 <template>

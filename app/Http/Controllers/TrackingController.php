@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
+use App\Rules\TwitchLanguageList;
 use App\Services\Radar\KeptStreams;
 use App\Services\Relay\ImageRelay;
 use App\Services\SyncService;
@@ -103,7 +104,7 @@ class TrackingController extends Controller
             'use_global_filters' => 'sometimes|boolean',
             'min_viewers' => 'nullable|integer|min:0',
             'min_avg_viewers' => 'nullable|integer|min:0',
-            'languages' => 'nullable|array',
+            'languages' => ['nullable', 'array', new TwitchLanguageList],
             'keywords' => 'nullable|array',
             'tags' => 'nullable|array',
             'filter_source' => 'sometimes|string|max:100',
@@ -135,7 +136,7 @@ class TrackingController extends Controller
             'tag' => ['required', 'string', 'max:100', Rule::unique('tag_filters', 'tag')->where('owner_id', $user->id)],
             'min_viewers' => 'nullable|integer|min:0',
             'min_avg_viewers' => 'nullable|integer|min:0',
-            'languages' => 'nullable|array',
+            'languages' => ['nullable', 'array', new TwitchLanguageList],
             'keywords' => 'nullable|array',
         ]);
 
@@ -150,7 +151,7 @@ class TrackingController extends Controller
         $validated = $request->validate([
             'min_viewers' => 'nullable|integer|min:0',
             'min_avg_viewers' => 'nullable|integer|min:0',
-            'languages' => 'nullable|array',
+            'languages' => ['nullable', 'array', new TwitchLanguageList],
             'keywords' => 'nullable|array',
         ]);
 

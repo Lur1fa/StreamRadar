@@ -252,3 +252,16 @@ test('an unexpected error is named in the test result instead of a bare "failed"
     expect($message)->toStartWith('Sending failed: RuntimeException: Something specific broke')
         ->not->toContain('secret-topic');
 });
+
+test('testing an e-mail destination without a mail server fails', function () {
+    config(['mail.default' => 'log']);
+    $destination = destination('email', ['to' => 'me@example.com']);
+
+    $this->postJson("/settings/destinations/{$destination->id}/test")
+        ->assertJson(['success' => false, 'message' => 'No mail server is set up yet. Set it up under Mail Server.']);
+
+    $this->actingAs(regularUser());
+    $theirs = destination('email', ['to' => 'me@example.com'], owner: auth()->user());
+    $this->postJson("/settings/destinations/{$theirs->id}/test")
+        ->assertJson(['success' => false, 'message' => 'No mail server is set up yet. Ask an administrator to set it up.']);
+});

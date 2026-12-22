@@ -113,7 +113,7 @@ const { input: kwInput, add: addKw, remove: removeKw } = useChipInput(() => glob
 
 const initialLangs = computed<string[]>(() => parseJson(props.settings.global_languages, []));
 const initialKws = computed<string[]>(() => parseJson(props.settings.global_keywords, []));
-const isFormDirty = computed(() => form.isDirty || JSON.stringify(globalLangs.value) !== JSON.stringify(initialLangs.value) || JSON.stringify(globalKws.value) !== JSON.stringify(initialKws.value));
+const isFormDirty = computed(() => form.isDirty || !!langInput.value.trim() || !!kwInput.value.trim() || JSON.stringify(globalLangs.value) !== JSON.stringify(initialLangs.value) || JSON.stringify(globalKws.value) !== JSON.stringify(initialKws.value));
 
 const { asking: askingToLeave, leave, stay } = useLeaveGuard(isFormDirty);
 
@@ -134,8 +134,10 @@ function reloadForm() {
     flagMap.value = parseJson(form.language_flags, {});
 }
 
-/** Put the chip lists back into the form before it is sent. */
+/** Put the chip lists back into the form before it is sent, with what was typed but not added yet. */
 function syncLists() {
+    addLang();
+    addKw();
     form.global_languages = JSON.stringify(globalLangs.value);
     form.global_keywords = JSON.stringify(globalKws.value);
 }

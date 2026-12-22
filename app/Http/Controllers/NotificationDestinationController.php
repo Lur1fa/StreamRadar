@@ -9,6 +9,7 @@ use App\Services\AlertService;
 use App\Services\Http\UnsafeUrlException;
 use App\Services\Notifications\DeliveryFailed;
 use App\Services\Notifications\DestinationType;
+use App\Services\Notifications\NoMailServer;
 use App\Services\Notifications\SampleAlerts;
 use App\Support\Redactor;
 use Illuminate\Http\Client\ConnectionException;
@@ -77,6 +78,10 @@ class NotificationDestinationController extends Controller
 
     private function failureMessage(Request $request, NotificationDestination $destination, Throwable $e): string
     {
+        if ($e instanceof NoMailServer) {
+            return $e->getMessage().($request->user()->isAdmin() ? ' Set it up under Mail Server.' : ' Ask an administrator to set it up.');
+        }
+
         $status = $e instanceof DeliveryFailed ? $e->status : null;
         $refused = in_array($status, [401, 403], true);
 

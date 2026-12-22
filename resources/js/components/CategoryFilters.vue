@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { RefreshCw, X } from 'lucide-vue-next';
+import FieldError from '@/components/FieldError.vue';
 import { useChipInput } from '@/composables/useChipInput';
 import { describeFilters } from '@/utils';
 import type { GlobalFilters, StreamFilterSet, TagFilter } from '@/types';
@@ -45,7 +46,13 @@ const { input: tagInput, add: addTag, remove: removeTag } = useChipInput(() => e
 const { input: langInput, add: addLang, remove: removeLang } = useChipInput(() => editForm.languages, v => (editForm.languages = v), { lowercase: true });
 const { input: kwInput, add: addKw, remove: removeKw } = useChipInput(() => editForm.keywords, v => (editForm.keywords = v));
 
+const errors = computed(() => Object.values(editForm.errors as Record<string, string>));
+
 function save() {
+    // Also what was typed but not added yet.
+    addTag();
+    addLang();
+    addKw();
     editForm.put(`/tracking/categories/${props.category.id}`, { preserveScroll: true, onSuccess: () => emit('saved') });
 }
 
@@ -143,6 +150,8 @@ const filterSourceOptions = computed(() => [
             <span v-for="tag in editForm.tags" :key="tag" class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[10px] bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 rounded-full">{{ tag }} <button type="button" :aria-label="`Remove ${tag}`" @click="removeTag(tag)" class="hover:text-red-500"><X class="w-2.5 h-2.5" /></button></span>
             <input aria-label="Add tag" v-model="tagInput" @keydown.enter.prevent="addTag" autocomplete="off" placeholder="add tag" class="w-20 px-2 py-0.5 text-xs rounded bg-transparent text-gray-600 dark:text-zinc-400 outline-none placeholder:text-gray-500 dark:placeholder:text-zinc-400 border-b border-gray-200 dark:border-zinc-700 focus:border-purple-500" />
         </div>
+
+        <FieldError v-for="message in errors" :key="message" :message="message" />
 
         <!-- Row 4: actions -->
         <div class="flex gap-2 pt-1">

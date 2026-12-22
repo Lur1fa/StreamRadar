@@ -23,7 +23,7 @@ test('the video page has relayed images and the Twitch link', function () {
             ->where('video.id', '2958742009')
             ->where('video.owner.login', 'shroud')
             ->where('video.category.name', 'Path of Exile 2')
-            ->where('startAt', 0)
+            ->where('startAt', null)
             ->where('twitchUrl', 'https://www.twitch.tv/videos/2958742009')
             ->where('unavailable', false));
 
@@ -61,7 +61,7 @@ test('an invalid id is 404 without asking Twitch', function () {
     Http::assertNothingSent();
 });
 
-test('t is clamped to the video length and non-numeric is 0', function (string $t, int $expected) {
+test('t is a time in the video, or nothing when it is not one', function (string $t, ?int $expected) {
     fakeVideo();
 
     $this->get('/videos/2958742009?t='.$t)
@@ -69,11 +69,18 @@ test('t is clamped to the video length and non-numeric is 0', function (string $
 })->with([
     'in range' => ['120', 120],
     'past the end' => ['999999', 20498],
-    'negative' => ['-5', 0],
-    'twitch style' => ['1h2m3s', 0],
-    'garbage' => ['abc', 0],
-    'decimal' => ['1.5', 0],
-    'huge' => ['99999999999999999999999', 0],
+    'the beginning' => ['0', 0],
+    'hours, minutes and seconds' => ['1h2m3s', 3723],
+    'with leading zeros' => ['01h02m03s', 3723],
+    'minutes only' => ['5m', 300],
+    'seconds only' => ['90s', 90],
+    'hours past the end' => ['99h', 20498],
+    'negative' => ['-5', null],
+    'garbage' => ['abc', null],
+    'wrong order' => ['3s2m', null],
+    'empty' => ['', null],
+    'decimal' => ['1.5', null],
+    'huge' => ['99999999999999999999999', null],
 ]);
 
 test('the metadata is cached briefly and shared', function () {

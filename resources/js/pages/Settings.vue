@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted } from 'vue';
+import { ref, computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue';
 import { Head, useForm, usePage, router, Link } from '@inertiajs/vue3';
 import { Key, RefreshCw, Check, ChevronDown, Filter, Mail, MessageSquare, MonitorPlay, X, Plus, Bell, Lock, Download, Upload, Eye } from 'lucide-vue-next';
 import LanguageBadge from '@/components/LanguageBadge.vue';
@@ -45,6 +45,13 @@ const page = usePage();
 // The miniplayer moves up while the save bar shows.
 const saveBar = ref<HTMLElement | null>(null);
 useElementHeight(saveBar, bottomBar);
+const setScrollRoom = (height: number) => document.documentElement.style.setProperty('--bottom-bar', `${height}px`);
+watch(bottomBar, (height) => {
+    setScrollRoom(height);
+    // The bar appears while someone types: keep their field above it.
+    if (height) document.activeElement?.scrollIntoView({ block: 'nearest' });
+});
+onBeforeUnmount(() => setScrollRoom(0));
 
 // Settings of the installation (Twitch connection, scanning, SMTP server) are shared
 // by all accounts and only an administrator sees or sends them. Everything
@@ -368,7 +375,7 @@ onMounted(() => {
             </div>
 
             <!-- Twitch connection (installation) -->
-            <div v-if="isAdmin" id="section-twitch" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div v-if="isAdmin" id="section-twitch" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-4">
                     <Key class="w-5 h-5 text-purple-500" />
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white">Twitch connection</h3>
@@ -431,7 +438,7 @@ onMounted(() => {
             </div>
 
             <!-- Sync (installation) -->
-            <div v-if="isAdmin" id="section-sync" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div v-if="isAdmin" id="section-sync" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center gap-2">
                         <RefreshCw class="w-5 h-5 text-purple-500" />
@@ -505,7 +512,7 @@ onMounted(() => {
             </div>
 
             <!-- Global Filters -->
-            <div id="section-filters" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div id="section-filters" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-1">
                     <Filter class="w-5 h-5 text-purple-500" />
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white">Filters</h3>
@@ -559,7 +566,7 @@ onMounted(() => {
             </div>
 
             <!-- Display -->
-            <div id="section-display" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div id="section-display" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-1">
                     <Eye class="w-5 h-5 text-purple-500" />
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white">Display</h3>
@@ -599,12 +606,12 @@ onMounted(() => {
             <PlayerSettings :player="form.player" :errors="(form.errors as Record<string, string>)" @change="changePrefs('player', $event)" />
 
             <!-- Notifications: the account's alert destinations -->
-            <div id="section-notifications" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div id="section-notifications" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <NotificationDestinations :destinations="destinations" :types="destinationTypes" :email-available="emailAvailable" />
             </div>
 
             <!-- Mail server (installation) -->
-            <div v-if="isAdmin" id="section-mail" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div v-if="isAdmin" id="section-mail" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-1">
                     <Mail class="w-5 h-5 text-purple-500" />
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white">Mail Server</h3>
@@ -663,7 +670,7 @@ onMounted(() => {
             </div>
 
             <!-- Access / Auth (installation) -->
-            <div v-if="isAdmin" id="section-auth" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div v-if="isAdmin" id="section-auth" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-4">
                     <Lock class="w-5 h-5 text-purple-500" />
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white">Access Control</h3>
@@ -684,7 +691,7 @@ onMounted(() => {
             </div>
 
             <!-- Backup (administrators) -->
-            <div v-if="isAdmin" id="section-backup" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div v-if="isAdmin" id="section-backup" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-4">
                     <Download class="w-5 h-5 text-purple-500" />
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white">Backup</h3>

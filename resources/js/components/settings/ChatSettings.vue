@@ -40,7 +40,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
 </script>
 
 <template>
-    <div id="section-chat" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-24">
+    <div id="section-chat" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
         <div class="flex items-center gap-2 mb-1">
             <MessageSquare class="w-5 h-5 text-purple-500" />
             <h3 class="text-lg font-bold text-gray-900 dark:text-white">Chat</h3>

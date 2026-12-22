@@ -1,6 +1,7 @@
+import { atLeastViewers } from './format.ts';
 import type { AlertRule, AlertRuleFields, Category, TitlePhrase } from '@/types';
 
-/** Sentences for the list of alert rules. Only type imports: tested with Node. */
+/** Sentences for the list of alert rules. No imports by alias: tested with Node. */
 
 type When = Pick<AlertRule, 'notify_on_stream_start' | 'notify_on_category_change' | 'category_tags' | 'category_ids'> & { category_id?: number | null; lost_category?: string | null };
 type OnlyIf = Pick<AlertRule, 'min_viewers' | 'min_avg_viewers' | 'language' | 'keywords'>;
@@ -48,7 +49,7 @@ export function missingChoices(
 /** "100+ viewers · en · title has “any%”"; '' when there is no condition. */
 export function describeOnlyIf(rule: OnlyIf): string {
     return [
-        rule.min_viewers && `${rule.min_viewers.toLocaleString()}+ viewers`,
+        rule.min_viewers && atLeastViewers(rule.min_viewers),
         rule.min_avg_viewers && `${rule.min_avg_viewers.toLocaleString()}+ on average`,
         rule.language,
         rule.keywords?.length && `title has ${quoteAll(rule.keywords)}`,

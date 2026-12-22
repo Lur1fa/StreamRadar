@@ -21,6 +21,7 @@ import { usePagedList } from '@/composables/usePagedList';
 import { useNow } from '@/composables/useNow';
 import type { RewindState } from '@/composables/usePlayerHost';
 import { usePrefs } from '@/composables/usePrefs';
+import { formatUptime } from '@/utils/format';
 import { clipPeriods, countLabel, relativeTime, categoryUrl, channelUrl, videoTypes } from '@/utils';
 import { formatTimestamp } from '@/utils/chatFormat';
 import { clock } from '@/utils/seekBar';
@@ -51,7 +52,7 @@ const props = defineProps<{
     blacklistRuleId: number | null;
 }>();
 
-const now = useNow(1000);
+const now = useNow();
 const { chat: chatPrefs, player: playerPrefs } = usePrefs();
 const sevenTvAvatar = useSevenTvAvatar(() => props.channel.id);
 const avatar = computed(() => sevenTvAvatar.value ?? props.channel.profile_image_url);
@@ -131,15 +132,7 @@ function reloadHome() {
     router.reload({ only: ['recentVideos', 'popularClips'] });
 }
 
-const uptime = computed(() => {
-    const started = stream.value?.started_at;
-    if (!started) return '';
-    const diff = Math.max(0, Math.floor((now.value - new Date(started).getTime()) / 1000));
-    const h = Math.floor(diff / 3600);
-    const m = Math.floor((diff % 3600) / 60);
-    const s = diff % 60;
-    return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(s).padStart(2, '0')}s`;
-});
+const uptime = computed(() => (stream.value?.started_at ? formatUptime(stream.value.started_at, now.value) : ''));
 
 /** The start time for the uptime's tooltip, with the date when it was not today; empty when the option is off. */
 const startedLabel = computed(() => {
@@ -296,7 +289,7 @@ function removeFromBlacklist() {
                             :aria-describedby="startedLabel ? describedby : undefined"
                         ><Clock class="w-3.5 h-3.5" />{{ uptime }}</span>
                     </PlayerTooltip>
-                    <span class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ channel.followers.toLocaleString() }} followers</span>
+                    <span class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ countLabel(channel.followers, 'follower') }}</span>
                 </div>
             </div>
         </header>

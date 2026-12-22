@@ -140,7 +140,7 @@ const matchParams = computed(() => {
     return params;
 });
 
-/** "Radar filters: Global (≥100 viewers · en)": what the radar applies to this category. */
+/** "Radar filters: Global (100+ viewers · en)": what the radar applies to this category. */
 const filterSummary = computed(() => {
     const followed = props.followed;
     if (!followed) return '';

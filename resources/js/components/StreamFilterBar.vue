@@ -4,6 +4,7 @@ import { ChevronDown, LayoutGrid, List, Search, Tag, X, Layers } from 'lucide-vu
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import { useMenu } from '@/composables/useMenu';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
+import { atLeastViewers } from '@/utils/format';
 import { byLanguageName, languageName } from '@/utils/languages';
 import type { StreamFilterValues } from '@/types';
 
@@ -83,7 +84,7 @@ const chips = computed(() => {
         for (const code of languages.value) out.push({ key: `lang-${code}`, label: languageName(code), remove: { languages: languages.value.filter((c) => c !== code) } });
     }
     if (props.controls.tag && props.values.tag) out.push({ key: 'tag', label: `Tag: ${props.values.tag}`, remove: { tag: null } });
-    if (props.controls.minViewers && props.values.min_viewers) out.push({ key: 'viewers', label: `Viewers ≥ ${Number(props.values.min_viewers).toLocaleString()}`, remove: { min_viewers: null } });
+    if (props.controls.minViewers && props.values.min_viewers) out.push({ key: 'viewers', label: atLeastViewers(Number(props.values.min_viewers)), remove: { min_viewers: null } });
     if (props.controls.hideMature && props.values.hide_mature) out.push({ key: 'mature', label: 'No mature streams', remove: { hide_mature: false } });
     return out;
 });
@@ -156,7 +157,7 @@ const menu = 'absolute z-30 mt-1 p-1.5 rounded-xl bg-white dark:bg-zinc-900 shad
 
             <div v-if="controls.minViewers" class="relative">
                 <button type="button" :class="[control, values.min_viewers ? active : idle]" :aria-expanded="open === 'viewers'" @click.stop="toggle('viewers')">
-                    <template v-if="values.min_viewers">Viewers ≥ {{ Number(values.min_viewers).toLocaleString() }}</template>
+                    <template v-if="values.min_viewers">{{ atLeastViewers(Number(values.min_viewers)) }}</template>
                     <template v-else>Viewers: any</template>
                     <ChevronDown class="w-4 h-4" aria-hidden="true" />
                 </button>

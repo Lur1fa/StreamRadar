@@ -49,7 +49,7 @@ watch(() => props.flash, present, { immediate: true, deep: true });
                 <CheckCircle v-if="type === 'success'" class="w-5 h-5 shrink-0" />
                 <AlertCircle v-else class="w-5 h-5 shrink-0" />
                 <span>{{ message }}</span>
-                <button @click="visible = false" class="ml-auto p-0.5 hover:opacity-70">
+                <button type="button" aria-label="Close message" @click="visible = false" class="ml-auto p-0.5 hover:opacity-70">
                     <X class="w-4 h-4" />
                 </button>
             </div>

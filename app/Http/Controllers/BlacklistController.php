@@ -44,10 +44,16 @@ class BlacklistController extends Controller
         $value = $type === BlacklistRule::CHANNEL ? strtolower($validated['value']) : $validated['value'];
         $extra = [];
 
+        $unknown = false;
+
         // Channels get their Twitch id and avatar when Twitch knows them.
-        if ($type === BlacklistRule::CHANNEL && ($user = $lookup->tryFind($value))) {
-            $extra = ['twitch_user_id' => $user['id'], 'profile_image_url' => $user['profile_image_url']];
-            $value = $user['login'];
+        if ($type === BlacklistRule::CHANNEL) {
+            $user = rescue(fn () => $lookup->find($value), false, report: false); // False: Twitch did not answer.
+            $unknown = $user === null;
+            if ($user) {
+                $extra = ['twitch_user_id' => $user['id'], 'profile_image_url' => $user['profile_image_url']];
+                $value = $user['login'];
+            }
         }
 
         $owner = $request->user();
@@ -65,14 +71,16 @@ class BlacklistController extends Controller
             BlacklistRule::TAG => Stream::ownedBy($owner)->whereJsonContains('tags', $value)->delete(),
         };
 
-        $message = "Blocked \"{$value}\".";
+        $flash = $unknown
+            ? ['error' => "Twitch has no channel \"{$value}\". It is on your list anyway, but check the spelling."]
+            : ['success' => "Blocked \"{$value}\"."];
 
         // From the blacklist page, go to the rule's tab; otherwise stay on the current page.
         if (str_contains($request->headers->get('referer', ''), '/blacklist')) {
-            return redirect()->route('blacklist.index', ['tab' => self::TABS[$type]])->with('success', $message);
+            return redirect()->route('blacklist.index', ['tab' => self::TABS[$type]])->with($flash);
         }
 
-        return back()->with('success', $message);
+        return back()->with($flash);
     }
 
     public function destroy(BlacklistRule $blacklist): RedirectResponse

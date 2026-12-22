@@ -30,6 +30,20 @@ test('POST /blacklist creates a channel rule lowercased', function () {
     $this->assertDatabaseHas('blacklist_rules', ['type' => 'channel', 'value' => 'mychannel']);
 });
 
+test('POST /blacklist says when Twitch has no such channel', function () {
+    $this->mock(TwitchGqlService::class)->shouldReceive('getUsers')->andReturn([]);
+
+    $this->post('/blacklist', ['type' => 'channel', 'value' => 'typo'])
+        ->assertSessionHas('error', 'Twitch has no channel "typo". It is on your list anyway, but check the spelling.');
+});
+
+test('POST /blacklist blocks what was typed when Twitch does not answer', function () {
+    $this->mock(TwitchGqlService::class)->shouldReceive('getUsers')->andThrow(new RuntimeException('down'));
+
+    $this->post('/blacklist', ['type' => 'channel', 'value' => 'someone'])->assertSessionHas('success', 'Blocked "someone".');
+    $this->assertDatabaseHas('blacklist_rules', ['type' => 'channel', 'value' => 'someone']);
+});
+
 test('POST /blacklist creates a keyword rule', function () {
     $this->post('/blacklist', [
         'type' => 'keyword',

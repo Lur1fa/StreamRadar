@@ -18,18 +18,19 @@ StreamRadar watches the categories and channels you pick, checks for new streams
 
 - **Follow categories** — follow Twitch game categories (e.g. "Just Chatting", "Fortnite")
 - **Follow channels** — follow specific Twitch channels regardless of what they stream
-- **Watch** — open any live stream in StreamRadar with its chat, read-only. Video, chat and images are relayed by your server, so Twitch only ever sees your server, never your browser
+- **Watch** — open any live stream in StreamRadar with its chat, read-only. Video, chat and images are relayed by your server, so Twitch only ever sees your server, never your browser. On channels that keep past broadcasts you can **rewind** a live stream, with the chat of that moment
 - **Channel pages like Twitch** — a big player with chat on the right (collapsible), the channel's info and **Follow** button below it, and **Home**, **About**, **Schedule**, **Videos** and **Clips** tabs. **Theatre mode** (the player button or Alt+T, Esc to leave) hides everything but the player and chat
 - **Miniplayer** — leave a playing stream, past broadcast or clip and it plays on in the corner; click it to go back. **Settings → Player** turns it off
 - **Past broadcasts and clips** — play a past broadcast (VOD) with **chapters**, preview pictures on the seek bar, **playback speed** and a read-only **chat replay** that follows the player, or open a clip; both have the channel's **Follow** button. A past broadcast opens where you stopped, on any device. Category pages get a **Clips** tab next to **Live**
 - **Browse** — top categories, category pages with language and tag filters (and a **Follow** button), and search for live streams, channels and categories. Your blacklist applies to all of it; a blacklisted channel's page still opens, with a note and a **Remove from blacklist** button
 - **Following** — **Live** shows your followed channels that are live and the past broadcasts you can **continue watching**, **Videos** their newest past broadcasts, highlights and uploads, **Categories** your followed categories with their matching streams (and an **All categories** view of every stream the radar keeps, with sorting, grouping and filtering), and **Channels** your followed channels
-- **Alerts** — get notified when streams go live via ntfy, email, Discord, Telegram, or generic webhook
+- **Alerts** — get notified when streams go live via ntfy, email, Discord, Telegram, or generic webhook. **Don't alert if** keeps a rule quiet by title, tag or channel (reruns, for example), and **presets** hold settings you use in several rules
+- **Chat settings** — text size and spacing, timestamps, 7TV, BetterTTV and FrankerFaceZ emotes and badges, hidden phrases, highlights, and how deleted messages look (**Settings → Chat**)
 - **Blacklist** — block channels, keywords, or tags from appearing in results
 - **Dark / Light mode** — system-aware theme with manual toggle
 - **Pin streams** — pin your favorites to the top
-- **Export / Import** — backup and restore all your settings
-- **Self-hosted** — your data stays on your machine, SQLite database, no external services required
+- **Export / Import** — administrators can back up and restore the installation's settings and their own account: followed categories and channels, filters, blacklist, alerts, presets and destinations. Passwords and tokens, history and watch positions are not included
+- **Self-hosted** — your data stays on your machine, SQLite database, no account at another service required. Your server reads public data from Twitch, from 7TV, BetterTTV, FrankerFaceZ and Chatterino for chat, and from twitchtracker.com if you filter by average viewers
 
 ---
 
@@ -157,7 +158,9 @@ You can also open a category from **Browse** or search and click **Follow** on i
 
 Add the destinations under **Settings → Notifications** first. A rule sends to every enabled destination of each type it has switched on.
 
-Settings you use often can be kept as a preset (**Alerts → Presets**) and added to any rule, such as "No reruns".
+**Don't alert if** keeps a rule quiet when the title contains a word, a Twitch tag matches, or the stream is from a channel you name. Capitals and fancy letters make no difference, and **Try a title** shows what a title would do.
+
+Settings you use often can be kept as a preset (**Alerts → Presets**) and added to any rule, such as "No reruns". A rule gets a copy, so changing the preset later leaves the rule as it is.
 
 Followed channels and alerts work as before. Alerts can include a `{watch_url}` field that links to the channel page inside StreamRadar.
 
@@ -170,7 +173,9 @@ Click a live stream to open `/channel/<login>`: the player and the chat run insi
 - **Channel page.** **Home** shows recent broadcasts, popular clips of the week and the About section; **About** shows the channel's description, panels and social links; **Schedule** (only for channels that publish one) lists upcoming streams by day in your local time. About and the Home rows load after the player, so a slow Twitch never holds up the stream. Panel images are relayed like every other image, and links open in a new tab. Theatre mode and the collapsed chat are remembered per browser, for channels, past broadcasts and clips together; leaving the page brings the top bar back.
 - **Unofficial API.** StreamRadar reads Twitch's public website API (anonymously, without developer keys). That API is unofficial, using it is against Twitch's terms, and it can break whenever Twitch changes it.
 - **Ads.** Ads are avoided by asking Twitch for the stream as other player types, popout first, and moving to the next type when one shows an ad or cannot be fetched (a skipped type is retried after an hour). The order is configurable in Settings. Ad chunks are always removed, so the picture freezes for the second or so a switch takes, and for the whole break if every type shows ads. This is best effort: an unrecognised playlist plays as Twitch sends it, ads included.
-- **Player shortcuts.** Space or K play/pause, M mute, F fullscreen, Up/Down volume, Left/Right seek 10 s and < > playback speed (videos only), Alt+T theatre mode, Esc closes the menu, then leaves theatre mode. Hover a control to see its shortcut. The quality menu also has a **Video stats** panel (resolution, bitrate, buffer, latency, dropped frames, source) that is remembered per browser.
+- **Rewinding.** While Twitch records a broadcast, its live stream has a seek bar back to the start of the recording. Chat then shows the messages of that moment, and **Go live** takes you back. Channels that don't keep past broadcasts can't be rewound.
+- **Average viewers.** Filters and alert rules by average viewers ask twitchtracker.com about each channel, at most once a day. If it doesn't answer, the current viewer count is used.
+- **Player shortcuts.** Space or K play/pause, M mute, F fullscreen, Up/Down volume, Left/Right seek 10 s (videos, and live streams that can be rewound), < > playback speed (videos only), Alt+T theatre mode, Esc closes the menu, then leaves theatre mode. Hover a control to see its shortcut. The quality menu also has a **Video stats** panel (resolution, bitrate, buffer, latency, dropped frames, source) that is remembered per browser.
 - **Chat.** Chat is read-only. One anonymous connection, held by the server, joins every watched channel, and chat is fanned out to browsers through Laravel Reverb. Scrolling up pauses chat and shows how many messages came in since; click that button or scroll back down to resume.
 - **Bandwidth.** Each viewer's video passes through the server, so traffic is about the stream bitrate times the number of viewers, both in from Twitch and out to the viewers: roughly 3.4 Mbit/s per viewer at 720p60 and 8.5 Mbit/s at 1080p60.
 - **Past broadcasts and clips.** The **Videos** tab lists a channel's videos (past broadcasts, highlights or uploads, with a type filter), and a VOD page (`/videos/<id>`) plays one in the channel page's layout, with chat replay beside it; seeking jumps the chat to the new position. Chapters are the broadcast's category changes; **Settings → Player** can also split the seek bar at them. Parts that Twitch muted are dashed on the bar. Preview pictures come from Twitch through the relay and are missing while a broadcast is still being recorded. The **Clips** tab lists the channel's most-viewed clips (the last week by default, or pick a period), and `/clip/<slug>` plays one in the same player and layout, with chat replay while Twitch still has the past broadcast. Chat replay is fetched from Twitch on demand. Subscriber-only or deleted videos show a message instead of a player. VODs are not ad-filtered. Past-broadcast and clip links stay valid for 6 hours, so a page left open can be paused and resumed.
@@ -269,7 +274,7 @@ The redirect URI is `https://your-host/auth/oidc/callback`. SSO is additive: loc
 
 ## Tech stack
 
-- **Backend:** Laravel 13, PHP 8.4, SQLite
+- **Backend:** Laravel 13, PHP 8.6, SQLite
 - **Frontend:** Vue 3, Inertia.js 3, Tailwind CSS v4, TypeScript
 - **Icons:** Lucide
 - **Watching:** Twitch web GraphQL API, nginx relay for video and images, hls.js, Laravel Reverb and Echo for chat

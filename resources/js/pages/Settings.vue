@@ -650,8 +650,8 @@ onMounted(() => {
                 <div class="space-y-3 text-xs text-gray-500 dark:text-zinc-400">
                     <p>
                         Signing in is always required. Accounts and roles are managed on the
-                        <Link href="/users" class="text-purple-600 dark:text-purple-400 hover:underline">Users</Link> page;
-                        change your own password under <Link href="/account" class="text-purple-600 dark:text-purple-400 hover:underline">Account</Link>.
+                        <Link href="/users" class="text-purple-600 dark:text-purple-400 underline">Users</Link> page;
+                        change your own password under <Link href="/account" class="text-purple-600 dark:text-purple-400 underline">Account</Link>.
                         Single sign-on (OpenID Connect) is configured on the server through <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400">OIDC_*</code> environment variables.
                     </p>
                     <p>

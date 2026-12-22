@@ -156,7 +156,7 @@ const types = Object.keys(typeConfig);
                     </p>
                     <p v-else-if="event.title" class="text-xs text-gray-500 dark:text-zinc-400 truncate mt-0.5">
                         {{ event.title }}
-                         <span v-if="event.category_name" class="text-gray-500 dark:text-zinc-400">—</span> <Link v-if="event.category_name" :href="categoryUrl(event.category_name)" class="text-purple-600 dark:text-purple-400 hover:underline">{{ event.category_name }}</Link>
+                         <span v-if="event.category_name" class="text-gray-500 dark:text-zinc-400">—</span> <Link v-if="event.category_name" :href="categoryUrl(event.category_name)" class="text-purple-600 dark:text-purple-400 underline">{{ event.category_name }}</Link>
                         <span v-if="event.metadata?.rule_names" class="text-amber-700 dark:text-amber-400"> ({{ event.metadata.rule_names.join(', ') }})</span>
                         <span v-else-if="event.metadata?.rule_name" class="text-amber-700 dark:text-amber-400"> ({{ event.metadata.rule_name }})</span>
                     </p>

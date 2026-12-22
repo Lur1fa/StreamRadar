@@ -46,6 +46,7 @@ class FollowingController extends Controller
             'live' => array_map(StreamCardData::from(...), $cards),
             'offline' => $offline,
             'continueWatching' => WatchPosition::row($request->user()),
+            'followsNothing' => $channels->isEmpty() && ! Category::ownedBy($request->user())->exists(),
             'unavailable' => $unavailable,
         ]);
     }

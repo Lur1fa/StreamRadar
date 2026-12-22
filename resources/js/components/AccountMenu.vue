@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { Bell, ShieldBan, Clock, Settings, Users, UserCircle, LogOut, Sun, Moon, Monitor } from 'lucide-vue-next';
 import { useAuth } from '@/composables/useAuth';
+import { useMenu } from '@/composables/useMenu';
 import { useTheme } from '@/composables/useTheme';
 import type { PageProps } from '@/types';
 
@@ -10,10 +11,7 @@ const page = usePage<PageProps>();
 const { user, isAdmin } = useAuth();
 const { theme, setTheme } = useTheme();
 
-const open = ref(false);
-const root = ref<HTMLElement | null>(null);
-const button = ref<HTMLButtonElement | null>(null);
-const panel = ref<HTMLElement | null>(null);
+const { open, root, button, panel, toggle, close, onButtonKey, onPanelKey } = useMenu();
 
 const initial = computed(() => (user.value?.name?.trim()?.[0] ?? '?').toUpperCase());
 const app = computed(() => page.props.app);
@@ -24,84 +22,9 @@ const themes = [
     { value: 'system', label: 'System', icon: Monitor },
 ] as const;
 
-function items(): HTMLElement[] {
-    return Array.from(panel.value?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]') ?? []);
-}
-
-async function openMenu() {
-    open.value = true;
-    await nextTick();
-    items()[0]?.focus();
-}
-
-function close(refocus = false) {
-    if (!open.value) return;
-    open.value = false;
-    if (refocus) button.value?.focus();
-}
-
-function toggle() {
-    if (open.value) close();
-    else openMenu();
-}
-
-function onButtonKey(event: KeyboardEvent) {
-    if (event.key === 'ArrowDown' && !open.value) {
-        event.preventDefault();
-        openMenu();
-    }
-}
-
-function onPanelKey(event: KeyboardEvent) {
-    const list = items();
-    const i = list.indexOf(document.activeElement as HTMLElement);
-    if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        list[(i + 1) % list.length]?.focus();
-    } else if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        list[(i - 1 + list.length) % list.length]?.focus();
-    } else if (event.key === 'Home') {
-        event.preventDefault();
-        list[0]?.focus();
-    } else if (event.key === 'End') {
-        event.preventDefault();
-        list[list.length - 1]?.focus();
-    } else if (event.key === ' ' && (event.target as HTMLElement).tagName === 'A') {
-        // Space activates links like buttons, as the menu pattern expects.
-        event.preventDefault();
-        (event.target as HTMLElement).click();
-    } else if (event.key === 'Tab') {
-        // Hand focus back to the button first so Tab continues from the bar, not the document start.
-        close(true);
-    }
-}
-
-function onDocKey(event: KeyboardEvent) {
-    if (event.key !== 'Escape' || !open.value) return;
-    // Page-level Escape handlers (theatre mode) must not also fire.
-    event.preventDefault();
-    event.stopPropagation();
-    close(true);
-}
-
-function onDocPointer(event: MouseEvent) {
-    if (open.value && root.value && !root.value.contains(event.target as Node)) close();
-}
-
 let offNavigate: (() => void) | undefined;
-onMounted(() => {
-    // Capture phase, so this runs before page handlers on document/window bubbling.
-    document.addEventListener('keydown', onDocKey, true);
-    document.addEventListener('mousedown', onDocPointer);
-    offNavigate = router.on('navigate', () => close());
-});
-onBeforeUnmount(() => {
-    document.removeEventListener('keydown', onDocKey, true);
-    document.removeEventListener('mousedown', onDocPointer);
-    offNavigate?.();
-    offNavigate = undefined;
-});
+onMounted(() => { offNavigate = router.on('navigate', () => close()); });
+onBeforeUnmount(() => offNavigate?.());
 
 const itemClass = 'flex w-full items-center gap-2.5 px-3 py-2 text-sm text-left text-gray-700 hover:bg-gray-100 focus:bg-gray-100 focus:outline-none dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus:bg-zinc-800';
 </script>

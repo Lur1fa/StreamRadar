@@ -50,6 +50,7 @@ class AlertController extends Controller
             ->unique()->values();
 
         return Inertia::render('Alerts', [
+            'tab' => self::option($request, 'tab', ['rules', 'presets'], 'rules'),
             'alertRules' => $alertRules,
             'alertPresets' => AlertPreset::ownedBy($user)->orderBy('name')->get(['id', 'name', 'parts']),
             'categories' => $categories,

@@ -1,36 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { usePage } from '@inertiajs/vue3';
+import TabRow from '@/components/TabRow.vue';
 
 const page = usePage();
-
-const tabs = [
-    { name: 'Live', href: '/following', exact: true },
-    { name: 'Videos', href: '/following/videos', exact: false },
-    { name: 'Categories', href: '/following/categories', exact: false },
-    { name: 'Channels', href: '/following/channels', exact: false },
-];
-
 const path = computed(() => page.url.split('?')[0]);
+const under = (href: string) => path.value === href || path.value.startsWith(`${href}/`);
 
-function isActive(tab: (typeof tabs)[number]) {
-    return tab.exact ? path.value === tab.href : path.value === tab.href || path.value.startsWith(tab.href + '/');
-}
+const tabs = computed(() => [
+    { label: 'Live', href: '/following', active: path.value === '/following' },
+    { label: 'Videos', href: '/following/videos', active: under('/following/videos') },
+    { label: 'Categories', href: '/following/categories', active: under('/following/categories') },
+    { label: 'Channels', href: '/following/channels', active: under('/following/channels') },
+]);
 </script>
 
 <template>
-    <nav aria-label="Following" class="flex gap-1 border-b border-gray-200 dark:border-zinc-800">
-        <Link
-            v-for="tab in tabs"
-            :key="tab.href"
-            :href="tab.href"
-            :aria-current="isActive(tab) ? 'page' : undefined"
-            :class="[
-                'px-2.5 sm:px-4 py-2 -mb-px text-sm font-medium border-b-2 transition-colors',
-                isActive(tab)
-                    ? 'border-purple-600 text-purple-700 dark:border-purple-400 dark:text-purple-300'
-                    : 'border-transparent text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white',
-            ]"
-        >{{ tab.name }}</Link>
-    </nav>
+    <TabRow label="Following" :tabs="tabs" />
 </template>

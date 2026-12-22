@@ -28,6 +28,7 @@ import { getJson } from '@/utils/getJson';
 import type { RequestPayload } from '@inertiajs/core';
 import type { Channel, ChannelAboutData, ClipItem, Paged, VideoItem } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
+import TabRow from '@/components/TabRow.vue';
 import UnavailableNotice from '@/components/UnavailableNotice.vue';
 
 defineOptions({ layout: AppLayout });
@@ -157,7 +158,7 @@ const tabs = computed(() => [
     ...(about.value?.schedule.length || props.tab === 'schedule' ? [{ key: 'schedule', label: 'Schedule' }] : []),
     { key: 'videos', label: 'Videos' },
     { key: 'clips', label: 'Clips' },
-]);
+].map((t) => ({ label: t.label, href: tabHref(t.key), active: props.tab === t.key })));
 
 const tabHref = (key: string) => `${channelUrl(props.channel.login)}?tab=${key}`;
 
@@ -312,22 +313,7 @@ function removeFromBlacklist() {
             </button>
         </div>
 
-        <nav class="flex gap-1 overflow-x-auto border-b border-gray-200 dark:border-zinc-800" aria-label="Channel sections">
-            <Link
-                v-for="t in tabs"
-                :key="t.key"
-                :href="tabHref(t.key)"
-                preserve-state
-                preserve-scroll
-                :aria-current="tab === t.key ? 'page' : undefined"
-                :class="['shrink-0 px-4 py-2 text-sm font-medium -mb-px border-b-2 transition-colors',
-                    tab === t.key
-                        ? 'border-purple-600 text-purple-700 dark:border-purple-400 dark:text-purple-400'
-                        : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white']"
-            >
-                {{ t.label }}
-            </Link>
-        </nav>
+        <TabRow label="Channel sections" :tabs="tabs" same-page />
 
         <template v-if="tab === 'home'">
             <section v-for="row in homeRows" :key="row.key" :aria-labelledby="`home-${row.key}`" class="space-y-3">

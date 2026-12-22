@@ -31,7 +31,7 @@ class BlacklistController extends Controller
             'channels' => BlacklistRule::ownedBy($user)->channels()->orderByDesc('created_at')->get(),
             'keywords' => BlacklistRule::ownedBy($user)->keywords()->orderByDesc('created_at')->get(),
             'tags' => BlacklistRule::ownedBy($user)->tags()->orderByDesc('created_at')->get(),
-            'tab' => $request->input('tab', 'channels'),
+            'tab' => self::option($request, 'tab', array_values(self::TABS), 'channels'),
         ]);
     }
 

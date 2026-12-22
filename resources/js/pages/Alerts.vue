@@ -2,6 +2,7 @@
 import { ref, computed, nextTick, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Plus, Bell, Bookmark } from 'lucide-vue-next';
+import TabRow from '@/components/TabRow.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AlertRuleForm from '@/components/AlertRuleForm.vue';
@@ -24,6 +25,7 @@ import type { AlertPreset, AlertPresetPart, AlertRule, AlertRuleFields, AlertTem
 defineOptions({ layout: AppLayout });
 
 const props = defineProps<{
+    tab: 'rules' | 'presets';
     alertRules: AlertRule[];
     alertPresets: AlertPreset[];
     categories: Category[];
@@ -79,18 +81,10 @@ function fieldsOf(rule: AlertRule): AlertRuleFields {
 const categoryIds = computed(() => props.categories.map(c => c.id));
 
 // ── Tabs ────────────────────────────────────────────────────────────
-const tab = ref<'rules' | 'presets'>('rules');
 const tabs = computed(() => [
-    { key: 'rules', label: 'Rules', count: props.alertRules.length },
-    { key: 'presets', label: 'Presets', count: props.alertPresets.length },
-] as const);
-
-async function otherTab(event: KeyboardEvent) {
-    const list = event.currentTarget as HTMLElement;
-    tab.value = tab.value === 'rules' ? 'presets' : 'rules';
-    await nextTick();
-    list.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
-}
+    { label: 'Rules', href: '/alerts', active: props.tab === 'rules', count: props.alertRules.length },
+    { label: 'Presets', href: '/alerts?tab=presets', active: props.tab === 'presets', count: props.alertPresets.length },
+]);
 
 // ── New alert ───────────────────────────────────────────────────────
 const showForm = ref(false);
@@ -101,10 +95,10 @@ function openForm(preset?: AlertPreset) {
     Object.assign(form, blankRule());
     if (preset) applyPreset(form, preset, categoryIds.value);
     form.clearErrors();
-    tab.value = 'rules';
     editingId.value = null;
     newOpened.value++;
     showForm.value = true;
+    if (props.tab !== 'rules') router.get('/alerts', {}, { preserveState: true });
 }
 
 function submit() {
@@ -201,16 +195,9 @@ const formProps = computed(() => ({
             <Plus class="w-4 h-4" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
         </button>
     </div>
-    <div role="tablist" aria-label="Alerts" class="mt-3 mb-5 flex gap-1 border-b border-gray-200 dark:border-zinc-800" @keydown.left.prevent="otherTab" @keydown.right.prevent="otherTab">
-        <button v-for="t in tabs" :id="`alerts-tab-${t.key}`" :key="t.key" type="button" role="tab" :aria-selected="tab === t.key" aria-controls="alerts-panel" :tabindex="tab === t.key ? 0 : -1"
-            :class="['px-4 py-2 -mb-px text-sm font-medium border-b-2 transition-colors', tab === t.key
-                ? 'border-purple-600 text-purple-700 dark:border-purple-400 dark:text-purple-300'
-                : 'border-transparent text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white']" @click="tab = t.key">
-            {{ t.label }} <span class="ml-1 text-xs opacity-80">{{ t.count }}</span>
-        </button>
-    </div>
+    <TabRow label="Alerts" :tabs="tabs" same-page class="mt-3 mb-5" />
 
-    <div id="alerts-panel" role="tabpanel" :aria-labelledby="`alerts-tab-${tab}`">
+    <div>
         <template v-if="tab === 'rules'">
             <div v-if="showForm" class="mb-4 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
                 <h2 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New alert</h2>

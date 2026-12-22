@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import { AlertTriangle, BellOff, CirclePause, Copy, EllipsisVertical, Pencil, Trash2 } from 'lucide-vue-next';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import { iconButton } from '@/components/alerts/styles';
+import { useMenu } from '@/composables/useMenu';
 import { destinationChannels, relativeTime } from '@/utils';
 import { describeExclude, describeOnlyIf, describeTrigger, describeWhere } from '@/utils/alertRules';
 import type { AlertRule, Category } from '@/types';
@@ -17,43 +18,7 @@ const notIf = computed(() => describeExclude(props.rule.exclude));
 
 const lost = computed(() => typeof props.rule.lost_category === 'string');
 
-const open = ref(false);
-const root = ref<HTMLElement | null>(null);
-const button = ref<HTMLButtonElement | null>(null);
-const panel = ref<HTMLElement | null>(null);
-
-async function toggleMenu() {
-    open.value = !open.value;
-    if (!open.value) return;
-    await nextTick();
-    panel.value?.querySelector<HTMLElement>('button')?.focus();
-}
-
-function pick(action: () => void) {
-    open.value = false;
-    button.value?.focus();
-    action();
-}
-
-function onMenuKey(event: KeyboardEvent) {
-    if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        open.value = false;
-        button.value?.focus();
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        const items = Array.from(panel.value?.querySelectorAll<HTMLElement>('button') ?? []);
-        const i = items.indexOf(document.activeElement as HTMLElement);
-        items[(i + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
-    }
-}
-
-function onDocPointer(event: MouseEvent) {
-    if (open.value && !root.value?.contains(event.target as Node)) open.value = false;
-}
-onMounted(() => document.addEventListener('mousedown', onDocPointer));
-onBeforeUnmount(() => document.removeEventListener('mousedown', onDocPointer));
+const { open, root, button, panel, toggle, pick, onButtonKey, onPanelKey } = useMenu();
 
 const strong = 'font-medium text-gray-800 dark:text-zinc-200';
 const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 dark:text-zinc-300 hover:bg-gray-100 focus:bg-gray-100 dark:hover:bg-zinc-800 dark:focus:bg-zinc-800 outline-none';
@@ -77,8 +42,8 @@ const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gr
             </div>
             <div ref="root" class="relative flex shrink-0">
                 <button type="button" :class="iconButton" :data-edit="rule.id" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="w-4 h-4" /></button>
-                <button ref="button" type="button" :class="iconButton" :aria-label="`More actions for ${rule.name}`" aria-haspopup="menu" :aria-expanded="open" @click="toggleMenu"><EllipsisVertical class="w-4 h-4" /></button>
-                <div v-if="open" ref="panel" role="menu" class="absolute right-0 top-10 z-20 w-44 overflow-hidden rounded-xl bg-white dark:bg-zinc-900 py-1 shadow-lg ring-1 ring-black/5 dark:ring-white/10" @keydown="onMenuKey" @keydown.tab="open = false">
+                <button ref="button" type="button" :class="iconButton" :aria-label="`More actions for ${rule.name}`" aria-haspopup="menu" :aria-expanded="open" @click="toggle" @keydown="onButtonKey"><EllipsisVertical class="w-4 h-4" /></button>
+                <div v-if="open" ref="panel" role="menu" class="absolute right-0 top-10 z-20 w-44 overflow-hidden rounded-xl bg-white dark:bg-zinc-900 py-1 shadow-lg ring-1 ring-black/5 dark:ring-white/10" @keydown="onPanelKey">
                     <button type="button" role="menuitem" :class="item" @click="pick(() => emit('duplicate'))"><Copy class="w-4 h-4" />Duplicate</button>
                     <slot name="menu" :item="item" :pick="pick" />
                     <button type="button" role="menuitem" :class="[item, 'text-red-600! dark:text-red-400!']" @click="pick(() => emit('delete'))"><Trash2 class="w-4 h-4" />Delete</button>

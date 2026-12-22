@@ -33,6 +33,15 @@ if [ ! -f /app/database/database.sqlite ]; then
 fi
 chown www-data:www-data /app/database/database.sqlite
 
+# SQLite keeps recent writes in files next to the database. With only the database file
+# mounted, those stay in the container and are lost with it.
+if grep -q " /app/database/database.sqlite " /proc/self/mountinfo; then
+    echo "" >&2
+    echo "  WARNING: only the file database.sqlite is mounted, so an update can lose recent changes." >&2
+    echo "  Stop the container, then mount the folder it is in: /path/to/folder:/app/database" >&2
+    echo "" >&2
+fi
+
 # Fix storage permissions
 mkdir -p /app/storage/logs /app/storage/framework/sessions /app/storage/framework/views /app/storage/framework/cache
 

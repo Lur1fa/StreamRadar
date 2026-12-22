@@ -55,6 +55,8 @@ Open **http://localhost:8080** in your browser. The database and migrations are 
 
 Keep `.env` readable only by you (`chmod 600 .env`), and store the key and the database backups in different places: whoever has both can read the stored secrets.
 
+**Mount the folder, not the file.** With a volume of your own, mount a folder to `/app/database`. If only `database.sqlite` is mounted, SQLite's `-wal` file stays inside the container, and what it holds is lost when an update replaces the container. The log warns about this at the start.
+
 **Backing up the database.** SQLite runs in WAL mode, so recent writes can sit in `database.sqlite-wal` (and `-shm`) next to the main file. A file-copy backup must include those files, or take a consistent copy with `sqlite3 database/database.sqlite ".backup backup.sqlite"`. Tuning through the environment: `DB_BUSY_TIMEOUT` (ms), `DB_JOURNAL_MODE`, `DB_SYNCHRONOUS`, `DB_TRANSACTION_MODE`.
 
 **Create the first administrator.** StreamRadar requires a login and ships with no default account. On first start it prints a one-time setup token to the container log:
@@ -234,6 +236,8 @@ php artisan user:move-data old-admin@example.com you@example.com
 The command lists what it will move and asks before doing it. It refuses if the target account already has followed categories, alerts or other data of its own, unless you add `--replace`, which deletes that data first.
 
 Admins manage accounts under **Users**, or from the command line (`user:create`, `user:password`, `user:role`, `user:list`, `user:delete`). The last administrator can never be demoted, disabled or deleted, so you cannot lock yourself out.
+
+**Upgrading an older `docker-compose.yml`.** An update replaces the image, not your compose file. For the reduced privileges, copy `security_opt`, `cap_drop` and `cap_add` from the current [docker-compose.yml](docker-compose.yml) into yours.
 
 **Upgrading to the Twitch frontend (chat).** An existing host `.env` copied from an older `.env.example` may contain `BROADCAST_CONNECTION=log`, which silently disables live chat. Remove that line or set `BROADCAST_CONNECTION=reverb`, then run `docker compose up -d`.
 

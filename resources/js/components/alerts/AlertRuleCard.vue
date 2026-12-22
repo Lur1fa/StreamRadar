@@ -64,7 +64,7 @@ const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gr
         <div class="flex items-start gap-4 p-4">
             <ToggleSwitch :model-value="rule.is_active && !lost" :disabled="lost" :aria-label="`${rule.name}: on`" class="mt-0.5" @update:model-value="emit('toggle')" />
             <div :class="['min-w-0 flex-1 space-y-1 text-sm text-gray-600 dark:text-zinc-400 break-words', !rule.is_active && 'opacity-60']">
-                <h3 class="font-semibold text-gray-900 dark:text-white">{{ rule.name }}</h3>
+                <h2 class="font-semibold text-gray-900 dark:text-white">{{ rule.name }}</h2>
                 <p><span :class="strong">{{ rule.streamer_login ? `@${rule.streamer_login}` : 'Anyone' }}</span> {{ describeTrigger(rule) }} in <span :class="strong">{{ describeWhere(rule, categories) }}</span></p>
                 <p v-if="lost" class="flex items-start gap-1.5 text-amber-700 dark:text-amber-400"><CirclePause aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" /><span class="min-w-0">Paused: you don’t follow its only category anymore. <button type="button" class="font-medium underline" @click="emit('edit')">Choose where it applies</button></span></p>
                 <p v-if="onlyIf">Only if {{ onlyIf }}</p>
@@ -76,7 +76,7 @@ const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gr
                 </p>
             </div>
             <div ref="root" class="relative flex shrink-0">
-                <button type="button" :class="iconButton" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="w-4 h-4" /></button>
+                <button type="button" :class="iconButton" :data-edit="rule.id" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="w-4 h-4" /></button>
                 <button ref="button" type="button" :class="iconButton" :aria-label="`More actions for ${rule.name}`" aria-haspopup="menu" :aria-expanded="open" @click="toggleMenu"><EllipsisVertical class="w-4 h-4" /></button>
                 <div v-if="open" ref="panel" role="menu" class="absolute right-0 top-10 z-20 w-44 overflow-hidden rounded-xl bg-white dark:bg-zinc-900 py-1 shadow-lg ring-1 ring-black/5 dark:ring-white/10" @keydown="onMenuKey" @keydown.tab="open = false">
                     <button type="button" role="menuitem" :class="item" @click="pick(() => emit('duplicate'))"><Copy class="w-4 h-4" />Duplicate</button>

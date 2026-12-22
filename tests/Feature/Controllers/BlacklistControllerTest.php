@@ -116,3 +116,18 @@ test('POST /blacklist handles duplicate gracefully', function () {
 
     expect(BlacklistRule::where('value', 'existing')->count())->toBe(1);
 });
+
+test('blocking and unblocking offer a way back', function () {
+    $this->post('/blacklist', ['type' => 'keyword', 'value' => 'rerun']);
+    $rule = BlacklistRule::firstOrFail();
+    expect(session('undo'))->toBe(['method' => 'delete', 'url' => "/blacklist/{$rule->id}"]);
+
+    $this->delete("/blacklist/{$rule->id}");
+    expect(session('undo'))->toBe(['method' => 'post', 'url' => '/blacklist', 'data' => ['type' => 'keyword', 'value' => 'rerun']]);
+});
+
+test('blocking what is already blocked has nothing to undo', function () {
+    BlacklistRule::factory()->create(['type' => 'keyword', 'value' => 'rerun']);
+
+    $this->post('/blacklist', ['type' => 'keyword', 'value' => 'rerun'])->assertSessionMissing('undo');
+});

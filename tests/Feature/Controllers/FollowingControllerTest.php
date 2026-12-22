@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\BlacklistRule;
+use App\Models\Category;
 use App\Models\TrackedChannel;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -245,4 +246,12 @@ test('videos tab degrades when twitch is unavailable', function () {
     $this->get('/following/videos')->assertOk()
         ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload->where('videos', null)));
     $this->getJson('/following/videos/more?cursor=30')->assertStatus(503);
+});
+
+test('the Live tab says when an account follows nothing yet', function () {
+    $this->get('/following')->assertInertia(fn ($page) => $page->where('followsNothing', true));
+
+    Category::factory()->create();
+
+    $this->get('/following')->assertInertia(fn ($page) => $page->where('followsNothing', false));
 });

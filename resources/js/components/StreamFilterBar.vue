@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { ChevronDown, LayoutGrid, List, Search, Tag, X, Layers } from 'lucide-vue-next';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
@@ -49,7 +49,12 @@ const open = ref<'languages' | 'viewers' | 'sort' | null>(null);
 const root = ref<HTMLElement | null>(null);
 function toggle(menu: 'languages' | 'viewers' | 'sort') { open.value = open.value === menu ? null : menu; }
 function onDocumentClick(e: MouseEvent) { if (open.value && root.value && !root.value.contains(e.target as Node)) open.value = null; }
-function onKeydown(e: KeyboardEvent) { if (e.key === 'Escape' && open.value) { open.value = null; } }
+/** The focused item goes away with its menu: focus goes back to the button that opened it. */
+function close() {
+    root.value?.querySelector<HTMLElement>('button[aria-expanded="true"]')?.focus();
+    open.value = null;
+}
+function onKeydown(e: KeyboardEvent) { if (e.key === 'Escape' && open.value) close(); }
 onMounted(() => { document.addEventListener('click', onDocumentClick); });
 onBeforeUnmount(() => { document.removeEventListener('click', onDocumentClick); });
 
@@ -69,7 +74,7 @@ watch(() => props.values.min_viewers, (v) => { viewersInput.value = v ?? ''; });
 function applyViewers() {
     const n = parseInt(String(viewersInput.value), 10);
     emit('change', { min_viewers: Number.isFinite(n) && n > 0 ? String(n) : null });
-    open.value = null;
+    close();
 }
 
 const sortLabel = computed(() => props.sortOptions.find((o) => o.value === props.values.sort)?.label ?? props.sortOptions[0]?.label ?? '');
@@ -85,6 +90,14 @@ const chips = computed(() => {
     if (props.controls.hideMature && props.values.hide_mature) out.push({ key: 'mature', label: 'No mature streams', remove: { hide_mature: false } });
     return out;
 });
+/** A removed chip takes focus with it: go on at the next chip, or at the first control. */
+async function removeChip(index: number) {
+    emit('change', chips.value[index].remove);
+    await nextTick();
+    if (document.activeElement !== document.body) return;
+    const left = root.value?.querySelectorAll<HTMLElement>('[data-chip]') ?? [];
+    (left[Math.min(index, left.length - 1)] ?? root.value?.querySelector<HTMLElement>('input, button'))?.focus();
+}
 function clearAll() {
     const patch: StreamFilterValues = {};
     if (props.controls.languages) patch.languages = [];
@@ -172,7 +185,7 @@ const menu = 'absolute z-30 mt-1 p-1.5 rounded-xl bg-white dark:bg-zinc-900 shad
                 <div v-if="open === 'sort'" :class="[menu, 'right-0 w-52']" role="menu">
                     <button v-for="o in sortOptions" :key="o.value" type="button" role="menuitemradio" :aria-checked="values.sort === o.value"
                         :class="['w-full text-left px-2 py-1.5 text-sm rounded-md', values.sort === o.value ? 'bg-purple-50 text-purple-800 dark:bg-purple-500/15 dark:text-purple-200' : 'text-gray-800 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800']"
-                        @click="emit('change', { sort: o.value }); open = null">{{ o.label }}</button>
+                        @click="emit('change', { sort: o.value }); close()">{{ o.label }}</button>
                 </div>
             </div>
             <span v-else-if="sortNote" class="text-sm text-gray-600 dark:text-zinc-400">{{ sortNote }}</span>
@@ -194,9 +207,9 @@ const menu = 'absolute z-30 mt-1 p-1.5 rounded-xl bg-white dark:bg-zinc-900 shad
 
         <div v-if="summary || chips.length" class="flex flex-wrap items-center gap-1.5 min-h-7">
             <span v-if="summary" class="mr-1 text-sm text-gray-600 dark:text-zinc-400">{{ summary }}</span>
-            <button v-for="chip in chips" :key="chip.key" type="button" :aria-label="`Remove ${chip.label}`"
+            <button v-for="(chip, i) in chips" :key="chip.key" type="button" data-chip :aria-label="`Remove ${chip.label}`"
                 class="inline-flex items-center gap-1 h-6 pl-2.5 pr-1.5 text-xs font-medium rounded-full bg-purple-100 text-purple-800 hover:bg-purple-200 dark:bg-purple-500/15 dark:text-purple-200 dark:hover:bg-purple-500/25"
-                @click="emit('change', chip.remove)">
+                @click="removeChip(i)">
                 {{ chip.label }} <X class="w-3 h-3" aria-hidden="true" />
             </button>
             <button v-if="chips.length > 1" type="button" class="ml-1 text-xs font-semibold text-gray-600 dark:text-zinc-400 hover:underline" @click="clearAll">Clear all</button>

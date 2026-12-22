@@ -133,6 +133,7 @@ const sortedStreams = computed(() => {
 
 const isGrouped = computed(() => props.allowGroup && groupMode.value === 'category');
 const isEmpty = computed(() => props.streams.length === 0);
+const isFiltered = computed(() => !!(props.filters.search || props.filters.languages?.length || props.filters.min_viewers || props.filters.hide_mature));
 const visibleStreams = computed(() => sortedStreams.value.slice(0, visibleCount.value));
 const hasMore = computed(() => visibleCount.value < sortedStreams.value.length);
 function showMore() { visibleCount.value += BATCH; }
@@ -193,8 +194,15 @@ const sortOptions = [
             </template>
         </StreamFilterBar>
 
+        <!-- Nothing matches what was typed or chosen in the bar -->
+        <div v-if="isEmpty && isFiltered" class="text-center py-20">
+            <Video class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" aria-hidden="true" />
+            <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No streams match your search and filters</h3>
+            <button type="button" class="mt-3 px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="applyFilters({ search: null, languages: [], min_viewers: null, hide_mature: false })">Clear search and filters</button>
+        </div>
+
         <!-- Empty -->
-        <slot v-if="isEmpty" name="empty">
+        <slot v-else-if="isEmpty" name="empty">
             <div class="text-center py-20">
                 <Video class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
                 <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No streams found</h3>

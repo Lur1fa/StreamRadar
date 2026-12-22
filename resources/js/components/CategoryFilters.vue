@@ -148,7 +148,7 @@ const filterSourceOptions = computed(() => [
         <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-xs text-gray-500 dark:text-zinc-400">Tags:</span>
             <span v-for="tag in editForm.tags" :key="tag" class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[10px] bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 rounded-full">{{ tag }} <button type="button" :aria-label="`Remove ${tag}`" @click="removeTag(tag)" class="hover:text-red-500"><X class="w-2.5 h-2.5" /></button></span>
-            <input aria-label="Add tag" v-model="tagInput" @keydown.enter.prevent="addTag" autocomplete="off" placeholder="add tag" class="w-20 px-2 py-0.5 text-xs rounded bg-transparent text-gray-600 dark:text-zinc-400 outline-none placeholder:text-gray-500 dark:placeholder:text-zinc-400 border-b border-gray-200 dark:border-zinc-700 focus:border-purple-500" />
+            <input aria-label="Add tag" v-model="tagInput" @keydown.enter.prevent="addTag" autocomplete="off" placeholder="add tag" class="w-20 px-2 py-0.5 text-xs rounded bg-transparent text-gray-600 dark:text-zinc-400 outline-none placeholder:text-gray-500 dark:placeholder:text-zinc-400 ring-1 ring-gray-200 dark:ring-zinc-700 focus:ring-2 focus:ring-purple-500" />
         </div>
 
         <FieldError v-for="message in errors" :key="message" :message="message" />

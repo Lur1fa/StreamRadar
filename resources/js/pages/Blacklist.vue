@@ -65,7 +65,7 @@ function removeRule(rule: BlacklistRule) {
 <template>
     <Head title="Blocked" />
 
-    <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6">Blocked</h2>
+    <h1 class="text-xl font-bold text-gray-900 dark:text-white mb-6">Blocked</h1>
 
     <!-- Tabs -->
     <div class="flex gap-2 mb-6">
@@ -99,6 +99,7 @@ function removeRule(rule: BlacklistRule) {
             data-bwignore
             data-form-type="other"
             :placeholder="currentPlaceholder()"
+            :aria-label="currentPlaceholder().replace('...', '')"
             class="flex-1 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"
         />
         <button type="submit" :disabled="!inputValue.trim()"
@@ -110,7 +111,7 @@ function removeRule(rule: BlacklistRule) {
     <!-- Empty -->
     <div v-if="itemsFor(activeTab).length === 0" class="text-center py-16">
         <ShieldBan class="w-16 h-16 mx-auto text-gray-300 dark:text-zinc-700" :stroke-width="1" />
-        <h3 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No {{ activeTab }} blocked</h3>
+        <h2 class="mt-4 text-lg font-semibold text-gray-700 dark:text-zinc-300">No {{ activeTab }} blocked</h2>
         <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">
             {{ activeTab === 'channels' ? 'Blocked channels won\'t appear in stream results.' :
                activeTab === 'keywords' ? 'Streams with blocked keywords in title will be hidden.' :
@@ -133,7 +134,7 @@ function removeRule(rule: BlacklistRule) {
                 <p v-else class="text-sm font-medium text-gray-900 dark:text-white">{{ item.value }}</p>
             </div>
             <span class="text-xs text-gray-500 dark:text-zinc-400 shrink-0 hidden sm:block">{{ formatDate(item.created_at, { year: 'numeric', month: 'short', day: 'numeric' }) }}</span>
-            <button @click="removeRule(item)" class="shrink-0 p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+            <button type="button" :aria-label="`Remove ${item.value} from the blacklist`" @click="removeRule(item)" class="shrink-0 p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
                 <Trash2 class="w-4 h-4" />
             </button>
         </div>

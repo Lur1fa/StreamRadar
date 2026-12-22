@@ -230,6 +230,15 @@ function retry() {
     load();
 }
 
+const disconnected = computed(() => !!page.props.realtime && !connected.value && (everConnected.value || firstAttemptFailed.value));
+/** What a screen reader hears about the chat itself. */
+const status = computed(() => {
+    if (state.value === 'loading') return 'Loading chat';
+    if (state.value === 'missing') return 'Chat is not available for this channel';
+    if (state.value === 'unavailable') return 'Chat is unavailable right now';
+    return disconnected.value ? 'Live chat disconnected, reconnecting' : '';
+});
+
 onMounted(load);
 onBeforeUnmount(() => {
     disposed = true;
@@ -238,7 +247,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div :class="['flex flex-col bg-white dark:bg-zinc-900 overflow-hidden', fill ? 'h-full' : 'h-[420px] lg:h-[600px] rounded-xl shadow-sm dark:shadow-none']">
+    <div role="region" aria-label="Chat" :class="['flex flex-col bg-white dark:bg-zinc-900 overflow-hidden', fill ? 'h-full' : 'h-[420px] lg:h-[600px] rounded-xl shadow-sm dark:shadow-none']">
         <div class="flex items-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400 border-b border-gray-200 dark:border-zinc-800">
             <span class="flex-1">Chat</span>
             <button
@@ -256,6 +265,8 @@ onBeforeUnmount(() => {
             <slot name="actions" />
         </div>
 
+        <p role="status" class="sr-only">{{ status }}</p>
+
         <div v-if="chips.length" class="flex flex-wrap gap-1 px-2 py-1.5 border-b border-gray-200 dark:border-zinc-800">
             <span v-for="c in chips" :key="c" class="px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 rounded">{{ c }}</span>
         </div>
@@ -267,10 +278,11 @@ onBeforeUnmount(() => {
             <button type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg text-white bg-purple-600 hover:bg-purple-500" @click="retry">Retry</button>
         </div>
         <div v-else class="relative flex-1 min-h-0">
-            <div v-if="page.props.realtime && !connected && (everConnected || firstAttemptFailed)" class="absolute top-0 inset-x-0 z-10 px-2 py-1 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">
+            <div v-if="disconnected" class="absolute top-0 inset-x-0 z-10 px-2 py-1 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">
                 Live chat disconnected — reconnecting…
             </div>
-            <div ref="scroller" v-bind="lookAttrs" class="h-full overflow-y-auto py-1" @scroll.passive="onScroll" @wheel.passive="onWheel" @keydown="onNameKeydown">
+            <!-- A log, but silent: a busy chat would never stop talking. -->
+            <div ref="scroller" v-bind="lookAttrs" role="log" aria-live="off" aria-label="Chat messages" class="h-full overflow-y-auto py-1" @scroll.passive="onScroll" @wheel.passive="onWheel" @keydown="onNameKeydown">
                 <template v-for="(item, i) in shown" :key="item.id || undefined">
                     <ChatLine v-if="item.type === 'message'" :message="item" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :deleted="item.deleted" :highlight="highlightOf(item)" :source="roomOf(item.source_room_id)" :clickable="chat?.user_card" :tabbable="item.id === newestId" @open-user="openCard(item, $event)" />
                     <template v-else>

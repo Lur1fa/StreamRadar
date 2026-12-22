@@ -965,7 +965,8 @@ onBeforeUnmount(() => {
             @error="onVideoError"
         ></video>
 
-        <div v-if="loading && !failed" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <p role="status" class="sr-only">{{ loading && !failed ? 'Loading video' : '' }}</p>
+        <div v-if="loading && !failed" aria-hidden="true" class="absolute inset-0 flex items-center justify-center pointer-events-none">
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
         </div>
 
@@ -999,7 +1000,7 @@ onBeforeUnmount(() => {
 
         <VideoStats v-if="showStats && !mini" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
 
-        <div v-if="failed" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
+        <div v-if="failed" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
             <p class="text-sm font-medium">{{ failureMessage }}</p>
             <button v-if="failureRetry && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-purple-600 hover:bg-purple-500 transition-colors" @click="retry">Retry</button>
             <button v-if="rewound && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-zinc-900 hover:bg-purple-100 transition-colors" @click="goLive()">Go live</button>

@@ -40,6 +40,11 @@
     grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
 }
 
+/* What gets focus must not end up behind the top bar, or behind the save bar in Settings (--bottom-bar). */
+html {
+    scroll-padding-block: 4rem calc(var(--bottom-bar, 0px) + 1rem);
+}
+
 /* Borderless inputs and selects */
 input[type="text"],
 input[type="number"],

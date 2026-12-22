@@ -91,7 +91,7 @@ function applyFilters(patch: StreamFilterValues) {
         if (v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0)) delete params[k];
     });
     visibleCount.value = BATCH;
-    router.get(props.url, params as Record<string, string>, { preserveState: true, preserveScroll: true });
+    router.get(props.url, params as Record<string, string>, { replace: true, preserveState: true, preserveScroll: true });
 }
 
 const barValues = computed<StreamFilterValues>(() => ({

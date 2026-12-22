@@ -38,10 +38,12 @@ test('a stored mail server is applied, with the defaults for what is left unset'
 
 test('the settings page shows the values the application uses', function () {
     $this->actingAs(adminUser())->get('/settings')->assertInertia(fn ($page) => $page
+        ->where('settings.global_min_viewers', '0')
+        ->where('emailAvailable', false)
+    );
+    $this->get('/settings/admin')->assertInertia(fn ($page) => $page
         ->where('settings.sync_frequency_minutes', '5')
         ->where('settings.smtp_host', null)
         ->where('settings.smtp_port', '587')
-        ->where('emailAvailable', false)
-        ->where('serverKeys', Setting::SERVER_KEYS)
     );
 });

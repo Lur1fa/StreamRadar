@@ -213,7 +213,8 @@ Route::middleware('auth')->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'can:admin'])->group(function () {
-    // Installation settings and backup
+    // Installation settings (saved with PUT /settings) and backup
+    Route::get('/settings/admin', [SettingsController::class, 'admin'])->name('settings.admin');
     Route::get('/settings/export', [SettingsController::class, 'export'])->name('settings.export');
     Route::post('/settings/import', [SettingsController::class, 'import'])->middleware('throttle:follow')->name('settings.import');
     Route::post('/settings/test-twitch', [SettingsController::class, 'testTwitch'])->middleware('throttle:settings-tests')->name('settings.test-twitch');

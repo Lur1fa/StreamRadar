@@ -27,8 +27,8 @@ test('the pages without a limiter are the ones that never ask Twitch', function 
     expect(unlimited(signedInRoutes('GET')))->toBe([
         'account.show', 'alerts.index', 'blacklist.index', 'broadcasting/auth',
         'channel.search', 'dashboard', 'following.all', 'following.categories',
-        'history.index', 'settings.export', 'settings.index', 'sync.status',
-        'tracking.index', 'users.index',
+        'history.index', 'settings.admin', 'settings.export', 'settings.index',
+        'sync.status', 'tracking.index', 'users.index',
     ]);
 });
 

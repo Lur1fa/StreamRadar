@@ -1,0 +1,83 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, type Component } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import TabRow from '@/components/TabRow.vue';
+import { useAuth } from '@/composables/useAuth';
+import { scrollBehavior } from '@/utils/motion';
+
+/** The frame of the Settings pages: their tabs, for administrators, and a menu of the page's sections (`section-<id>` in the slot). */
+const props = defineProps<{ sections: readonly { id: string; label: string; icon: Component }[] }>();
+
+const page = usePage();
+const { isAdmin } = useAuth();
+const path = computed(() => page.url.split(/[?#]/)[0]);
+const tabs = computed(() => [
+    { label: 'Your settings', href: '/settings', active: path.value === '/settings' },
+    { label: 'Admin settings', href: '/settings/admin', active: path.value === '/settings/admin' },
+]);
+
+const activeSection = ref(props.sections[0].id);
+
+function scrollTo(id: string) {
+    activeSection.value = id;
+    document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+}
+
+let observer: IntersectionObserver | undefined;
+onMounted(() => {
+    observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+            if (entry.isIntersecting) activeSection.value = entry.target.id.replace('section-', '');
+        }
+    }, { rootMargin: '-100px 0px -60% 0px' });
+    for (const { id } of props.sections) {
+        const el = document.getElementById(`section-${id}`);
+        if (el) observer.observe(el);
+    }
+});
+onBeforeUnmount(() => observer?.disconnect());
+</script>
+
+<template>
+    <TabRow v-if="isAdmin" label="Settings" :tabs="tabs" class="mb-6" />
+
+    <div class="flex gap-8">
+        <!-- Sidebar -->
+        <aside class="hidden lg:block w-48 shrink-0">
+            <nav class="sticky top-24 space-y-1">
+                <button
+                    v-for="s in sections" :key="s.id" type="button" :aria-current="activeSection === s.id ? 'true' : undefined"
+                    @click="scrollTo(s.id)"
+                    :class="[
+                        'flex items-center gap-2 w-full px-3 py-2 text-sm font-medium rounded-lg transition-colors text-left',
+                        activeSection === s.id
+                            ? 'accent-soft'
+                            : 'text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:hover:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800'
+                    ]"
+                >
+                    <component :is="s.icon" class="w-4 h-4" />
+                    {{ s.label }}
+                </button>
+            </nav>
+        </aside>
+
+        <!-- Content -->
+        <div class="flex-1 min-w-0 max-w-3xl space-y-6">
+            <!-- Mobile section nav -->
+            <div class="lg:hidden sticky top-16 z-20 -mx-4 px-4 py-2 bg-gray-50/80 dark:bg-zinc-950/80 backdrop-blur-md">
+                <div class="flex gap-1.5 overflow-x-auto scrollbar-hide">
+                    <button v-for="s in sections" :key="s.id" type="button" :aria-current="activeSection === s.id ? 'true' : undefined" @click="scrollTo(s.id)"
+                        :class="['flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-colors shrink-0',
+                            activeSection === s.id
+                                ? 'accent-soft'
+                                : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']">
+                        <component :is="s.icon" class="w-3.5 h-3.5" />
+                        {{ s.label }}
+                    </button>
+                </div>
+            </div>
+
+            <slot />
+        </div>
+    </div>
+</template>

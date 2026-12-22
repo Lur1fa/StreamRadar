@@ -427,9 +427,9 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                 </div>
                             </div>
                             <p v-if="!emailAvailable" class="text-xs text-amber-700 dark:text-amber-400">
-                                {{ isAdmin ? 'No mail server is set up yet. Set it up under Mail server on this page.' : 'E-mail delivery is not set up on this server yet. Ask an administrator.' }}
+                                {{ isAdmin ? 'No mail server is set up yet. Set it up under Admin settings → Mail server.' : 'E-mail delivery is not set up on this server yet. Ask an administrator.' }}
                             </p>
-                            <p v-else class="text-xs text-gray-500 dark:text-zinc-400">Sent through the mail server {{ isAdmin ? 'under Mail server on this page' : 'an administrator set up' }}.</p>
+                            <p v-else class="text-xs text-gray-500 dark:text-zinc-400">Sent through the mail server {{ isAdmin ? 'under Admin settings → Mail server' : 'an administrator set up' }}.</p>
                         </template>
 
                         <!-- Telegram -->

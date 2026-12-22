@@ -35,13 +35,14 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The Settings page serves two audiences. Every account reads and writes its
- * own settings (default filters, appearance) and manages where its alerts go
- * (NotificationDestinationController). The installation's settings (Twitch
- * connection, background sync, SMTP server), the Twitch test and the backup are
- * administrator-only (see routes/web.php and UpdateSettingsRequest).
+ * Settings has two tabs. In the first, every account reads and writes its own
+ * settings (default filters, appearance) and manages where its alerts go
+ * (NotificationDestinationController). The second, for administrators only, has
+ * the installation's settings (Twitch connection, background sync, SMTP server),
+ * the Twitch test and the backup. Both save through update() (see
+ * routes/web.php and UpdateSettingsRequest).
  *
- * Secret handling: secrets never leave the server. The page receives only
+ * Secret handling: secrets never leave the server. The pages receive only
  * `<key>_set` / `<key>_masked`; updates ignore empty or masked values; the
  * export omits every secret; test endpoints return generic results.
  */
@@ -52,9 +53,6 @@ class SettingsController extends Controller
         $user = $request->user();
 
         $settings = UserSetting::publicView($user, Setting::ACCOUNT_KEYS, Setting::DEFAULTS);
-        if ($user->isAdmin()) {
-            $settings += Setting::publicView(Setting::SERVER_KEYS, Setting::DEFAULTS);
-        }
 
         // Codes Twitch does not accept are ignored everywhere they are read; do not hand them back to be saved.
         if (is_string($settings['global_languages'] ?? null)) {
@@ -71,19 +69,25 @@ class SettingsController extends Controller
             'availableTags' => Category::tagsFor($user),
             'destinations' => NotificationDestination::ownedBy($user)->orderBy('id')->get()
                 ->map(fn (NotificationDestination $d) => $d->toBrowser())->values(),
-            // Internal host names: shown in the administrators' Access section only.
-            'webhookAllowedHosts' => $user->isAdmin() ? (array) config('security.webhook.allowed_hosts', []) : [],
             'emailAvailable' => SmtpSettings::configured(),
             'flagChoices' => LanguageFlags::CHOICES,
+            'destinationTypes' => DestinationType::forBrowser(),
+        ]);
+    }
+
+    /** The settings all accounts share. */
+    public function admin(): Response
+    {
+        return Inertia::render('AdminSettings', [
+            'settings' => Setting::publicView(Setting::SERVER_KEYS, Setting::DEFAULTS),
+            // Internal host names: for administrators only.
+            'webhookAllowedHosts' => (array) config('security.webhook.allowed_hosts', []),
             // What an empty override means: shown as placeholders in the Advanced section.
-            'twitchDefaults' => $user->isAdmin() ? [
+            'twitchDefaults' => [
                 'client_id' => GqlClient::DEFAULT_CLIENT_ID,
                 'playback_hash' => GqlClient::DEFAULT_PLAYBACK_HASH,
                 'player_types' => PlayerTypes::DEFAULT,
-            ] : null,
-            // Lists the page would otherwise keep its own copy of.
-            'serverKeys' => Setting::SERVER_KEYS,
-            'destinationTypes' => DestinationType::forBrowser(),
+            ],
         ]);
     }
 

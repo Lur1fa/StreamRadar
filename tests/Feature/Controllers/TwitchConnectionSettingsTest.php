@@ -47,8 +47,8 @@ test('invalid overrides are rejected', function () {
         ->assertSessionHasErrors(['twitch_gql_client_id', 'twitch_playback_hash']);
 });
 
-test('the settings page shares the built-in defaults', function () {
-    $this->get('/settings')->assertInertia(fn ($page) => $page
+test('the admin settings page shares the built-in defaults', function () {
+    $this->get('/settings/admin')->assertInertia(fn ($page) => $page
         ->where('twitchDefaults.client_id', 'kimne78kx3ncx6brgo4mv6wki5h1ko')
         ->where('twitchDefaults.playback_hash', 'ed230aa1e33e07eebb8928504583da78a5173989fadfb1ac94be06a04f3cdbe9'));
 });

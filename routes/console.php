@@ -3,9 +3,10 @@
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
+// A sync that is killed never releases its lock, and the default lock lasts a day.
 Schedule::command('streams:sync')
     ->everyMinute()
-    ->withoutOverlapping()
+    ->withoutOverlapping(30)
     ->runInBackground();
 
 // Laravel's database cache store deletes an expired row only when that same key

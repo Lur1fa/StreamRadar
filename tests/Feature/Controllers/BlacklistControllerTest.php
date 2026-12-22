@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\BlacklistRule;
+use App\Models\Category;
 use App\Models\Stream;
+use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
 
 test('GET /blacklist returns 200 and lists rules by type', function () {
@@ -146,4 +148,15 @@ test('what can not be a channel name is refused, also while Twitch is down', fun
     $this->post('/blacklist', ['type' => 'keyword', 'value' => 'any words'])->assertSessionHasNoErrors();
 
     expect(BlacklistRule::sole()->value)->toBe('any words');
+});
+
+test('unblocking fetches what comes back once the response is sent', function () {
+    $category = Category::factory()->create();
+    Category::factory()->inactive()->create();
+    $rule = BlacklistRule::factory()->create(['type' => 'tag', 'value' => 'english']);
+    $sync = $this->mock(SyncService::class);
+    $sync->shouldReceive('syncCategory')->once()->withArgs(fn ($c, $silentAlerts) => $c->is($category) && $silentAlerts);
+    $sync->shouldReceive('syncTrackedChannels')->once()->withArgs(fn ($user, $silentAlerts) => $user->is(testOwner()) && $silentAlerts);
+
+    $this->delete("/blacklist/{$rule->id}")->assertSessionHas('success');
 });

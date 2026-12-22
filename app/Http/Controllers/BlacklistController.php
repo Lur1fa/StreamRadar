@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\BlacklistRule;
-use App\Models\Stream;
 use App\Rules\TwitchChannel;
+use App\Services\Radar\FilterChange;
+use App\Services\Radar\KeptStreams;
 use App\Services\TwitchUserLookup;
-use App\Support\Text;
 use App\Support\Twitch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,14 +64,7 @@ class BlacklistController extends Controller
             $request->session()->flash('undo', ['method' => 'delete', 'url' => route('blacklist.destroy', $rule, false)]);
         }
 
-        // Remove this account's existing streams matching the blacklist rule
-        match ($type) {
-            BlacklistRule::CHANNEL => Stream::ownedBy($owner)->where('user_login', $value)->delete(),
-            BlacklistRule::KEYWORD => Stream::ownedBy($owner)->whereKey(
-                Stream::ownedBy($owner)->get(['id', 'title'])->filter(fn (Stream $s) => Text::containsAny((string) $s->title, [$value]))->modelKeys()
-            )->delete(),
-            BlacklistRule::TAG => Stream::ownedBy($owner)->whereJsonContains('tags', $value)->delete(),
-        };
+        KeptStreams::prune($owner);
 
         $flash = $unknown
             ? ['error' => "Twitch has no channel \"{$value}\". It is on your list anyway, but check the spelling."]
@@ -85,9 +78,9 @@ class BlacklistController extends Controller
         return back()->with($flash);
     }
 
-    public function destroy(BlacklistRule $blacklist): RedirectResponse
+    public function destroy(Request $request, BlacklistRule $blacklist, FilterChange $filters): RedirectResponse
     {
-        $blacklist->delete();
+        $filters->apply($request->user(), fn () => $blacklist->delete());
 
         return back()
             ->with('success', "Unblocked \"{$blacklist->value}\".")

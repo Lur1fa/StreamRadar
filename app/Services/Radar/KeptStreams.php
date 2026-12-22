@@ -54,7 +54,7 @@ class KeptStreams
             $query->where(function ($q) use ($search) {
                 $q->where('user_name', 'like', "%{$search}%")
                     ->orWhere('title', 'like', "%{$search}%")
-                    ->orWhereJsonContains('tags', $search);
+                    ->orWhereRaw('exists (select 1 from json_each(streams.tags) where lower(value) = ?)', [strtolower($search)]);
             });
         }
 
@@ -111,9 +111,9 @@ class KeptStreams
     }
 
     /**
-     * Drop the account's kept category streams that its current filters, pauses and blacklist no longer let through,
-     * so an edit shows at once instead of after the next sync. Needs no Twitch: it judges the stored rows. A followed
-     * channel's stream stays, as the sync keeps it whatever its category's filters say.
+     * Drop the account's kept streams that its current blocks, filters and pauses no longer let through, so an edit
+     * shows at once instead of after the next sync. Needs no Twitch: it judges the stored rows. As in the sync, a
+     * followed channel's stream stays whatever its category's filters say, unless it is blocked.
      *
      * @return int streams removed
      */
@@ -124,19 +124,24 @@ class KeptStreams
         $filters = [];
         $removed = 0;
 
-        $streams = Stream::with('category')->ownedBy($user)->whereNotNull('category_id')->get();
+        $streams = Stream::with('category')->ownedBy($user)->get();
         foreach ($streams as $stream) {
-            if (isset($followed[strtolower($stream->user_login)])) {
+            $row = $stream->only(['user_login', 'title', 'viewer_count', 'language']) + ['tags' => $stream->tags ?? []];
+            if ($blacklist->blocks($row)) {
+                $stream->delete();
+                $removed++;
+
+                continue;
+            }
+            if ($stream->category_id === null || isset($followed[strtolower($stream->user_login)])) {
                 continue;
             }
 
             $category = $stream->category;
-            $row = $stream->only(['user_login', 'title', 'viewer_count', 'language']) + ['tags' => $stream->tags ?? []];
             $avg = $stream->avg_viewers !== null ? [strtolower($stream->user_login) => (int) $stream->avg_viewers] : [];
 
             $keep = $category !== null
                 && $category->is_active
-                && ! $blacklist->blocks($row)
                 && StreamFilters::passes($row, $filters[$category->id] ??= $category->effectiveFilters(), $avg);
 
             if (! $keep) {

@@ -4,17 +4,17 @@ namespace App\Services;
 
 use App\Models\BlacklistRule;
 use App\Models\User;
-use App\Support\Text;
+use App\Support\TitleWords;
 
 /**
- * An account's blacklist: channels, title keywords and tags, matched
- * case-insensitively. Shared by the sync and the browsing pages.
+ * An account's blacklist: channels, title keywords and tags. Capitals only
+ * count for a keyword that says so. Shared by the sync and the browsing pages.
  */
 final class Blacklist
 {
     /**
      * @param  array<string, BlacklistRule>  $channelRules  keyed by lower-cased login
-     * @param  string[]  $keywords  lower-cased
+     * @param  list<array{text: string, whole_word: bool, case: bool, regex: bool}>  $keywords
      * @param  string[]  $tags  lower-cased
      */
     private function __construct(
@@ -29,12 +29,12 @@ final class Blacklist
         $keywords = [];
         $tags = [];
 
-        foreach (BlacklistRule::ownedBy($owner)->get(['id', 'type', 'value']) as $rule) {
+        foreach (BlacklistRule::ownedBy($owner)->get(['id', 'type', 'value', ...BlacklistRule::WORD_OPTIONS]) as $rule) {
             $value = strtolower($rule->value);
 
             match ($rule->type) {
                 BlacklistRule::CHANNEL => $channels[$value] ??= $rule,
-                BlacklistRule::KEYWORD => $keywords[] = $value,
+                BlacklistRule::KEYWORD => $keywords[] = ['text' => $rule->value, ...$rule->only(BlacklistRule::WORD_OPTIONS)],
                 BlacklistRule::TAG => $tags[] = $value,
                 default => null,
             };
@@ -52,7 +52,7 @@ final class Blacklist
             return true;
         }
 
-        if (Text::containsAny($stream['title'] ?? '', $this->keywords)) {
+        if (TitleWords::inTitle($stream['title'] ?? '', $this->keywords)) {
             return true;
         }
 

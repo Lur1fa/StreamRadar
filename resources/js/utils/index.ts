@@ -5,6 +5,7 @@
 
 import { atLeastViewers } from './format.ts';
 import { HttpError } from './getJson.ts';
+import { phraseText } from './titleMatch.ts';
 import type { DestinationType, DestinationTypeInfo, StreamFilterSet } from '@/types';
 
 // ── Twitch ──────────────────────────────────────────────────────────────
@@ -170,6 +171,6 @@ export function describeFilters(f: StreamFilterSet | null | undefined, empty: st
     if (f?.min_viewers) parts.push(atLeastViewers(f.min_viewers));
     if (f?.min_avg_viewers) parts.push(`${f.min_avg_viewers.toLocaleString()}+ on average`);
     if (f?.languages?.length) parts.push(f.languages.join(', '));
-    if (f?.keywords?.length) parts.push(f.keywords.join(', '));
+    if (f?.keywords?.length) parts.push(f.keywords.map(phraseText).join(', '));
     return parts.length ? parts.join(' · ') : empty;
 }

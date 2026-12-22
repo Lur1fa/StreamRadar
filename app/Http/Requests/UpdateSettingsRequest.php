@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Setting;
 use App\Models\User;
-use App\Rules\TextList;
+use App\Rules\TitleWordList;
 use App\Rules\TwitchLanguageList;
 use App\Rules\ViewerLimit;
 use App\Services\Watch\PlayerTypes;
@@ -80,7 +80,7 @@ class UpdateSettingsRequest extends FormRequest
             'global_min_viewers' => ViewerLimit::rules(),
             'global_min_avg_viewers' => ViewerLimit::rules(),
             'global_languages' => ['nullable', 'json', 'max:2000', new TwitchLanguageList],
-            'global_keywords' => ['nullable', 'json', 'max:5000', new TextList],
+            'global_keywords' => ['nullable', 'json', 'max:60000', new TitleWordList],
             'theme' => ['nullable', 'in:light,dark,system'],
             'history_retention_days' => ['nullable', 'integer', 'in:0,7,30,90,365'],
             'language_display' => ['nullable', 'in:code,flag'],

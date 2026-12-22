@@ -22,15 +22,26 @@ class BlacklistRule extends Model
 
     public const TYPES = [self::CHANNEL, self::KEYWORD, self::TAG];
 
+    /** How a keyword is looked for in a title (App\Support\TitleWords). */
+    public const WORD_OPTIONS = ['whole_word', 'case', 'regex'];
+
     /** Columns in a configuration backup. */
-    public const EXPORT_COLUMNS = ['type', 'value', 'twitch_user_id', 'profile_image_url'];
+    public const EXPORT_COLUMNS = ['type', 'value', 'twitch_user_id', 'profile_image_url', ...self::WORD_OPTIONS];
 
     protected $fillable = [
         'type',
         'value',
         'twitch_user_id',
         'profile_image_url',
+        ...self::WORD_OPTIONS,
     ];
+
+    protected $attributes = ['whole_word' => false, 'case' => false, 'regex' => false];
+
+    protected function casts(): array
+    {
+        return array_fill_keys(self::WORD_OPTIONS, 'boolean');
+    }
 
     public function scopeChannels($query)
     {

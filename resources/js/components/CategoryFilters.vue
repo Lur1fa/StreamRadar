@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { RefreshCw, X } from 'lucide-vue-next';
 import FieldError from '@/components/FieldError.vue';
+import KeywordField from '@/components/KeywordField.vue';
 import LanguageSelect from '@/components/LanguageSelect.vue';
 import { languageName } from '@/utils/languages';
 import { useChipInput } from '@/composables/useChipInput';
@@ -50,7 +51,8 @@ const editForm = useForm({
 });
 const { input: tagInput, add: addTag, remove: removeTag } = useChipInput(() => editForm.tags, v => (editForm.tags = v), { lowercase: true });
 const { input: langInput, add: addLang, remove: removeLang } = useChipInput(() => editForm.languages, v => (editForm.languages = v), { lowercase: true });
-const { input: kwInput, add: addKw, remove: removeKw } = useChipInput(() => editForm.keywords, v => (editForm.keywords = v));
+const kwInput = ref('');
+const keywordField = ref<InstanceType<typeof KeywordField> | null>(null);
 
 // What is typed but not added yet counts too.
 const unsaved = useUnsaved({ data: () => ({ ...editForm.data(), tag: tagInput.value, language: langInput.value, keyword: kwInput.value }) }, () => true);
@@ -64,7 +66,7 @@ function save() {
     // Also what was typed but not added yet.
     addTag();
     addLang();
-    addKw();
+    if (keywordField.value?.add() === false) return;
     editForm.put(`/tracking/categories/${props.category.id}`, { preserveScroll: true, onSuccess: () => emit('saved') });
 }
 
@@ -150,14 +152,7 @@ const filterSourceOptions = computed(() => [
             </div>
             <div>
                 <span class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Keywords <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">any if empty</span></span>
-                <div v-if="editForm.keywords.length" class="flex flex-wrap gap-1 mt-0.5">
-                    <span v-for="kw in editForm.keywords" :key="kw" class="inline-flex max-w-full items-center gap-0.5 px-1.5 py-0.5 text-[10px] bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full"><span class="min-w-0 break-words">{{ kw }}</span> <button type="button" :aria-label="`Remove ${kw}`" @click="removeKw(kw)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button></span>
-                </div>
-                <div class="flex gap-1 mt-0.5">
-                    <input aria-label="Add keyword" :aria-invalid="!!err('keywords')" :aria-describedby="`${uid}-keywords-error`" v-model="kwInput" @keydown.enter.prevent="addKw" autocomplete="off" placeholder="keyword" class="flex-1 px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <button type="button" @click="addKw" class="px-2 py-1.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 rounded-lg">Add</button>
-                </div>
-                <FieldError :id="`${uid}-keywords-error`" :message="err('keywords')" />
+                <KeywordField ref="keywordField" v-model="editForm.keywords" v-model:draft="kwInput" :error="err('keywords')" class="mt-0.5" />
             </div>
         </div>
 

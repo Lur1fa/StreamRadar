@@ -51,7 +51,10 @@ class BlacklistController extends Controller
         }
 
         $owner = $request->user();
-        BlacklistRule::updateOrCreateFor($owner, ['type' => $type, 'value' => $value], $extra);
+        $rule = BlacklistRule::updateOrCreateFor($owner, ['type' => $type, 'value' => $value], $extra);
+        if ($rule->wasRecentlyCreated) {
+            $request->session()->flash('undo', ['method' => 'delete', 'url' => route('blacklist.destroy', $rule, false)]);
+        }
 
         // Remove this account's existing streams matching the blacklist rule
         match ($type) {
@@ -76,6 +79,8 @@ class BlacklistController extends Controller
     {
         $blacklist->delete();
 
-        return back()->with('success', 'Removed from blacklist.');
+        return back()
+            ->with('success', "Removed \"{$blacklist->value}\" from blacklist.")
+            ->with('undo', ['method' => 'post', 'url' => route('blacklist.store', [], false), 'data' => $blacklist->only('type', 'value')]);
     }
 }

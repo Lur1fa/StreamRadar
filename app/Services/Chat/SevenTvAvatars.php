@@ -4,8 +4,6 @@ namespace App\Services\Chat;
 
 use App\Services\Relay\ImageRelay;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
-use Throwable;
 
 /** Profile pictures people set on 7TV (often animated), by Twitch user id. */
 class SevenTvAvatars
@@ -36,20 +34,13 @@ class SevenTvAvatars
     /** @return ?list<mixed> null on any failure */
     private function fetch(string $twitchUserId): ?array
     {
-        try {
-            $response = Http::withHeaders(['User-Agent' => config('relay.user_agent')])
-                ->withoutRedirecting()
-                ->timeout(5)
-                ->post('https://api.7tv.app/v4/gql', ['query' => self::QUERY, 'variables' => ['id' => $twitchUserId]]);
-            if (! $response->successful() || ! is_array($response->json('data.users'))) {
-                return null;
-            }
-            $images = $response->json('data.users.userByConnection.style.activeProfilePicture.images');
-
-            return is_array($images) ? array_values($images) : [];
-        } catch (Throwable) {
+        $answer = ThirdPartyApi::post('https://api.7tv.app/v4/gql', ['query' => self::QUERY, 'variables' => ['id' => $twitchUserId]]);
+        if (! is_array($answer['data']['users'] ?? null)) {
             return null;
         }
+        $images = data_get($answer, 'data.users.userByConnection.style.activeProfilePicture.images');
+
+        return is_array($images) ? array_values($images) : [];
     }
 
     /**

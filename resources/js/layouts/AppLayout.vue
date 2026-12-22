@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import AppNav from '@/components/AppNav.vue';
 import AppPlayer from '@/components/AppPlayer.vue';
 import FlashMessage from '@/components/FlashMessage.vue';
+import { useKeepFocus } from '@/composables/useKeepFocus';
 import { miniHeight } from '@/composables/usePlayerHost';
 import { theatreLayout } from '@/composables/useTheatre';
 import type { PageProps } from '@/types';
+
+const main = ref<HTMLElement | null>(null);
+useKeepFocus(main);
 
 const page = usePage<PageProps>();
 const flash = computed(() => page.props.flash);
@@ -34,6 +38,7 @@ const flush = computed(() => ['/channel/', '/videos/', '/clip/'].some((p) => pag
 
         <!-- The extra room lets the end of the page scroll clear of the miniplayer. -->
         <main
+            ref="main"
             tabindex="-1"
             :class="['flex-1 w-full outline-none', flush ? '' : 'px-4 sm:px-6 lg:px-8 py-6']"
             :style="miniHeight ? { paddingBottom: `${miniHeight + 32}px` } : undefined"

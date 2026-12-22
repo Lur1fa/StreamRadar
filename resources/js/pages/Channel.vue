@@ -309,7 +309,7 @@ function removeFromBlacklist() {
             <button
                 type="button"
                 :disabled="removing"
-                class="shrink-0 px-3 py-1.5 text-sm font-medium rounded-lg bg-amber-600 text-white hover:bg-amber-500 disabled:opacity-50 transition-colors"
+                class="shrink-0 px-3 py-1.5 text-sm font-medium rounded-lg bg-amber-700 text-white hover:bg-amber-600 disabled:opacity-50 transition-colors"
                 @click="removeFromBlacklist"
             >
                 Remove from blacklist

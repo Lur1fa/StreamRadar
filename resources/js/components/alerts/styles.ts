@@ -1,6 +1,6 @@
 /** Classes the alert rule form's parts share. */
 export const fieldBg = 'bg-gray-100';
-export const field = `px-3 py-1.5 text-sm rounded-lg ${fieldBg} dark:bg-zinc-800 text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-zinc-400 outline-none focus:ring-2 focus:ring-purple-500`;
+export const field = `px-3 py-1.5 text-sm rounded-lg ${fieldBg} dark:bg-zinc-800 text-gray-900 dark:text-white placeholder:text-gray-600 dark:placeholder:text-zinc-400 outline-none focus:ring-2 focus:ring-purple-500`;
 export const select = `${field} font-medium`;
 export const checkbox = 'h-4 w-4 rounded accent-purple-600';
 export const note = 'text-sm text-gray-600 dark:text-zinc-400';

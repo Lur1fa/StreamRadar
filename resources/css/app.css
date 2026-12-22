@@ -61,6 +61,16 @@ textarea {
     border: none !important;
 }
 
+/* Placeholders carry format hints, so they need 4.5:1. */
+@layer base {
+    ::placeholder {
+        @apply text-gray-600;
+    }
+    .dark ::placeholder {
+        @apply text-zinc-400;
+    }
+}
+
 /* A thin outline (3:1) makes them look like fields. In a layer, so `focus:ring-2` and `shadow-none` win. */
 @layer base {
     :is(input:not([type]), input:is([type='text'], [type='number'], [type='email'], [type='password'], [type='search'], [type='url']), select, textarea) {

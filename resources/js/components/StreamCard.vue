@@ -75,7 +75,7 @@ const spokenBadges = computed(() => [
         <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 min-w-0">
                 <Pin v-if="isPinned" class="w-3 h-3 text-amber-500 shrink-0" aria-label="Pinned" />
-                <span v-if="isNew" class="px-1.5 py-0.5 text-[9px] font-bold bg-green-600 text-white rounded uppercase leading-none">New</span>
+                <span v-if="isNew" class="px-1.5 py-0.5 text-[9px] font-bold bg-green-700 text-white rounded uppercase leading-none">New</span>
                 <span v-if="s.mature" class="px-1.5 py-0.5 text-[9px] font-bold bg-red-900 text-red-200 rounded uppercase leading-none">Mature</span>
                 <Link :href="href" class="font-semibold text-sm text-gray-900 dark:text-white truncate hover:text-purple-700 dark:hover:text-purple-300">{{ s.name }}</Link>
                 <LanguageBadge v-if="s.language" :code="s.language" />
@@ -104,7 +104,7 @@ const spokenBadges = computed(() => [
                 </span>
             </span>
             <span class="absolute top-2 right-2 flex gap-1">
-                <span v-if="isNew" class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-green-600 text-white rounded">New</span>
+                <span v-if="isNew" class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-green-700 text-white rounded">New</span>
                 <span v-if="s.mature" class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-red-900 text-red-200 rounded">Mature</span>
                 <span v-if="isPinned" class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-amber-500 text-stone-900 rounded">Pinned</span>
             </span>

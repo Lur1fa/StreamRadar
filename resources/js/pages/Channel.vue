@@ -185,12 +185,12 @@ function retry() {
 
 const removing = ref(false);
 
-// The endpoint redirects back to this page; the partial reload then refreshes only the rule id.
+// The endpoint redirects back to this page; the partial reload then refreshes only the rule id and the message.
 function removeFromBlacklist() {
     if (props.blacklistRuleId === null || removing.value) return;
     router.delete(`/blacklist/${props.blacklistRuleId}`, {
         preserveScroll: true,
-        only: ['blacklistRuleId'],
+        only: ['blacklistRuleId', 'flash'],
         onStart: () => (removing.value = true),
         onFinish: () => (removing.value = false),
     });

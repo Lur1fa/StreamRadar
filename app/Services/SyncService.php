@@ -52,6 +52,9 @@ class SyncService
     /** @var array<string, array<string, mixed>|null> login => its live stream (null when offline), for streams missing from the category scans */
     private array $liveConfirmations = [];
 
+    /** @var array<string, true> logins Twitch could not look up when last asked; their streams stay as they are */
+    private array $unknownLogins = [];
+
     /** @var array<int, array<string, mixed>>|null live streams of every tracked channel of every account */
     private ?array $sharedChannelStreams = null;
 
@@ -73,6 +76,7 @@ class SyncService
         $this->sharing = true;
         $this->sharedCategoryStreams = [];
         $this->liveConfirmations = [];
+        $this->unknownLogins = [];
         $this->sharedChannelStreams = null;
 
         try {
@@ -114,6 +118,7 @@ class SyncService
     public function syncAccount(User $account): SyncResult
     {
         $start = microtime(true);
+        $this->unknownLogins = [];
 
         try {
             $run = $this->collect($account);
@@ -209,7 +214,7 @@ class SyncService
         }
 
         try {
-            $this->sharedChannelStreams = $this->twitch->getStreamsByUsers($logins);
+            $this->sharedChannelStreams = $this->streamsByUsers($logins);
         } catch (\Exception $e) {
             Log::error('Failed to fetch tracked channel streams: '.Redactor::message($e->getMessage()));
             $this->sharedChannelStreams = null;
@@ -310,7 +315,7 @@ class SyncService
                 }
 
                 // Twitch could not be asked: neither hide nor end the stream.
-                if ($confirmed === null || (! $stream->category && ! $stream->missing_since && $channelLookupFailed)) {
+                if ($confirmed === null || isset($this->unknownLogins[strtolower($stream->user_login)]) || (! $stream->category && ! $stream->missing_since && $channelLookupFailed)) {
                     continue;
                 }
 
@@ -364,7 +369,7 @@ class SyncService
      * per login per sync run.
      *
      * @param  Collection<int, Stream>  $candidates
-     * @return array<string, array<string, mixed>>|null null when Twitch could not answer
+     * @return array<string, array<string, mixed>>|null null when Twitch could not answer; for a single channel, see $unknownLogins
      */
     private function confirmedLive(Collection $candidates): ?array
     {
@@ -374,7 +379,7 @@ class SyncService
         if ($unknown !== []) {
             try {
                 $found = [];
-                foreach ($this->twitch->getStreamsByUsers($unknown) as $s) {
+                foreach ($this->streamsByUsers($unknown) as $s) {
                     $found[strtolower($s['user_login'] ?? '')] = $s;
                 }
             } catch (TwitchUnavailable $e) {
@@ -384,13 +389,15 @@ class SyncService
             }
 
             foreach ($unknown as $login) {
-                $this->liveConfirmations[$login] = $found[$login] ?? null;
+                if (! isset($this->unknownLogins[$login])) {
+                    $this->liveConfirmations[$login] = $found[$login] ?? null;
+                }
             }
         }
 
         $result = [];
         foreach ($logins as $login) {
-            if ($this->liveConfirmations[$login] !== null) {
+            if (isset($this->liveConfirmations[$login])) {
                 $result[$login] = $this->liveConfirmations[$login];
             }
         }
@@ -676,7 +683,7 @@ class SyncService
     private function channelStreams(array $logins): array
     {
         if (! $this->sharing || $this->sharedChannelStreams === null) {
-            return $this->twitch->getStreamsByUsers($logins);
+            return $this->streamsByUsers($logins);
         }
 
         $wanted = array_flip(array_map('strtolower', $logins));
@@ -685,6 +692,24 @@ class SyncService
             $this->sharedChannelStreams,
             fn ($stream) => isset($wanted[strtolower($stream['user_login'] ?? '')]),
         ));
+    }
+
+    /**
+     * @param  string[]  $logins
+     * @return array<int, array<string, mixed>>
+     */
+    private function streamsByUsers(array $logins): array
+    {
+        $failed = [];
+        $streams = $this->twitch->getStreamsByUsers($logins, $failed);
+
+        $this->unknownLogins = array_fill_keys(array_map('strtolower', $failed), true)
+            + array_diff_key($this->unknownLogins, array_flip(array_map('strtolower', $logins)));
+        if ($failed !== []) {
+            Log::warning('Twitch could not look up some channels, keeping their streams: '.implode(', ', array_unique($failed)));
+        }
+
+        return $streams;
     }
 
     private function fetchMissingAvatars(): void

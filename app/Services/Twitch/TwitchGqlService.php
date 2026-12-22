@@ -338,11 +338,14 @@ class TwitchGqlService
         return $languages === [] ? [] : ['languages' => array_values(array_map('strtoupper', $languages))];
     }
 
-    /** @return array<int, array<string, mixed>> Helix-shaped streams of the live channels */
-    public function getStreamsByUsers(array $logins): array
+    /**
+     * @param  list<string>  $failed  set to the logins Twitch could not look up, which may be live or not
+     * @return array<int, array<string, mixed>> Helix-shaped streams of the live channels
+     */
+    public function getStreamsByUsers(array $logins, array &$failed = []): array
     {
         $all = [];
-        foreach ($this->users(GqlQueries::USERS_BY_LOGIN, 'logins', $logins) as $user) {
+        foreach ($this->users(GqlQueries::USERS_BY_LOGIN, 'logins', $logins, failed: $failed) as $user) {
             if (! empty($user['stream'])) {
                 $all[] = StreamMapper::toHelix($user['stream']);
             }
@@ -842,16 +845,38 @@ class TwitchGqlService
         ];
     }
 
-    /** @return array<int, array<string, mixed>> raw user nodes, BATCH_SIZE per request */
-    private function users(string $query, string $variable, array $values, array $variables = []): array
+    /**
+     * @param  list<string>  $failed  set to the values whose user or stream Twitch could not look up
+     * @return array<int, array<string, mixed>> raw user nodes, BATCH_SIZE per request
+     */
+    private function users(string $query, string $variable, array $values, array $variables = [], array &$failed = []): array
     {
         $all = [];
+        $failed = [];
+        $error = null;
         foreach (array_chunk(array_values($values), self::BATCH_SIZE) as $chunk) {
-            foreach ($this->gql->query($query, [$variable => $chunk] + $variables)['users'] ?? [] as $user) {
-                if (! empty($user)) {
-                    $all[] = $user;
+            $answer = $this->gql->answer($query, [$variable => $chunk] + $variables);
+            $users = $answer['data']['users'] ?? [];
+            array_push($all, ...array_values(array_filter($users)));
+
+            foreach ($answer['errors'] ?? [] as $e) {
+                // Twitch answers in the order asked, with null for a user it does not know.
+                [$field, $i, $part] = array_pad($e['path'] ?? [], 3, null);
+                if ($field !== 'users' || ! isset($chunk[$i])) {
+                    continue;
+                }
+                if (empty($users[$i])) {
+                    $error ??= $e['message'] ?? 'unknown';
+                    $failed[] = $chunk[$i];
+                } elseif ($part === 'stream' && empty($users[$i]['stream'])) {
+                    $failed[] = $chunk[$i];
                 }
             }
+        }
+
+        // Callers read an empty answer as "no such user".
+        if ($all === [] && $error !== null) {
+            throw new TwitchUnavailable('Twitch GraphQL error for users: '.$error);
         }
 
         return $all;

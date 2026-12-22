@@ -482,7 +482,7 @@ test('E2E: tracked channel appears regardless of category filters', function () 
     TrackedChannel::factory()->create(['user_login' => 'myfav']);
 
     $twitch->shouldReceive('getAllStreamsForCategory')->andReturn([]);
-    $twitch->shouldReceive('getStreamsByUsers')->with(['myfav'])->andReturn([
+    $twitch->shouldReceive('getStreamsByUsers')->with(['myfav'], Mockery::any())->andReturn([
         twitchStream(['user_login' => 'myfav', 'viewer_count' => 5]),
     ]);
     $twitch->shouldReceive('getUsersByIds')->andReturn([]);

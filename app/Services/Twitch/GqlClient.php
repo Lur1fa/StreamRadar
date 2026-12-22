@@ -42,12 +42,22 @@ class GqlClient
     /** @return array<string, mixed> the `data` object */
     public function query(string $query, array $variables = [], array $headers = []): array
     {
+        return $this->answer($query, $variables, $headers)['data'];
+    }
+
+    /**
+     * Like query(), with the errors Twitch reported inside a field, for a list where some entries can fail.
+     *
+     * @return array{data: array<string, mixed>, errors?: list<array{message?: string, path?: list<string|int>}>}
+     */
+    public function answer(string $query, array $variables = [], array $headers = []): array
+    {
         $body = ['query' => $query];
         if ($variables !== []) {
             $body['variables'] = $variables;
         }
 
-        return $this->send($body, $headers)['data'];
+        return $this->send($body, $headers);
     }
 
     /** @return array<string, mixed> the `data` object */

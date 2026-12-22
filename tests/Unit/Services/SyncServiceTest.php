@@ -13,6 +13,7 @@ use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
 use App\Services\TwitchTrackerService;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 function makeTwitchStream(array $overrides = []): array
 {
@@ -339,7 +340,7 @@ test('syncTrackedChannels creates streams for tracked channels', function () {
     $tracker->shouldReceive('getAvgViewers')->andReturn(null);
     TrackedChannel::factory()->create(['user_login' => 'trackeduser']);
 
-    $twitch->shouldReceive('getStreamsByUsers')->with(['trackeduser'])->andReturn([
+    $twitch->shouldReceive('getStreamsByUsers')->with(['trackeduser'], Mockery::any())->andReturn([
         makeTwitchStream(['user_login' => 'trackeduser']),
     ]);
     $twitch->shouldReceive('getUsersByIds')->andReturn([]);
@@ -382,7 +383,7 @@ function missingStreamSetup(array $confirmation, ?Throwable $throws = null): arr
 
     $twitch->shouldReceive('getAllStreamsForCategory')->andReturn([]);
     $twitch->shouldReceive('getUsersByIds')->andReturn([]);
-    $expectation = $twitch->shouldReceive('getStreamsByUsers')->with(['deepstreamer']);
+    $expectation = $twitch->shouldReceive('getStreamsByUsers')->with(['deepstreamer'], Mockery::any());
     $throws ? $expectation->andThrow($throws) : $expectation->andReturn($confirmation);
 
     return [$category, app(SyncService::class)->sync()];
@@ -395,7 +396,7 @@ test('a missing stream still live in its category is kept without an offline eve
     Stream::factory()->forCategory($category)->create(['twitch_id' => 'deep_stream', 'user_login' => 'deepstreamer', 'missing_since' => now()->subMinutes(20)]);
     $twitch->shouldReceive('getAllStreamsForCategory')->andReturn([]);
     $twitch->shouldReceive('getUsersByIds')->andReturn([]);
-    $twitch->shouldReceive('getStreamsByUsers')->once()->with(['deepstreamer'])->andReturn([
+    $twitch->shouldReceive('getStreamsByUsers')->once()->with(['deepstreamer'], Mockery::any())->andReturn([
         makeTwitchStream(['id' => 'deep_stream', 'user_login' => 'deepstreamer', 'game_id' => $category->twitch_id, 'viewer_count' => 42]),
     ]);
 
@@ -561,3 +562,32 @@ test('a below-depth stream whose title is now blacklisted is removed without an 
     $this->assertDatabaseMissing('streams', ['twitch_id' => 'deep_stream']);
     $this->assertDatabaseMissing('history_events', ['type' => 'stream_offline']);
 });
+
+test('a channel that Twitch could not look up stays as it is while the rest of the answer counts', function (mixed $entry, array $path) {
+    $this->mock(TwitchTrackerService::class);
+    $gone = ['category_id' => null, 'missing_since' => now()->subMinutes(20)];
+    foreach (['failed', 'offline'] as $login) {
+        TrackedChannel::factory()->create(['user_login' => $login]);
+        Stream::factory()->create(['twitch_id' => "{$login}_new", 'user_login' => $login, 'category_id' => null, 'missing_since' => null]);
+        Stream::factory()->create(['twitch_id' => "{$login}_old", 'user_login' => $login, ...$gone]);
+    }
+    Http::fake(['gql.twitch.tv/*' => function ($request) use ($entry, $path) {
+        $logins = $request['variables']['logins'] ?? [];
+        $at = array_search('failed', $logins, true);
+
+        return Http::response([
+            'data' => ['users' => array_map(fn (string $login) => $login === 'failed' ? $entry : ['id' => '1', 'login' => $login, 'stream' => null], $logins)],
+            'errors' => $at === false ? [] : [['message' => 'service timeout', 'path' => ['users', $at, ...$path]]],
+        ]);
+    }]);
+
+    app(SyncService::class)->sync();
+
+    expect(Stream::where('twitch_id', 'failed_new')->sole()->missing_since)->toBeNull()
+        ->and(Stream::where('twitch_id', 'failed_old')->exists())->toBeTrue()
+        ->and(Stream::where('twitch_id', 'offline_new')->sole()->missing_since)->not->toBeNull()
+        ->and(Stream::where('twitch_id', 'offline_old')->exists())->toBeFalse();
+})->with([
+    'its account' => [null, []],
+    'its stream' => [['id' => '2', 'login' => 'failed', 'stream' => null], ['stream']],
+]);

@@ -135,6 +135,22 @@ test('failures surface as TwitchUnavailable', function () {
     expect(fn () => app(TwitchGqlService::class)->getUsers(['a']))->toThrow(TwitchUnavailable::class);
 });
 
+test('a user whose lookup failed is unavailable, not unknown', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response([
+        'data' => ['users' => [null]],
+        'errors' => [['message' => 'service timeout', 'path' => ['users', 0]]],
+    ])]);
+    expect(fn () => app(TwitchGqlService::class)->getUsers(['a']))->toThrow(TwitchUnavailable::class, 'service timeout');
+});
+
+test('one user whose lookup failed does not take the others along', function () {
+    Http::fake(['gql.twitch.tv/*' => Http::response([
+        'data' => ['users' => [null, ['id' => '2', 'login' => 'b']]],
+        'errors' => [['message' => 'service timeout', 'path' => ['users', 0]]],
+    ])]);
+    expect(array_column(app(TwitchGqlService::class)->getUsers(['a', 'b']), 'login'))->toBe(['b']);
+});
+
 test('getAllStreamsForCategory reports a missing stream list as unavailable, not as empty', function () {
     Http::fake(['gql.twitch.tv/*' => Http::response([
         'data' => ['game' => ['streams' => null]],

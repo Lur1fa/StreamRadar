@@ -689,18 +689,20 @@ class SyncService
 
     private function fetchMissingAvatars(): void
     {
-        $streams = Stream::whereNull('profile_image_url')
-            ->select('user_id', 'user_login')
-            ->distinct()
+        // Newest first, so channels Twitch never gives an avatar for can't take
+        // up every lookup.
+        $userIds = Stream::whereNull('profile_image_url')
+            ->groupBy('user_id')
+            ->orderByRaw('max(id) desc')
             ->limit(100)
-            ->get();
+            ->pluck('user_id');
 
-        if ($streams->isEmpty()) {
+        if ($userIds->isEmpty()) {
             return;
         }
 
         try {
-            $users = $this->twitch->getUsersByIds($streams->pluck('user_id')->unique()->all());
+            $users = $this->twitch->getUsersByIds($userIds->all());
 
             foreach (collect($users)->keyBy('id')->map(fn ($u) => $u['profile_image_url'] ?? null) as $userId => $avatarUrl) {
                 if ($avatarUrl) {

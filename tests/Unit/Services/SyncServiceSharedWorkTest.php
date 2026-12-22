@@ -36,6 +36,23 @@ test('a full sync looks up missing avatars once, not after every category', func
     expect(Stream::ownedBy($user)->whereNull('profile_image_url')->count())->toBe(0);
 });
 
+test('channels Twitch gives no avatar for do not keep new ones from getting theirs', function () {
+    $user = regularUser();
+    Stream::factory()->count(100)->for($user, 'owner')->create(['profile_image_url' => null]);
+    TrackedChannel::factory()->for($user, 'owner')->create(['user_login' => 'fav']);
+
+    $twitch = $this->mock(TwitchGqlService::class);
+    $this->mock(TwitchTrackerService::class);
+    $twitch->shouldReceive('getStreamsByUsers')->andReturn([twitchStreamWithoutAvatar('new', 'fav')]);
+    $twitch->shouldReceive('getUsersByIds')->andReturnUsing(fn (array $ids) => in_array('unew', $ids, true)
+        ? [['id' => 'unew', 'profile_image_url' => 'https://static-cdn.jtvnw.net/new.png']]
+        : []);
+
+    app(SyncService::class)->syncTrackedChannels($user);
+
+    expect(Stream::where('user_id', 'unew')->value('profile_image_url'))->toBe('https://static-cdn.jtvnw.net/new.png');
+});
+
 test('tracked channels skip average-viewer lookups unless an alert rule needs them', function () {
     $user = regularUser();
     TrackedChannel::factory()->for($user, 'owner')->create(['user_login' => 'fav']);

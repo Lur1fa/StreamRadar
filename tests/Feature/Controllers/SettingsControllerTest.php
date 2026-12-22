@@ -192,7 +192,7 @@ test('PUT /settings rejects default languages Twitch does not accept', function 
 
 test('the rejection names the language codes Twitch does not accept', function () {
     $this->from('/settings')->put('/settings', ['global_languages' => json_encode(['en', 'english', 'pt-br'])])
-        ->assertSessionHasErrors(['global_languages' => 'Twitch does not accept: english, pt-br']);
+        ->assertSessionHasErrors(['global_languages' => 'Twitch has no language "english", "pt-br". Use codes such as en or de.']);
 });
 
 test('an unknown stored language neither reaches the page nor blocks an unrelated save', function () {

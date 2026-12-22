@@ -253,7 +253,7 @@ test('category and tag filters take only languages Twitch has', function () {
     $category = Category::factory()->create();
     $filter = TagFilter::createFor(testOwner(), ['tag' => 'retro']);
     $wrong = ['languages' => ['de', 'english']];
-    $error = ['languages' => 'Twitch does not accept: english'];
+    $error = ['languages' => 'Twitch has no language "english". Use codes such as en or de.'];
 
     $this->put("/tracking/categories/{$category->id}", ['filter_source' => 'custom', ...$wrong])->assertSessionHasErrors($error);
     $this->post('/tracking/tag-filters', ['tag' => 'cozy', ...$wrong])->assertSessionHasErrors($error);

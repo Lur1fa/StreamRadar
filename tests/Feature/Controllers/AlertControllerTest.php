@@ -278,7 +278,7 @@ test('a rule for a channel is saved while Twitch does not answer', function () {
 });
 
 test('a rule takes only a language Twitch has', function () {
-    $this->post('/alerts', ['name' => 'Rule', 'language' => 'english'])->assertSessionHasErrors(['language' => 'Twitch does not accept: english']);
+    $this->post('/alerts', ['name' => 'Rule', 'language' => 'english'])->assertSessionHasErrors(['language' => 'Twitch has no language "english". Use a code such as en or de.']);
     $this->post('/alerts', ['name' => 'Rule', 'language' => 'DE'])->assertSessionHasNoErrors();
     expect(AlertRule::sole()->language)->toBe('de');
 });

@@ -39,32 +39,32 @@ function submit() {
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Setup token</label>
-                    <input v-model="form.setup_token" type="password" autocomplete="one-time-code" required
+                    <label for="setup-token" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Setup token</label>
+                    <input id="setup-token" v-model="form.setup_token" type="password" autocomplete="one-time-code" required
                         class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500 font-mono" />
                     <p v-if="errors.setup_token" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.setup_token }}</p>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Your name</label>
-                    <input v-model="form.name" type="text" autocomplete="name" required
+                    <label for="setup-name" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Your name</label>
+                    <input id="setup-name" v-model="form.name" type="text" autocomplete="name" required
                         class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <p v-if="errors.name" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.name }}</p>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">E-mail (used to sign in)</label>
-                    <input v-model="form.email" type="email" autocomplete="username" required
+                    <label for="setup-email" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">E-mail (used to sign in)</label>
+                    <input id="setup-email" v-model="form.email" type="email" autocomplete="username" required
                         class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <p v-if="errors.email" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ errors.email }}</p>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Password</label>
-                        <input v-model="form.password" type="password" autocomplete="new-password" required
+                        <label for="setup-password" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Password</label>
+                        <input id="setup-password" v-model="form.password" type="password" autocomplete="new-password" required
                             class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Confirm password</label>
-                        <input v-model="form.password_confirmation" type="password" autocomplete="new-password" required
+                        <label for="setup-password-confirmation" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Confirm password</label>
+                        <input id="setup-password-confirmation" v-model="form.password_confirmation" type="password" autocomplete="new-password" required
                             class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     </div>
                 </div>

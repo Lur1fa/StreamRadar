@@ -1,45 +1,54 @@
-FROM php:8.6-fpm AS base
+# Base images are pinned by digest; Dependabot updates them.
+FROM php:8.6-fpm@sha256:cc26e15a96c62e9851b836c8f4ebf275092f6c0ae7205b0b768dbb281396b7e7 AS base
 
-
-RUN apt-get update && apt-get install -y \
-    git unzip curl sqlite3 libsqlite3-dev libonig-dev nginx supervisor \
-    && docker-php-ext-install pdo_sqlite bcmath pcntl mbstring \
-    && rm -rf /var/lib/apt/lists/*
-
-# The PHP 8.6 base image has no mbstring, and the Symfony polyfill covers only part of it
-RUN php -m | grep -qx mbstring
-
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+# mbstring: the PHP 8.6 base image has none, and the Symfony polyfill covers only part of it.
+# The compilers and headers of the base image are only needed to build the extensions.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl libonig5 nginx sqlite3 supervisor libonig-dev \
+    && docker-php-ext-install bcmath pcntl mbstring \
+    && apt-get purge -y --auto-remove libonig-dev $PHPIZE_DEPS \
+    && rm -rf /var/lib/apt/lists/* \
+    && php -m | grep -qx mbstring \
+    && php -m | grep -qx pdo_sqlite
 
 WORKDIR /app
 
-# Install Node.js for asset building
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
-    && apt-get install -y nodejs \
-    && rm -rf /var/lib/apt/lists/*
 
-# Copy composer files and install dependencies
+# PHP dependencies
+FROM base AS vendor
+
+RUN apt-get update && apt-get install -y --no-install-recommends git unzip
+COPY --from=composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e /usr/bin/composer /usr/bin/composer
+
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader
 
-# Copy package files and install npm dependencies
+COPY . .
+RUN composer dump-autoload --optimize
+
+
+# Frontend assets
+FROM node:22-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298 AS assets
+
+WORKDIR /app
+
 COPY package.json package-lock.json ./
 RUN npm ci
 
-# Copy application code
 COPY . .
+RUN npm run build
 
-# Complete composer autoload
-RUN composer dump-autoload --optimize
 
-# Build frontend assets
-RUN npm run build && rm -rf node_modules
+# The image itself: no compilers, Composer, Node.js or git
+FROM base
+
+COPY . .
+COPY --from=vendor /app/vendor ./vendor
+COPY --from=vendor /app/bootstrap/cache ./bootstrap/cache
+COPY --from=assets /app/public/build ./public/build
 
 # Create required directories
-RUN mkdir -p storage/framework/{sessions,views,cache} \
-    && mkdir -p storage/logs \
-    && mkdir -p bootstrap/cache \
-    && mkdir -p database
+RUN mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache database
 
 # nginx must have secure_link: the relay locations verify signatures with it
 RUN nginx -V 2>&1 | grep -q http_secure_link_module

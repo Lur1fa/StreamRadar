@@ -36,7 +36,7 @@ onBeforeUnmount(() => setScrollRoom(0));
                 <button type="button" :disabled="saving"
                     class="px-6 py-2.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors shadow-lg"
                     @click="emit('save')">
-                    {{ saving ? 'Saving...' : 'Save Settings' }}
+                    {{ saving ? 'Saving…' : 'Save settings' }}
                 </button>
             </div>
         </div>

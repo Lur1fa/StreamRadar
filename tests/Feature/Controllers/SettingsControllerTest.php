@@ -164,7 +164,7 @@ test('POST /settings/import names blocked entries as the Blocked page does', fun
     $file = UploadedFile::fake()->createWithContent('config.json', json_encode(['blacklist' => $entries]));
 
     $this->post('/settings/import', ['file' => $file])
-        ->assertSessionHas('success', "Configuration imported successfully ({$summary}).");
+        ->assertSessionHas('success', "Configuration imported ({$summary}).");
 })->with([
     [[['type' => 'keyword', 'value' => 'casino']], '1 blocked entry'],
     [[['type' => 'keyword', 'value' => 'casino'], ['type' => 'tag', 'value' => 'Slots']], '2 blocked entries'],

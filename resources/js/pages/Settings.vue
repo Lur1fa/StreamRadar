@@ -42,7 +42,7 @@ const props = defineProps<{
 const { isAdmin } = useAuth();
 const page = usePage();
 
-// Settings of the installation (Twitch connection, scanning, SMTP server) are shared
+// Settings of the installation (Twitch connection, background sync, SMTP server) are shared
 // by all accounts and only an administrator sees or sends them. Everything
 // else on this page belongs to the signed-in account. Alert destinations are
 // saved on their own (NotificationDestinations), not with this form.
@@ -131,8 +131,8 @@ function reloadForm() {
 // summarised in the save bar, so a rejected value is never silently dropped.
 const FIELD_LABELS: Record<string, string> = {
     twitch_gql_client_id: 'Twitch client ID', twitch_playback_hash: 'Playback hash', twitch_player_types: 'Player types',
-    auto_sync_enabled: 'Background sync', sync_frequency_minutes: 'Background sync frequency',
-    global_min_viewers: 'Min viewers', global_min_avg_viewers: 'Min avg viewers',
+    auto_sync_enabled: 'Background sync', sync_frequency_minutes: 'Sync frequency',
+    global_min_viewers: 'Min viewers', global_min_avg_viewers: 'Min average viewers',
     global_languages: 'Languages', global_keywords: 'Keywords',
     language_display: 'Language display', language_flags: 'Flags',
     smtp_host: 'SMTP host', smtp_port: 'SMTP port',
@@ -287,7 +287,7 @@ const sections = [
     { id: 'chat', label: 'Chat', icon: MessageSquare },
     { id: 'player', label: 'Player', icon: MonitorPlay },
     { id: 'notifications', label: 'Notifications', icon: Bell },
-    { id: 'mail', label: 'Mail Server', icon: Mail, adminOnly: true },
+    { id: 'mail', label: 'Mail server', icon: Mail, adminOnly: true },
     { id: 'auth', label: 'Access', icon: Lock, adminOnly: true },
     { id: 'backup', label: 'Backup', icon: Download, adminOnly: true },
 ].filter((section) => !section.adminOnly || isAdmin.value);
@@ -365,7 +365,7 @@ onMounted(() => {
                     <div class="flex items-center gap-3">
                         <button @click="testTwitch" :disabled="testing"
                             class="px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 disabled:opacity-50 transition-colors">
-                            {{ testing ? 'Testing...' : 'Test connection' }}
+                            {{ testing ? 'Testing…' : 'Test connection' }}
                         </button>
                         <span v-if="testResult && !testResult.checks?.length" :class="testResult.success ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'" class="text-sm">{{ testResult.message }}</span>
                     </div>
@@ -431,7 +431,7 @@ onMounted(() => {
                 </div>
                 <div v-if="form.auto_sync_enabled">
                     <div class="flex items-center justify-between mb-2">
-                        <label for="setting-sync-frequency-minutes" class="text-xs font-medium text-gray-600 dark:text-zinc-400">Scan Frequency</label>
+                        <label for="setting-sync-frequency-minutes" class="text-xs font-medium text-gray-600 dark:text-zinc-400">Sync frequency</label>
                         <span class="text-sm font-semibold text-purple-600 dark:text-purple-400">{{ form.sync_frequency_minutes }} min</span>
                     </div>
                     <input id="setting-sync-frequency-minutes" aria-describedby="setting-sync-frequency-minutes-error" v-model="form.sync_frequency_minutes" :data-field="'sync_frequency_minutes'" :aria-invalid="!!form.errors.sync_frequency_minutes" type="range" min="1" max="60" step="1"
@@ -467,11 +467,11 @@ onMounted(() => {
                         <dd class="font-medium text-gray-900 dark:text-white">{{ nextSyncLabel }}</dd>
                     </div>
                     <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
-                        <dt class="text-xs text-gray-500 dark:text-zinc-400">Categories scanned</dt>
+                        <dt class="text-xs text-gray-500 dark:text-zinc-400">Categories synced</dt>
                         <dd class="font-medium text-gray-900 dark:text-white">{{ syncStatus ? syncStatus.categories_scanned.toLocaleString() : '-' }}</dd>
                     </div>
                     <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
-                        <dt class="text-xs text-gray-500 dark:text-zinc-400">Channels scanned</dt>
+                        <dt class="text-xs text-gray-500 dark:text-zinc-400">Channels synced</dt>
                         <dd class="font-medium text-gray-900 dark:text-white">{{ syncStatus ? syncStatus.channels_scanned.toLocaleString() : '-' }}</dd>
                     </div>
                     <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
@@ -484,7 +484,7 @@ onMounted(() => {
                     <button type="button" @click="syncNow" :disabled="syncing"
                         class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-500 disabled:opacity-50 transition-colors">
                         <RefreshCw class="w-4 h-4" :class="syncing && 'animate-spin'" aria-hidden="true" />
-                        {{ syncing ? 'Syncing...' : 'Sync now' }}
+                        {{ syncing ? 'Syncing…' : 'Sync now' }}
                     </button>
                     <p v-if="syncMessage" :role="syncMessage.ok ? 'status' : 'alert'" class="text-xs" :class="syncMessage.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'">{{ syncMessage.text }}</p>
                 </div>
@@ -500,13 +500,13 @@ onMounted(() => {
                 <div class="space-y-4">
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label for="setting-global-min-viewers" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Minimum Viewers</label>
+                            <label for="setting-global-min-viewers" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Min viewers</label>
                             <input id="setting-global-min-viewers" aria-describedby="setting-global-min-viewers-error" v-model="form.global_min_viewers" :data-field="'global_min_viewers'" :aria-invalid="!!form.errors.global_min_viewers" type="number" min="0"
                                 class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                             <FieldError id="setting-global-min-viewers-error" :message="form.errors.global_min_viewers" />
                         </div>
                         <div>
-                            <label for="setting-global-min-avg-viewers" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Min Avg Viewers <span class="font-normal text-gray-500 dark:text-zinc-400">TwitchTracker</span></label>
+                            <label for="setting-global-min-avg-viewers" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Min average viewers <span class="font-normal text-gray-500 dark:text-zinc-400">TwitchTracker</span></label>
                             <input id="setting-global-min-avg-viewers" aria-describedby="setting-global-min-avg-viewers-error" v-model="form.global_min_avg_viewers" :data-field="'global_min_avg_viewers'" :aria-invalid="!!form.errors.global_min_avg_viewers" type="number" min="0"
                                 class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                             <FieldError id="setting-global-min-avg-viewers-error" :message="form.errors.global_min_avg_viewers" />
@@ -595,10 +595,10 @@ onMounted(() => {
             <div v-if="isAdmin" id="section-mail" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-1">
                     <Mail class="w-5 h-5 text-purple-500" />
-                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Mail Server</h2>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Mail server</h2>
                     <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400" v-tooltip="'Shared by every account. Only administrators can change it.'">all accounts</span>
                 </div>
-                <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Every account's Email destinations are sent through this SMTP server. Save, then use the test button of an Email destination to try it.</p>
+                <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Every account's e-mail destinations are sent through this SMTP server. Save, then use the test button of an Email destination to try it.</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label for="setting-smtp-host" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">SMTP Host</label>
@@ -636,13 +636,13 @@ onMounted(() => {
                         <SecretHint :stored="secretSet('smtp_password')" :removing="form.clear_secrets.includes('smtp_password')" :mask="secretMask('smtp_password')" @remove="clearSecret('smtp_password')" @undo="undoClear('smtp_password')" />
                     </div>
                     <div>
-                        <label for="setting-mail-from-address" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">From Address</label>
+                        <label for="setting-mail-from-address" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">From address</label>
                         <input id="setting-mail-from-address" aria-describedby="setting-mail-from-address-error" v-model="form.mail_from_address" :data-field="'mail_from_address'" :aria-invalid="!!form.errors.mail_from_address" type="email" placeholder="noreply@example.com"
                             class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                         <FieldError id="setting-mail-from-address-error" :message="form.errors.mail_from_address" />
                     </div>
                     <div>
-                        <label for="setting-mail-from-name" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">From Name</label>
+                        <label for="setting-mail-from-name" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">From name</label>
                         <input id="setting-mail-from-name" aria-describedby="setting-mail-from-name-error" v-model="form.mail_from_name" :data-field="'mail_from_name'" :aria-invalid="!!form.errors.mail_from_name" type="text" placeholder="StreamRadar"
                             class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                         <FieldError id="setting-mail-from-name-error" :message="form.errors.mail_from_name" />
@@ -654,7 +654,7 @@ onMounted(() => {
             <div v-if="isAdmin" id="section-auth" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
                 <div class="flex items-center gap-2 mb-4">
                     <Lock class="w-5 h-5 text-purple-500" />
-                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Access Control</h2>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Access</h2>
                 </div>
                 <div class="space-y-3 text-xs text-gray-500 dark:text-zinc-400">
                     <p>

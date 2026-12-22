@@ -128,12 +128,12 @@ const filterSourceOptions = computed(() => [
         <!-- Row 2b: custom filters (only if custom) -->
         <div v-if="editForm.filter_source === 'custom'" class="grid grid-cols-2 gap-3">
             <div>
-                <label :for="`${uid}-minv`" class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Min Viewers</label>
+                <label :for="`${uid}-minv`" class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Min viewers</label>
                 <input :id="`${uid}-minv`" :aria-invalid="!!err('min_viewers')" :aria-describedby="`${uid}-min_viewers-error`" autocomplete="off" type="number" v-model.number="editForm.min_viewers" min="0" placeholder="0" class="mt-0.5 w-full px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                 <FieldError :id="`${uid}-min_viewers-error`" :message="err('min_viewers')" />
             </div>
             <div>
-                <label :for="`${uid}-mina`" class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Min Avg <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">TwitchTracker</span></label>
+                <label :for="`${uid}-mina`" class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Min average <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">TwitchTracker</span></label>
                 <input :id="`${uid}-mina`" :aria-invalid="!!err('min_avg_viewers')" :aria-describedby="`${uid}-min_avg_viewers-error`" autocomplete="off" type="number" v-model.number="editForm.min_avg_viewers" min="0" placeholder="0" class="mt-0.5 w-full px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                 <FieldError :id="`${uid}-min_avg_viewers-error`" :message="err('min_avg_viewers')" />
             </div>

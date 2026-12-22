@@ -49,6 +49,6 @@ class AccountController extends Controller
         User::withoutEvents(fn () => Auth::logoutOtherDevices($data['password']));
         $request->session()->regenerate();
 
-        return back()->with('success', 'Password updated. Other sessions have been signed out.');
+        return back()->with('success', 'Password saved. Other sessions have been signed out.');
     }
 }

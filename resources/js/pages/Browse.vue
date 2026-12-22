@@ -30,7 +30,7 @@ const EMPTY = { items: [], cursor: null } as Paged<never>;
 
 const tabs = computed(() => [
     { label: 'Categories', href: '/browse', active: props.tab === 'categories' },
-    { label: 'Live Channels', href: '/browse?tab=live', active: props.tab === 'live' },
+    { label: 'Live channels', href: '/browse?tab=live', active: props.tab === 'live' },
 ]);
 
 const { items, loading, failed, done, loadMore } = usePagedList<CategoryItem>(

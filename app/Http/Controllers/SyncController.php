@@ -35,7 +35,7 @@ class SyncController extends Controller
 
     /**
      * When the scheduled sync last ran and runs next, how the signed-in
-     * account's latest sync went, and what it scans and keeps.
+     * account's latest sync went, and what it covers and keeps.
      */
     public function status(Request $request): JsonResponse
     {

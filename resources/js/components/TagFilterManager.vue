@@ -103,7 +103,7 @@ const field = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 t
                 <Plus class="w-3 h-3" /> New tag filter
             </button>
         </div>
-        <p class="text-xs text-gray-500 dark:text-zinc-400 mb-3">A filter for a tag applies to the categories you follow that carry it, when they use "tag" filters. Changes to tag filters are saved right away, without Save Settings.</p>
+        <p class="text-xs text-gray-500 dark:text-zinc-400 mb-3">A filter for a tag applies to the categories you follow that carry it, when they use "tag" filters. Changes to tag filters are saved right away, without Save settings.</p>
 
         <form v-if="showNew" class="space-y-2 mb-3 pb-3 border-b border-gray-100 dark:border-zinc-800" @submit.prevent="submitNew" @keydown.esc.prevent.stop="closeForm(unsavedNew, cancelNew)">
             <select v-model="newForm.tag" :aria-invalid="!!newForm.errors.tag" aria-describedby="new-tag-filter-tag-error" data-new-first aria-label="Tag" :class="field">

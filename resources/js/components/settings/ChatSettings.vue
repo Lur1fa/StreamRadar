@@ -7,7 +7,7 @@ import RuleList from '@/components/settings/RuleList.vue';
 import { ref } from 'vue';
 import type { ChatPrefs } from '@/types';
 
-/** The Chat card of Settings. Changes go into the page's form and are stored with Save Settings. */
+/** The Chat card of Settings. Changes go into the page's form and are stored with the save bar. */
 const props = defineProps<{ chat: ChatPrefs; /** Server errors, keyed like `chat.font_size`. */ errors: Record<string, string> }>();
 const emit = defineEmits<{ change: [patch: Partial<ChatPrefs>] }>();
 

@@ -28,7 +28,7 @@ enum DestinationType: string
         return match ($this) {
             self::Ntfy => 'ntfy',
             self::Webhook => 'Webhook',
-            self::Email => 'Email',
+            self::Email => 'E-mail',
             self::Telegram => 'Telegram',
             self::Discord => 'Discord',
         };

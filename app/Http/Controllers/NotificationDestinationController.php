@@ -80,7 +80,7 @@ class NotificationDestinationController extends Controller
     private function failureMessage(Request $request, NotificationDestination $destination, Throwable $e): string
     {
         if ($e instanceof NoMailServer) {
-            return $e->getMessage().($request->user()->isAdmin() ? ' Set it up under Mail Server.' : ' Ask an administrator to set it up.');
+            return $e->getMessage().($request->user()->isAdmin() ? ' Set it up under Mail server.' : ' Ask an administrator to set it up.');
         }
 
         $status = $e instanceof DeliveryFailed ? $e->status : null;
@@ -92,7 +92,7 @@ class NotificationDestinationController extends Controller
             DestinationType::Ntfy => $refused ? 'Check the access token, or the user name and password.' : 'Check the server URL and topic.',
             DestinationType::Webhook => $refused ? 'Check the authentication, headers and query parameters.' : 'Check the URL and method.',
             DestinationType::Email => $request->user()->isAdmin()
-                ? 'Check the addresses and the mail server under Mail Server.'
+                ? 'Check the addresses and the mail server under Mail server.'
                 : 'Check the addresses, or ask an administrator to check the mail server.',
             DestinationType::Telegram => 'Check the bot token and chat ID.',
             DestinationType::Discord => 'Check the webhook URL.',

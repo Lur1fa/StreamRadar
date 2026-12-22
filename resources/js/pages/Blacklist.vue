@@ -36,8 +36,8 @@ onMounted(() => setTimeout(focusInput, 100));
 
 const tabConfig = [
     { key: 'channels', label: 'Channels', placeholder: 'Channel name or twitch.tv link', type: 'channel' },
-    { key: 'keywords', label: 'Keywords', placeholder: 'Keyword to block...', type: 'keyword' },
-    { key: 'tags', label: 'Tags', placeholder: 'Tag to block...', type: 'tag' },
+    { key: 'keywords', label: 'Keywords', placeholder: 'Keyword to block…', type: 'keyword' },
+    { key: 'tags', label: 'Tags', placeholder: 'Tag to block…', type: 'tag' },
 ];
 
 function currentType(): string {
@@ -94,7 +94,7 @@ function removeRule(rule: BlacklistRule) {
                 data-bwignore
                 data-form-type="other"
                 :placeholder="currentPlaceholder()"
-                :aria-label="currentPlaceholder().replace('...', '')"
+                :aria-label="currentPlaceholder().replace('…', '')"
                 :aria-invalid="!!error"
                 aria-describedby="blocked-entry-error"
                 class="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"

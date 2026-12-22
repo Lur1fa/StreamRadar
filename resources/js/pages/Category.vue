@@ -290,7 +290,7 @@ function retry() {
                     Resume it in Filters to see matches.
                     <template #action>
                         <div class="flex items-center justify-center gap-3">
-                            <button type="button" class="px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="openFilters">Open Filters</button>
+                            <button type="button" class="px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="openFilters">Open filters</button>
                             <Link :href="viewHref('live')" class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline">All live</Link>
                         </div>
                     </template>

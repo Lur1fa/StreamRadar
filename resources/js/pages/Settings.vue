@@ -439,7 +439,7 @@ onMounted(() => {
 
             <!-- Sync (installation) -->
             <div v-if="isAdmin" id="section-sync" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
-                <div class="flex items-center justify-between mb-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div class="flex items-center gap-2">
                         <RefreshCw class="w-5 h-5 text-purple-500" />
                         <h3 class="text-lg font-bold text-gray-900 dark:text-white">Background sync</h3>
@@ -540,7 +540,7 @@ onMounted(() => {
                                 {{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" @click="removeLang(l)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button>
                             </span>
                         </div>
-                        <div class="flex gap-2">
+                        <div class="flex gap-2 [&>:first-child]:min-w-0">
                             <LanguageSelect id="setting-languages" v-model="langInput" none="Choose a language" :without="globalLangs" @keydown.enter.prevent="addLang"
                                 class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                             <button @click="addLang" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 flex items-center gap-1"><Plus class="w-3 h-3" /> Add</button>
@@ -553,7 +553,7 @@ onMounted(() => {
                                 {{ k }} <button type="button" :aria-label="`Remove ${k}`" @click="removeKw(k)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button>
                             </span>
                         </div>
-                        <div class="flex gap-2">
+                        <div class="flex gap-2 [&>:first-child]:min-w-0">
                             <input id="setting-keywords" v-model="kwInput" @keydown.enter.prevent="addKw" placeholder="keyword"
                                 class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                             <button @click="addKw" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 flex items-center gap-1"><Plus class="w-3 h-3" /> Add</button>

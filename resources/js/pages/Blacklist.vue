@@ -68,11 +68,11 @@ function removeRule(rule: BlacklistRule) {
     <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6">Blacklist</h2>
 
     <!-- Tabs -->
-    <div class="flex gap-2 mb-6">
+    <div class="flex flex-wrap gap-2 mb-6">
         <button
             v-for="t in tabConfig" :key="t.key"
             @click="activeTab = t.key"
-            :class="['flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors',
+            :class="['flex items-center gap-2 px-3 sm:px-4 py-2 text-sm font-medium rounded-lg transition-colors',
                 activeTab === t.key
                     ? 'accent-soft'
                     : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']"
@@ -100,7 +100,7 @@ function removeRule(rule: BlacklistRule) {
             data-form-type="other"
             :placeholder="currentPlaceholder()"
             :aria-label="currentPlaceholder().replace('...', '')"
-            class="flex-1 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"
+            class="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"
         />
         <button type="submit" :disabled="!inputValue.trim()"
             class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center gap-1.5">

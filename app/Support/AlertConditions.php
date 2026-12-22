@@ -110,6 +110,18 @@ final class AlertConditions
         return $merged === null ? null : array_map(fn (array $list) => array_slice($list, 0, self::MAX_ENTRIES), $merged);
     }
 
+    /**
+     * @param  array<string, array>  $exclude
+     * @param  array<string, string>  $renames  old login => new login
+     * @return array{titles: array, tags: array, channels: array}|null
+     */
+    public static function renameChannels(array $exclude, array $renames): ?array
+    {
+        $exclude['channels'] = array_map(fn (string $login) => $renames[strtolower($login)] ?? $login, $exclude['channels'] ?? []);
+
+        return self::normalize(['exclude' => $exclude])['exclude'];
+    }
+
     /** @param  array<int, string|array{text: string, whole_word?: bool, case?: bool}>  $phrases */
     public static function titleContainsAny(string $title, array $phrases): bool
     {

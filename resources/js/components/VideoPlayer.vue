@@ -7,6 +7,7 @@ import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
 import SeekBar from '@/components/SeekBar.vue';
 import VideoStats from '@/components/VideoStats.vue';
+import { menuItems, moveInMenu } from '@/composables/useMenu';
 import { SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
 import { useLatency } from '@/composables/useLatency';
 import { usePlayerControls } from '@/composables/usePlayerControls';
@@ -480,8 +481,13 @@ function setQuality(index: number) {
     closeMenu();
 }
 
-function toggleMenu(name: 'quality' | 'chapters' | 'speed') {
+const menuPanel = ref<HTMLElement | null>(null);
+
+async function toggleMenu(name: 'quality' | 'chapters' | 'speed') {
     menu.value = menu.value === name ? null : name;
+    await nextTick();
+    const items = menuItems(menuPanel.value);
+    (items.find((item) => item.ariaChecked === 'true') ?? items[0])?.focus();
 }
 
 const buttonOf = { quality: menuButton, chapters: chaptersButton, speed: speedButton };
@@ -534,13 +540,18 @@ watch(mutedPart, (part) => {
 });
 
 /**
- * Escape closes the open menu and puts focus back on its button. It runs in the capture phase and
- * calls preventDefault, so theatre mode (which skips handled keys) stays on.
+ * The keys of the open menu; Escape closes it and puts focus back on its button. It runs in the capture phase and
+ * calls preventDefault, so theatre mode and the player's shortcuts (which skip handled keys) don't act too.
  */
 function onMenuKeydown(e: KeyboardEvent) {
-    if (e.key !== 'Escape' || !menu.value) return;
-    e.preventDefault();
-    closeMenu();
+    if (!menu.value) return;
+    if (e.key === 'Escape') {
+        e.preventDefault();
+        closeMenu();
+    } else if (menuPanel.value?.contains(document.activeElement) && !moveInMenu(e, menuPanel.value) && e.key === 'Tab') {
+        // Focus goes to the button first, so Tab goes on from there.
+        closeMenu();
+    }
 }
 
 watch(menu, (open) => {
@@ -1005,12 +1016,12 @@ onBeforeUnmount(() => {
 
             <div v-if="chapters.length" class="relative flex min-w-0">
                 <PlayerTooltip v-slot="{ describedby }" class="max-w-full" text="Chapters" :disabled="menu === 'chapters'">
-                    <button ref="chaptersButton" type="button" class="flex min-w-0 items-center gap-1.5 p-1 text-sm hover:text-purple-300" :aria-label="chapter ? `Chapters, now ${chapter.title}` : 'Chapters'" :aria-describedby="describedby" :aria-expanded="menu === 'chapters'" @click="toggleMenu('chapters')">
+                    <button ref="chaptersButton" type="button" class="flex min-w-0 items-center gap-1.5 p-1 text-sm hover:text-purple-300" :aria-label="chapter ? `Chapters, now ${chapter.title}` : 'Chapters'" :aria-describedby="describedby" :aria-expanded="menu === 'chapters'" aria-haspopup="menu" @click="toggleMenu('chapters')">
                         <List class="w-5 h-5 shrink-0" />
                         <span v-if="chapter" class="max-w-40 truncate max-sm:hidden">{{ chapter.title }}</span>
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'chapters'" class="absolute bottom-full right-0 mb-2 max-h-56 w-60 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 max-sm:-right-20 max-sm:max-h-28" role="menu" aria-label="Chapters">
+                <ul v-if="menu === 'chapters'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 max-h-56 w-60 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 max-sm:-right-20 max-sm:max-h-28" role="menu" aria-label="Chapters">
                     <li v-for="item in chapters" :key="item.start">
                         <button
                             type="button"
@@ -1027,9 +1038,9 @@ onBeforeUnmount(() => {
             </div>
             <div v-if="!live" class="relative flex">
                 <PlayerTooltip v-slot="{ describedby }" text="Playback speed" :shortcut="letters ? SHORTCUTS.speed : undefined" :disabled="menu === 'speed'">
-                    <button ref="speedButton" type="button" :class="['min-w-11 p-1 text-sm font-semibold tabular-nums hover:text-purple-300', speed !== 1 && 'text-purple-300']" :aria-label="`Playback speed, ${speed}×`" :aria-describedby="describedby" :aria-expanded="menu === 'speed'" @click="toggleMenu('speed')">{{ speed }}×</button>
+                    <button ref="speedButton" type="button" :class="['min-w-11 p-1 text-sm font-semibold tabular-nums hover:text-purple-300', speed !== 1 && 'text-purple-300']" :aria-label="`Playback speed, ${speed}×`" :aria-describedby="describedby" :aria-expanded="menu === 'speed'" aria-haspopup="menu" @click="toggleMenu('speed')">{{ speed }}×</button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'speed'" class="absolute bottom-full right-0 mb-2 max-h-56 w-28 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 max-sm:max-h-28" role="menu" aria-label="Playback speed">
+                <ul v-if="menu === 'speed'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 max-h-56 w-28 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 max-sm:max-h-28" role="menu" aria-label="Playback speed">
                     <li v-for="value in SPEEDS" :key="value">
                         <button
                             type="button"
@@ -1049,11 +1060,11 @@ onBeforeUnmount(() => {
             </PlayerTooltip>
             <div class="relative flex">
                 <PlayerTooltip v-slot="{ describedby }" text="Quality" :disabled="menu === 'quality'">
-                    <button ref="menuButton" type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-describedby="describedby" :aria-expanded="menu === 'quality'" @click="toggleMenu('quality')">
+                    <button ref="menuButton" type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-describedby="describedby" :aria-expanded="menu === 'quality'" aria-haspopup="menu" @click="toggleMenu('quality')">
                         <Settings class="w-5 h-5" />
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'quality'" class="absolute bottom-full right-0 mb-2 min-w-28 py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10" role="menu">
+                <ul v-if="menu === 'quality'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 min-w-28 py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10" role="menu" aria-label="Quality">
                     <li v-for="option in clip ? levels : [{ index: AUTO, label: 'Auto' }, ...levels]" :key="option.index">
                         <button
                             type="button"

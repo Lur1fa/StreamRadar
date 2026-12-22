@@ -7,10 +7,6 @@ import type { DestinationType, DestinationTypeInfo, StreamFilterSet } from '@/ty
 
 // ── Twitch ──────────────────────────────────────────────────────────────
 
-export function twitchChannelUrl(login: string): string {
-    return `https://www.twitch.tv/${encodeURIComponent(login)}`;
-}
-
 /** In-app channel page. */
 export function channelUrl(login: string): string {
     return `/channel/${encodeURIComponent(login.toLowerCase())}`;

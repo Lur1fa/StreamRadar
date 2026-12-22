@@ -86,8 +86,8 @@ class SafeHttpClient
     {
         $max = max(1024, (int) config('security.webhook.max_response_bytes', 1048576));
 
-        // Guzzle 8 only accepts raw cURL options from its allow-list; protocols
-        // and progress have request options of their own.
+        // Protocols and progress have request options of their own. As raw cURL
+        // options they would be rejected from Guzzle 8 on.
         return Http::withoutRedirecting()
             ->connectTimeout((int) config('security.webhook.connect_timeout', 5))
             ->timeout((int) config('security.webhook.timeout', 10))

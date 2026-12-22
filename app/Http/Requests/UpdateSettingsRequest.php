@@ -159,11 +159,6 @@ class UpdateSettingsRequest extends FormRequest
     }
 
     /**
-     * Normalise validated input into storable strings.
-     *
-     * @return array<string, string|null>
-     */
-    /**
      * A preferences object as JSON text, checked key by key (Preferences::errors).
      *
      * @return array<int, mixed>
@@ -185,6 +180,11 @@ class UpdateSettingsRequest extends FormRequest
         }];
     }
 
+    /**
+     * Normalise validated input into storable strings.
+     *
+     * @return array<string, string|null>
+     */
     public static function normalize(array $validated): array
     {
         $out = [];

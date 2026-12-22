@@ -213,6 +213,7 @@ class PlaybackService
         ]));
 
         if ($response->status() === 404) {
+            $this->forgetMaster($login);
             throw new ChannelOffline("{$login} is offline");
         }
         if ($response->status() === 403) {
@@ -234,6 +235,12 @@ class PlaybackService
         }
 
         return $variants;
+    }
+
+    /** The stream has ended: the next request asks Twitch whether the channel is live. */
+    public function forgetMaster(string $login): void
+    {
+        Cache::forget($this->masterKey($login));
     }
 
     /** The player type (`type/platform`) of the channel's cached master, if one is cached. */

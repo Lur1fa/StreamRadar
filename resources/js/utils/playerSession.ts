@@ -37,5 +37,11 @@ export type Claim = 'replace' | 'continue' | 'seek';
 export function claim(current: PlayerSession | null, next: PlayerSession): Claim {
     if (current?.key !== next.key) return 'replace';
     // Back to the address it was opened with keeps the position; only a new start time jumps.
-    return !next.live && next.startAt && next.startAt !== current.startAt ? 'seek' : 'continue';
+    return !next.live && next.startAt !== undefined && next.startAt !== current.startAt ? 'seek' : 'continue';
+}
+
+/** Where a (re)built player starts, in seconds; -1 is live. `lastTime` is where it was, 0 when it has not played yet. */
+export function startPosition(atLive: boolean, lastTime: number, startAt: number | undefined): number {
+    if (atLive) return -1;
+    return lastTime > 0 ? lastTime : (startAt ?? 0);
 }

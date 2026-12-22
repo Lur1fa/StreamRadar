@@ -44,11 +44,12 @@ class TwitchGqlService
     /** Category aliases per query. */
     private const CATEGORY_BATCH_SIZE = 50;
 
-    private const VIDEO_TYPES = ['archive' => 'ARCHIVE', 'highlight' => 'HIGHLIGHT', 'upload' => 'UPLOAD'];
+    /** What a page may ask for => what Twitch calls it. */
+    public const VIDEO_TYPES = ['archive' => 'ARCHIVE', 'highlight' => 'HIGHLIGHT', 'upload' => 'UPLOAD'];
 
-    private const VIDEO_SORTS = ['time' => 'TIME', 'views' => 'VIEWS'];
+    public const VIDEO_SORTS = ['time' => 'TIME', 'views' => 'VIEWS'];
 
-    private const CLIP_PERIODS = ['day' => 'LAST_DAY', 'week' => 'LAST_WEEK', 'month' => 'LAST_MONTH', 'all' => 'ALL_TIME'];
+    public const CLIP_PERIODS = ['day' => 'LAST_DAY', 'week' => 'LAST_WEEK', 'month' => 'LAST_MONTH', 'all' => 'ALL_TIME'];
 
     public function __construct(private GqlClient $gql) {}
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { Eye, Clock, Pin } from 'lucide-vue-next';
 import LanguageBadge from '@/components/LanguageBadge.vue';
@@ -47,8 +47,9 @@ const s = computed(() => {
 const now = useNow();
 const href = computed(() => channelUrl(s.value.login));
 const category = computed(() => (props.hideCategory ? '' : s.value.category));
-const shownTags = computed(() => s.value.tags.slice(0, 3));
-const moreTags = computed(() => s.value.tags.slice(3));
+const allTags = ref(false);
+const shownTags = computed(() => (allTags.value ? s.value.tags : s.value.tags.slice(0, 3)));
+const moreTags = computed(() => s.value.tags.length - 3);
 
 const uptime = computed(() => {
     if (!s.value.startedAt) return '';
@@ -57,6 +58,12 @@ const uptime = computed(() => {
     const m = Math.floor((seconds % 3600) / 60);
     return h > 0 ? `${h}h ${m}m` : `${m}m`;
 });
+
+/** What the picture shows, for the title link: screen readers skip the picture. */
+const spokenBadges = computed(() => [
+    '', 'live', `${s.value.viewers.toLocaleString()} viewers`, uptime.value && `for ${uptime.value}`,
+    props.isNew && 'new', s.value.mature && 'mature', props.isPinned && 'pinned',
+].filter((part) => part === '' || part).join(', '));
 </script>
 
 <template>
@@ -85,7 +92,8 @@ const uptime = computed(() => {
 
     <!-- Card view -->
     <article v-else class="group relative min-w-0 flex flex-col gap-2 rounded-xl -m-2 p-2 transition-colors hover:bg-white focus-within:bg-white hover:shadow-md focus-within:shadow-md dark:hover:bg-zinc-900 dark:focus-within:bg-zinc-900 dark:hover:shadow-none dark:focus-within:shadow-none">
-        <Link :href="href" :class="['relative block aspect-video overflow-hidden rounded-lg bg-gray-100 dark:bg-zinc-800', isPinned && 'ring-2 ring-amber-400']">
+        <!-- The title links to the same page. -->
+        <Link :href="href" tabindex="-1" aria-hidden="true" :class="['relative block aspect-video overflow-hidden rounded-lg bg-gray-100 dark:bg-zinc-800', isPinned && 'ring-2 ring-amber-400']">
             <SmartImage :src="sizedImage(s.thumbnail, 440, 248)" kind="thumbnail" alt="" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
             <span class="absolute top-2 left-2 flex gap-1">
                 <span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-bold tracking-wide bg-red-600 text-white rounded">
@@ -110,7 +118,7 @@ const uptime = computed(() => {
                 <SmartImage :src="s.avatar" kind="avatar" alt="" :label="s.name" class="w-9 h-9 rounded-full" />
             </Link>
             <div class="min-w-0 flex-1">
-                <Link :href="href" class="block text-sm font-semibold text-gray-900 dark:text-white truncate hover:text-purple-700 dark:hover:text-purple-300" :title="s.title">{{ s.title }}</Link>
+                <Link :href="href" class="relative block text-sm font-semibold text-gray-900 dark:text-white truncate hover:text-purple-700 dark:hover:text-purple-300" :title="s.title">{{ s.title }}<span class="sr-only">{{ spokenBadges }}</span></Link>
                 <p class="flex items-center gap-1.5 text-[13px] text-gray-600 dark:text-zinc-400 min-w-0">
                     <span class="truncate">{{ s.name }}</span>
                     <LanguageBadge v-if="s.language" :code="s.language" />
@@ -118,7 +126,7 @@ const uptime = computed(() => {
                 <Link v-if="category" :href="categoryUrl(category)" class="block text-xs font-medium text-purple-700 dark:text-purple-300 truncate hover:underline">{{ category }}</Link>
                 <div v-if="shownTags.length" class="flex flex-wrap gap-1 mt-1.5">
                     <span v-for="tag in shownTags" :key="tag" class="px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 rounded">{{ tag }}</span>
-                    <span v-if="moreTags.length" class="px-0.5 py-0.5 text-[10px] font-medium text-gray-600 dark:text-zinc-400" v-tooltip="moreTags.join(', ')">+{{ moreTags.length }} more</span>
+                    <button v-if="moreTags > 0" type="button" class="-my-1 px-0.5 py-1.5 text-[10px] font-medium text-gray-600 dark:text-zinc-400 rounded hover:underline" :aria-label="allTags ? 'Fewer tags' : `${moreTags} more tags`" :aria-expanded="allTags" @click="allTags = !allTags">{{ allTags ? 'Fewer' : `+${moreTags} more` }}</button>
                 </div>
             </div>
         </div>

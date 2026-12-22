@@ -35,6 +35,9 @@ class NotificationDestination extends Model
 
     protected $hidden = ['secrets'];
 
+    /** Set on an imported ntfy destination that had an access token; saving the form drops it. */
+    public const HAD_TOKEN = 'had_access_token';
+
     /** Headers a webhook may not set: the HTTP client owns them. */
     public const RESERVED_HEADERS = [
         'host', 'content-length', 'content-type', 'transfer-encoding', 'connection', 'keep-alive',
@@ -152,6 +155,7 @@ class NotificationDestination extends Model
                 'server_url' => $filled('server_url'),
                 'topic' => $filled('topic'),
                 'password' => ! $filled('username') || $stored('password'),
+                'access_token' => empty($config[self::HAD_TOKEN]) || $stored('access_token'),
             ],
             DestinationType::Webhook => [
                 'url' => $stored('url'),
@@ -183,6 +187,20 @@ class NotificationDestination extends Model
     public function publicConfig(): array
     {
         return $this->type->normalizeConfig($this->config ?? []);
+    }
+
+    /**
+     * The plain settings for a backup. An ntfy topic can work without a token,
+     * so the backup says when there was one (without the token itself).
+     *
+     * @return array<string, mixed>
+     */
+    public function backupConfig(): array
+    {
+        $hadToken = $this->type === DestinationType::Ntfy
+            && ($this->secret('access_token') !== null || ! empty($this->config[self::HAD_TOKEN]));
+
+        return $this->publicConfig() + ($hadToken ? [self::HAD_TOKEN => true] : []);
     }
 
     /**

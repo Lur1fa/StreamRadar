@@ -2,6 +2,7 @@
 
 use App\Models\Setting;
 use App\Services\ConfigImportService;
+use App\Services\Twitch\GqlClient;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -88,4 +89,32 @@ test('a failed check makes the whole test fail', function () {
     $this->postJson('/settings/test-twitch')->assertOk()
         ->assertJsonPath('success', false)
         ->assertJsonPath('checks.0.ok', false);
+});
+
+test('the test button tries typed values without saving them', function () {
+    Setting::set('twitch_gql_client_id', str_repeat('b2', 15));
+    Http::fake(['gql.twitch.tv/*' => Http::response('nope', 500)]);
+    $typed = str_repeat('a1', 15);
+
+    $this->postJson('/settings/test-twitch', ['twitch_gql_client_id' => $typed])->assertOk();
+
+    Http::assertSent(fn ($request) => $request->hasHeader('Client-Id', $typed));
+    expect(Setting::get('twitch_gql_client_id'))->toBe(str_repeat('b2', 15));
+});
+
+test('an emptied field is tested as the built-in default', function () {
+    Setting::set('twitch_gql_client_id', str_repeat('b2', 15));
+    Http::fake(['gql.twitch.tv/*' => Http::response('nope', 500)]);
+
+    $this->postJson('/settings/test-twitch', ['twitch_gql_client_id' => ''])->assertOk();
+
+    Http::assertSent(fn ($request) => $request->hasHeader('Client-Id', GqlClient::DEFAULT_CLIENT_ID));
+});
+
+test('the test button refuses values that could not be saved', function () {
+    Http::fake();
+
+    $this->postJson('/settings/test-twitch', ['twitch_gql_client_id' => 'ABC'])->assertJsonValidationErrors('twitch_gql_client_id');
+
+    Http::assertNothingSent();
 });

@@ -4,6 +4,7 @@ use App\Models\AlertPreset;
 use App\Models\AlertRule;
 use App\Models\BlacklistRule;
 use App\Models\Category;
+use App\Models\NotificationDestination;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Services\ConfigImportService;
@@ -81,3 +82,44 @@ test('a backup with an unusable preset is rejected and nothing is imported', fun
     'no known part' => [['other' => ['x' => 1]]],
     'not a list of words' => [['only_if' => ['keywords' => 'rerun']]],
 ]);
+
+test('a restored ntfy destination says that its access token is missing', function () {
+    $admin = adminUser();
+    $this->actingAs($admin);
+    $config = ['server_url' => 'https://ntfy.sh', 'topic' => 'streams'];
+    NotificationDestination::createFor($admin, ['name' => 'Private', 'type' => 'ntfy', 'enabled' => true, 'config' => $config, 'secrets' => ['access_token' => 'tk_secret']]);
+    NotificationDestination::createFor($admin, ['name' => 'Public', 'type' => 'ntfy', 'enabled' => true, 'config' => $config]);
+
+    $response = $this->getJson('/settings/export')->assertOk();
+    expect($response->getContent())->not->toContain('tk_secret');
+
+    $other = adminUser();
+    app(ConfigImportService::class)->import($response->json(), $other);
+
+    $restored = NotificationDestination::ownedBy($other)->where('name', 'Private')->sole();
+    expect($restored->missing())->toBe(['access_token'])
+        ->and(NotificationDestination::ownedBy($other)->where('name', 'Public')->sole()->missing())->toBe([]);
+
+    // A backup of the restored account still knows.
+    $this->actingAs($other);
+    $again = adminUser();
+    app(ConfigImportService::class)->import($this->getJson('/settings/export')->json(), $again);
+    expect(NotificationDestination::ownedBy($again)->where('name', 'Private')->sole()->missing())->toBe(['access_token']);
+
+    // Saving it without a token means that it needs none.
+    $this->put("/settings/destinations/{$restored->id}", ['name' => 'Private', 'type' => 'ntfy', 'enabled' => true, 'config' => $config, 'secrets' => []])
+        ->assertSessionHasNoErrors();
+    expect($restored->fresh()->missing())->toBe([]);
+});
+
+test('importing over a destination that still has its token keeps it complete', function () {
+    $admin = adminUser();
+    $this->actingAs($admin);
+    $destination = NotificationDestination::createFor($admin, ['name' => 'Private', 'type' => 'ntfy', 'enabled' => true,
+        'config' => ['server_url' => 'https://ntfy.sh', 'topic' => 'streams'], 'secrets' => ['access_token' => 'tk_secret']]);
+
+    app(ConfigImportService::class)->import($this->getJson('/settings/export')->json(), $admin);
+
+    expect($destination->fresh()->missing())->toBe([])
+        ->and($destination->fresh()->secret('access_token'))->toBe('tk_secret');
+});

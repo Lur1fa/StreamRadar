@@ -37,7 +37,7 @@ final class Preferences
 
     private const CLICK_ACTIONS = ['none', 'play', 'mute', 'theatre', 'fullscreen'];
 
-    private const HIGHLIGHT_COLOR = ['type' => 'color', 'default' => '#9147ff66'];
+    private const HIGHLIGHT_COLOR = ['type' => 'color', 'default' => '#9147ff'];
 
     /**
      * Per key: type, default, and its range (`min`, `max`, `step`) or `values`.

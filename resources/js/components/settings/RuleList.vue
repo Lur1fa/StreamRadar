@@ -26,7 +26,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [items: Item[]] }>();
 
 const draft = ref('');
-const DEFAULT_COLOR = '#9147ff66';
+const DEFAULT_COLOR = '#9147ff';
 const isPhrase = () => props.field === 'pattern';
 
 function blank(value: string): Item {
@@ -114,7 +114,7 @@ const checkClass = 'inline-flex items-center gap-1 text-xs text-gray-600 dark:te
                         <label :class="checkClass"><input type="checkbox" :checked="item.whole_word" @change="update(i, { whole_word: !item.whole_word })" />Whole word</label>
                     </template>
                     <label v-if="toggle" :class="checkClass"><input type="checkbox" :checked="item.enabled" @change="update(i, { enabled: !item.enabled })" />On</label>
-                    <ColorField v-if="color" :model-value="item.color" @update:model-value="update(i, { color: $event })" />
+                    <ColorField v-if="color" opaque :model-value="item.color" @update:model-value="update(i, { color: $event })" />
                     <button type="button" class="p-1 rounded text-gray-500 hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400" :aria-label="`Delete ${item[field]}`" @click="remove(i)">
                         <Trash2 class="w-4 h-4" />
                     </button>

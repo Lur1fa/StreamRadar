@@ -166,7 +166,7 @@ class SettingsController extends Controller
                 'name' => $d->name,
                 'type' => $d->type->value,
                 'enabled' => $d->enabled,
-                'config' => $d->publicConfig(),
+                'config' => $d->backupConfig(),
             ])->toArray(),
             // Categories by Twitch id: database ids mean nothing in another installation.
             'alerts' => AlertRule::ownedBy($user)->get()->map(fn (AlertRule $rule) => [
@@ -222,9 +222,13 @@ class SettingsController extends Controller
 
     // ── Test endpoints (generic results only; details go to the log, scrubbed) ──
 
-    public function testTwitch(TwitchHealthCheck $health): JsonResponse
+    /** Tries the values typed on the page (the saved ones where none are sent) without saving them. */
+    public function testTwitch(Request $request, TwitchHealthCheck $health): JsonResponse
     {
-        $checks = $health->run();
+        $keys = ['twitch_gql_client_id', 'twitch_playback_hash', 'twitch_player_types'];
+        $typed = $request->validate(Arr::only(UpdateSettingsRequest::settingRules(), $keys));
+
+        $checks = Setting::using($typed, fn () => $health->run());
         $success = collect($checks)->every(fn (array $check) => $check['ok']);
 
         if (! $success) {

@@ -1,10 +1,15 @@
 <?php
 
+use App\Models\AlertRule;
 use App\Models\Category;
+use App\Models\HistoryEvent;
 use App\Models\Stream;
+use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Models\User;
 use App\Services\Radar\KeptStreams;
+use App\Services\Twitch\TwitchGqlService;
+use App\Services\TwitchTrackerService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -195,4 +200,57 @@ test('a paused or unfollowed category has no match count', function () {
     followJustChatting(['is_active' => false]);
 
     $this->get('/category/just-chatting')->assertInertia(fn ($page) => $page->where('matchCount', null));
+});
+
+/** Twitch lists one stream with 40 viewers in every category, and is asked only for the given ones. */
+function twitchListsSmallStreams(Category ...$asked): void
+{
+    test()->mock(TwitchTrackerService::class);
+    test()->mock(TwitchGqlService::class, function ($mock) use ($asked) {
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+        foreach ($asked as $category) {
+            $mock->shouldReceive('getAllStreamsForCategory')->with($category->twitch_id, Mockery::any())->once()->andReturn([[
+                'id' => 'small-'.$category->id, 'user_id' => '1', 'user_login' => 'small', 'user_name' => 'Small',
+                'title' => 'Hello', 'viewer_count' => 40, 'language' => 'en', 'thumbnail_url' => 'https://example.com/a.jpg',
+            ]]);
+        }
+    });
+}
+
+test('loosened global filters fetch new matches for the categories that use them, without alerts', function () {
+    setAccountSetting('global_min_viewers', '50');
+    $global = Category::factory()->create();
+    Category::factory()->withLocalFilters(50)->create(['filter_source' => 'custom']);
+    Category::factory()->inactive()->create();
+    AlertRule::factory()->create();
+    twitchListsSmallStreams($global);
+
+    $this->put('/settings', ['global_min_viewers' => 10])->assertSessionHasNoErrors();
+
+    expect(Stream::pluck('category_id')->all())->toBe([$global->id])
+        ->and(HistoryEvent::where('type', HistoryEvent::ALERT_TRIGGERED)->exists())->toBeFalse();
+});
+
+test('saving other settings asks Twitch for nothing', function () {
+    setAccountSetting('global_min_viewers', '50');
+    Category::factory()->create();
+    twitchListsSmallStreams();
+
+    $this->put('/settings', ['global_min_viewers' => 50, 'language_display' => 'flag'])->assertSessionHasNoErrors();
+
+    expect(Stream::count())->toBe(0);
+});
+
+test('a loosened or removed tag filter fetches new matches', function () {
+    $category = Category::factory()->create(['filter_source' => 'tag:cozy', 'use_global_filters' => false, 'tags' => ['cozy']]);
+    $filter = TagFilter::createFor(testOwner(), ['tag' => 'cozy', 'min_viewers' => 50]);
+
+    twitchListsSmallStreams($category);
+    $this->put("/tracking/tag-filters/{$filter->id}", ['min_viewers' => 10])->assertSessionHasNoErrors();
+    expect(Stream::count())->toBe(1);
+
+    Stream::query()->delete();
+    twitchListsSmallStreams($category);
+    $this->delete("/tracking/tag-filters/{$filter->id}")->assertSessionHasNoErrors();
+    expect(Stream::count())->toBe(1);
 });

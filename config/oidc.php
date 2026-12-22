@@ -53,7 +53,8 @@ return [
 
     // Role mapping. A user becomes `admin` when the claim named by
     // OIDC_ADMIN_CLAIM (string or array, e.g. "groups") contains one of
-    // OIDC_ADMIN_VALUES, or when their e-mail is listed in OIDC_ADMIN_EMAILS.
+    // OIDC_ADMIN_VALUES, or when their e-mail is listed in OIDC_ADMIN_EMAILS
+    // and the provider asserts email_verified=true.
     // When either list is configured the role is re-evaluated on every login.
     'admin_claim' => env('OIDC_ADMIN_CLAIM', 'groups'),
     'admin_values' => array_values(array_filter(array_map('trim', explode(',', (string) env('OIDC_ADMIN_VALUES', ''))))),

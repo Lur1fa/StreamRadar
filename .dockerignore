@@ -9,5 +9,6 @@ storage/framework/sessions/*
 storage/framework/views/*
 public/build
 tests
+docs
 .github
 phpstan.neon

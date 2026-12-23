@@ -28,6 +28,10 @@ server {
 
     resolver __RESOLVER__ ipv6=off valid=300s;
 
+    # Let's Encrypt certificates, such as that of 7TV's image host, can have three intermediates.
+    # nginx allows one by default and answers 502 for longer chains.
+    proxy_ssl_verify_depth 3;
+
     # Live previews: short cache. Must come before the general image location.
     location ~ "^/relay/img/(?<rsig>[A-Za-z0-9_-]{22})/(?<rhost>static-cdn\.jtvnw\.net)/(?<rpath>previews-ttv/.+)$" {
         set $relay_img_path "$rhost/$rpath";

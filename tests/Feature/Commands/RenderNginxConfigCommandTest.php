@@ -117,6 +117,16 @@ test('every relay location turns an upstream redirect into a 502', function () {
     expect($template)->toMatch('#location @relay_bad_gateway \{\s*return 502;\s*\}#');
 });
 
+test('every relay location verifies upstream certificates, with up to three intermediates', function () {
+    $template = file_get_contents(base_path('docker/nginx.conf.template'));
+    preg_match_all('#^    location ~ "\^/relay/[^\n]*\{\n(.*?)^    \}#ms', $template, $blocks);
+    expect($blocks[1])->toHaveCount(3)->each->toContain('proxy_ssl_verify on;');
+
+    // Set once for the server, at four spaces; the locations inherit it.
+    expect($template)->toMatch('/^    proxy_ssl_verify_depth 3;$/m')
+        ->and(substr_count($template, 'proxy_ssl_verify_depth'))->toBe(1);
+});
+
 test('proxies only the Reverb WebSocket path, never the publish API', function () {
     $template = file_get_contents(base_path('docker/nginx.conf.template'));
 

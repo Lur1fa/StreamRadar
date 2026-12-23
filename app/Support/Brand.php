@@ -11,7 +11,7 @@ final class Brand
     /** Twitch purple. */
     public const COLOR = '#9147ff';
 
-    public const USER_AGENT = 'StreamRadar/1.0 (+https://github.com/stmn/StreamRadar)';
+    public const USER_AGENT = 'StreamRadar (+https://github.com/Lur1fa/StreamRadar)';
 
     /** COLOR as the integer Discord embeds expect. */
     public static function colorInt(): int

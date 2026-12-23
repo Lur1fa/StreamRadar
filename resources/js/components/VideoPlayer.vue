@@ -1064,7 +1064,7 @@ onBeforeUnmount(() => {
                         <Settings class="w-5 h-5" />
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'quality'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 min-w-28 overflow-y-auto py-1 @max-[40rem]:max-h-40 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10" role="menu" aria-label="Quality">
+                <ul v-if="menu === 'quality'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 min-w-28 overflow-y-auto py-1 @max-[40rem]:max-h-[calc(56.25cqw-3rem)] rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10" role="menu" aria-label="Quality">
                     <li v-for="option in clip ? levels : [{ index: AUTO, label: 'Auto' }, ...levels]" :key="option.index">
                         <button
                             type="button"

@@ -24,14 +24,14 @@
     },
     "dependencies": {
         "@fontsource/inter": "^5.3.2",
-        "@inertiajs/core": "^3.11.0",
-        "@inertiajs/vue3": "^3.11.0",
-        "@vitejs/plugin-vue": "^6.1.1",
+        "@inertiajs/core": "^3.12.0",
+        "@inertiajs/vue3": "^3.12.0",
+        "@vitejs/plugin-vue": "^6.1.2",
         "floating-vue": "^5.4.0",
         "hls.js": "^1.7.5",
         "laravel-echo": "^2.6.3",
         "lucide-vue-next": "^1.0.0",
         "pusher-js": "^8.6.0",
-        "vue": "^3.5.47"
+        "vue": "^3.5.48"
     }
 }

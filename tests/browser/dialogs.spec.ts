@@ -118,3 +118,21 @@ test('an account is created, and deleted after a question', async ({ page }) => 
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
     await expect(remove).toHaveCount(0);
 });
+
+test('the panels of the filter bar stay on screen wherever their buttons wrap to', async ({ page }) => {
+    await page.goto('/following/categories/all');
+    const buttons = [/^Languages:/, /^Viewers:/, /^Sort:/].map((name) => page.getByRole('button', { name }));
+    for (const width of [320, 375, 480, 640, 800, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const button of buttons) {
+            await button.click();
+            await expect(button.locator('+ *'), `at ${width} px`).toBeInViewport({ ratio: 1 });
+            await button.click();
+        }
+    }
+
+    // Turning the phone moves the buttons under an open panel.
+    await buttons[1].click();
+    await page.setViewportSize({ width: 375, height: 800 });
+    await expect(buttons[1].locator('+ *')).toBeInViewport({ ratio: 1 });
+});

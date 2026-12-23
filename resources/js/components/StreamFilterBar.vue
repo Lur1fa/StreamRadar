@@ -52,8 +52,14 @@ function close() {
     open.value = null;
 }
 function onKeydown(e: KeyboardEvent) { if (e.key === 'Escape' && open.value) close(); }
-onMounted(() => { document.addEventListener('click', onDocumentClick); });
-onBeforeUnmount(() => { document.removeEventListener('click', onDocumentClick); });
+onMounted(() => {
+    document.addEventListener('click', onDocumentClick);
+    window.addEventListener('resize', placePanel);
+});
+onBeforeUnmount(() => {
+    document.removeEventListener('click', onDocumentClick);
+    window.removeEventListener('resize', placePanel);
+});
 
 const languages = computed(() => props.values.languages ?? []);
 const languageChoices = computed(() => {
@@ -76,6 +82,21 @@ function applyViewers() {
 
 const { open: sortOpen, root: sortRoot, button: sortButton, panel: sortPanel, toggle: toggleSort, pick: pickSort, onButtonKey: onSortButtonKey, onPanelKey: onSortKey } = useMenu();
 const sortLabel = computed(() => props.sortOptions.find((o) => o.value === props.values.sort)?.label ?? props.sortOptions[0]?.label ?? '');
+
+/**
+ * The buttons wrap, so any of them can end up at either edge of a narrow screen. Sort opens to the left and the
+ * others to the right, unless the panel would leave the screen there.
+ */
+const flipped = ref(false);
+function placePanel() {
+    const button = root.value?.querySelector<HTMLElement>('button[aria-expanded="true"]');
+    const panel = button?.nextElementSibling as HTMLElement | null | undefined;
+    if (!button || !panel) return;
+    const { left, right } = button.getBoundingClientRect();
+    flipped.value = sortOpen.value ? right < panel.offsetWidth : left + panel.offsetWidth > document.documentElement.clientWidth;
+}
+// A changed filter changes the labels, which can move the buttons.
+watch([open, sortOpen, () => props.values], placePanel, { flush: 'post' });
 
 // ── Chips ──
 const chips = computed(() => {
@@ -139,7 +160,7 @@ const menu = 'absolute z-30 mt-1 p-1.5 rounded-xl bg-white dark:bg-zinc-900 shad
                     <template v-else>Languages: any</template>
                     <ChevronDown class="w-4 h-4" aria-hidden="true" />
                 </button>
-                <div v-if="open === 'languages'" :class="[menu, 'w-60']">
+                <div v-if="open === 'languages'" :class="[menu, 'w-60', flipped ? 'right-0' : 'left-0']">
                     <div class="max-h-72 overflow-y-auto">
                         <label v-for="code in languageChoices" :key="code" class="flex items-center gap-2 px-2 py-1.5 text-sm rounded-md cursor-pointer text-gray-800 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800">
                             <input type="checkbox" class="rounded text-purple-600 focus:ring-purple-500" :checked="languages.includes(code)" @change="toggleLanguage(code)" />
@@ -161,7 +182,7 @@ const menu = 'absolute z-30 mt-1 p-1.5 rounded-xl bg-white dark:bg-zinc-900 shad
                     <template v-else>Viewers: any</template>
                     <ChevronDown class="w-4 h-4" aria-hidden="true" />
                 </button>
-                <form v-if="open === 'viewers'" :class="[menu, 'w-56 flex flex-col gap-2 p-3']" @submit.prevent="applyViewers">
+                <form v-if="open === 'viewers'" :class="[menu, 'w-56 flex flex-col gap-2 p-3', flipped ? 'right-0' : 'left-0']" @submit.prevent="applyViewers">
                     <label for="filter-min-viewers" class="text-xs font-medium text-gray-600 dark:text-zinc-400">At least this many viewers</label>
                     <div class="flex gap-2">
                         <input id="filter-min-viewers" v-model="viewersInput" type="number" min="0" placeholder="0" autocomplete="off" class="w-full px-2 py-1.5 text-sm rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
@@ -180,7 +201,7 @@ const menu = 'absolute z-30 mt-1 p-1.5 rounded-xl bg-white dark:bg-zinc-900 shad
                 <button ref="sortButton" type="button" :class="[control, idle]" aria-haspopup="menu" :aria-expanded="sortOpen" @click="open = null; toggleSort()" @keydown="onSortButtonKey">
                     Sort: {{ sortLabel }} <ChevronDown class="w-4 h-4" aria-hidden="true" />
                 </button>
-                <div v-if="sortOpen" ref="sortPanel" :class="[menu, 'right-0 w-52']" role="menu" aria-label="Sort" @keydown="onSortKey">
+                <div v-if="sortOpen" ref="sortPanel" :class="[menu, 'w-52', flipped ? 'left-0' : 'right-0']" role="menu" aria-label="Sort" @keydown="onSortKey">
                     <button v-for="o in sortOptions" :key="o.value" type="button" role="menuitemradio" :aria-checked="values.sort === o.value"
                         :class="['w-full text-left px-2 py-1.5 text-sm rounded-md outline-none focus-visible:ring-2 focus-visible:ring-purple-500', values.sort === o.value ? 'bg-purple-50 text-purple-800 dark:bg-purple-500/15 dark:text-purple-200' : 'text-gray-800 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800']"
                         @click="pickSort(() => emit('change', { sort: o.value }))">{{ o.label }}</button>

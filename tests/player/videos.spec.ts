@@ -35,6 +35,7 @@ test('the menus of a narrow player stay inside it', async ({ page }) => {
         expect(menu.x, name).toBeGreaterThanOrEqual(player.x);
         expect(menu.y, name).toBeGreaterThanOrEqual(player.y);
         expect(menu.x + menu.width, name).toBeLessThanOrEqual(player.x + player.width);
+        if (name !== 'Chapters') expect(menu.height, `${name} uses the room there is`).toBeGreaterThan(170);
         await button.click();
     }
 });

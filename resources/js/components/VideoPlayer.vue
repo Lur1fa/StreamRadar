@@ -1021,7 +1021,7 @@ onBeforeUnmount(() => {
                         <span v-if="chapter" class="max-w-40 truncate @max-[40rem]:hidden">{{ chapter.title }}</span>
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'chapters'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 max-h-56 w-60 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 @max-[40rem]:-right-20 @max-[40rem]:max-h-28" role="menu" aria-label="Chapters">
+                <ul v-if="menu === 'chapters'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 max-h-56 w-60 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 @max-[40rem]:-right-20 @max-[40rem]:max-h-28 beside:@max-[40rem]:max-h-[min(14rem,calc(56.25cqw-3rem))]" role="menu" aria-label="Chapters">
                     <li v-for="item in chapters" :key="item.start">
                         <button
                             type="button"
@@ -1040,7 +1040,7 @@ onBeforeUnmount(() => {
                 <PlayerTooltip v-slot="{ describedby }" text="Playback speed" :shortcut="letters ? SHORTCUTS.speed : undefined" :disabled="menu === 'speed'">
                     <button ref="speedButton" type="button" :class="['min-w-11 p-1 text-sm font-semibold tabular-nums hover:text-purple-300', speed !== 1 && 'text-purple-300']" :aria-label="`Playback speed, ${speed}×`" :aria-describedby="describedby" :aria-expanded="menu === 'speed'" aria-haspopup="menu" @click="toggleMenu('speed')">{{ speed }}×</button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'speed'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 max-h-56 w-28 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 @max-[40rem]:max-h-28" role="menu" aria-label="Playback speed">
+                <ul v-if="menu === 'speed'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 max-h-56 w-28 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 @max-[40rem]:max-h-28 beside:@max-[40rem]:max-h-[min(14rem,calc(56.25cqw-3rem))]" role="menu" aria-label="Playback speed">
                     <li v-for="value in SPEEDS" :key="value">
                         <button
                             type="button"

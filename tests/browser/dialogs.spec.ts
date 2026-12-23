@@ -140,12 +140,32 @@ test('the panels of the filter bar stay on screen wherever their buttons wrap to
 test('the section menu of the settings on a phone keeps the current section in view', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/settings');
-    const scrollTo = (id: string) => page.locator(`#section-${id}`).evaluate((section) => section.scrollIntoView());
-
-    for (const [id, label] of [['player', 'Player'], ['streams', 'Your streams']]) {
-        await scrollTo(id);
+    const isCurrent = async (label: string) => {
         const entry = page.getByRole('button', { name: label, exact: true });
         await expect(entry).toHaveAttribute('aria-current', 'true');
         await expect(entry).toBeInViewport({ ratio: 1 });
-    }
+    };
+
+    await isCurrent('Your streams');
+    await page.locator('#section-player').evaluate((section) => section.scrollIntoView());
+    await isCurrent('Player');
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await isCurrent('Notifications');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await isCurrent('Your streams');
+});
+
+test('a section picked in the menu stays the current one where the page ends before it reaches the top', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto('/settings/admin');
+    const current = page.getByRole('navigation').locator('button[aria-current=true]');
+    await expect(current).toHaveText('Twitch connection');
+
+    await page.getByRole('button', { name: 'Access', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await expect(current).toHaveText('Access');
+
+    await page.mouse.wheel(0, -5000);
+    await expect(current).toHaveText('Twitch connection');
 });

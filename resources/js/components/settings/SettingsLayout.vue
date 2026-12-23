@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch, type Component } from
 import { usePage } from '@inertiajs/vue3';
 import TabRow from '@/components/TabRow.vue';
 import { useAuth } from '@/composables/useAuth';
+import { currentSection } from '@/utils/currentSection';
 import { scrollBehavior } from '@/utils/motion';
 
 /** The frame of the Settings pages: their tabs, for administrators, and a menu of the page's sections (`section-<id>` in the slot). */
@@ -26,24 +27,34 @@ watch(activeSection, (id) => {
     bar.value.scrollTo({ left: entry.offsetLeft - (bar.value.clientWidth - entry.offsetWidth) / 2, behavior: scrollBehavior() });
 });
 
+// A section near the end can't reach the top, so the position alone doesn't tell which one was picked.
+let picked = false;
 function scrollTo(id: string) {
+    picked = true;
     activeSection.value = id;
     document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 }
 
-let observer: IntersectionObserver | undefined;
+function followPage() {
+    if (picked) return;
+    const tops = props.sections.map(({ id }) => document.getElementById(`section-${id}`)?.getBoundingClientRect().top ?? Infinity);
+    const height = window.innerHeight;
+    activeSection.value = props.sections[currentSection(tops, {
+        scrolled: window.scrollY, max: document.documentElement.scrollHeight - height, height,
+    })].id;
+}
+function release() {
+    picked = false;
+}
+
+const listeners = [['scroll', followPage], ['resize', followPage], ['pointerdown', release], ['wheel', release], ['keydown', release]] as const;
 onMounted(() => {
-    observer = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-            if (entry.isIntersecting) activeSection.value = entry.target.id.replace('section-', '');
-        }
-    }, { rootMargin: '-100px 0px -60% 0px' });
-    for (const { id } of props.sections) {
-        const el = document.getElementById(`section-${id}`);
-        if (el) observer.observe(el);
-    }
+    followPage();
+    for (const [event, listener] of listeners) window.addEventListener(event, listener, { passive: true });
 });
-onBeforeUnmount(() => observer?.disconnect());
+onBeforeUnmount(() => {
+    for (const [event, listener] of listeners) window.removeEventListener(event, listener);
+});
 </script>
 
 <template>

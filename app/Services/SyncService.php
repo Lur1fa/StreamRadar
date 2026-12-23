@@ -482,7 +482,8 @@ class SyncService
         $filters = $category->effectiveFilters();
 
         try {
-            $twitchStreams = $this->categoryStreams($category->twitch_id, $filters['languages'] ?? []);
+            $failed = [];
+            $twitchStreams = $this->categoryStreams($category->twitch_id, $filters['languages'] ?? [], $failed);
         } catch (\Exception $e) {
             Log::error("Failed to fetch streams for category {$category->name}: ".Redactor::message($e->getMessage()));
             $this->noteSoftFailure($ownerId, 'categories', $e);
@@ -491,9 +492,14 @@ class SyncService
             return [...self::EMPTY_RESULT, 'failed' => true];
         }
 
+        if ($failed !== []) {
+            Log::warning("Twitch did not answer for some languages of category {$category->name}, keeping their streams: ".implode(', ', array_keys($failed)));
+            $this->noteSoftFailure($ownerId, 'categories', reset($failed));
+        }
+
         $avgViewers = $this->avgViewersFor($ownerId, $twitchStreams, filterNeedsIt: ! empty($filters['min_avg_viewers']) || ! empty($before?->filtersOf($category)['min_avg_viewers']));
 
-        return $this->storeStreams($ownerId, $twitchStreams, $before,
+        $result = $this->storeStreams($ownerId, $twitchStreams, $before,
             skip: fn (array $s) => ! StreamFilters::passes($s, $filters, $avgViewers),
             columns: fn (array $s) => [
                 'category_id' => $category->id,
@@ -503,6 +509,8 @@ class SyncService
             ],
             category: $category,
         );
+
+        return [...$result, 'failed_languages' => array_keys($failed)];
     }
 
     /** @param  RadarSnapshot|null  $before  see syncCategory() */
@@ -661,13 +669,14 @@ class SyncService
     }
 
     /**
-     * Live streams of a Twitch category, scanned per language. During a full sync the answer is
-     * reused for every account that tracks the same category with the same languages.
+     * Live streams of a Twitch category, scanned per language. During a full sync the answer for a language is
+     * reused for every account that tracks the same category with it.
      *
      * @param  list<string>  $languages
+     * @param  array<string, TwitchUnavailable>  $failed  set to the languages Twitch did not answer for; when it answered for none, this throws
      * @return array<int, array<string, mixed>>
      */
-    private function categoryStreams(string $twitchId, array $languages): array
+    private function categoryStreams(string $twitchId, array $languages, array &$failed): array
     {
         $requested = $languages;
         $languages = TwitchGqlService::scanLanguages($languages);
@@ -675,16 +684,38 @@ class SyncService
             return []; // Twitch knows none of the languages asked for, so nothing can match.
         }
 
+        if ($languages === []) {
+            return $this->scan($twitchId, null);
+        }
+
+        $streams = [];
+        foreach ($languages as $language) {
+            try {
+                foreach ($this->scan($twitchId, $language) as $stream) {
+                    $streams[$stream['id']] ??= $stream;
+                }
+            } catch (TwitchUnavailable $e) {
+                $failed[$language] = $e;
+            }
+        }
+
+        if (count($failed) === count($languages)) {
+            throw reset($failed);
+        }
+
+        return array_values($streams);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function scan(string $twitchId, ?string $language): array
+    {
+        $languages = $language === null ? [] : [$language];
+
         if (! $this->sharing) {
             return $this->twitch->getAllStreamsForCategory($twitchId, $languages);
         }
 
-        // The scanned set is the capped one, so the key is that set, sorted: the same set in another order is the same scan.
-        $sorted = $languages;
-        sort($sorted);
-        $key = $twitchId.'|'.implode(',', $sorted);
-
-        return $this->sharedCategoryStreams[$key] ??= $this->twitch->getAllStreamsForCategory($twitchId, $languages);
+        return $this->sharedCategoryStreams["{$twitchId}|{$language}"] ??= $this->twitch->getAllStreamsForCategory($twitchId, $languages);
     }
 
     /**

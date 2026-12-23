@@ -2,6 +2,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Room for the chat next to the player: from lg on, and in smaller windows that are wider than high, such as a phone held sideways. */
+@custom-variant beside (@media (width >= 64rem) or ((orientation: landscape) and (width >= 40rem)));
+
+/* So low that the player needs all of the height, such as a phone held sideways. */
+@custom-variant short (@media (height < 500px));
+
 @source '../js/**/*.vue';
 @source '../js/**/*.ts';
 

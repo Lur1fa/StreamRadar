@@ -76,5 +76,13 @@ export function useChatScroll(scroller: Ref<HTMLElement | null>, reverse: () => 
 
     watch(reverse, () => nextTick(toEdge));
 
+    // Turning the phone wraps the messages anew, which moves the newest one out of view.
+    watch(scroller, (el, _, onCleanup) => {
+        if (!el) return;
+        const resized = new ResizeObserver(() => { if (!paused.value) toEdge(); });
+        resized.observe(el);
+        onCleanup(() => resized.disconnect());
+    }, { flush: 'post' });
+
     return { paused, unread, onScroll, onWheel, toEdge, onAdded, reset };
 }

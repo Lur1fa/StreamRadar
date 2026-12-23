@@ -54,6 +54,18 @@ test('a stream that keeps failing stops with a message, and Retry starts it agai
     await expectPlaying(page);
 });
 
+test('the seek bar of a narrow player can be used while the video stats are open', async ({ page }) => {
+    await new FakeChannel().serve(page);
+    await page.goto('/?width=400');
+    await expectPlaying(page);
+
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'Video stats' }).click();
+    await expect(page.getByRole('group', { name: 'Video stats' })).toBeVisible();
+
+    await page.locator('[data-seek-bar]').click({ trial: true, position: { x: 5, y: 5 }, timeout: 3_000 });
+});
+
 test('a live stream can be rewound and brought back to live', async ({ page }) => {
     const channel = new FakeChannel();
     await open(page, channel);

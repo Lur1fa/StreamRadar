@@ -20,12 +20,12 @@ export function m3u8(route: Route, lines: string[]) {
     return route.fulfill({ contentType: 'application/vnd.apple.mpegurl', body: ['#EXTM3U', '#EXT-X-VERSION:7', ...lines, ''].join('\n') });
 }
 
-/** One quality, whose playlist is 720p30.m3u8. */
-export function master(route: Route, bandwidth = 400_000) {
-    return m3u8(route, [
-        `#EXT-X-STREAM-INF:BANDWIDTH=${bandwidth},CODECS="avc1.42D00B",RESOLUTION=160x90,FRAME-RATE=30.000`,
-        '720p30.m3u8',
-    ]);
+/** Qualities of the given heights, whose playlist is always 720p30.m3u8. */
+export function master(route: Route, bandwidth = 400_000, heights = [90]) {
+    return m3u8(route, heights.flatMap((height) => [
+        `#EXT-X-STREAM-INF:BANDWIDTH=${bandwidth},CODECS="avc1.42D00B",RESOLUTION=${height * 16 / 9}x${height},FRAME-RATE=30.000`,
+        `720p30.m3u8?${height}`,
+    ]));
 }
 
 export function playlist(route: Route, first: number, lines: string[], ended = false) {
@@ -41,6 +41,8 @@ export function playlist(route: Route, first: number, lines: string[], ended = f
 /** Answers the player's requests as StreamRadar does for a finished past broadcast of two minutes. */
 export class FakeRecording {
     static readonly SEGMENTS = 60;
+    /** The heights of its qualities. */
+    qualities = [90];
     /** What the player gets instead of the recording. */
     refusal: { status: number; json?: object } | null = null;
     /** Whether the relay refuses the video files, as it does once their addresses have expired. */
@@ -52,10 +54,10 @@ export class FakeRecording {
     }
 
     private recording(route: Route) {
-        switch (route.request().url().split('/').pop()) {
+        switch (new URL(route.request().url()).pathname.split('/').pop()) {
             case 'master.m3u8':
                 // At this bandwidth the player loads only half a minute ahead.
-                return this.refusal ? route.fulfill(this.refusal) : master(route, 20_000_000);
+                return this.refusal ? route.fulfill(this.refusal) : master(route, 20_000_000, this.qualities);
             case '720p30.m3u8':
                 return playlist(route, 0, Array.from({ length: FakeRecording.SEGMENTS }, (_, i) => [`#EXTINF:${SEGMENT_S}.000,`, `/video/${i}.m4s`]).flat(), true);
             case 'extras':

@@ -12,12 +12,13 @@ function asked() {
     return { src: '/watch/live/test/master.m3u8', live: true };
 }
 
-/** The player, and whether it said that the channel is offline. */
+/** The player, as wide as `?width` says, and whether it said that the channel is offline. */
 const PlayerPage = defineComponent({
     setup() {
         const offline = ref(false);
+        const width = Number(new URLSearchParams(location.search).get('width') ?? 640);
 
-        return () => h('main', { style: 'width: 640px' }, [
+        return () => h('main', { style: `width: ${width}px` }, [
             h(VideoPlayer, { ...asked(), onOffline: () => { offline.value = true; } }),
             offline.value ? h('p', 'The channel is offline') : null,
         ]);

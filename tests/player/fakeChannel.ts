@@ -36,7 +36,7 @@ export class FakeChannel {
     }
 
     private live(route: Route) {
-        switch (route.request().url().split('/').pop()) {
+        switch (new URL(route.request().url()).pathname.split('/').pop()) {
             case 'master.m3u8':
                 this.masterRequests++;
                 if (!this.signedIn) return this.signInPage(route);
@@ -63,7 +63,7 @@ export class FakeChannel {
 
     /** The running recording: everything since the start. */
     private recording(route: Route) {
-        switch (route.request().url().split('/').pop()) {
+        switch (new URL(route.request().url()).pathname.split('/').pop()) {
             case 'master.m3u8':
                 return master(route);
             case '720p30.m3u8':

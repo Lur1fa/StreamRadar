@@ -20,6 +20,37 @@ test('a past broadcast plays from where it was left, or from the start', async (
     await expectPlaying(page);
 });
 
+test('the menus of a narrow player stay inside it', async ({ page }) => {
+    const recording = new FakeRecording();
+    recording.qualities = [1080, 720, 480, 360, 160];
+    await recording.serve(page);
+    await page.goto('/?video=0&width=400');
+    await expectPlaying(page);
+    const player = (await page.locator('[data-player-container]').boundingBox())!;
+
+    for (const name of ['Chapters', 'Playback speed', 'Quality']) {
+        const button = page.getByRole('button', { name: new RegExp(`^${name}`) });
+        await button.click();
+        const menu = (await page.getByRole('menu', { name }).boundingBox())!;
+        expect(menu.x, name).toBeGreaterThanOrEqual(player.x);
+        expect(menu.y, name).toBeGreaterThanOrEqual(player.y);
+        expect(menu.x + menu.width, name).toBeLessThanOrEqual(player.x + player.width);
+        if (name !== 'Chapters') expect(menu.height, `${name} uses the room there is`).toBeGreaterThan(170);
+        await button.click();
+    }
+});
+
+test('the captions button leaves room for the others in a narrow player', async ({ page }) => {
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0&width=400');
+    await expectPlaying(page);
+
+    await page.locator('video').evaluate((video: HTMLVideoElement) => { video.addTextTrack('captions'); });
+    await expect(page.getByRole('button', { name: 'Captions' })).toBeVisible();
+    // 28 px: the icon and its padding.
+    expect((await page.getByRole('button', { name: /^Chapters/ }).boundingBox())!.width).toBe(28);
+});
+
 test('a chapter of a past broadcast can be opened', async ({ page }) => {
     await new FakeRecording().serve(page);
     await page.goto('/?video=0');

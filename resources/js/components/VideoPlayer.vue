@@ -891,7 +891,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="container" data-player-container tabindex="-1" :class="['relative bg-black overflow-hidden aspect-video group/player select-none outline-none', !mini && 'rounded-xl', !mini && inside && !controlsShown && 'cursor-none']"
+    <div ref="container" data-player-container tabindex="-1" :class="['@container relative bg-black overflow-hidden aspect-video group/player select-none outline-none', !mini && 'rounded-xl', !mini && inside && !controlsShown && 'cursor-none']"
         @pointerdown.passive="onPointerDown" @pointermove.passive="onPointerMove" @pointerleave="onPointerLeave">
         <video
             ref="video"
@@ -955,7 +955,7 @@ onBeforeUnmount(() => {
             <button v-if="rewound && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-zinc-900 hover:bg-purple-100 transition-colors" @click="goLive()">Go live</button>
         </div>
 
-        <div v-if="!mini" ref="controls" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" @focusin="controlsFocused = ($event.target as Element).matches(':focus-visible')" @focusout="controlsFocused = false" :class="['absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white has-focus-visible:opacity-100 transition-opacity', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
+        <div v-if="!mini" ref="controls" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" @focusin="controlsFocused = ($event.target as Element).matches(':focus-visible')" @focusout="controlsFocused = false" :class="['absolute inset-x-0 bottom-0 z-20 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white has-focus-visible:opacity-100 transition-opacity', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
             <div v-if="!live || recordingId !== null" class="flex items-center gap-2 text-xs tabular-nums">
                 <!-- Room for 10:00:00, so the bar stays where it is. -->
                 <span class="w-[8ch] shrink-0 text-right">{{ clock(position) }}</span>
@@ -972,7 +972,7 @@ onBeforeUnmount(() => {
                 />
                 <span v-if="!live" class="w-[8ch] shrink-0">{{ clock(duration) }}</span>
                 <template v-else>
-                    <span data-behind class="w-[9ch] shrink-0 max-sm:hidden">{{ canGoLive ? behindLabel(behind) : '' }}</span>
+                    <span data-behind class="w-[9ch] shrink-0 @max-[40rem]:hidden">{{ canGoLive ? behindLabel(behind) : '' }}</span>
                     <!-- One button for both states: it keeps the focus and its place. -->
                     <button
                         type="button"
@@ -997,7 +997,7 @@ onBeforeUnmount(() => {
                 </button>
             </PlayerTooltip>
             <PlayerTooltip v-slot="{ describedby }" text="Volume">
-                <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" class="w-24 accent-purple-500" @input="onVolumeInput" />
+                <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" class="w-24 accent-purple-500 beside:@max-[28rem]:w-16" @input="onVolumeInput" />
             </PlayerTooltip>
 
             <PlayerTooltip v-if="atLive && latency !== null && prefs?.latency_readout" v-slot="{ describedby }" text="Latency to broadcaster">
@@ -1018,10 +1018,10 @@ onBeforeUnmount(() => {
                 <PlayerTooltip v-slot="{ describedby }" class="max-w-full" text="Chapters" :disabled="menu === 'chapters'">
                     <button ref="chaptersButton" type="button" class="flex min-w-0 items-center gap-1.5 p-1 text-sm hover:text-purple-300" :aria-label="chapter ? `Chapters, now ${chapter.title}` : 'Chapters'" :aria-describedby="describedby" :aria-expanded="menu === 'chapters'" aria-haspopup="menu" @click="toggleMenu('chapters')">
                         <List class="w-5 h-5 shrink-0" />
-                        <span v-if="chapter" class="max-w-40 truncate max-sm:hidden">{{ chapter.title }}</span>
+                        <span v-if="chapter" class="max-w-40 truncate @max-[40rem]:hidden">{{ chapter.title }}</span>
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'chapters'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 max-h-56 w-60 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 max-sm:-right-20 max-sm:max-h-28" role="menu" aria-label="Chapters">
+                <ul v-if="menu === 'chapters'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 max-h-56 w-60 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 @max-[40rem]:-right-20 @max-[40rem]:max-h-28 beside:@max-[40rem]:max-h-[min(14rem,calc(56.25cqw-3rem))]" role="menu" aria-label="Chapters">
                     <li v-for="item in chapters" :key="item.start">
                         <button
                             type="button"
@@ -1040,7 +1040,7 @@ onBeforeUnmount(() => {
                 <PlayerTooltip v-slot="{ describedby }" text="Playback speed" :shortcut="letters ? SHORTCUTS.speed : undefined" :disabled="menu === 'speed'">
                     <button ref="speedButton" type="button" :class="['min-w-11 p-1 text-sm font-semibold tabular-nums hover:text-purple-300', speed !== 1 && 'text-purple-300']" :aria-label="`Playback speed, ${speed}×`" :aria-describedby="describedby" :aria-expanded="menu === 'speed'" aria-haspopup="menu" @click="toggleMenu('speed')">{{ speed }}×</button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'speed'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 max-h-56 w-28 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 max-sm:max-h-28" role="menu" aria-label="Playback speed">
+                <ul v-if="menu === 'speed'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 max-h-56 w-28 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 @max-[40rem]:max-h-28 beside:@max-[40rem]:max-h-[min(14rem,calc(56.25cqw-3rem))]" role="menu" aria-label="Playback speed">
                     <li v-for="value in SPEEDS" :key="value">
                         <button
                             type="button"
@@ -1064,7 +1064,8 @@ onBeforeUnmount(() => {
                         <Settings class="w-5 h-5" />
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'quality'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 min-w-28 py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10" role="menu" aria-label="Quality">
+                <!-- As high as a 16:9 picture, less the row of buttons. Fullscreen has more room. -->
+                <ul v-if="menu === 'quality'" ref="menuPanel" :class="['absolute bottom-full right-0 mb-2 min-w-28 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10', !fullscreen && '@max-[40rem]:max-h-[calc(56.25cqw-3rem)]']" role="menu" aria-label="Quality">
                     <li v-for="option in clip ? levels : [{ index: AUTO, label: 'Auto' }, ...levels]" :key="option.index">
                         <button
                             type="button"

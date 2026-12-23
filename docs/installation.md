@@ -128,24 +128,34 @@ docker compose pull && docker compose up -d
 
 An update replaces the image, not your files. Compare your `docker-compose.yml` with the [current one](../docker-compose.yml) now and then. If yours is older, copy `security_opt`, `cap_drop` and `cap_add` from it, so that the container runs with fewer privileges.
 
-### From older versions
+### From 1.x to 2.0
 
-- **Chat stays empty:** an `.env` copied from an old `.env.example` may contain `BROADCAST_CONNECTION=log`, which turns live chat off. Remove the line.
-- **Shared data moves to one account:** older versions had one set of data for everyone. It goes to the oldest administrator account; the other accounts start empty. If you use another account, move the data to it:
+2.0 turns StreamRadar from a stream monitor into a Twitch frontend. Your follows, filters, alerts, block list, destinations and accounts are kept. Going back to 1.x afterwards needs the backup.
 
-  ```bash
-  docker compose exec streamradar php artisan user:move-data old-admin@example.com you@example.com
-  ```
+1. [Back up](#backups) the database and `APP_KEY`.
+2. Stop the container: `docker compose stop`.
+3. Take over the current [docker-compose.yml](../docker-compose.yml), with your own changes.
+4. **Mount the folder, not the file.** If your file has a line such as `./database.sqlite:/app/database/database.sqlite`, put `database.sqlite` in a folder named `database` and use `./database:/app/database:z`. From 2.0 on, recent changes are in files next to `database.sqlite`. With only that file mounted, the next update can lose them.
+5. In `.env`, remove `BROADCAST_CONNECTION=log` if it is there: it turns chat off. `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` are no longer used.
+6. If you use a reverse proxy, let it pass WebSockets on `/app/`, see [Behind a TLS reverse proxy](#behind-a-tls-reverse-proxy). Chat needs this.
+7. Start the new version: `docker compose pull && docker compose up -d`.
 
-  The command shows what it will move and asks first. It refuses if the target account already has data of its own, unless you add `--replace`, which deletes that data.
-- **Notification settings become destinations:** the old e-mail, Discord, Telegram and webhook settings turn into [alert destinations](following-and-alerts.md#destinations). A webhook that used the ntfy format becomes an ntfy destination.
+Then look through **Alerts** once. A rule whose only category you no longer follow is paused until you choose where it applies, and channels you had paused are followed again.
+
+Versions before 1.0 had one set of data for everyone. It goes to the oldest administrator account; the other accounts start empty. If you use another account, move the data to it:
+
+```bash
+docker compose exec streamradar php artisan user:move-data old-admin@example.com you@example.com
+```
+
+The command shows what it will move and asks first. It refuses if the target account already has data of its own, unless you add `--replace`, which deletes that data.
 
 ## Unreleased versions
 
 | Tag | What it is |
 |-----|------------|
 | `:latest` | The newest release |
-| `:1.3.0` and so on | One release |
+| `:2.0.0` and so on | One release |
 | `:main` | Rebuilt on every merge to `main` |
 | `:sha-1a2b3c4` | One of the `main` builds, by its 7-character commit |
 

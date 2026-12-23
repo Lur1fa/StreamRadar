@@ -13,6 +13,15 @@ import { installLeaveGuard } from '@/composables/useLeaveGuard';
 
 installLeaveGuard();
 
+// Escape puts away a tooltip that covers something, until the pointer or the focus moves on. FloatingVue
+// itself keeps one open while the pointer may be on its way to it.
+const bringTooltipsBack = () => { delete document.body.dataset.tooltipsDismissed; };
+window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.body.dataset.tooltipsDismissed = '';
+});
+window.addEventListener('pointerover', bringTooltipsBack);
+window.addEventListener('focusin', bringTooltipsBack);
+
 createInertiaApp({
     title: (title) => title ? `${title} — StreamRadar` : 'StreamRadar',
     resolve: (name) =>
@@ -23,7 +32,8 @@ createInertiaApp({
     setup({ el, App, props, plugin }) {
         createApp({ render: () => h(App, props) })
             .use(plugin)
-            .use(FloatingVue, { themes: { tooltip: { delay: { show: 300, hide: 0 } } } })
+            // Short enough not to linger, long enough to move the pointer onto the tooltip.
+            .use(FloatingVue, { themes: { tooltip: { delay: { show: 300, hide: 150 }, popperTriggers: ['hover'] } } })
             .mount(el);
     },
     progress: {

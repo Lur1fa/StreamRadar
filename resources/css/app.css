@@ -89,6 +89,9 @@ textarea {
 .v-popper--theme-tooltip .v-popper__arrow-outer {
     border-color: #18181b;
 }
+[data-tooltips-dismissed] .v-popper--theme-tooltip {
+    visibility: hidden !important;
+}
 
 /* List transitions */
 .list-enter-active {

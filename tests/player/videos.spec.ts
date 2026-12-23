@@ -20,6 +20,23 @@ test('a past broadcast plays from where it was left, or from the start', async (
     await expectPlaying(page);
 });
 
+test('the menus of a narrow player stay inside it', async ({ page }) => {
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0&width=400');
+    await expectPlaying(page);
+    const player = (await page.locator('[data-player-container]').boundingBox())!;
+
+    for (const name of ['Chapters', 'Playback speed', 'Quality']) {
+        const button = page.getByRole('button', { name: new RegExp(`^${name}`) });
+        await button.click();
+        const menu = (await page.getByRole('menu', { name }).boundingBox())!;
+        expect(menu.x, name).toBeGreaterThanOrEqual(player.x);
+        expect(menu.y, name).toBeGreaterThanOrEqual(player.y);
+        expect(menu.x + menu.width, name).toBeLessThanOrEqual(player.x + player.width);
+        await button.click();
+    }
+});
+
 test('a chapter of a past broadcast can be opened', async ({ page }) => {
     await new FakeRecording().serve(page);
     await page.goto('/?video=0');

@@ -24,7 +24,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
 
       # php+: Pest 4's ParaTest is capped at PHP 8.5
@@ -69,7 +69,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
 
       - name: Install frontend dependencies

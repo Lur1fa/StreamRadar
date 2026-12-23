@@ -21,7 +21,9 @@ test('a past broadcast plays from where it was left, or from the start', async (
 });
 
 test('the menus of a narrow player stay inside it', async ({ page }) => {
-    await new FakeRecording().serve(page);
+    const recording = new FakeRecording();
+    recording.qualities = [1080, 720, 480, 360, 160];
+    await recording.serve(page);
     await page.goto('/?video=0&width=400');
     await expectPlaying(page);
     const player = (await page.locator('[data-player-container]').boundingBox())!;

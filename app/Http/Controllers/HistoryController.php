@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\HistoryEvent;
 use App\Models\Setting;
 use App\Models\UserSetting;
+use App\Support\Search;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -29,12 +30,7 @@ class HistoryController extends Controller
         }
 
         if ($search !== null) {
-            $query->where(function ($q) use ($search) {
-                $q->where('streamer_login', 'like', "%{$search}%")
-                    ->orWhere('streamer_name', 'like', "%{$search}%")
-                    ->orWhere('title', 'like', "%{$search}%")
-                    ->orWhere('category_name', 'like', "%{$search}%");
-            });
+            $query->where(fn ($q) => Search::anyContains($q, ['streamer_login', 'streamer_name', 'title', 'category_name'], $search));
         }
 
         return Inertia::render('History', [

@@ -7,6 +7,7 @@ use App\Models\Stream;
 use App\Models\TrackedChannel;
 use App\Models\User;
 use App\Services\Blacklist;
+use App\Support\Search;
 use App\Support\Twitch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -52,9 +53,8 @@ class KeptStreams
         if (filled($filters['search'] ?? null)) {
             $search = (string) $filters['search'];
             $query->where(function ($q) use ($search) {
-                $q->where('user_name', 'like', "%{$search}%")
-                    ->orWhere('title', 'like', "%{$search}%")
-                    ->orWhereRaw('exists (select 1 from json_each(streams.tags) where lower(value) = ?)', [strtolower($search)]);
+                Search::anyContains($q, ['user_name', 'title'], $search);
+                $q->orWhereRaw('exists (select 1 from json_each(streams.tags) where lower(value) = ?)', [strtolower($search)]);
             });
         }
 

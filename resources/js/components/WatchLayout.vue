@@ -50,7 +50,7 @@ const collapseChat = () => setCollapsed(true);
         ]"
     >
         <section aria-label="Player" :class="['relative flex items-center justify-center bg-black beside:col-start-1 beside:row-start-1', theatre ? 'beside:h-full' : '']">
-            <div :class="['w-full', theatre ? 'max-w-[calc(100dvh*16/9)]' : 'max-w-[calc((100dvh-56px-120px)*16/9)] short:max-w-[calc((100dvh-3.5rem)*16/9)]']">
+            <div :class="['w-full', theatre ? 'max-w-[calc(100dvh*16/9)]' : 'max-w-[calc((100dvh-3.5rem-120px)*16/9)] short:max-w-[calc((100dvh-3.5rem)*16/9)]']">
                 <slot name="player" :theatre="theatre" :toggle-theatre="toggleTheatre" />
             </div>
 

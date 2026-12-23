@@ -70,14 +70,14 @@ test('an admin can switch automatic SSO account creation off and on', function (
     $this->actingAs(User::factory()->admin()->create());
     $oidc = app(OidcService::class);
 
+    expect($oidc->autoProvisionEnabled())->toBeFalse();
+
+    $this->put('/users/sso', ['auto_provision' => true])->assertRedirect();
     expect($oidc->autoProvisionEnabled())->toBeTrue();
 
     $this->put('/users/sso', ['auto_provision' => false])->assertRedirect();
     expect($oidc->autoProvisionEnabled())->toBeFalse();
     $this->get('/users')->assertInertia(fn ($page) => $page->where('sso.autoProvision', false));
-
-    $this->put('/users/sso', ['auto_provision' => true])->assertRedirect();
-    expect($oidc->autoProvisionEnabled())->toBeTrue();
 });
 
 test('the switch on the Users page wins over OIDC_AUTO_PROVISION', function () {
@@ -94,8 +94,8 @@ test('the switch on the Users page wins over OIDC_AUTO_PROVISION', function () {
 test('a regular user cannot change automatic account creation', function () {
     $this->actingAs(User::factory()->create());
 
-    $this->put('/users/sso', ['auto_provision' => false])->assertForbidden();
-    expect(app(OidcService::class)->autoProvisionEnabled())->toBeTrue();
+    $this->put('/users/sso', ['auto_provision' => true])->assertForbidden();
+    expect(app(OidcService::class)->autoProvisionEnabled())->toBeFalse();
 });
 
 test('automatic account creation needs an explicit value', function () {
@@ -173,3 +173,20 @@ test('an address that is taken is refused whatever its capitals', function () {
     $this->post('/users', ['name' => 'Second', 'email' => 'DUP@example.com', 'role' => 'user', 'password' => 'a-strong-passphrase-123'])
         ->assertSessionHasErrors('email');
 });
+
+test('automatic account creation stays on where SSO was in use before it was off by default', function (bool $sso, bool $accounts, bool $on) {
+    config(['oidc.enabled' => $sso]);
+    $accounts ? User::factory()->create() : User::query()->delete();
+
+    (require database_path('migrations/2026_12_22_000007_keep_automatic_sso_accounts.php'))->up();
+    $oidc = app(OidcService::class);
+
+    expect($oidc->autoProvisionEnabled())->toBe($on);
+
+    config(['oidc.auto_provision' => false]);
+    expect($oidc->autoProvisionEnabled())->toBeFalse();
+})->with([
+    'SSO in use' => [true, true, true],
+    'no SSO' => [false, true, false],
+    'new installation' => [true, false, false],
+]);

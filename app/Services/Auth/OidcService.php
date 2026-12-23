@@ -26,6 +26,9 @@ class OidcService
     /** Settings key behind the Users page switch. Not part of config export/import. */
     public const AUTO_PROVISION_SETTING = 'oidc_auto_provision';
 
+    /** Set by a migration where SSO was in use while creating accounts was the default. Not part of config export/import. */
+    public const AUTO_PROVISION_BY_DEFAULT = 'oidc_auto_provision_by_default';
+
     private const SESSION_KEY = 'oidc_flow';
 
     private const FLOW_TTL_SECONDS = 600;
@@ -58,14 +61,14 @@ class OidcService
     /**
      * Whether a first SSO sign-in may create an account. The switch on the
      * Users page wins once an administrator has used it; until then
-     * OIDC_AUTO_PROVISION decides.
+     * OIDC_AUTO_PROVISION decides, and without it the installation's default.
      */
     public function autoProvisionEnabled(): bool
     {
         $stored = Setting::get(self::AUTO_PROVISION_SETTING);
 
         if ($stored === null || $stored === '') {
-            return (bool) config('oidc.auto_provision', true);
+            return config('oidc.auto_provision') ?? filter_var(Setting::get(self::AUTO_PROVISION_BY_DEFAULT), FILTER_VALIDATE_BOOLEAN);
         }
 
         return filter_var($stored, FILTER_VALIDATE_BOOLEAN);
@@ -341,7 +344,7 @@ class OidcService
         }
 
         if (! $user) {
-            if (! $this->autoProvisionEnabled()) {
+            if (! $this->autoProvisionEnabled() && ! $this->isFirstAdmin($identity)) {
                 throw new OidcException('Your account has not been provisioned. Ask an administrator to create it.');
             }
             if (! $identity->email) {
@@ -404,6 +407,29 @@ class OidcService
 
     // ── Internals ────────────────────────────────────────────────────────
 
+    /**
+     * Whether this sign-in creates the installation's first account and makes it an administrator. Where people can only
+     * use SSO, nobody could sign in to create accounts otherwise.
+     */
+    private function isFirstAdmin(OidcIdentity $identity): bool
+    {
+        return (config('oidc.first_user_admin') || self::mapsToAdmin($identity)) && User::query()->doesntExist();
+    }
+
+    private static function mapsToAdmin(OidcIdentity $identity): bool
+    {
+        $claim = $identity->claims[(string) config('oidc.admin_claim', 'groups')] ?? [];
+        $values = array_map(fn ($v) => is_scalar($v) ? (string) $v : '', is_array($claim) ? $claim : [$claim]);
+
+        return array_intersect((array) config('oidc.admin_values', []), $values) !== []
+            || (self::hasAdminEmail($identity) && $identity->emailVerified);
+    }
+
+    private static function hasAdminEmail(OidcIdentity $identity): bool
+    {
+        return $identity->email && in_array($identity->email, (array) config('oidc.admin_emails', []), true);
+    }
+
     private function syncRole(User $user, OidcIdentity $identity): void
     {
         $adminValues = (array) config('oidc.admin_values', []);
@@ -419,18 +445,11 @@ class OidcService
             Log::warning("OIDC role mapping: the provider sent no [{$claimName}] claim, so nobody can be mapped to admin by it. Check that OIDC_SCOPES requests the scope that releases this claim (often \"groups\") and that the client is allowed to use that scope.");
         }
 
-        $claim = $identity->claims[$claimName] ?? [];
-        $claimValues = is_array($claim) ? $claim : [$claim];
-        $claimValues = array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $claimValues);
+        $isAdmin = self::mapsToAdmin($identity);
 
-        $hasAdminValue = array_intersect($adminValues, $claimValues) !== [];
-        $hasAdminEmail = $identity->email && in_array($identity->email, $adminEmails, true);
-
-        if (! $hasAdminValue && $hasAdminEmail && ! $identity->emailVerified) {
+        if (! $isAdmin && self::hasAdminEmail($identity)) {
             Log::warning('OIDC role mapping: an e-mail listed in OIDC_ADMIN_EMAILS was ignored because the provider did not mark it as verified (email_verified). Have the provider send that claim, or map admins with OIDC_ADMIN_VALUES.');
         }
-
-        $isAdmin = $hasAdminValue || ($hasAdminEmail && $identity->emailVerified);
 
         $target = $isAdmin ? User::ROLE_ADMIN : User::ROLE_USER;
         if ($user->role === $target) {

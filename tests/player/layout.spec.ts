@@ -1,0 +1,83 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const TOP_BAR = 56;
+
+async function box(page: Page, part: 'player' | 'chat' | 'info') {
+    const found = await page.getByTestId(part).boundingBox();
+    expect(found, `the ${part} is shown`).not.toBeNull();
+    return found!;
+}
+
+async function open(page: Page, width: number, height: number) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/layout.html');
+}
+
+for (const [device, width, height] of [
+    ['a small phone', 640, 360],
+    ['a phone', 836, 376],
+    ['a small tablet', 960, 600],
+    ['a computer', 1280, 800],
+] as const) {
+    test(`the chat is beside the player on ${device} in landscape`, async ({ page }) => {
+        await open(page, width, height);
+
+        const player = await box(page, 'player');
+        const chat = await box(page, 'chat');
+        expect(chat.x).toBeGreaterThanOrEqual(player.x + player.width);
+        expect(chat.x + chat.width).toBeCloseTo(width, 0);
+        expect(chat.width).toBeGreaterThanOrEqual(239); // 240 with its border
+        expect(chat.y).toBe(player.y);
+        expect(player.y + player.height).toBeLessThanOrEqual(height);
+    });
+
+    test(`theatre fits the player and chat into the window on ${device} in landscape`, async ({ page }) => {
+        await open(page, width, height);
+        await page.getByRole('button', { name: 'Theatre' }).click();
+
+        const player = await box(page, 'player');
+        const chat = await box(page, 'chat');
+        expect(chat.x).toBeGreaterThanOrEqual(player.x + player.width);
+        expect(chat.height).toBe(height);
+        expect(player.y).toBeGreaterThanOrEqual(0);
+        expect(player.y + player.height).toBeLessThanOrEqual(height);
+        await expect(page.getByTestId('info')).toBeHidden();
+    });
+}
+
+test('without the chat, the player takes the height of a phone in landscape', async ({ page }) => {
+    await open(page, 836, 376);
+    await page.getByRole('button', { name: 'Collapse' }).click();
+    expect((await box(page, 'player')).height).toBeCloseTo(376 - TOP_BAR, 0);
+
+    await page.getByRole('button', { name: 'Theatre' }).click();
+    expect((await box(page, 'player')).height).toBeCloseTo(376, 0);
+});
+
+for (const [device, width, height] of [
+    ['an upright phone', 412, 915],
+    ['an upright tablet', 768, 1024],
+    ['a phone too small for both', 568, 320],
+] as const) {
+    test(`the chat is below the player on ${device}`, async ({ page }) => {
+        await open(page, width, height);
+
+        const player = await box(page, 'player');
+        const chat = await box(page, 'chat');
+        expect(chat.y).toBeGreaterThanOrEqual(player.y + player.height);
+        expect(chat.width).toBe(width);
+        expect((await box(page, 'info')).y).toBeGreaterThanOrEqual(chat.y + chat.height);
+    });
+}
+
+test('turning the device keeps the player and chat', async ({ page }) => {
+    await open(page, 412, 915);
+    const player = await page.getByTestId('player').elementHandle();
+    const chat = await page.getByTestId('chat').elementHandle();
+
+    await page.setViewportSize({ width: 915, height: 412 });
+
+    expect((await box(page, 'chat')).y).toBe((await box(page, 'player')).y);
+    expect(await player!.evaluate((el) => el.isConnected)).toBe(true);
+    expect(await chat!.evaluate((el) => el.isConnected)).toBe(true);
+});

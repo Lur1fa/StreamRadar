@@ -38,18 +38,18 @@ const collapseChat = () => setCollapsed(true);
 <template>
     <!--
         One grid for both layouts, so the player and chat are never remounted when theatre toggles.
-        Wide: player and content on the left, chat on the right (sticky below the top bar).
-        Narrow: player, then chat, then content. Theatre: player and chat fill the window.
+        Beside (wide or landscape): player and content on the left, chat on the right (sticky below the top bar).
+        Otherwise: player, then chat, then content. Theatre: player and chat fill the window.
     -->
     <div
         :class="[
             'grid grid-cols-1',
-            showChat() ? 'lg:grid-cols-[minmax(0,1fr)_340px]' : '',
-            theatre ? 'h-dvh bg-black grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]' : 'lg:grid-rows-[auto_1fr]',
+            showChat() ? 'beside:grid-cols-[minmax(0,1fr)_clamp(15rem,33.4vw,340px)]' : '',
+            theatre ? 'h-dvh bg-black grid-rows-[auto_minmax(0,1fr)] beside:grid-rows-[minmax(0,1fr)]' : 'beside:grid-rows-[auto_1fr]',
         ]"
     >
-        <section aria-label="Player" :class="['relative flex items-center justify-center bg-black lg:col-start-1 lg:row-start-1', theatre ? 'lg:h-full' : '']">
-            <div class="w-full" :style="{ maxWidth: theatre ? 'calc(100dvh * 16 / 9)' : 'calc((100dvh - 56px - 120px) * 16 / 9)' }">
+        <section aria-label="Player" :class="['relative flex items-center justify-center bg-black beside:col-start-1 beside:row-start-1', theatre ? 'beside:h-full' : '']">
+            <div :class="['w-full', theatre ? 'max-w-[calc(100dvh*16/9)]' : 'max-w-[calc((100dvh-56px-120px)*16/9)] short:max-w-[calc((100dvh-56px)*16/9)]']">
                 <slot name="player" :theatre="theatre" :toggle-theatre="toggleTheatre" />
             </div>
 
@@ -65,13 +65,13 @@ const collapseChat = () => setCollapsed(true);
             </button>
         </section>
 
-        <aside v-if="showChat()" data-chat-slot :class="['lg:col-start-2 lg:row-start-1', theatre ? 'min-h-0' : 'lg:row-span-2']">
-            <div :class="['relative border-gray-200 dark:border-zinc-800 lg:border-l', theatre ? 'h-full' : 'h-[420px] lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)]']">
+        <aside v-if="showChat()" data-chat-slot :class="['beside:col-start-2 beside:row-start-1', theatre ? 'min-h-0' : 'beside:row-span-2']">
+            <div :class="['relative border-gray-200 dark:border-zinc-800 beside:border-l', theatre ? 'h-full' : 'h-[420px] beside:sticky beside:top-14 beside:h-[calc(100dvh-3.5rem)]']">
                 <slot name="chat" :collapse="collapseChat" />
             </div>
         </aside>
 
-        <div v-show="!theatre" class="min-w-0 px-4 sm:px-6 lg:px-8 py-4 space-y-4 lg:col-start-1 lg:row-start-2">
+        <div v-show="!theatre" class="min-w-0 px-4 sm:px-6 lg:px-8 py-4 space-y-4 beside:col-start-1 beside:row-start-2">
             <slot />
         </div>
     </div>

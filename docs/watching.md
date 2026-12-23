@@ -24,7 +24,7 @@ Below the player are the channel's title, category and **Follow** button, and th
 
 About and Home load after the player, so a slow answer from Twitch doesn't hold up the stream.
 
-Chat is to the right of the player on wide screens and on phones and tablets held sideways if they are at least 640 pixels wide, otherwise below it. **Theatre mode** hides everything but the player and chat. The browser remembers it, and whether chat is collapsed, for channels, past broadcasts and clips together.
+Chat is to the right of the player in windows from 1024 pixels width on, and from 640 pixels on if they are wider than high, such as on a phone held sideways. Otherwise it is below. **Theatre mode** hides everything but the player and chat. The browser remembers it, and whether chat is collapsed, for channels, past broadcasts and clips together.
 
 **The miniplayer** keeps a stream, past broadcast or clip playing in the corner when you leave its page. Click it to go back. **Settings → Player** turns it off.
 

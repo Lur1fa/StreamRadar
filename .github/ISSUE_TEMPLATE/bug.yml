@@ -1,0 +1,55 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Troubleshooting](https://github.com/Lur1fa/StreamRadar/blob/main/docs/troubleshooting.md) covers the common problems. Report security problems [privately](https://github.com/Lur1fa/StreamRadar/security/policy), not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      description: Include the steps to get there. For a playback problem, name the channel and whether it was live, a past broadcast or a clip.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: StreamRadar version
+      description: Shown at the bottom of the account menu.
+      placeholder: 1.3.0 or main-55b2baf
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is the problem?
+      options:
+        - Installation or update
+        - Following, filters or sync
+        - Alerts or destinations
+        - Player or video
+        - Chat
+        - Sign-in or accounts
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      description: Only for problems you see in the app.
+      placeholder: Firefox on Linux
+  - type: textarea
+    id: check
+    attributes:
+      label: Connection check
+      description: If streams, video or chat don't load, paste the output of `docker compose exec streamradar php artisan twitch:check`.
+      render: text
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The relevant lines of `docker compose logs --tail 100 streamradar`. Remove addresses, tokens and names you don't want to publish.
+      render: text

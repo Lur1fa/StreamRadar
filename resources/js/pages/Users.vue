@@ -61,8 +61,14 @@ async function toggleDisabled(u: AuthUser) {
 
 const resettingId = ref<number | null>(null);
 const resetForm = useForm({ password: '' });
+/** Shows the password field of one account, or of none. What was typed for another one is gone. */
+function editPassword(id: number | null) {
+    resetForm.reset();
+    resetForm.clearErrors();
+    resettingId.value = id;
+}
 function submitReset(u: AuthUser) {
-    resetForm.put(`/users/${u.id}`, { preserveScroll: true, onSuccess: () => { resetForm.reset(); resettingId.value = null; } });
+    resetForm.put(`/users/${u.id}`, { preserveScroll: true, onSuccess: () => editPassword(null) });
 }
 
 async function remove(u: AuthUser) {
@@ -149,7 +155,7 @@ async function remove(u: AuthUser) {
                         <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
                     </select>
 
-                    <button v-if="u.has_password" @click="resettingId = resettingId === u.id ? null : u.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800" v-tooltip="'Set new password'" :aria-label="`Set a new password for ${u.name}`" :aria-expanded="resettingId === u.id">
+                    <button v-if="u.has_password" @click="editPassword(resettingId === u.id ? null : u.id)" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800" v-tooltip="'Set new password'" :aria-label="`Set a new password for ${u.name}`" :aria-expanded="resettingId === u.id">
                         <KeyRound class="w-4 h-4" />
                     </button>
                     <button @click="toggleDisabled(u)" :disabled="u.id === me?.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-amber-600 dark:hover:text-amber-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30" v-tooltip="u.disabled ? 'Enable account' : 'Disable account'" :aria-label="`${u.disabled ? 'Enable' : 'Disable'} ${u.name}`">
@@ -161,11 +167,11 @@ async function remove(u: AuthUser) {
                 </div>
 
                 <form v-if="resettingId === u.id" @submit.prevent="submitReset(u)" class="mt-3 flex flex-wrap items-center gap-2">
-                    <input v-model="resetForm.password" :aria-invalid="!!errors.password" :aria-describedby="`reset-password-error-${u.id}`" :aria-label="`New password for ${u.name}`" type="password" autocomplete="new-password" :placeholder="`New password (min. ${passwordMinLength})`" required
+                    <input v-model="resetForm.password" :aria-invalid="!!resetForm.errors.password" :aria-describedby="`reset-password-error-${u.id}`" :aria-label="`New password for ${u.name}`" type="password" autocomplete="new-password" :placeholder="`New password (min. ${passwordMinLength})`" required
                         class="flex-1 min-w-[12rem] px-3 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <button type="submit" :disabled="resetForm.processing" class="px-3 py-1.5 text-xs font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50">Set password</button>
-                    <button type="button" @click="resettingId = null; resetForm.reset()" class="px-3 py-1.5 text-xs text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg">Cancel</button>
-                    <FieldError :id="`reset-password-error-${u.id}`" class="w-full" :message="errors.password" />
+                    <button type="button" @click="editPassword(null)" class="px-3 py-1.5 text-xs text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg">Cancel</button>
+                    <FieldError :id="`reset-password-error-${u.id}`" class="w-full" :message="resetForm.errors.password" />
                 </form>
             </div>
         </div>

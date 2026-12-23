@@ -9,6 +9,7 @@ use App\Models\Stream;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Rules\TextList;
+use App\Rules\TitleWordList;
 use App\Rules\TwitchChannel;
 use App\Rules\TwitchLanguageList;
 use App\Rules\ViewerLimit;
@@ -107,7 +108,7 @@ class TrackingController extends Controller
             'min_viewers' => ViewerLimit::rules(),
             'min_avg_viewers' => ViewerLimit::rules(),
             'languages' => ['nullable', 'array', new TwitchLanguageList],
-            'keywords' => ['nullable', 'array', new TextList],
+            'keywords' => ['nullable', 'array', new TitleWordList],
             'tags' => ['nullable', 'array', new TextList],
             'filter_source' => 'sometimes|string|max:100',
         ]);
@@ -139,7 +140,7 @@ class TrackingController extends Controller
             'min_viewers' => ViewerLimit::rules(),
             'min_avg_viewers' => ViewerLimit::rules(),
             'languages' => ['nullable', 'array', new TwitchLanguageList],
-            'keywords' => ['nullable', 'array', new TextList],
+            'keywords' => ['nullable', 'array', new TitleWordList],
         ]);
 
         $filters->apply($user, fn () => TagFilter::createFor($user, $validated));
@@ -153,7 +154,7 @@ class TrackingController extends Controller
             'min_viewers' => ViewerLimit::rules(),
             'min_avg_viewers' => ViewerLimit::rules(),
             'languages' => ['nullable', 'array', new TwitchLanguageList],
-            'keywords' => ['nullable', 'array', new TextList],
+            'keywords' => ['nullable', 'array', new TitleWordList],
         ]);
 
         $filters->apply($request->user(), fn () => $tagFilter->update($validated));

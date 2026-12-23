@@ -7,10 +7,12 @@ use App\Rules\TwitchChannel;
 use App\Services\Radar\FilterChange;
 use App\Services\Radar\KeptStreams;
 use App\Services\TwitchUserLookup;
+use App\Support\TitleMatch;
 use App\Support\Twitch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -35,16 +37,22 @@ class BlacklistController extends Controller
         ]);
     }
 
-    public function store(Request $request, TwitchUserLookup $lookup): RedirectResponse
+    public function store(Request $request, TwitchUserLookup $lookup, FilterChange $filters): RedirectResponse
     {
         $validated = $request->validate([
             'type' => ['required', Rule::in(BlacklistRule::TYPES)],
             'value' => ['required', 'string', 'max:255', Rule::when($request->input('type') === BlacklistRule::CHANNEL, [new TwitchChannel])],
+            'whole_word' => ['sometimes', 'boolean'],
+            'case' => ['sometimes', 'boolean'],
+            'regex' => ['sometimes', 'boolean'],
         ]);
 
         $type = $validated['type'];
         $value = $type === BlacklistRule::CHANNEL ? Twitch::loginFrom($validated['value']) : $validated['value'];
-        $extra = [];
+        $extra = $type === BlacklistRule::KEYWORD && $request->hasAny(BlacklistRule::WORD_OPTIONS) ? self::wordOptions($request) : [];
+        if (($extra['regex'] ?? false) && ! TitleMatch::validPattern($value)) {
+            throw ValidationException::withMessages(['value' => 'This is not a valid regular expression.']);
+        }
 
         $unknown = false;
 
@@ -59,6 +67,18 @@ class BlacklistController extends Controller
         }
 
         $owner = $request->user();
+
+        $keyword = $type === BlacklistRule::KEYWORD && $extra !== [] ? BlacklistRule::ownedBy($owner)->keywords()->firstWhere('value', $value) : null;
+        if ($keyword !== null && $keyword->only(BlacklistRule::WORD_OPTIONS) !== $extra) {
+            // Unblocked and blocked again, so that streams the keyword no longer fits come back.
+            $filters->apply($owner, function () use ($keyword, $extra) {
+                $keyword->delete();
+                $keyword->replicate()->fill($extra)->forceFill(['created_at' => $keyword->created_at])->save();
+            });
+
+            return back()->with('success', "Changed how \"{$value}\" is matched.");
+        }
+
         $rule = BlacklistRule::updateOrCreateFor($owner, ['type' => $type, 'value' => $value], $extra);
         if ($rule->wasRecentlyCreated) {
             $request->session()->flash('undo', ['method' => 'delete', 'url' => route('blacklist.destroy', $rule, false)]);
@@ -84,6 +104,14 @@ class BlacklistController extends Controller
 
         return back()
             ->with('success', "Unblocked \"{$blacklist->value}\".")
-            ->with('undo', ['method' => 'post', 'url' => route('blacklist.store', [], false), 'data' => $blacklist->only('type', 'value')]);
+            ->with('undo', ['method' => 'post', 'url' => route('blacklist.store', [], false), 'data' => [...$blacklist->only('type', 'value'), ...array_filter($blacklist->only(BlacklistRule::WORD_OPTIONS))]]);
+    }
+
+    /** @return array<string, bool> */
+    private static function wordOptions(Request $request): array
+    {
+        $regex = $request->boolean('regex');
+
+        return ['whole_word' => ! $regex && $request->boolean('whole_word'), 'case' => $request->boolean('case'), 'regex' => $regex];
     }
 }

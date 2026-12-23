@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToOwner;
 use App\Services\Notifications\DestinationType;
 use App\Support\AlertConditions;
+use App\Support\TitleWords;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -158,7 +159,7 @@ class AlertRule extends Model
             return false;
         }
 
-        if (! empty($this->keywords) && ! AlertConditions::titleContainsAny((string) $stream->title, $this->keywords)) {
+        if (! empty($this->keywords) && ! TitleWords::inTitle((string) $stream->title, $this->keywords)) {
             return false;
         }
 

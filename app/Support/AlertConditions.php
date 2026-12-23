@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Rules\TwitchChannel;
-use Closure;
 
 /**
  * The word lists of an alert rule: `keywords` (one must be in the title) and `exclude`, which keeps the rule quiet:
@@ -12,14 +11,10 @@ use Closure;
  *     tags      Twitch tags of the stream
  *     channels  logins
  *
- * A title word is {text, whole_word, case}. In `keywords`, a plain string is found anywhere, whatever its capitals.
+ * TitleWords describes a title word.
  */
 final class AlertConditions
 {
-    public const MAX_ENTRIES = 200;
-
-    public const MAX_LENGTH = 200;
-
     private const LISTS = ['titles', 'tags', 'channels'];
 
     /**
@@ -29,13 +24,13 @@ final class AlertConditions
      */
     public static function rules(string $prefix = ''): array
     {
-        $list = ['nullable', 'array', 'max:'.self::MAX_ENTRIES];
+        $list = ['nullable', 'array', 'max:'.TitleWords::MAX_ENTRIES];
         $rules = [
             "{$prefix}keywords" => $list,
-            "{$prefix}keywords.*" => ['nullable', self::phraseRule()],
+            "{$prefix}keywords.*" => ['nullable', TitleWords::rule()],
             "{$prefix}exclude" => ['nullable', 'array:'.implode(',', self::LISTS)],
-            "{$prefix}exclude.titles.*" => ['nullable', self::phraseRule()],
-            "{$prefix}exclude.tags.*" => ['nullable', 'string', 'max:'.self::MAX_LENGTH],
+            "{$prefix}exclude.titles.*" => ['nullable', TitleWords::rule()],
+            "{$prefix}exclude.tags.*" => ['nullable', 'string', 'max:'.TitleWords::MAX_LENGTH],
             "{$prefix}exclude.channels.*" => ['nullable', new TwitchChannel],
         ];
         foreach (self::LISTS as $key) {
@@ -43,21 +38,6 @@ final class AlertConditions
         }
 
         return $rules;
-    }
-
-    private static function phraseRule(): Closure
-    {
-        return function (string $attribute, mixed $value, Closure $fail) {
-            $text = is_array($value) ? ($value['text'] ?? '') : $value;
-
-            if (! is_string($text)) {
-                $fail('Title words must be text.');
-            } elseif (mb_strlen($text) > self::MAX_LENGTH) {
-                $fail('Title words can have at most '.self::MAX_LENGTH.' characters.');
-            } elseif (is_array($value) && array_filter([$value['whole_word'] ?? null, $value['case'] ?? null], fn ($v) => $v !== null && ! is_bool($v)) !== []) {
-                $fail('The options of a title word must be on or off.');
-            }
-        };
     }
 
     /**
@@ -70,16 +50,12 @@ final class AlertConditions
     public static function normalize(array $data): array
     {
         if (array_key_exists('keywords', $data)) {
-            $keywords = array_map(
-                fn (array $p) => $p['whole_word'] || $p['case'] ? $p : $p['text'],
-                self::phrases($data['keywords'], wholeWord: false),
-            );
-            $data['keywords'] = $keywords ?: null;
+            $data['keywords'] = TitleWords::normalize($data['keywords']) ?: null;
         }
 
         if (array_key_exists('exclude', $data)) {
             $exclude = [
-                'titles' => self::phrases($data['exclude']['titles'] ?? null, wholeWord: true),
+                'titles' => TitleWords::entries($data['exclude']['titles'] ?? null, wholeWord: true),
                 'tags' => self::words($data['exclude']['tags'] ?? null),
                 'channels' => self::words(array_map(fn (?string $channel) => Twitch::loginFrom((string) $channel), $data['exclude']['channels'] ?? [])),
             ];
@@ -104,7 +80,7 @@ final class AlertConditions
         }
         $merged = self::normalize(['exclude' => $merged])['exclude'];
 
-        return $merged === null ? null : array_map(fn (array $list) => array_slice($list, 0, self::MAX_ENTRIES), $merged);
+        return $merged === null ? null : array_map(fn (array $list) => array_slice($list, 0, TitleWords::MAX_ENTRIES), $merged);
     }
 
     /**
@@ -119,22 +95,6 @@ final class AlertConditions
         return self::normalize(['exclude' => $exclude])['exclude'];
     }
 
-    /** @param  array<int, string|array{text: string, whole_word?: bool, case?: bool}>  $phrases */
-    public static function titleContainsAny(string $title, array $phrases): bool
-    {
-        foreach ($phrases as $phrase) {
-            $found = is_array($phrase)
-                ? TitleMatch::contains($title, (string) ($phrase['text'] ?? ''), (bool) ($phrase['whole_word'] ?? false), (bool) ($phrase['case'] ?? false))
-                : Text::containsAny($title, [$phrase]);
-
-            if ($found) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /**
      * @param  array{titles?: array, tags?: string[], channels?: string[]}|null  $exclude
      * @param  string[]  $streamTags
@@ -146,26 +106,8 @@ final class AlertConditions
         }
 
         return in_array(strtolower($login), $exclude['channels'] ?? [], true)
-            || array_intersect(array_map(self::key(...), $exclude['tags'] ?? []), array_map(self::key(...), $streamTags)) !== []
-            || self::titleContainsAny($title, $exclude['titles'] ?? []);
-    }
-
-    /** @return list<array{text: string, whole_word: bool, case: bool}> */
-    private static function phrases(?array $items, bool $wholeWord): array
-    {
-        $phrases = [];
-        foreach ($items ?? [] as $item) {
-            $text = (string) (is_array($item) ? ($item['text'] ?? '') : $item);
-            if (self::key($text) !== '') {
-                $phrases[self::key($text)] ??= [
-                    'text' => $text,
-                    'whole_word' => (bool) (is_array($item) ? ($item['whole_word'] ?? $wholeWord) : $wholeWord),
-                    'case' => (bool) (is_array($item) ? ($item['case'] ?? false) : false),
-                ];
-            }
-        }
-
-        return array_values($phrases);
+            || array_intersect(array_map(TitleWords::key(...), $exclude['tags'] ?? []), array_map(TitleWords::key(...), $streamTags)) !== []
+            || TitleWords::inTitle($title, $exclude['titles'] ?? []);
     }
 
     /** @return list<string> */
@@ -173,17 +115,11 @@ final class AlertConditions
     {
         $words = [];
         foreach ($items ?? [] as $item) {
-            if (self::key((string) $item) !== '') {
-                $words[self::key((string) $item)] ??= trim((string) $item);
+            if (TitleWords::key((string) $item) !== '') {
+                $words[TitleWords::key((string) $item)] ??= trim((string) $item);
             }
         }
 
         return array_values($words);
-    }
-
-    /** What makes two entries the same. */
-    private static function key(string $text): string
-    {
-        return trim(TitleMatch::clean($text));
     }
 }

@@ -13,6 +13,9 @@ final class TitleMatch
     /** A letter or digit, or a mark on one. */
     private const WORD = '[\p{L}\p{N}\p{M}]';
 
+    /** Around a regular expression: a character nobody types. */
+    private const DELIMITER = "\x01";
+
     /** Scripts written without spaces, where a word has no visible edge. */
     private const UNSPACED = '/[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}]/u';
 
@@ -52,6 +55,27 @@ final class TitleMatch
         $after = self::hasEdge(mb_substr($phrase, -1)) ? '(?!'.self::WORD.')' : '';
 
         return preg_match('/'.$before.preg_quote($phrase, '/').$after.'/u', $title) === 1;
+    }
+
+    /**
+     * Whether a regular expression fits the title, in plain letters. An expression that takes too long does not.
+     *
+     * @param  string  $pattern  without delimiters
+     */
+    public static function matches(string $title, string $pattern, bool $case = false): bool
+    {
+        return @preg_match(self::regex($pattern, $case), self::clean($title, true)) === 1;
+    }
+
+    public static function validPattern(string $pattern): bool
+    {
+        return ! str_contains($pattern, self::DELIMITER) && @preg_match(self::regex($pattern, false), '') !== false;
+    }
+
+    private static function regex(string $pattern, bool $case): string
+    {
+        // The limit keeps one like (a+)+$ from holding up a sync.
+        return self::DELIMITER.'(*LIMIT_MATCH=10000)'.$pattern.self::DELIMITER.($case ? 'u' : 'iu');
     }
 
     private static function hasEdge(string $char): bool

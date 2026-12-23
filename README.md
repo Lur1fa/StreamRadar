@@ -26,7 +26,7 @@ StreamRadar watches the categories and channels you pick, checks for new streams
 - **Following** — **Live** shows your followed channels that are live and the past broadcasts you can **continue watching**, **Videos** their newest past broadcasts, highlights and uploads, **Categories** your followed categories with their matching streams (and an **All categories** view of every stream the radar keeps, with sorting, grouping and filtering), and **Channels** your followed channels
 - **Alerts** — get notified when streams go live via ntfy, e-mail, Discord, Telegram, or generic webhook. **Don't alert if** keeps a rule quiet by title, tag or channel (reruns, for example), and **presets** hold settings you use in several rules
 - **Chat settings** — text size and spacing, timestamps, 7TV, BetterTTV and FrankerFaceZ emotes and badges, hidden phrases, highlights, and how deleted messages look (**Settings → Chat**)
-- **Blocked** — block channels, keywords, or tags from appearing in results
+- **Blocked** — block channels, keywords (optionally as whole words, with exact capitals or as regular expressions), or tags from appearing in results
 - **Dark / Light mode** — system-aware theme with manual toggle
 - **Pin streams** — pin your favorites to the top
 - **Export / Import** — administrators can back up and restore the installation's settings and their own account: followed categories and channels, filters, block list, alerts, presets and destinations. Passwords and tokens, history and watch positions are not included

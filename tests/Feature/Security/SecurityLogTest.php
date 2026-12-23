@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\Auth\SetupTokenService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
@@ -104,4 +105,16 @@ test('backups and the SSO switch are logged', function () {
         ['Backup imported', $by],
         ['Automatic SSO accounts changed', ['enabled' => false, ...$by]],
     ]);
+});
+
+test('the first setup and attempts with a wrong token are logged', function () {
+    User::query()->delete();
+    $form = ['name' => 'Admin', 'email' => 'admin@example.com', 'password' => 'a-brand-new-passphrase-99', 'password_confirmation' => 'a-brand-new-passphrase-99'];
+    $token = app(SetupTokenService::class)->issue();
+
+    $wrong = logged(fn () => $this->post('/setup', ['setup_token' => 'wrong', ...$form]));
+    expect($wrong)->toBe([['Setup attempted with an invalid or expired token', ['by' => null, 'ip' => '127.0.0.1']]]);
+
+    $right = logged(fn () => $this->post('/setup', ['setup_token' => $token, ...$form]));
+    expect(array_column($right, 0))->toBe(['Account created', 'Signed in']);
 });

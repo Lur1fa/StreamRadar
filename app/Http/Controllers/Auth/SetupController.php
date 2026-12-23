@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\SessionLogin;
 use App\Services\Auth\SetupTokenService;
+use App\Support\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -47,7 +47,7 @@ class SetupController extends Controller
         ]);
 
         if (! $this->setup->verify($data['setup_token'])) {
-            Log::warning('Setup attempted with an invalid or expired token', ['ip' => $request->ip()]);
+            SecurityLog::event('Setup attempted with an invalid or expired token');
 
             return back()->withErrors(['setup_token' => 'The setup token is invalid or has expired. Generate a new one with: php artisan auth:setup-token'])->onlyInput('name', 'email');
         }
@@ -70,8 +70,6 @@ class SetupController extends Controller
         });
 
         SessionLogin::start($request, $user, SessionLogin::PROVIDER_LOCAL);
-
-        Log::info('Initial administrator account created.', ['user_id' => $user->id]);
 
         return redirect()->route('following.index')->with('success', 'Administrator account created. Welcome to StreamRadar!');
     }

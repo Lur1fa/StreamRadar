@@ -39,7 +39,7 @@ const stored = () => ({
     smtp_port: value('smtp_port'),
     smtp_username: value('smtp_username'),
     smtp_password: '',
-    smtp_encryption: value('smtp_encryption'),
+    smtp_encryption: value('smtp_encryption') === 'starttls' ? 'tls' : value('smtp_encryption'),
     mail_from_address: value('mail_from_address'),
     mail_from_name: value('mail_from_name'),
     clear_secrets: [] as string[],
@@ -269,9 +269,9 @@ const sections = [
                     <label for="setting-smtp-encryption" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Encryption</label>
                     <select id="setting-smtp-encryption" aria-describedby="setting-smtp-encryption-error" v-model="form.smtp_encryption"
                         class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 outline-none focus:ring-2 focus:ring-purple-500">
-                        <option value="tls">TLS</option>
-                        <option value="ssl">SSL</option>
-                        <option value="">None</option>
+                        <option value="tls">STARTTLS (usually port 587)</option>
+                        <option value="ssl">TLS (usually port 465)</option>
+                        <option value="">Only if the server offers it</option>
                     </select>
                     <FieldError id="setting-smtp-encryption-error" :message="form.errors.smtp_encryption" />
                 </div>

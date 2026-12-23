@@ -30,7 +30,7 @@ test('a stored mail server is applied, with the defaults for what is left unset'
     expect(SmtpSettings::configured())->toBeTrue()
         ->and(config('mail.default'))->toBe('smtp')
         ->and(config('mail.mailers.smtp.host'))->toBe('smtp.example.com')
-        ->and(config('mail.mailers.smtp.port'))->toBe('587')
+        ->and(config('mail.mailers.smtp.port'))->toBe(587)
         ->and(config('mail.mailers.smtp.password'))->toBe('s3cret-pass')
         ->and(config('mail.from.address'))->toBe('env@example.com')
         ->and(config('mail.from.name'))->toBe('StreamRadar');

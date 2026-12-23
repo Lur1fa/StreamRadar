@@ -103,3 +103,35 @@ test('a clip that is gone says so', async ({ page }) => {
 
     await expect(page.getByRole('alert')).toHaveText('This clip is not available');
 });
+
+test('a player menu is used with the keyboard', async ({ page }) => {
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0');
+    const speed = page.getByRole('button', { name: /^Playback speed/ });
+    const volume = await page.locator('video').evaluate((video: HTMLVideoElement) => video.volume);
+
+    await speed.focus();
+    await page.keyboard.press('Enter');
+    const item = (name: string) => page.getByRole('menuitemradio', { name, exact: true });
+    await expect(item('Normal')).toBeFocused();
+
+    await page.keyboard.press('ArrowDown');
+    await expect(item('1.25×')).toBeFocused();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowUp');
+    await expect(item('2×')).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(speed).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(speed).toHaveText('1.25×');
+    await expect(speed).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('menu')).toBeHidden();
+    await expect(speed).not.toBeFocused();
+    expect(await page.locator('video').evaluate((video: HTMLVideoElement) => video.volume)).toBe(volume);
+});

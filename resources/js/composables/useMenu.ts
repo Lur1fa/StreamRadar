@@ -1,5 +1,20 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
+export function menuItems(panel: HTMLElement | null): HTMLElement[] {
+    return Array.from(panel?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]') ?? []);
+}
+
+/** Arrow keys, Home and End in an open menu. Returns whether the key was one of them. */
+export function moveInMenu(event: KeyboardEvent, panel: HTMLElement | null): boolean {
+    const list = menuItems(panel);
+    const i = list.indexOf(document.activeElement as HTMLElement);
+    const to = { ArrowDown: (i + 1) % list.length, ArrowUp: (Math.max(i, 0) - 1 + list.length) % list.length, Home: 0, End: list.length - 1 }[event.key];
+    if (to === undefined) return false;
+    event.preventDefault();
+    list[to]?.focus();
+    return true;
+}
+
 /**
  * A button that opens a menu: arrow keys, Home and End move through its items, and Escape, Tab or a click elsewhere
  * close it. Bind `root` to the element around both, `button` and `panel` to the two, and the key handlers to them.
@@ -10,12 +25,10 @@ export function useMenu() {
     const button = ref<HTMLButtonElement | null>(null);
     const panel = ref<HTMLElement | null>(null);
 
-    const items = () => Array.from(panel.value?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]') ?? []);
-
     async function show() {
         open.value = true;
         await nextTick();
-        items()[0]?.focus();
+        menuItems(panel.value)[0]?.focus();
     }
 
     function close(refocus = false) {
@@ -42,13 +55,8 @@ export function useMenu() {
     }
 
     function onPanelKey(event: KeyboardEvent) {
-        const list = items();
-        const i = list.indexOf(document.activeElement as HTMLElement);
-        const to = { ArrowDown: (i + 1) % list.length, ArrowUp: (Math.max(i, 0) - 1 + list.length) % list.length, Home: 0, End: list.length - 1 }[event.key];
-        if (to !== undefined) {
-            event.preventDefault();
-            list[to]?.focus();
-        } else if (event.key === ' ' && (event.target as HTMLElement).tagName === 'A') {
+        if (moveInMenu(event, panel.value)) return;
+        if (event.key === ' ' && (event.target as HTMLElement).tagName === 'A') {
             // Space activates links like buttons, as the menu pattern expects.
             event.preventDefault();
             (event.target as HTMLElement).click();

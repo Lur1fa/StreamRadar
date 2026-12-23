@@ -39,6 +39,9 @@ jobs:
       - name: Check code style
         run: vendor/bin/pint --test
 
+      - name: Analyse PHP
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
       - name: Type-check frontend
         run: npm run typecheck
 

@@ -241,7 +241,11 @@ class CaptureTwitchFixturesCommand extends Command
         file_put_contents($path, FixtureScrubber::scrub($raw));
     }
 
-    /** @return array{value: string, signature: string} */
+    /**
+     * @param-out array<string, mixed> $raw
+     *
+     * @return array{value: string, signature: string}
+     */
     private function fetchToken(GqlClient $gql, string $login, string $hash, ?array &$raw = null): array
     {
         $raw = $gql->persisted(

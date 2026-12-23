@@ -17,6 +17,7 @@ use App\Services\Twitch\TwitchUnavailable;
 use App\Support\Redactor;
 use App\Support\Twitch;
 use Closure;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -143,7 +144,7 @@ class SyncService
     /** The account's sync threw. Never raises: it must not mask the original error. */
     public static function recordFailure(User|int $account, Throwable $e): void
     {
-        static::writeStatus($account, 'failed', Redactor::message($e->getMessage()) ?: $e::class);
+        self::writeStatus($account, 'failed', Redactor::message($e->getMessage()) ?: $e::class);
     }
 
     public static function clearFailure(User|int $account): void
@@ -177,9 +178,9 @@ class SyncService
     /**
      * Accounts that can sign in and track at least one category or channel.
      *
-     * @return Collection<int, User>
+     * @return EloquentCollection<int, User>
      */
-    private function accountsToSync(): Collection
+    private function accountsToSync(): EloquentCollection
     {
         return User::query()
             ->whereNull('disabled_at')
@@ -197,9 +198,9 @@ class SyncService
      * One request for the tracked channels of all accounts. When it fails,
      * each account falls back to asking for its own channels.
      *
-     * @param  Collection<int, User>  $accounts
+     * @param  EloquentCollection<int, User>  $accounts
      */
-    private function prefetchTrackedChannels(Collection $accounts): void
+    private function prefetchTrackedChannels(EloquentCollection $accounts): void
     {
         $logins = TrackedChannel::query()
             ->whereIn('owner_id', $accounts->modelKeys())
@@ -257,7 +258,7 @@ class SyncService
                 $soft['channels'] ? ($soft['channels'] > 1 ? $soft['channels'].' channel lookups' : 'the channel lookup') : null,
             ]);
             $failure = implode(' and ', $what);
-            static::writeStatus($account, 'partial', $failure.' could not be fetched: '.$soft['first']);
+            self::writeStatus($account, 'partial', $failure.' could not be fetched: '.$soft['first']);
         } else {
             static::clearFailure($account);
         }

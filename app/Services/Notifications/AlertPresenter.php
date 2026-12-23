@@ -32,7 +32,7 @@ class AlertPresenter
         $grouped = [];
         foreach ($alerts as $alert) {
             $key = $alert['stream']->twitch_id.'|'.md5(json_encode($alert['rule']->notification_template));
-            $grouped[$key] ??= ['stream' => $alert['stream'], 'rules' => [], 'template' => $alert['rule']->notification_template];
+            $grouped[$key] ??= ['stream' => $alert['stream'], 'rules' => [], 'template' => $alert['rule']->notification_template, 'alerts' => []];
             $grouped[$key]['rules'][] = $alert['rule']->name;
             $grouped[$key]['alerts'][] = $alert;
         }

@@ -68,7 +68,7 @@ final class IrcMessage
             $trailing = array_pop($parts);
         }
 
-        return new self($tags, $prefix, $command, array_values($parts), $trailing);
+        return new self($tags, $prefix, $command, $parts, $trailing);
     }
 
     /** The login from a `login!login@login.tmi.twitch.tv` prefix, lowercased. */

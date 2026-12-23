@@ -1,6 +1,8 @@
 import '../../resources/css/app.css';
 import { createApp, defineComponent, h, ref } from 'vue';
+import ChatHeader from '@/components/ChatHeader.vue';
 import ChatPausedButton from '@/components/ChatPausedButton.vue';
+import CollapseChatButton from '@/components/CollapseChatButton.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
 import { useChatScroll } from '@/composables/useChatScroll';
 import { theatreLayout } from '@/composables/useTheatre';
@@ -28,7 +30,7 @@ createApp({
                 h('button', { onClick: toggleTheatre }, 'Theatre'),
             ]),
             chat: ({ collapse }: { collapse: () => void }) => h('div', { 'data-testid': 'chat', class: 'flex h-full flex-col bg-zinc-300' }, [
-                h('button', { onClick: collapse }, 'Collapse'),
+                h(ChatHeader, null, { default: () => 'Chat', actions: () => h(CollapseChatButton, { onClick: collapse }) }),
                 h('div', { class: 'min-h-0 flex-1' }, h(Messages)),
             ]),
             default: () => h('p', { 'data-testid': 'info' }, 'Info'),

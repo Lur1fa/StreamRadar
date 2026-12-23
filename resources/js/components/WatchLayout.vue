@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { nextTick, ref, useSlots } from 'vue';
 import { ChevronsLeft } from 'lucide-vue-next';
+import ChatHeader from '@/components/ChatHeader.vue';
+import CollapseChatButton from '@/components/CollapseChatButton.vue';
 import { useTheatre } from '@/composables/useTheatre';
 import { readStored, writeStored } from '@/utils/storage';
 
@@ -27,9 +29,9 @@ const showChat = () => hasChat() && !collapsed.value;
 async function setCollapsed(value: boolean) {
     collapsed.value = value;
     writeStored('sr.chat.collapsed', value);
-    // The button pressed is gone now: hand focus to its counterpart.
+    // The button pressed is gone now: hand focus to its counterpart. Of the two that show the chat, the hidden one ignores it.
     await nextTick();
-    document.querySelector<HTMLElement>(value ? '[data-chat-expand]' : '[data-chat-collapse]')?.focus();
+    document.querySelectorAll<HTMLElement>(value ? '[data-chat-expand]' : '[data-chat-collapse]').forEach((button) => button.focus());
 }
 
 const collapseChat = () => setCollapsed(true);
@@ -40,7 +42,8 @@ const collapseChat = () => setCollapsed(true);
         One grid for both layouts, so the player and chat are never remounted when theatre toggles.
         Beside (wide or landscape): player and content on the left, chat on the right (sticky below the top bar).
         The chat takes a third, which at 33.4vw reaches its full 340 px just at lg.
-        Otherwise: player, then chat, then content. Theatre: player and chat fill the window.
+        Otherwise: player, then chat, then content. A collapsed chat leaves its header, so its button stays in place.
+        Theatre: player and chat fill the window.
     -->
     <div
         :class="[
@@ -59,7 +62,7 @@ const collapseChat = () => setCollapsed(true);
                 type="button"
                 data-chat-expand
                 aria-label="Show chat"
-                class="absolute top-2 right-2 p-1.5 rounded-md bg-black/60 text-white hover:bg-black/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+                class="hidden beside:block absolute top-2 right-2 p-1.5 rounded-md bg-black/60 text-white hover:bg-black/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
                 @click="setCollapsed(false)"
             >
                 <ChevronsLeft class="w-4 h-4" />
@@ -71,6 +74,13 @@ const collapseChat = () => setCollapsed(true);
                 <slot name="chat" :collapse="collapseChat" />
             </div>
         </aside>
+
+        <div v-if="hasChat() && collapsed" :class="['beside:hidden', theatre ? 'dark min-h-0 overflow-hidden' : '']">
+            <ChatHeader class="bg-white dark:bg-zinc-900">
+                Chat
+                <template #actions><CollapseChatButton collapsed @click="setCollapsed(false)" /></template>
+            </ChatHeader>
+        </div>
 
         <div v-show="!theatre" class="min-w-0 px-4 sm:px-6 lg:px-8 py-4 space-y-4 beside:col-start-1 beside:row-start-2">
             <slot />

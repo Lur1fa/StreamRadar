@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { ShieldCheck } from 'lucide-vue-next';
+import ChatHeader from '@/components/ChatHeader.vue';
 import ChatLine from '@/components/ChatLine.vue';
 import ChatPausedButton from '@/components/ChatPausedButton.vue';
 import ModLogPanel from '@/components/ModLogPanel.vue';
@@ -241,22 +242,24 @@ onBeforeUnmount(() => {
 
 <template>
     <div role="region" aria-label="Chat" :class="['flex flex-col bg-white dark:bg-zinc-900 overflow-hidden', fill ? 'h-full' : 'h-[420px] lg:h-[600px] rounded-xl shadow-sm dark:shadow-none']">
-        <div class="flex items-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400 border-b border-gray-200 dark:border-zinc-800">
-            <span class="flex-1">Chat</span>
-            <button
-                v-if="chat?.mod_log"
-                type="button"
-                data-mod-log-toggle
-                aria-label="Mod log"
-                title="Mod log"
-                :aria-pressed="showModLog"
-                :class="['-my-1 p-1 rounded hover:text-gray-900 hover:bg-gray-100 dark:hover:text-white dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500', showModLog ? 'text-purple-600 dark:text-purple-400' : 'text-gray-600 dark:text-zinc-400']"
-                @click="showModLog = !showModLog"
-            >
-                <ShieldCheck class="w-4 h-4" />
-            </button>
-            <slot name="actions" />
-        </div>
+        <ChatHeader>
+            Chat
+            <template #actions>
+                <button
+                    v-if="chat?.mod_log"
+                    type="button"
+                    data-mod-log-toggle
+                    aria-label="Mod log"
+                    title="Mod log"
+                    :aria-pressed="showModLog"
+                    :class="['-my-1 p-1 rounded hover:text-gray-900 hover:bg-gray-100 dark:hover:text-white dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500', showModLog ? 'text-purple-600 dark:text-purple-400' : 'text-gray-600 dark:text-zinc-400']"
+                    @click="showModLog = !showModLog"
+                >
+                    <ShieldCheck class="w-4 h-4" />
+                </button>
+                <slot name="actions" />
+            </template>
+        </ChatHeader>
 
         <p role="status" class="sr-only">{{ status }}</p>
 

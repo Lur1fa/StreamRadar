@@ -11,6 +11,7 @@ use App\Models\Stream;
 use App\Models\TrackedChannel;
 use App\Models\User;
 use App\Services\Radar\KeptStreams;
+use App\Services\Radar\RadarSnapshot;
 use App\Services\Radar\StreamFilters;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
@@ -471,7 +472,10 @@ class SyncService
         }
     }
 
-    public function syncCategory(Category $category, bool $silentAlerts = false): array
+    /**
+     * @param  RadarSnapshot|null  $before  taken before a change to the account's filters: streams it did not let through show without an alert
+     */
+    public function syncCategory(Category $category, ?RadarSnapshot $before = null): array
     {
         $ownerId = (int) $category->owner_id;
 
@@ -487,9 +491,9 @@ class SyncService
             return [...self::EMPTY_RESULT, 'failed' => true];
         }
 
-        $avgViewers = $this->avgViewersFor($ownerId, $twitchStreams, filterNeedsIt: ! empty($filters['min_avg_viewers']));
+        $avgViewers = $this->avgViewersFor($ownerId, $twitchStreams, filterNeedsIt: ! empty($filters['min_avg_viewers']) || ! empty($before?->filtersOf($category)['min_avg_viewers']));
 
-        return $this->storeStreams($ownerId, $twitchStreams, $silentAlerts,
+        return $this->storeStreams($ownerId, $twitchStreams, $before,
             skip: fn (array $s) => ! StreamFilters::passes($s, $filters, $avgViewers),
             columns: fn (array $s) => [
                 'category_id' => $category->id,
@@ -501,7 +505,8 @@ class SyncService
         );
     }
 
-    public function syncTrackedChannels(User|int $owner, bool $silentAlerts = false): array
+    /** @param  RadarSnapshot|null  $before  see syncCategory() */
+    public function syncTrackedChannels(User|int $owner, ?RadarSnapshot $before = null): array
     {
         $ownerId = $owner instanceof User ? (int) $owner->id : $owner;
         $logins = TrackedChannel::ownedBy($ownerId)->pluck('user_login')->all();
@@ -524,7 +529,7 @@ class SyncService
         $categoryIds = Category::ownedBy($ownerId)->whereIn('twitch_id', $gameIds)->pluck('id', 'twitch_id')->all();
         $avgViewers = $this->avgViewersFor($ownerId, $twitchStreams);
 
-        return $this->storeStreams($ownerId, $twitchStreams, $silentAlerts,
+        return $this->storeStreams($ownerId, $twitchStreams, $before,
             skip: fn () => false,
             columns: fn (array $s) => [
                 'category_id' => $categoryIds[$s['game_id'] ?? ''] ?? null,
@@ -544,12 +549,12 @@ class SyncService
      * @param  Closure(array): array  $columns  source-specific columns (category, game, average viewers)
      * @param  Category|null  $category  the tracked category the streams came from, if any
      */
-    private function storeStreams(int $ownerId, array $twitchStreams, bool $silentAlerts, Closure $skip, Closure $columns, ?Category $category = null): array
+    private function storeStreams(int $ownerId, array $twitchStreams, ?RadarSnapshot $before, Closure $skip, Closure $columns, ?Category $category = null): array
     {
         // The scheduled sync, "Sync now" and filter changes can run at once. Two of them storing the same
         // new stream would both insert it, and the one that fails would lose the alerts it had found.
         $result = Cache::lock(self::storeLockKey($ownerId), 120)->block(30,
-            fn () => $this->storeLocked($ownerId, $twitchStreams, $silentAlerts, $skip, $columns, $category));
+            fn () => $this->storeLocked($ownerId, $twitchStreams, $before, $skip, $columns, $category));
 
         if (! $this->deferAvatars) {
             $this->fetchMissingAvatars();
@@ -564,7 +569,7 @@ class SyncService
     }
 
     /** storeStreams() while its lock is held. */
-    private function storeLocked(int $ownerId, array $twitchStreams, bool $silentAlerts, Closure $skip, Closure $columns, ?Category $category): array
+    private function storeLocked(int $ownerId, array $twitchStreams, ?RadarSnapshot $before, Closure $skip, Closure $columns, ?Category $category): array
     {
         $result = self::EMPTY_RESULT;
         $blacklist = Blacklist::for($ownerId);
@@ -598,7 +603,8 @@ class SyncService
 
             $category ? $stream->setRelation('category', $category) : $stream->load('category');
 
-            $result['alerts'] += count($this->alerts->checkAlerts($stream, $oldStream, $silentAlerts));
+            $silent = $before !== null && ! $before->letThrough($s, $stream->avg_viewers);
+            $result['alerts'] += count($this->alerts->checkAlerts($stream, $oldStream, $silent));
 
             if ($oldStream === null) {
                 $result['new']++;

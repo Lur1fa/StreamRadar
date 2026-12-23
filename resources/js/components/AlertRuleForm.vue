@@ -267,7 +267,7 @@ function submit() {
                     </p>
                     <p v-for="c in missing" :key="c.flag" class="flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-400">
                         <AlertTriangle class="w-3.5 h-3.5 shrink-0" />
-                        <span>{{ c.value === 'email' ? 'No enabled Email destination, or no mail server yet.' : `No enabled ${c.label} destination.` }} <Link href="/settings#section-notifications" class="underline">Open settings</Link></span>
+                        <span>{{ c.value === 'email' ? 'No enabled e-mail destination, or no mail server yet.' : `No enabled ${c.label} destination.` }} <Link href="/settings#section-notifications" class="underline">Open settings</Link></span>
                     </p>
                 </div>
             </RuleRow>

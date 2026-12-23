@@ -251,16 +251,16 @@ const sections = [
                 <Mail class="w-5 h-5 text-purple-500" />
                 <h2 class="text-lg font-bold text-gray-900 dark:text-white">Mail server</h2>
             </div>
-            <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Every account's e-mail destinations are sent through this SMTP server. Save, then use the test button of an Email destination to try it.</p>
+            <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Every account's e-mail destinations are sent through this SMTP server. Save, then use the test button of an e-mail destination to try it.</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label for="setting-smtp-host" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">SMTP Host</label>
+                    <label for="setting-smtp-host" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">SMTP host</label>
                     <input id="setting-smtp-host" aria-describedby="setting-smtp-host-error" v-model="form.smtp_host" :data-field="'smtp_host'" :aria-invalid="!!form.errors.smtp_host" type="text" placeholder="smtp.example.com"
                         class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <FieldError id="setting-smtp-host-error" :message="form.errors.smtp_host" />
                 </div>
                 <div>
-                    <label for="setting-smtp-port" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">SMTP Port</label>
+                    <label for="setting-smtp-port" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">SMTP port</label>
                     <input id="setting-smtp-port" aria-describedby="setting-smtp-port-error" v-model="form.smtp_port" :data-field="'smtp_port'" :aria-invalid="!!form.errors.smtp_port" type="text" placeholder="587"
                         class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <FieldError id="setting-smtp-port-error" :message="form.errors.smtp_port" />
@@ -276,13 +276,13 @@ const sections = [
                     <FieldError id="setting-smtp-encryption-error" :message="form.errors.smtp_encryption" />
                 </div>
                 <div>
-                    <label for="setting-smtp-username" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">SMTP Username</label>
+                    <label for="setting-smtp-username" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">SMTP username</label>
                     <input id="setting-smtp-username" aria-describedby="setting-smtp-username-error" v-model="form.smtp_username" :data-field="'smtp_username'" :aria-invalid="!!form.errors.smtp_username" type="text"
                         class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <FieldError id="setting-smtp-username-error" :message="form.errors.smtp_username" />
                 </div>
                 <div>
-                    <label for="setting-smtp-password" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">SMTP Password</label>
+                    <label for="setting-smtp-password" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">SMTP password</label>
                     <input id="setting-smtp-password" aria-describedby="setting-smtp-password-error" v-model="form.smtp_password" :data-field="'smtp_password'" :aria-invalid="!!form.errors.smtp_password" type="password" autocomplete="new-password" :placeholder="secretSet('smtp_password') ? 'Leave empty to keep the stored password' : ''"
                         class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                     <FieldError id="setting-smtp-password-error" :message="form.errors.smtp_password" />

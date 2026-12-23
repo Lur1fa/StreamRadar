@@ -56,6 +56,12 @@ jobs:
       - name: Run tests
         run: php artisan test
 
+      - name: Install Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Run browser tests
+        run: npm run test:browser
+
   player:
     runs-on: ubuntu-latest
     steps:

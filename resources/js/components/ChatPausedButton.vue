@@ -18,9 +18,9 @@ const label = computed(() => {
         type="button"
         data-chat-paused
         title="Go to the newest message and resume scrolling"
-        :class="['absolute left-1/2 -translate-x-1/2 inline-flex w-max max-w-[calc(100%-1rem)] items-center gap-1.5 px-3 py-1 text-xs font-medium tabular-nums rounded-full text-white bg-purple-600 hover:bg-purple-700 shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400', reverse ? 'top-2' : 'bottom-2']"
+        :class="['absolute left-1/2 -translate-x-1/2 inline-flex w-max max-w-[calc(100%-1rem)] items-center gap-1.5 px-3 py-1 text-xs font-medium tabular-nums rounded-2xl text-white bg-purple-600 hover:bg-purple-700 shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400', reverse ? 'top-2' : 'bottom-2']"
         @click="$emit('resume')"
     >
-        <Pause class="w-3.5 h-3.5 shrink-0" /><span class="truncate">{{ label }}</span><component :is="reverse ? ArrowUp : ArrowDown" class="w-3.5 h-3.5 shrink-0" />
+        <Pause class="w-3.5 h-3.5 shrink-0" /><span>{{ label }}</span><component :is="reverse ? ArrowUp : ArrowDown" class="w-3.5 h-3.5 shrink-0" />
     </button>
 </template>

@@ -108,3 +108,11 @@ test('the button of a paused chat fits into the narrowest chat', async ({ page }
     expect(button.x).toBeGreaterThanOrEqual(chat.x);
     expect(button.x + button.width).toBeLessThanOrEqual(chat.x + chat.width);
 });
+
+test('the player stays in a low window when the browser font is larger', async ({ page }) => {
+    await open(page, 1280, 480);
+    await page.evaluate(() => { document.documentElement.style.fontSize = '24px'; });
+
+    const player = await box(page, 'player');
+    expect(player.y + player.height).toBeLessThanOrEqual(480);
+});

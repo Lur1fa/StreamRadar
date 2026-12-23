@@ -136,3 +136,16 @@ test('the panels of the filter bar stay on screen wherever their buttons wrap to
     await page.setViewportSize({ width: 375, height: 800 });
     await expect(buttons[1].locator('+ *')).toBeInViewport({ ratio: 1 });
 });
+
+test('the section menu of the settings on a phone keeps the current section in view', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/settings');
+    const scrollTo = (id: string) => page.locator(`#section-${id}`).evaluate((section) => section.scrollIntoView());
+
+    for (const [id, label] of [['player', 'Player'], ['streams', 'Your streams']]) {
+        await scrollTo(id);
+        const entry = page.getByRole('button', { name: label, exact: true });
+        await expect(entry).toHaveAttribute('aria-current', 'true');
+        await expect(entry).toBeInViewport({ ratio: 1 });
+    }
+});

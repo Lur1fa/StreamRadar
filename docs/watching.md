@@ -1,0 +1,108 @@
+# Watching
+
+Click a live stream to open it in StreamRadar, or go to `/channel/<login>`. Your browser only talks to your StreamRadar server, never to Twitch, a CDN or any other host. A Content-Security-Policy enforces this, and fonts and flags come from your server too.
+
+- [Channel pages](#channel-pages)
+- [Player](#player)
+- [Rewinding a live stream](#rewinding-a-live-stream)
+- [Past broadcasts](#past-broadcasts)
+- [Clips](#clips)
+- [Chat](#chat)
+- [Browsing and search](#browsing-and-search)
+- [Ads](#ads)
+- [Bandwidth](#bandwidth)
+- [Connection to Twitch](#connection-to-twitch)
+
+## Channel pages
+
+Below the player are the channel's title, category and **Follow** button, and these tabs:
+
+- **Home**: recent broadcasts, popular clips of the week and the About section
+- **About**: description, panels and social links
+- **Schedule**: upcoming streams in your local time, only for channels that publish one
+- **Videos** and **Clips**
+
+About and Home load after the player, so a slow answer from Twitch doesn't hold up the stream.
+
+**Theatre mode** hides everything but the player and chat. The browser remembers it, and whether chat is collapsed, for channels, past broadcasts and clips together.
+
+**The miniplayer** keeps a stream, past broadcast or clip playing in the corner when you leave its page. Click it to go back. **Settings → Player** turns it off.
+
+## Player
+
+| Key | Action |
+|-----|--------|
+| Space or K | Play or pause |
+| M | Mute |
+| F | Fullscreen |
+| Up, Down | Volume |
+| Left, Right | Seek 10 seconds (videos, and live streams that can be rewound) |
+| < and > | Playback speed (videos only) |
+| Alt+T | Theatre mode |
+| Esc | Close the menu, then leave theatre mode |
+
+The keys K, M, F, < and > can be turned off under **Settings → Player**.
+
+The quality menu has a **Video stats** panel with resolution, bitrate, buffer, latency, dropped frames and source. A captions button appears when the broadcaster sends captions.
+
+## Rewinding a live stream
+
+While Twitch records a broadcast, its live stream has a seek bar back to the start of the recording. Chat then shows the messages of that moment, and **Go live** takes you back. Channels that don't keep past broadcasts can't be rewound.
+
+## Past broadcasts
+
+The **Videos** tab lists a channel's past broadcasts, highlights and uploads. Each opens in the same layout as a live stream, with a read-only chat replay that follows the player.
+
+![A past broadcast: the player halfway through a two-hour recording, with chapter, speed and quality controls, and the chat replay on the right](images/past-broadcast.webp)
+
+- A past broadcast opens where you stopped, on any device.
+- Chapters are the broadcast's category changes. **Settings → Player** can also split the seek bar at them.
+- The seek bar shows preview pictures. They are missing while a broadcast is still being recorded.
+- Parts that Twitch muted are dashed on the seek bar.
+- Subscriber-only and deleted videos show a message instead of a player.
+- Playback links are valid for 6 hours, so a page left open can be paused and resumed within that time.
+
+## Clips
+
+A channel's **Clips** tab lists its most-viewed clips, of the last week by default. Category pages have a **Clips** tab too. A clip has chat replay as long as Twitch still has the past broadcast it came from.
+
+## Chat
+
+Chat is read-only. The server holds one anonymous connection to Twitch chat for all watched channels and passes the messages on to the browsers.
+
+Scrolling up pauses chat and shows how many messages came in since. Click that button or scroll back down to resume.
+
+**Settings → Chat** has text size and spacing, timestamps, 7TV, BetterTTV and FrankerFaceZ emotes and badges, hidden phrases, highlights, and how deleted messages look. These settings follow your account to every device.
+
+## Browsing and search
+
+**Browse** shows the top categories. Category pages have language and tag filters, and the search finds live streams, channels and categories. Your block list applies to all of it.
+
+A list shows at most 100 items, the most Twitch serves without its website's integrity check. **Load more** reveals 30 at a time from those, after your block list is applied.
+
+## Ads
+
+StreamRadar asks Twitch for the stream as different player types and moves to the next one when a type shows an ad or can't be fetched. A skipped type is tried again after an hour.
+
+Ad segments are always removed. The picture therefore freezes for a second or so while it switches, and for the whole break if every type shows ads. This is best effort: a playlist that StreamRadar doesn't recognise plays as Twitch sends it, ads included. Past broadcasts are not filtered.
+
+An administrator can change the order of the types under **Settings → Admin settings → Twitch connection**.
+
+## Bandwidth
+
+All video passes through your server: in from Twitch, and out to each viewer. As a rough guide:
+
+| Quality | Each way, per viewer |
+|---------|----------------------|
+| 720p60 | 3.4 Mbit/s |
+| 1080p60 | 8.5 Mbit/s |
+
+A past broadcast in source quality costs as much as a live stream, and seeking fetches more. Clips are short MP4 files and cost much less.
+
+## Connection to Twitch
+
+StreamRadar reads the public API of Twitch's website, anonymously and without developer keys. The API is unofficial, using it is against Twitch's terms, and it can break whenever Twitch changes it.
+
+For chat emotes and badges the server also contacts 7TV, BetterTTV, FrankerFaceZ and Chatterino, and twitchtracker.com if you filter by average viewers.
+
+**Settings → Admin settings → Twitch connection → Test connection** checks every step: the API, the playback token, the playlist, a piece of video, and chat. `php artisan twitch:check` runs the same checks.

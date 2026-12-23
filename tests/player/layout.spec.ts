@@ -81,3 +81,20 @@ test('turning the device keeps the player and chat', async ({ page }) => {
     expect(await player!.evaluate((el) => el.isConnected)).toBe(true);
     expect(await chat!.evaluate((el) => el.isConnected)).toBe(true);
 });
+
+test('the chat stays at its newest message when the device is turned, unless the reader scrolled up', async ({ page }) => {
+    await open(page, 412, 915);
+    const messages = page.getByTestId('messages');
+    const belowView = () => messages.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight);
+
+    await page.setViewportSize({ width: 915, height: 412 });
+    await expect.poll(belowView).toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 412, height: 915 });
+    await expect.poll(belowView).toBeLessThanOrEqual(1);
+
+    await messages.evaluate((el) => { el.scrollTop = 200; });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await page.setViewportSize({ width: 915, height: 412 });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    expect(await belowView()).toBeGreaterThan(200);
+});

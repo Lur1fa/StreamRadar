@@ -177,8 +177,8 @@ class LivePlaylistService
     /**
      * Switch the channel's player type when its playlist shows an ad: skip the
      * type the playlist came from, so the next fetch reads the next type's
-     * master. The final fallback is never skipped; a clean playlist on it ends
-     * a cascade (a break that skipped every type): the ad skips are forgotten,
+     * master. The final fallback is never skipped; it tells when a cascade (a
+     * break that skipped every type) is over. The ad skips are forgotten then,
      * so the next break starts from the top of the list again, while types
      * skipped for failing keep their hour. Ad chunks are still removed on ingest.
      */
@@ -194,9 +194,7 @@ class LivePlaylistService
         }
 
         if ($source === PlayerTypes::FINAL) {
-            if (! $hasAd && $this->playerTypes->inCascade($login)) {
-                $this->playerTypes->endCascade($login);
-            }
+            $this->playerTypes->finalAnswered($login, $hasAd);
 
             return;
         }

@@ -23,6 +23,9 @@ final class PlayerTypes
 
     public const SKIP_SECONDS = 3600;
 
+    /** No ad break is expected to last longer. */
+    private const BREAK_SECONDS = 180;
+
     private const GENERATION_KEY = 'watch:player-types:gen';
 
     private const SKIP_AD = 'ad';
@@ -125,7 +128,7 @@ final class PlayerTypes
         Cache::put($this->switchedKey($login), now()->getTimestamp(), self::SKIP_SECONDS * 2);
 
         if ($this->active($login) === self::FINAL && $this->adSkips($login) !== []) {
-            Cache::put($this->cascadeKey($login), true, self::SKIP_SECONDS);
+            Cache::put($this->cascadeKey($login), now()->getTimestamp(), self::SKIP_SECONDS);
         }
     }
 
@@ -166,9 +169,27 @@ final class PlayerTypes
     }
 
     /**
-     * A cascade ended (a clean playlist on the final fallback): forget the
-     * channel's ad skips, so the next break starts from the top of the list.
-     * Skips for failures keep their hour, or a failing type would be asked
+     * The final fallback's playlist during a cascade. Without ads it means that the break is over, provided the
+     * fallback showed the break before. If it never did, the other types may still be showing theirs, and going back
+     * to them would cascade again and again: they are left alone until any break must be over.
+     */
+    public function finalAnswered(string $login, bool $ad): void
+    {
+        $since = Cache::get($this->cascadeKey($login));
+        if ($since === null) {
+            return;
+        }
+
+        if ($ad) {
+            Cache::put($this->cascadeKey($login), self::SKIP_AD, self::SKIP_SECONDS);
+        } elseif ($since === self::SKIP_AD || now()->getTimestamp() - $since >= self::BREAK_SECONDS) {
+            $this->endCascade($login);
+        }
+    }
+
+    /**
+     * A cascade ended: forget the channel's ad skips, so the next break starts
+     * from the top of the list. Skips for failures keep their hour, or a failing type would be asked
      * for a token again on every poll.
      */
     public function endCascade(string $login): void

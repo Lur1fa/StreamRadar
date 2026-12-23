@@ -204,7 +204,7 @@ Credentials never go in a URL: use the access token or username/password fields 
 
 ## Automatic syncing
 
-StreamRadar automatically refreshes stream data. An admin sets the sync frequency under **Settings → Admin settings → Background sync** (default: every 5 minutes).
+StreamRadar automatically refreshes stream data. An admin sets the sync frequency under **Settings → Admin settings → Background sync** (default: every 5 minutes). The number of categories one account can follow can be limited there too; there is no limit by default.
 
 Syncing runs inside the container; there is nothing to set up.
 
@@ -223,7 +223,7 @@ Authentication is always required — there is no open mode and no default passw
 
 **Each account has its own data.** Followed categories and channels, alerts, block list, history and the stream list belong to the account that created them; no account sees or changes another account's. Alerts are delivered to the destinations of the account that owns the alert. Twitch is still asked only once per category on each scan, however many accounts follow it. Deleting an account deletes its data.
 
-Because every account can follow categories and outbound alert destinations, only give accounts to people you trust with that: each followed category costs Twitch requests, e-mails go out through your SMTP server, and webhooks can reach the hosts listed in `WEBHOOK_ALLOWED_HOSTS`.
+Because every account can follow categories and outbound alert destinations, only give accounts to people you trust with that: each followed category costs Twitch requests (an admin can limit how many an account follows), e-mails go out through your SMTP server, and webhooks can reach the hosts listed in `WEBHOOK_ALLOWED_HOSTS`.
 
 **Upgrading from a version with shared data.** Everything that existed goes to the oldest administrator account; other accounts start empty. If you use a different account day to day (for example one created by single sign-on), move the data to it:
 

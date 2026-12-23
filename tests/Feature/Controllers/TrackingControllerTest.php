@@ -50,6 +50,24 @@ test('POST /tracking/categories validates unique twitch_id', function () {
         ->assertSessionHasErrors('twitch_id');
 });
 
+test('an administrator can limit how many categories an account follows', function () {
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+    $this->put('/settings', ['max_categories_per_account' => 2])->assertSessionHasNoErrors();
+    Category::factory()->for(regularUser(), 'owner')->count(3)->create();
+    Category::factory()->create(['twitch_id' => '1']);
+
+    $this->post('/tracking/categories', ['twitch_id' => '2', 'name' => 'Second'])->assertSessionHas('success');
+    $this->post('/tracking/categories', ['twitch_id' => '3', 'name' => 'Third'])
+        ->assertSessionHas('error', fn (string $message) => str_contains($message, 'You follow 2 categories'));
+    expect(Category::ownedBy(testOwner())->count())->toBe(2);
+
+    $this->put('/settings', ['max_categories_per_account' => ''])->assertSessionHasNoErrors();
+    $this->post('/tracking/categories', ['twitch_id' => '3', 'name' => 'Third'])->assertSessionHas('success');
+});
+
 test('PUT /tracking/categories/{id} updates category settings', function () {
     $category = Category::factory()->create(['is_active' => true]);
 

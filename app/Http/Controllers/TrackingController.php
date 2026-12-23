@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AlertRule;
 use App\Models\Category;
+use App\Models\Setting;
 use App\Models\Stream;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
@@ -24,6 +25,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class TrackingController extends Controller
@@ -69,6 +71,11 @@ class TrackingController extends Controller
             'name' => 'required|string|max:255',
             'box_art_url' => 'nullable|string',
         ], ['twitch_id.unique' => 'You already follow this category.']);
+
+        $max = Setting::maxCategoriesPerAccount();
+        if ($max !== null && Category::ownedBy($user)->count() >= $max) {
+            return back()->with('error', "You follow {$max} ".Str::plural('category', $max).', the most an account can follow here. Unfollow one first, or ask an administrator to raise the limit.');
+        }
 
         // The browser holds relay URLs; the database keeps the Twitch CDN URL.
         $validated['box_art_url'] = $images->unwrap($validated['box_art_url'] ?? null)

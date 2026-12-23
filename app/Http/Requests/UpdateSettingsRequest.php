@@ -77,6 +77,7 @@ class UpdateSettingsRequest extends FormRequest
             }],
             'auto_sync_enabled' => ['nullable', 'boolean'],
             'sync_frequency_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
+            'max_categories_per_account' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'global_min_viewers' => ViewerLimit::rules(),
             'global_min_avg_viewers' => ViewerLimit::rules(),
             'global_languages' => ['nullable', 'json', 'max:2000', new TwitchLanguageList],

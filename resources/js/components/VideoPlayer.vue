@@ -955,7 +955,7 @@ onBeforeUnmount(() => {
             <button v-if="rewound && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-zinc-900 hover:bg-purple-100 transition-colors" @click="goLive()">Go live</button>
         </div>
 
-        <div v-if="!mini" ref="controls" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" @focusin="controlsFocused = ($event.target as Element).matches(':focus-visible')" @focusout="controlsFocused = false" :class="['absolute inset-x-0 bottom-0 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white has-focus-visible:opacity-100 transition-opacity', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
+        <div v-if="!mini" ref="controls" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" @focusin="controlsFocused = ($event.target as Element).matches(':focus-visible')" @focusout="controlsFocused = false" :class="['absolute inset-x-0 bottom-0 z-20 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white has-focus-visible:opacity-100 transition-opacity', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
             <div v-if="!live || recordingId !== null" class="flex items-center gap-2 text-xs tabular-nums">
                 <!-- Room for 10:00:00, so the bar stays where it is. -->
                 <span class="w-[8ch] shrink-0 text-right">{{ clock(position) }}</span>
@@ -997,7 +997,7 @@ onBeforeUnmount(() => {
                 </button>
             </PlayerTooltip>
             <PlayerTooltip v-slot="{ describedby }" text="Volume">
-                <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" class="w-24 accent-purple-500" @input="onVolumeInput" />
+                <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" class="w-24 accent-purple-500 beside:@max-[28rem]:w-16" @input="onVolumeInput" />
             </PlayerTooltip>
 
             <PlayerTooltip v-if="atLive && latency !== null && prefs?.latency_readout" v-slot="{ describedby }" text="Latency to broadcaster">

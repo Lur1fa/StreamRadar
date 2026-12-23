@@ -37,6 +37,17 @@ test('the menus of a narrow player stay inside it', async ({ page }) => {
     }
 });
 
+test('the captions button leaves room for the others in a narrow player', async ({ page }) => {
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0&width=400');
+    await expectPlaying(page);
+
+    await page.locator('video').evaluate((video: HTMLVideoElement) => { video.addTextTrack('captions'); });
+    await expect(page.getByRole('button', { name: 'Captions' })).toBeVisible();
+    // 28 px: the icon and its padding.
+    expect((await page.getByRole('button', { name: /^Chapters/ }).boundingBox())!.width).toBe(28);
+});
+
 test('a chapter of a past broadcast can be opened', async ({ page }) => {
     await new FakeRecording().serve(page);
     await page.goto('/?video=0');

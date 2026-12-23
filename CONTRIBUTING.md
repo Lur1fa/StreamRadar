@@ -4,7 +4,7 @@ Bugs and ideas go in the [issues](https://github.com/Lur1fa/StreamRadar/issues).
 
 ## Set up
 
-You need Composer, Node.js 22 and PHP 8.3 to 8.5 with `pdo_sqlite`, `mbstring`, `bcmath` and `pcntl`.
+You need Composer, Node.js 26 and PHP 8.3 to 8.5 with `pdo_sqlite`, `mbstring`, `bcmath` and `pcntl`.
 
 The published image and CI run PHP 8.6. The test tools don't declare support for it yet, so there you need `composer install --ignore-platform-req=php+` and the remaining steps of `composer setup` by hand.
 

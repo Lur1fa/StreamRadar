@@ -6,7 +6,7 @@
 @custom-variant beside (@media (width >= 64rem) or ((orientation: landscape) and (width >= 40rem)));
 
 /* So low that the player needs all of the height, such as a phone held sideways. */
-@custom-variant short (@media (height < 31.25rem));
+@custom-variant short (@media (height < 500px));
 
 @source '../js/**/*.vue';
 @source '../js/**/*.ts';

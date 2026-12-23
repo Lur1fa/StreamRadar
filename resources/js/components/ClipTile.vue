@@ -27,6 +27,6 @@ defineProps<{ clip: ClipItem; now?: number; showBroadcaster?: boolean }>();
             <span v-if="clip.curator" class="truncate">Clipped by {{ clip.curator.display_name }}</span>
         </p>
     </Link>
-    <Link v-if="showBroadcaster" :href="channelUrl(clip.broadcaster.login)" class="block text-xs text-purple-600 dark:text-purple-400 hover:underline truncate">{{ clip.broadcaster.display_name || clip.broadcaster.login }}</Link>
+    <Link v-if="showBroadcaster" :href="channelUrl(clip.broadcaster.login)" class="block w-fit max-w-full text-xs leading-6 text-purple-600 dark:text-purple-400 hover:underline truncate">{{ clip.broadcaster.display_name || clip.broadcaster.login }}</Link>
     </div>
 </template>

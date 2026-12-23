@@ -57,7 +57,7 @@ const spokenBadges = computed(() => [
                 <span v-if="stream.is_mature" class="px-1.5 py-0.5 text-[9px] font-bold bg-red-900 text-red-200 rounded uppercase leading-none">Mature</span>
                 <Link :href="href" class="font-semibold text-sm text-gray-900 dark:text-white truncate hover:text-purple-700 dark:hover:text-purple-300">{{ stream.name }}</Link>
                 <LanguageBadge v-if="stream.language" :code="stream.language" />
-                <Link v-if="category" :href="categoryUrl(category)" class="text-xs font-medium text-purple-700 dark:text-purple-300 truncate hover:underline">{{ category }}</Link>
+                <Link v-if="category" :href="categoryUrl(category)" class="text-xs leading-6 font-medium text-purple-700 dark:text-purple-300 truncate hover:underline">{{ category }}</Link>
             </div>
             <Link :href="href" class="block text-xs text-gray-600 dark:text-zinc-400 truncate" :title="stream.title">{{ stream.title }}</Link>
         </div>
@@ -101,7 +101,7 @@ const spokenBadges = computed(() => [
                     <span class="truncate">{{ stream.name }}</span>
                     <LanguageBadge v-if="stream.language" :code="stream.language" />
                 </p>
-                <Link v-if="category" :href="categoryUrl(category)" class="block text-xs font-medium text-purple-700 dark:text-purple-300 truncate hover:underline">{{ category }}</Link>
+                <Link v-if="category" :href="categoryUrl(category)" class="block w-fit max-w-full -my-1 py-1 text-xs font-medium text-purple-700 dark:text-purple-300 truncate hover:underline">{{ category }}</Link>
                 <div v-if="shownTags.length" class="flex flex-wrap gap-1 mt-1.5">
                     <span v-for="tag in shownTags" :key="tag" class="px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 rounded">{{ tag }}</span>
                     <button v-if="moreTags > 0" type="button" class="-my-1 px-0.5 py-1.5 text-[10px] font-medium text-gray-600 dark:text-zinc-400 rounded hover:underline" :aria-label="allTags ? 'Fewer tags' : `${moreTags} more tags`" :aria-expanded="allTags" @click="allTags = !allTags">{{ allTags ? 'Fewer' : `+${moreTags} more` }}</button>

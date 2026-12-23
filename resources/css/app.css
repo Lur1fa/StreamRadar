@@ -202,3 +202,39 @@ summary {
         transition: none;
     }
 }
+
+/*
+ * High contrast (Windows and others): the system replaces colors and drops backgrounds and shadows,
+ * so outlines and borders say what is a field, what is on, and where the focus is.
+ */
+@media (forced-colors: active) {
+    :focus-visible,
+    label:has(:focus-visible) {
+        outline: 2px solid Highlight !important;
+        outline-offset: 2px;
+    }
+    :is(input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea, [contenteditable='true']) {
+        border: 1px solid !important;
+    }
+    :is([aria-current]:not([aria-current='false']), [aria-pressed='true'], [role='menuitemradio'][aria-checked='true'], label:has(.sr-only:checked)) {
+        forced-color-adjust: none;
+        background-color: Highlight !important;
+        color: HighlightText !important;
+    }
+    [role='switch'] {
+        border: 1px solid ButtonText;
+    }
+    [role='switch'] > span {
+        background-color: ButtonText !important;
+    }
+    [role='switch'][aria-checked='true'] {
+        background-color: Highlight !important;
+    }
+    :is([role='menu'], [role='dialog']) {
+        border: 1px solid;
+    }
+    /* The controls lie on the picture, in white on black already. */
+    [data-player-container] {
+        forced-color-adjust: none;
+    }
+}

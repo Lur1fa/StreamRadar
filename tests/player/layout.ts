@@ -1,5 +1,6 @@
 import '../../resources/css/app.css';
 import { createApp, defineComponent, h, ref } from 'vue';
+import ChatPausedButton from '@/components/ChatPausedButton.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
 import { useChatScroll } from '@/composables/useChatScroll';
 import { theatreLayout } from '@/composables/useTheatre';
@@ -8,10 +9,13 @@ import { theatreLayout } from '@/composables/useTheatre';
 const Messages = defineComponent({
     setup() {
         const scroller = ref<HTMLElement | null>(null);
-        const { toEdge, onScroll } = useChatScroll(scroller, () => false);
+        const { paused, toEdge, onScroll } = useChatScroll(scroller, () => false);
 
-        return () => h('div', { ref: scroller, 'data-testid': 'messages', class: 'h-full overflow-y-auto', onScroll, onVnodeMounted: toEdge },
-            Array.from({ length: 60 }, (_, i) => h('p', `Message ${i} says something that takes more than one line in a narrow chat`)));
+        return () => h('div', { class: 'relative h-full' }, [
+            h('div', { ref: scroller, 'data-testid': 'messages', class: 'h-full overflow-y-auto', onScroll, onVnodeMounted: toEdge },
+                Array.from({ length: 60 }, (_, i) => h('p', `Message ${i} says something that takes more than one line in a narrow chat`))),
+            paused.value ? h(ChatPausedButton, { unread: 1000, reverse: false, onResume: toEdge }) : null,
+        ]);
     },
 });
 

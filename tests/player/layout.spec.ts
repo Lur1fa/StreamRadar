@@ -98,3 +98,13 @@ test('the chat stays at its newest message when the device is turned, unless the
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     expect(await belowView()).toBeGreaterThan(200);
 });
+
+test('the button of a paused chat fits into the narrowest chat', async ({ page }) => {
+    await open(page, 640, 360);
+    await page.getByTestId('messages').evaluate((el) => { el.scrollTop = 200; });
+
+    const button = (await page.getByRole('button', { name: 'Chat paused' }).boundingBox())!;
+    const chat = await box(page, 'chat');
+    expect(button.x).toBeGreaterThanOrEqual(chat.x);
+    expect(button.x + button.width).toBeLessThanOrEqual(chat.x + chat.width);
+});

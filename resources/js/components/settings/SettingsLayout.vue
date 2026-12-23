@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, type Component } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import TabRow from '@/components/TabRow.vue';
 import { useAuth } from '@/composables/useAuth';
+import { currentSection } from '@/utils/currentSection';
 import { scrollBehavior } from '@/utils/motion';
 
 /** The frame of the Settings pages: their tabs, for administrators, and a menu of the page's sections (`section-<id>` in the slot). */
@@ -18,24 +19,42 @@ const tabs = computed(() => [
 
 const activeSection = ref(props.sections[0].id);
 
+// Not scrollIntoView: that could also move the page, which may still be scrolling to the section.
+const bar = ref<HTMLElement | null>(null);
+watch(activeSection, (id) => {
+    const entry = bar.value?.children[props.sections.findIndex((section) => section.id === id)] as HTMLElement | undefined;
+    if (!bar.value || !entry) return;
+    bar.value.scrollTo({ left: entry.offsetLeft - (bar.value.clientWidth - entry.offsetWidth) / 2, behavior: scrollBehavior() });
+});
+
+// A section near the end can't reach the top, so the position alone doesn't tell which one was picked.
+let picked = false;
 function scrollTo(id: string) {
+    picked = true;
     activeSection.value = id;
     document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 }
 
-let observer: IntersectionObserver | undefined;
+function followPage() {
+    if (picked) return;
+    const tops = props.sections.map(({ id }) => document.getElementById(`section-${id}`)?.getBoundingClientRect().top ?? Infinity);
+    const height = window.innerHeight;
+    activeSection.value = props.sections[currentSection(tops, {
+        scrolled: window.scrollY, max: document.documentElement.scrollHeight - height, height,
+    })].id;
+}
+function release() {
+    picked = false;
+}
+
+const listeners = [['scroll', followPage], ['resize', followPage], ['pointerdown', release], ['wheel', release], ['keydown', release]] as const;
 onMounted(() => {
-    observer = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-            if (entry.isIntersecting) activeSection.value = entry.target.id.replace('section-', '');
-        }
-    }, { rootMargin: '-100px 0px -60% 0px' });
-    for (const { id } of props.sections) {
-        const el = document.getElementById(`section-${id}`);
-        if (el) observer.observe(el);
-    }
+    followPage();
+    for (const [event, listener] of listeners) window.addEventListener(event, listener, { passive: true });
 });
-onBeforeUnmount(() => observer?.disconnect());
+onBeforeUnmount(() => {
+    for (const [event, listener] of listeners) window.removeEventListener(event, listener);
+});
 </script>
 
 <template>
@@ -65,7 +84,7 @@ onBeforeUnmount(() => observer?.disconnect());
         <div class="flex-1 min-w-0 max-w-3xl space-y-6">
             <!-- Mobile section nav -->
             <div class="lg:hidden sticky top-16 z-20 -mx-4 px-4 py-2 bg-gray-50/80 dark:bg-zinc-950/80 backdrop-blur-md">
-                <div class="flex gap-1.5 overflow-x-auto scrollbar-hide">
+                <div ref="bar" class="relative flex gap-1.5 overflow-x-auto scrollbar-hide">
                     <button v-for="s in sections" :key="s.id" type="button" :aria-current="activeSection === s.id ? 'true' : undefined" @click="scrollTo(s.id)"
                         :class="['flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-colors shrink-0',
                             activeSection === s.id

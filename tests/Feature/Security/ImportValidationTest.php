@@ -1,7 +1,10 @@
 <?php
 
 use App\Models\AlertRule;
+use App\Models\BlacklistRule;
+use App\Models\Category;
 use App\Models\Setting;
+use App\Models\TagFilter;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 
@@ -67,4 +70,34 @@ test('a valid import is applied', function () {
 
     expect(getAccountSetting('theme'))->toBe('light')
         ->and(AlertRule::where('name', 'Good')->exists())->toBeTrue();
+});
+
+test('languages and blocked channels nothing on Twitch can match are left out, and the person is told', function () {
+    $this->post('/settings/import', ['file' => importFile([
+        'categories' => [
+            ['twitch_id' => '1', 'name' => 'Chess', 'filter_source' => 'custom', 'languages' => ['EN', 'english']],
+            ['twitch_id' => '2', 'name' => 'Go', 'filter_source' => 'custom', 'languages' => ['klingon']],
+        ],
+        'tag_filters' => [['tag' => 'cozy', 'languages' => ['de', 'xx']]],
+        'alerts' => [
+            ['name' => 'odd', 'language' => 'english', 'is_active' => true],
+            ['name' => 'fine', 'language' => 'de', 'is_active' => true],
+        ],
+        'blacklist' => [
+            ['type' => 'channel', 'value' => 'not a login!!'],
+            ['type' => 'channel', 'value' => '@SomeOne'],
+            ['type' => 'keyword', 'value' => 'any words!!'],
+        ],
+    ])])->assertSessionHas('success', fn (string $message) => str_contains($message, 'filter of "Chess": english.')
+        && str_contains($message, 'filter of "Go": klingon. It now lets every language through.')
+        && str_contains($message, 'filter of "cozy": xx.')
+        && str_contains($message, 'Alert "odd" is off')
+        && str_contains($message, 'blocked channel "not a login!!"'));
+
+    expect(Category::where('twitch_id', '1')->sole()->languages)->toBe(['EN'])
+        ->and(Category::where('twitch_id', '2')->sole()->languages)->toBe([])
+        ->and(TagFilter::sole()->languages)->toBe(['de'])
+        ->and(AlertRule::where('name', 'odd')->sole()->only('language', 'is_active'))->toBe(['language' => null, 'is_active' => false])
+        ->and(AlertRule::where('name', 'fine')->sole()->only('language', 'is_active'))->toBe(['language' => 'de', 'is_active' => true])
+        ->and(BlacklistRule::orderBy('id')->pluck('value')->all())->toBe(['someone', 'any words!!']);
 });

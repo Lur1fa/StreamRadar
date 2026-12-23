@@ -93,8 +93,7 @@ class ConfigImportService
             }
 
             foreach ($validated['blacklist'] ?? [] as $rule) {
-                $value = $rule['type'] === BlacklistRule::CHANNEL ? strtolower($rule['value']) : $rule['value'];
-                BlacklistRule::updateOrCreateFor($owner, ['type' => $rule['type'], 'value' => $value], collect($rule)->except(['type', 'value'])->toArray());
+                BlacklistRule::updateOrCreateFor($owner, ['type' => $rule['type'], 'value' => $rule['value']], collect($rule)->except(['type', 'value'])->toArray());
                 $counts['blacklist']++;
             }
 
@@ -295,6 +294,50 @@ class ConfigImportService
         foreach (['categories', 'channels', 'blacklist', 'tag_filters', 'alerts', 'alert_presets', 'destinations'] as $section) {
             if (isset($validated[$section])) {
                 $validated[$section] = array_values($validated[$section]);
+            }
+        }
+
+        return $this->dropWhatNeverMatches($validated);
+    }
+
+    /**
+     * Language codes and blocked channels that the forms refuse, because nothing on Twitch can match them. Older versions
+     * accepted them, so a backup is applied without them and the person is told.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function dropWhatNeverMatches(array $validated): array
+    {
+        foreach (['categories' => 'name', 'tag_filters' => 'tag'] as $section => $label) {
+            foreach ($validated[$section] ?? [] as $i => $item) {
+                $unknown = TwitchLanguageList::unknown($item['languages'] ?? []);
+                if ($unknown !== []) {
+                    $kept = array_values(array_diff($item['languages'], $unknown));
+                    $validated[$section][$i]['languages'] = $kept;
+                    $this->warnings[] = "Ignored languages Twitch does not know in the filter of \"{$item[$label]}\": ".implode(', ', $unknown).'.'.($kept === [] ? ' It now lets every language through.' : '');
+                }
+            }
+        }
+
+        foreach ($validated['alerts'] ?? [] as $i => $alert) {
+            if (filled($alert['language'] ?? null) && TwitchLanguageList::unknown([$alert['language']]) !== []) {
+                // Without a language it would alert for every one of them.
+                $validated['alerts'][$i] = ['language' => null, 'is_active' => false] + $alert;
+                $this->warnings[] = "Alert \"{$alert['name']}\" is off, because Twitch does not know its language \"{$alert['language']}\".";
+            }
+        }
+
+        foreach ($validated['blacklist'] ?? [] as $i => $rule) {
+            if ($rule['type'] !== BlacklistRule::CHANNEL) {
+                continue;
+            }
+            $login = Twitch::loginFrom($rule['value']);
+            if (preg_match(Twitch::LOGIN_PATTERN, $login) === 1) {
+                $validated['blacklist'][$i]['value'] = $login;
+            } else {
+                unset($validated['blacklist'][$i]);
+                $this->warnings[] = "Ignored the blocked channel \"{$rule['value']}\", which is not a Twitch channel name.";
             }
         }
 

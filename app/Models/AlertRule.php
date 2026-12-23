@@ -87,6 +87,12 @@ class AlertRule extends Model
         return $this->hasOne(StreamAlertTracking::class)->whereNotNull('triggered_at')->latestOfMany('triggered_at');
     }
 
+    /** Streams the rule would have alerted for, had "Don't alert if" not kept it quiet. */
+    public function silenced(): HasMany
+    {
+        return $this->trackings()->whereNotNull('silenced_at');
+    }
+
     public function isForSpecificStreamer(): bool
     {
         return $this->streamer_login !== null;
@@ -116,6 +122,12 @@ class AlertRule extends Model
     }
 
     public function matchesStream(Stream $stream): bool
+    {
+        return $this->fitsConditions($stream) && ! $this->excludes($stream);
+    }
+
+    /** Whether the rule would alert for the stream without its "don't alert if" entries. */
+    public function fitsConditions(Stream $stream): bool
     {
         if ($this->lost_category !== null) {
             return false;
@@ -163,7 +175,7 @@ class AlertRule extends Model
             return false;
         }
 
-        return ! $this->excludes($stream);
+        return true;
     }
 
     /** Whether one of the rule's "don't alert if" entries fits the stream. */

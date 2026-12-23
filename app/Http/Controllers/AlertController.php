@@ -35,6 +35,7 @@ class AlertController extends Controller
 
         $alertRules = AlertRule::ownedBy($user)
             ->with('category', 'latestTracking')
+            ->withCount('silenced')
             ->orderByDesc('created_at')
             ->get();
 

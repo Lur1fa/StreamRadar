@@ -47,7 +47,15 @@ class AlertService
         $rules = AlertRule::ownedBy((int) $stream->owner_id)->where('is_active', true)->get();
 
         foreach ($rules as $rule) {
-            if (! $rule->matchesStream($stream)) {
+            if (! $rule->fitsConditions($stream)) {
+                continue;
+            }
+
+            if ($rule->excludes($stream)) {
+                if (! $silent && ! ($muted ??= self::isMuted($stream))) {
+                    self::noteSilenced($rule, $stream, $oldStream);
+                }
+
                 continue;
             }
 
@@ -88,7 +96,7 @@ class AlertService
             return false;
         }
 
-        $seen = StreamAlertTracking::where('alert_rule_id', $rule->id)->where('stream_twitch_id', $stream->twitch_id)->first();
+        $seen = StreamAlertTracking::where('alert_rule_id', $rule->id)->where('stream_twitch_id', $stream->twitch_id)->whereNull('silenced_at')->first();
         if ($seen === null) {
             return $changed || $rule->notify_on_stream_start;
         }
@@ -99,6 +107,20 @@ class AlertService
         // Back after it was dropped, for example by a filter.
         return $changed || ($oldStream === null && $rule->notify_on_category_change
             && $seen->game_name !== null && $seen->game_name !== $stream->game_name);
+    }
+
+    /** Count a stream once that only "don't alert if" keeps a rule quiet about. The rule still alerts if the entry stops fitting. */
+    private static function noteSilenced(AlertRule $rule, Stream $stream, ?Stream $oldStream): void
+    {
+        $started = $rule->notify_on_stream_start && ($oldStream === null || ! $rule->fitsConditions($oldStream));
+        $changed = $rule->notify_on_category_change && $oldStream !== null && $oldStream->game_name !== $stream->game_name;
+
+        if ($started || $changed) {
+            StreamAlertTracking::firstOrCreate(
+                ['alert_rule_id' => $rule->id, 'stream_twitch_id' => $stream->twitch_id],
+                ['streamer_login' => $stream->user_login, 'game_name' => $stream->game_name, 'silenced_at' => now()],
+            );
+        }
     }
 
     /** Only kept because of a category that has its notifications off. */
@@ -126,7 +148,7 @@ class AlertService
     {
         StreamAlertTracking::updateOrCreate(
             ['alert_rule_id' => $rule->id, 'stream_twitch_id' => $stream->twitch_id],
-            ['streamer_login' => $stream->user_login, 'game_name' => $stream->game_name, ...($triggered ? ['triggered_at' => now()] : [])],
+            ['streamer_login' => $stream->user_login, 'game_name' => $stream->game_name, 'silenced_at' => null, ...($triggered ? ['triggered_at' => now()] : [])],
         );
     }
 

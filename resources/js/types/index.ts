@@ -89,6 +89,8 @@ export interface AlertRule {
     notification_template: AlertNotificationTemplate | LegacyAlertNotificationTemplate | null;
     is_active: boolean;
     latest_tracking: { triggered_at: string } | null;
+    /** Streams only "don't alert if" kept the rule quiet about. */
+    silenced_count: number;
     created_at: string;
 }
 

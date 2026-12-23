@@ -20,12 +20,14 @@ class StreamAlertTracking extends Model
         'streamer_login',
         'game_name',
         'triggered_at',
+        'silenced_at',
     ];
 
     protected function casts(): array
     {
         return [
             'triggered_at' => 'datetime',
+            'silenced_at' => 'datetime',
         ];
     }
 

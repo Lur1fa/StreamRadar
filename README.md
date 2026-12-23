@@ -3,6 +3,9 @@
 [![Image build](https://github.com/Lur1fa/StreamRadar/actions/workflows/docker-publish.yml/badge.svg?branch=main)](https://github.com/Lur1fa/StreamRadar/actions/workflows/docker-publish.yml)
 [![Latest release](https://img.shields.io/github/v/release/Lur1fa/StreamRadar)](https://github.com/Lur1fa/StreamRadar/releases/latest)
 
+> [!NOTE]
+> StreamRadar is built with heavy use of AI. That includes the code, the tests and the documentation. Every change has to pass the automatic tests and my review before it is merged.
+
 StreamRadar is a self-hosted Twitch frontend: you watch streams through your own server, and it tells you when a category you follow has a stream that matches your rules.
 
 It is for people who run their own services and either

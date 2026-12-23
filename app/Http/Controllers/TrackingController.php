@@ -4,16 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\AlertRule;
 use App\Models\Category;
+use App\Models\Setting;
 use App\Models\Stream;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
 use App\Rules\TextList;
+use App\Rules\TitleWordList;
 use App\Rules\TwitchChannel;
 use App\Rules\TwitchLanguageList;
 use App\Rules\ViewerLimit;
 use App\Services\AlertService;
 use App\Services\Radar\FilterChange;
 use App\Services\Radar\KeptStreams;
+use App\Services\Radar\RadarSnapshot;
 use App\Services\Relay\ImageRelay;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
@@ -24,6 +27,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class TrackingController extends Controller
@@ -70,10 +74,16 @@ class TrackingController extends Controller
             'box_art_url' => 'nullable|string',
         ], ['twitch_id.unique' => 'You already follow this category.']);
 
+        $max = Setting::maxCategoriesPerAccount();
+        if ($max !== null && Category::ownedBy($user)->count() >= $max) {
+            return back()->with('error', "You follow {$max} ".Str::plural('category', $max).', the most an account can follow here. Unfollow one first, or ask an administrator to raise the limit.');
+        }
+
         // The browser holds relay URLs; the database keeps the Twitch CDN URL.
         $validated['box_art_url'] = $images->unwrap($validated['box_art_url'] ?? null)
             ?? Twitch::boxArtTemplate($validated['twitch_id']);
 
+        $before = RadarSnapshot::of($user);
         $category = Category::createFor($user, [
             ...$validated,
             'is_active' => true,
@@ -82,7 +92,7 @@ class TrackingController extends Controller
         ]);
 
         // Show its streams right away; the scheduled sync catches up if this fails.
-        $result = rescue(fn () => $sync->syncCategory($category, silentAlerts: true), null, report: false);
+        $result = rescue(fn () => $sync->syncCategory($category, $before), null, report: false);
 
         if ($result === null || ($result['failed'] ?? false)) {
             return back()->with('success', "Following \"{$validated['name']}\". Twitch couldn't be reached, so its streams will appear after the next sync.");
@@ -100,7 +110,7 @@ class TrackingController extends Controller
             'min_viewers' => ViewerLimit::rules(),
             'min_avg_viewers' => ViewerLimit::rules(),
             'languages' => ['nullable', 'array', new TwitchLanguageList],
-            'keywords' => ['nullable', 'array', new TextList],
+            'keywords' => ['nullable', 'array', new TitleWordList],
             'tags' => ['nullable', 'array', new TextList],
             'filter_source' => 'sometimes|string|max:100',
         ]);
@@ -110,12 +120,13 @@ class TrackingController extends Controller
             $validated['use_global_filters'] = $validated['filter_source'] === 'global';
         }
 
+        $before = RadarSnapshot::of($request->user());
         $category->update($validated);
 
         // Your matches follows the new filters now, not at the next sync: drop what no longer passes, fetch what newly does.
         KeptStreams::prune($request->user());
         if ($category->is_active) {
-            rescue(fn () => $sync->syncCategory($category, silentAlerts: true), null, report: false);
+            rescue(fn () => $sync->syncCategory($category, $before), null, report: false);
         }
 
         return back()->with('success', "Filters of \"{$category->name}\" saved.");
@@ -132,7 +143,7 @@ class TrackingController extends Controller
             'min_viewers' => ViewerLimit::rules(),
             'min_avg_viewers' => ViewerLimit::rules(),
             'languages' => ['nullable', 'array', new TwitchLanguageList],
-            'keywords' => ['nullable', 'array', new TextList],
+            'keywords' => ['nullable', 'array', new TitleWordList],
         ]);
 
         $filters->apply($user, fn () => TagFilter::createFor($user, $validated));
@@ -146,7 +157,7 @@ class TrackingController extends Controller
             'min_viewers' => ViewerLimit::rules(),
             'min_avg_viewers' => ViewerLimit::rules(),
             'languages' => ['nullable', 'array', new TwitchLanguageList],
-            'keywords' => ['nullable', 'array', new TextList],
+            'keywords' => ['nullable', 'array', new TitleWordList],
         ]);
 
         $filters->apply($request->user(), fn () => $tagFilter->update($validated));
@@ -253,6 +264,7 @@ class TrackingController extends Controller
             return back()->with('error', "You already follow \"{$userName}\".");
         }
 
+        $before = RadarSnapshot::of($user);
         TrackedChannel::createFor($user, [
             'twitch_user_id' => $userId,
             'user_login' => $login,
@@ -261,7 +273,7 @@ class TrackingController extends Controller
         ]);
 
         // Show its stream right away; the scheduled sync catches up if this fails.
-        $result = rescue(fn () => $sync->syncTrackedChannels($user, silentAlerts: true), null, report: false);
+        $result = rescue(fn () => $sync->syncTrackedChannels($user, $before), null, report: false);
 
         if ($result === null || ($result['failed'] ?? false)) {
             return back()->with('success', "Following \"{$userName}\". Twitch couldn't be reached, so its stream will appear after the next sync if it is live.");

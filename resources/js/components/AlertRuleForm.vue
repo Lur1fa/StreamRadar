@@ -140,7 +140,12 @@ function tidied(): Pick<AlertRuleFields, 'streamer_login' | 'exclude' | 'categor
     };
 }
 
+const titleField = ref<InstanceType<typeof PhraseField> | null>(null);
+const excludedField = ref<InstanceType<typeof PhraseField> | null>(null);
+
 function submit() {
+    // Also what was typed but not added yet.
+    if ([titleField.value, excludedField.value].map((f) => f?.add()).includes(false)) return;
     incomplete.value = choicesLeft();
     if (Object.keys(incomplete.value).length) return;
     Object.assign(props.form, tidied());
@@ -224,7 +229,7 @@ function submit() {
                         <FieldError :id="`alert-error-${variant}-language`" class="w-full" :message="err('language')" />
                     </RuleLine>
                     <RuleLine label="Title contains">
-                        <PhraseField v-model="form.keywords" :error="err('keywords')" :whole-word="false" tone="amber" label="Title contains" placeholder="any title" />
+                        <PhraseField ref="titleField" v-model="form.keywords" :error="err('keywords')" :whole-word="false" tone="amber" label="Title contains" placeholder="any title" />
                     </RuleLine>
                 </div>
             </RuleRow>
@@ -232,7 +237,7 @@ function submit() {
             <RuleRow label="Don’t alert if" :icon="BellOff" tone="red" :included="included('dont_alert')" @update:included="include('dont_alert', $event)">
                 <div class="space-y-3">
                     <RuleLine label="Title contains">
-                        <PhraseField v-model="form.exclude.titles" :error="err('exclude.titles')" whole-word tone="red" label="Don't alert if the title contains" placeholder="rerun, replay" />
+                        <PhraseField ref="excludedField" v-model="form.exclude.titles" :error="err('exclude.titles')" whole-word tone="red" label="Don't alert if the title contains" placeholder="rerun, replay" />
                     </RuleLine>
                     <RuleLine label="Twitch tag is">
                         <ChipField v-model="form.exclude.tags" :error="err('exclude.tags')" tone="red" label="Don't alert for Twitch tags" placeholder="Rerun" />

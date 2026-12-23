@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** @property string|null $box_art_url */
 class Category extends Model
 {
     use BelongsToOwner, HasFactory, RelaysImages;
@@ -71,11 +72,13 @@ class Category extends Model
         return Attribute::make(set: fn (?string $value) => Twitch::templateFromSized($value));
     }
 
+    /** @return HasMany<Stream, $this> */
     public function streams(): HasMany
     {
         return $this->hasMany(Stream::class);
     }
 
+    /** @return HasMany<AlertRule, $this> */
     public function alertRules(): HasMany
     {
         return $this->hasMany(AlertRule::class);

@@ -4,6 +4,7 @@ use App\Models\Category;
 use App\Models\Stream;
 use App\Models\TagFilter;
 use App\Models\TrackedChannel;
+use App\Services\Radar\RadarSnapshot;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
 use App\Services\Twitch\TwitchUnavailable;
@@ -50,6 +51,24 @@ test('POST /tracking/categories validates unique twitch_id', function () {
         ->assertSessionHasErrors('twitch_id');
 });
 
+test('an administrator can limit how many categories an account follows', function () {
+    $this->mock(TwitchGqlService::class, function ($mock) {
+        $mock->shouldReceive('getAllStreamsForCategory')->andReturn([]);
+        $mock->shouldReceive('getUsersByIds')->andReturn([]);
+    });
+    $this->put('/settings', ['max_categories_per_account' => 2])->assertSessionHasNoErrors();
+    Category::factory()->for(regularUser(), 'owner')->count(3)->create();
+    Category::factory()->create(['twitch_id' => '1']);
+
+    $this->post('/tracking/categories', ['twitch_id' => '2', 'name' => 'Second'])->assertSessionHas('success');
+    $this->post('/tracking/categories', ['twitch_id' => '3', 'name' => 'Third'])
+        ->assertSessionHas('error', fn (string $message) => str_contains($message, 'You follow 2 categories'));
+    expect(Category::ownedBy(testOwner())->count())->toBe(2);
+
+    $this->put('/settings', ['max_categories_per_account' => ''])->assertSessionHasNoErrors();
+    $this->post('/tracking/categories', ['twitch_id' => '3', 'name' => 'Third'])->assertSessionHas('success');
+});
+
 test('PUT /tracking/categories/{id} updates category settings', function () {
     $category = Category::factory()->create(['is_active' => true]);
 
@@ -68,7 +87,7 @@ test('PUT /tracking/categories/{id} applies new filters to the kept streams at o
     Stream::factory()->forCategory($category)->create(['user_login' => 'english', 'language' => 'en']);
     Stream::factory()->forCategory($category)->create(['user_login' => 'russian', 'language' => 'ru']);
     $this->mock(SyncService::class)->shouldReceive('syncCategory')->once()
-        ->withArgs(fn ($c, $silent) => $c->is($category) && $silent === true)->andReturn([]);
+        ->withArgs(fn ($c, $before) => $c->is($category) && $before instanceof RadarSnapshot)->andReturn([]);
 
     $this->put("/tracking/categories/{$category->id}", ['filter_source' => 'custom', 'languages' => ['en']])->assertRedirect();
 

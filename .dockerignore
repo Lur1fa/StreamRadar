@@ -10,3 +10,4 @@ storage/framework/views/*
 public/build
 tests
 .github
+phpstan.neon

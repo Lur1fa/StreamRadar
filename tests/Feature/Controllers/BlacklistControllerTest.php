@@ -3,6 +3,7 @@
 use App\Models\BlacklistRule;
 use App\Models\Category;
 use App\Models\Stream;
+use App\Services\Radar\RadarSnapshot;
 use App\Services\SyncService;
 use App\Services\Twitch\TwitchGqlService;
 
@@ -155,8 +156,8 @@ test('unblocking fetches what comes back once the response is sent', function ()
     Category::factory()->inactive()->create();
     $rule = BlacklistRule::factory()->create(['type' => 'tag', 'value' => 'english']);
     $sync = $this->mock(SyncService::class);
-    $sync->shouldReceive('syncCategory')->once()->withArgs(fn ($c, $silentAlerts) => $c->is($category) && $silentAlerts);
-    $sync->shouldReceive('syncTrackedChannels')->once()->withArgs(fn ($user, $silentAlerts) => $user->is(testOwner()) && $silentAlerts);
+    $sync->shouldReceive('syncCategory')->once()->withArgs(fn ($c, $before) => $c->is($category) && $before instanceof RadarSnapshot);
+    $sync->shouldReceive('syncTrackedChannels')->once()->withArgs(fn ($user, $before) => $user->is(testOwner()) && $before instanceof RadarSnapshot);
 
     $this->delete("/blacklist/{$rule->id}")->assertSessionHas('success');
 });

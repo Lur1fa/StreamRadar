@@ -26,7 +26,7 @@ StreamRadar watches the categories and channels you pick, checks for new streams
 - **Following** — **Live** shows your followed channels that are live and the past broadcasts you can **continue watching**, **Videos** their newest past broadcasts, highlights and uploads, **Categories** your followed categories with their matching streams (and an **All categories** view of every stream the radar keeps, with sorting, grouping and filtering), and **Channels** your followed channels
 - **Alerts** — get notified when streams go live via ntfy, e-mail, Discord, Telegram, or generic webhook. **Don't alert if** keeps a rule quiet by title, tag or channel (reruns, for example), and **presets** hold settings you use in several rules
 - **Chat settings** — text size and spacing, timestamps, 7TV, BetterTTV and FrankerFaceZ emotes and badges, hidden phrases, highlights, and how deleted messages look (**Settings → Chat**)
-- **Blocked** — block channels, keywords, or tags from appearing in results
+- **Blocked** — block channels, keywords (optionally as whole words, with exact capitals or as regular expressions), or tags from appearing in results
 - **Dark / Light mode** — system-aware theme with manual toggle
 - **Pin streams** — pin your favorites to the top
 - **Export / Import** — administrators can back up and restore the installation's settings and their own account: followed categories and channels, filters, block list, alerts, presets and destinations. Passwords and tokens, history and watch positions are not included
@@ -204,7 +204,7 @@ Credentials never go in a URL: use the access token or username/password fields 
 
 ## Automatic syncing
 
-StreamRadar automatically refreshes stream data. An admin sets the sync frequency under **Settings → Admin settings → Background sync** (default: every 5 minutes).
+StreamRadar automatically refreshes stream data. An admin sets the sync frequency under **Settings → Admin settings → Background sync** (default: every 5 minutes). The number of categories one account can follow can be limited there too; there is no limit by default.
 
 Syncing runs inside the container; there is nothing to set up.
 
@@ -223,7 +223,7 @@ Authentication is always required — there is no open mode and no default passw
 
 **Each account has its own data.** Followed categories and channels, alerts, block list, history and the stream list belong to the account that created them; no account sees or changes another account's. Alerts are delivered to the destinations of the account that owns the alert. Twitch is still asked only once per category on each scan, however many accounts follow it. Deleting an account deletes its data.
 
-Because every account can follow categories and outbound alert destinations, only give accounts to people you trust with that: each followed category costs Twitch requests, e-mails go out through your SMTP server, and webhooks can reach the hosts listed in `WEBHOOK_ALLOWED_HOSTS`.
+Because every account can follow categories and outbound alert destinations, only give accounts to people you trust with that: each followed category costs Twitch requests (an admin can limit how many an account follows), e-mails go out through your SMTP server, and webhooks can reach the hosts listed in `WEBHOOK_ALLOWED_HOSTS`.
 
 **Upgrading from a version with shared data.** Everything that existed goes to the oldest administrator account; other accounts start empty. If you use a different account day to day (for example one created by single sign-on), move the data to it:
 
@@ -253,11 +253,13 @@ OIDC_ADMIN_VALUES=streamradar-admins
 
 Group mapping only works if the provider sends the claim. If it needs its own scope (Authelia: `groups`), request it with `OIDC_SCOPES="openid profile email groups"` and allow that scope on the client. The role is re-evaluated on every sign-in.
 
-> **Note:** by default, everyone your provider lets sign in gets a regular StreamRadar account on their first sign-in. If more people use the provider than should use StreamRadar, limit who may use this client at the provider, or set `OIDC_AUTO_PROVISION=false` before you turn SSO on.
+> **Note:** only people who already have an account can use SSO. With `OIDC_AUTO_PROVISION=true`, everyone your provider lets sign in gets a regular StreamRadar account on their first sign-in, so limit who may use this client at the provider. Installations that used SSO before this was off by default keep it on.
 
-With `OIDC_AUTO_PROVISION=false` only people who already have an account can use SSO. Admins can also switch this on the **Users** page; once they have, the switch there counts and the variable is ignored. Accounts that already exist are kept. To add someone, create the account on the Users page with the e-mail address they have at the provider; the password can be left empty for an account that signs in with SSO only.
+The very first account is an exception: it is created without this when the role mapping or `OIDC_FIRST_USER_ADMIN=true` makes it an administrator. Admins can also switch this on the **Users** page; once they have, the switch there counts and the variable is ignored. Accounts that already exist are kept. To add someone, create the account on the Users page with the e-mail address they have at the provider; the password can be left empty for an account that signs in with SSO only.
 
 The redirect URI is `https://your-host/auth/oidc/callback`. SSO is additive: local password login stays available (set `AUTH_LOCAL_LOGIN=false` to require SSO), and the `user:*` commands always work, so an unreachable identity provider never locks admins out.
+
+To let in only certain e-mail domains, set `OIDC_ALLOWED_EMAIL_DOMAINS=example.com`. The provider has to confirm the address (`email_verified`), otherwise the sign-in is refused.
 
 **Lockout protection.** Failed logins are rate-limited per IP, with a progressive lockout per account and IP, so failures from elsewhere don't lock you out. An account is locked for everyone only after 100 failures in a day. `php artisan user:password` ends a lockout, and also enables the account again if an administrator had disabled it. Passwords are bcrypt-hashed with a configurable minimum length (`AUTH_PASSWORD_MIN_LENGTH`, default 12).
 

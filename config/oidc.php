@@ -37,18 +37,20 @@ return [
 
     'button_label' => env('OIDC_BUTTON_LABEL', 'Sign in with SSO'),
 
-    // Create a StreamRadar account on first successful SSO login. When false,
+    // Create a StreamRadar account on first successful SSO login. Otherwise
     // only accounts that already exist (created via CLI or the Users page and
     // matched by verified e-mail) may sign in through the provider.
     // This is the starting value of the switch on the Users page; once an
-    // administrator has used that switch, their choice wins.
-    'auto_provision' => filter_var(env('OIDC_AUTO_PROVISION', true), FILTER_VALIDATE_BOOLEAN),
+    // administrator has used that switch, their choice wins. Null when unset:
+    // off, except where SSO was in use before that became the default.
+    'auto_provision' => env('OIDC_AUTO_PROVISION') === null ? null : filter_var(env('OIDC_AUTO_PROVISION'), FILTER_VALIDATE_BOOLEAN),
 
     // Link an SSO identity to an existing local account with the same e-mail
     // address. Only done when the provider asserts email_verified=true.
     'link_by_email' => filter_var(env('OIDC_LINK_BY_EMAIL', true), FILTER_VALIDATE_BOOLEAN),
 
     // Restrict sign-in to these e-mail domains (comma separated). Empty = any.
+    // Only counts when the provider asserts email_verified=true.
     'allowed_email_domains' => array_values(array_filter(array_map('trim', explode(',', (string) env('OIDC_ALLOWED_EMAIL_DOMAINS', ''))))),
 
     // Role mapping. A user becomes `admin` when the claim named by

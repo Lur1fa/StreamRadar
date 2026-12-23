@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Services\Auth\JwtVerifier;
 use App\Services\Auth\OidcException;
+use App\Services\Auth\OidcIdentity;
 use App\Services\Auth\OidcService;
 use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
@@ -262,6 +263,25 @@ test('an existing account can still sign in with SSO when automatic creation is 
     expect($user->is($existing))->toBeTrue()->and($user->oidc_subject)->toBe('subject-123');
 });
 
+test('without automatic creation only the first administrator gets an account', function (array $config, array $groups, bool $created) {
+    config(['oidc.auto_provision' => null, ...$config]);
+    $signIn = fn (string $name) => app(OidcService::class)->resolveUser(new OidcIdentity(
+        issuer: ISSUER, subject: $name, email: "{$name}@example.com", emailVerified: true, name: $name, claims: ['groups' => $groups], idToken: null,
+    ));
+
+    if ($created) {
+        expect($signIn('alice')->isAdmin())->toBeTrue();
+    } else {
+        expect(fn () => $signIn('alice'))->toThrow(OidcException::class, 'has not been provisioned');
+    }
+    expect(fn () => $signIn('bob'))->toThrow(OidcException::class, 'has not been provisioned');
+})->with([
+    'in the admin group' => [['oidc.admin_values' => ['admins']], ['admins'], true],
+    'first user is admin' => [['oidc.first_user_admin' => true], [], true],
+    'not in the admin group' => [['oidc.admin_values' => ['admins']], ['users'], false],
+    'nothing set up' => [[], [], false],
+]);
+
 test('group claims can map a user to the admin role', function () {
     $kp = oidcKeypair();
     app()->instance('oidc_test_jwk', $kp['jwk']);
@@ -339,3 +359,27 @@ function parseState(Request $authReq, OidcService $service, Store $store): strin
 {
     return $store->get('oidc_flow')['state'];
 }
+
+test('a limit to e-mail domains lets in only verified addresses of these domains', function (array $claims, ?string $refusal) {
+    $kp = oidcKeypair();
+    app()->instance('oidc_test_jwk', $kp['jwk']);
+    configureOidc($kp['jwk'], ['oidc.allowed_email_domains' => ['Example.com']]);
+
+    $store = freshStore();
+    $service = driveOidc($store, $kp['private'], $claims);
+    $callback = Request::create('/auth/oidc/callback', 'GET', ['state' => $store->get('__state'), 'code' => 'c']);
+    $callback->setLaravelSession($store);
+    $signIn = fn () => $service->resolveUser($service->handleCallback($callback));
+
+    if ($refusal === null) {
+        expect($signIn()->email)->toBe('alice@example.com');
+    } else {
+        expect($signIn)->toThrow(OidcException::class, $refusal);
+        expect(User::count())->toBe(0);
+    }
+})->with([
+    'verified, allowed domain' => [[], null],
+    'unverified, allowed domain' => [['email_verified' => false], 'has not verified your e-mail address'],
+    'verified, other domain' => [['email' => 'alice@example.org'], 'not permitted'],
+    'no address' => [['email' => null], 'not permitted'],
+]);

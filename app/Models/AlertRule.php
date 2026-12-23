@@ -5,12 +5,20 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToOwner;
 use App\Services\Notifications\DestinationType;
 use App\Support\AlertConditions;
+use App\Support\TitleWords;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property array<int, string|array{text: string, whole_word?: bool, case?: bool}>|null $keywords
+ * @property array<string, array>|null $exclude
+ * @property int[]|null $category_ids
+ * @property string[]|null $category_tags
+ * @property array<string, mixed>|null $notification_template
+ */
 class AlertRule extends Model
 {
     use BelongsToOwner, HasFactory;
@@ -71,19 +79,28 @@ class AlertRule extends Model
         ];
     }
 
+    /** @return BelongsTo<Category, $this> */
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
+    /** @return HasMany<StreamAlertTracking, $this> */
     public function trackings(): HasMany
     {
         return $this->hasMany(StreamAlertTracking::class);
     }
 
+    /** @return HasOne<StreamAlertTracking, $this> */
     public function latestTracking(): HasOne
     {
         return $this->hasOne(StreamAlertTracking::class)->whereNotNull('triggered_at')->latestOfMany('triggered_at');
+    }
+
+    /** Streams the rule would have alerted for, had "Don't alert if" not kept it quiet. */
+    public function silenced(): HasMany
+    {
+        return $this->trackings()->whereNotNull('silenced_at');
     }
 
     public function isForSpecificStreamer(): bool
@@ -115,6 +132,12 @@ class AlertRule extends Model
     }
 
     public function matchesStream(Stream $stream): bool
+    {
+        return $this->fitsConditions($stream) && ! $this->excludes($stream);
+    }
+
+    /** Whether the rule would alert for the stream without its "don't alert if" entries. */
+    public function fitsConditions(Stream $stream): bool
     {
         if ($this->lost_category !== null) {
             return false;
@@ -158,11 +181,11 @@ class AlertRule extends Model
             return false;
         }
 
-        if (! empty($this->keywords) && ! AlertConditions::titleContainsAny((string) $stream->title, $this->keywords)) {
+        if (! empty($this->keywords) && ! TitleWords::inTitle((string) $stream->title, $this->keywords)) {
             return false;
         }
 
-        return ! $this->excludes($stream);
+        return true;
     }
 
     /** Whether one of the rule's "don't alert if" entries fits the stream. */

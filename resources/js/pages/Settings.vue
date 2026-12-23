@@ -4,6 +4,7 @@ import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { Radio, RefreshCw, Filter, MessageSquare, MonitorPlay, X, Plus, Bell, Eye } from 'lucide-vue-next';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import LanguageSelect from '@/components/LanguageSelect.vue';
+import KeywordField from '@/components/KeywordField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import NotificationDestinations from '@/components/NotificationDestinations.vue';
 import FieldError from '@/components/FieldError.vue';
@@ -19,7 +20,7 @@ import { parseJson, requestErrorMessage } from '@/utils';
 import { getJson, postJson } from '@/utils/getJson';
 import { errorFor } from '@/utils/errors';
 import { languageName } from '@/utils/languages';
-import type { DestinationTypeInfo, NotificationDestination, Prefs, TagFilter } from '@/types';
+import type { DestinationTypeInfo, NotificationDestination, Prefs, TagFilter, TitleWord } from '@/types';
 
 defineOptions({ layout: AppLayout });
 
@@ -46,7 +47,7 @@ const stored = () => ({
     global_min_viewers: value('global_min_viewers'),
     global_min_avg_viewers: value('global_min_avg_viewers'),
     global_languages: parseJson<string[]>(value('global_languages'), []),
-    global_keywords: parseJson<string[]>(value('global_keywords'), []),
+    global_keywords: parseJson<TitleWord[]>(value('global_keywords'), []),
     language_display: value('language_display') === 'flag' ? 'flag' : 'code',
     // Chosen flags, default ones left out.
     language_flags: parseJson<Record<string, string>>(value('language_flags'), {}),
@@ -73,7 +74,8 @@ const regionName = (code: string) => { try { return regionNames?.of(code) ?? cod
 
 // A language or keyword that is typed but not added yet counts as a change, and saving adds it.
 const { input: langInput, add: addLang, remove: removeLang } = useChipInput(() => form.global_languages, v => (form.global_languages = v), { lowercase: true });
-const { input: kwInput, add: addKw, remove: removeKw } = useChipInput(() => form.global_keywords, v => (form.global_keywords = v));
+const kwInput = ref('');
+const keywordField = ref<InstanceType<typeof KeywordField> | null>(null);
 const isFormDirty = computed(() => form.isDirty || !!langInput.value.trim() || !!kwInput.value.trim());
 
 // These two save on their own, but leaving loses their input just the same.
@@ -98,7 +100,7 @@ const { errorList, scrollToFirstError } = useSettingsErrors(() => form.errors, F
 
 function saveSettings() {
     addLang();
-    addKw();
+    if (keywordField.value?.add() === false) return;
     form.put('/settings', {
         preserveScroll: true,
         onError: () => { scrollToFirstError(); },
@@ -260,17 +262,7 @@ onMounted(loadSyncStatus);
                 </div>
                 <div>
                     <label for="setting-keywords" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Keywords</label>
-                    <div class="flex flex-wrap gap-1 mb-2" v-if="form.global_keywords.length">
-                        <span v-for="k in form.global_keywords" :key="k" class="inline-flex max-w-full items-center gap-1 px-2 py-0.5 text-xs bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-full">
-                            <span class="min-w-0 break-words">{{ k }}</span> <button type="button" :aria-label="`Remove ${k}`" @click="removeKw(k)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button>
-                        </span>
-                    </div>
-                    <div class="flex gap-2 [&>:first-child]:min-w-0">
-                        <input id="setting-keywords" aria-describedby="setting-keywords-error" data-field="global_keywords" :aria-invalid="!!errorFor(form.errors, 'global_keywords')" v-model="kwInput" @keydown.enter.prevent="addKw" placeholder="keyword"
-                            class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                        <button @click="addKw" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 flex items-center gap-1"><Plus class="w-3 h-3" /> Add</button>
-                    </div>
-                    <FieldError id="setting-keywords-error" :message="errorFor(form.errors, 'global_keywords')" />
+                    <KeywordField ref="keywordField" id="setting-keywords" data-field="global_keywords" v-model="form.global_keywords" v-model:draft="kwInput" :error="errorFor(form.errors, 'global_keywords')" />
                 </div>
             </div>
             <div class="mt-6 pt-5 border-t border-gray-100 dark:border-zinc-800">

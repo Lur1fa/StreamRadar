@@ -35,5 +35,11 @@
     {"title": "a.b", "phrase": "a+b", "whole_word": true, "case": false, "matches": false},
     {"title": "anything", "phrase": "", "whole_word": true, "case": false, "matches": false},
     {"title": "anything", "phrase": "  ", "whole_word": true, "case": false, "matches": false},
-    {"title": "any​thing", "phrase": "​", "whole_word": false, "case": false, "matches": false}
+    {"title": "any​thing", "phrase": "​", "whole_word": false, "case": false, "matches": false},
+    {"title": "[Re-Run] finals", "phrase": "^\\[?re-?run", "whole_word": false, "case": false, "regex": true, "matches": true},
+    {"title": "[Re-Run] finals", "phrase": "^\\[?re-?run", "whole_word": false, "case": true, "regex": true, "matches": false},
+    {"title": "𝗥𝗘𝗥𝗨𝗡 day 2", "phrase": "rerun day \\d+", "whole_word": false, "case": false, "regex": true, "matches": true},
+    {"title": "Any% in 1:23", "phrase": "\\d+:\\d{2}$", "whole_word": false, "case": false, "regex": true, "matches": true},
+    {"title": "Any% soon", "phrase": "\\d+:\\d{2}$", "whole_word": false, "case": false, "regex": true, "matches": false},
+    {"title": "STREAM", "phrase": "\\S{6}", "whole_word": false, "case": true, "regex": true, "matches": true}
 ]

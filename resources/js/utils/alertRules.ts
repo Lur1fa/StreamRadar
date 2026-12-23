@@ -1,4 +1,5 @@
 import { atLeastViewers } from './format.ts';
+import { phraseText } from './titleMatch.ts';
 import type { AlertRule, AlertRuleFields, Category, TitlePhrase } from '@/types';
 
 /** Sentences for the list of alert rules. No imports by alias: tested with Node. */
@@ -7,7 +8,7 @@ type When = Pick<AlertRule, 'notify_on_stream_start' | 'notify_on_category_chang
 type OnlyIf = Pick<AlertRule, 'min_viewers' | 'min_avg_viewers' | 'language' | 'keywords'>;
 
 export function quoteAll(words: readonly (string | TitlePhrase)[]): string {
-    return words.map((w) => `“${typeof w === 'string' ? w : w.text}”`).join(', ');
+    return words.map((w) => `“${phraseText(w)}”`).join(', ');
 }
 
 /** The ids a rule is limited to; rules from before several categories were possible have a single `category_id`. */

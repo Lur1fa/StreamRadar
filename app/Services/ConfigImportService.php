@@ -15,6 +15,7 @@ use App\Models\TrackedChannel;
 use App\Models\User;
 use App\Rules\SafeWebhookUrl;
 use App\Rules\TextList;
+use App\Rules\TitleWordList;
 use App\Rules\TwitchLanguageList;
 use App\Rules\ViewerLimit;
 use App\Services\Notifications\DestinationType;
@@ -194,7 +195,7 @@ class ConfigImportService
             'categories.*.min_avg_viewers' => ViewerLimit::rules(),
             'categories.*.languages' => $stringList,
             'categories.*.languages.*' => ['string', 'max:10'],
-            'categories.*.keywords' => ['nullable', 'array', new TextList],
+            'categories.*.keywords' => ['nullable', 'array', new TitleWordList],
             'categories.*.tags' => ['nullable', 'array', new TextList],
 
             'channels' => ['sometimes', 'array', "max:{$max}"],
@@ -207,6 +208,9 @@ class ConfigImportService
             'blacklist' => ['sometimes', 'array', "max:{$max}"],
             'blacklist.*.type' => ['required', Rule::in(BlacklistRule::TYPES)],
             'blacklist.*.value' => ['required', 'string', 'max:255'],
+            'blacklist.*.whole_word' => ['sometimes', 'boolean'],
+            'blacklist.*.case' => ['sometimes', 'boolean'],
+            'blacklist.*.regex' => ['sometimes', 'boolean'],
             'blacklist.*.twitch_user_id' => ['nullable', 'string', 'max:64'],
             'blacklist.*.profile_image_url' => ['nullable', 'string', 'max:1000', 'starts_with:https://'],
 
@@ -216,7 +220,7 @@ class ConfigImportService
             'tag_filters.*.min_avg_viewers' => ViewerLimit::rules(),
             'tag_filters.*.languages' => $stringList,
             'tag_filters.*.languages.*' => ['string', 'max:10'],
-            'tag_filters.*.keywords' => ['nullable', 'array', new TextList],
+            'tag_filters.*.keywords' => ['nullable', 'array', new TitleWordList],
 
             'alerts' => ['sometimes', 'array', "max:{$max}"],
             'alerts.*.name' => ['required', 'string', 'max:255'],

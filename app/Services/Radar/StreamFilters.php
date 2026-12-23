@@ -2,7 +2,7 @@
 
 namespace App\Services\Radar;
 
-use App\Support\Text;
+use App\Support\TitleWords;
 
 /** Whether a stream passes a category's effective filters (Category::effectiveFilters()). */
 final class StreamFilters
@@ -31,7 +31,7 @@ final class StreamFilters
             return false;
         }
 
-        if (! empty($filters['keywords']) && ! Text::containsAny($stream['title'] ?? '', $filters['keywords'])) {
+        if (! empty($filters['keywords']) && ! TitleWords::inTitle($stream['title'] ?? '', $filters['keywords'])) {
             return false;
         }
 

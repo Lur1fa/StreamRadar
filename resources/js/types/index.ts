@@ -10,7 +10,7 @@ export interface Category {
     min_viewers: number | null;
     min_avg_viewers: number | null;
     languages: string[] | null;
-    keywords: string[] | null;
+    keywords: TitleWord[] | null;
     tags: string[] | null;
     streams_count?: number;
     streams_sum_viewer_count?: number | null;
@@ -23,7 +23,7 @@ export interface StreamFilterSet {
     min_viewers?: number | null;
     min_avg_viewers?: number | null;
     languages?: string[] | null;
-    keywords?: string[] | null;
+    keywords?: TitleWord[] | null;
 }
 
 export interface TagFilter extends StreamFilterSet {
@@ -36,7 +36,7 @@ export interface GlobalFilters {
     min_viewers: number;
     min_avg_viewers: number;
     languages: string[];
-    keywords: string[];
+    keywords: TitleWord[];
 }
 
 /** A word to look for in stream titles. */
@@ -46,7 +46,12 @@ export interface TitlePhrase {
     whole_word: boolean;
     /** Capitals must match. */
     case: boolean;
+    /** `text` is a regular expression. */
+    regex?: boolean;
 }
+
+/** As it is stored: a plain string is found anywhere, whatever its capitals. */
+export type TitleWord = string | TitlePhrase;
 
 /** What keeps an alert rule quiet; any one entry is enough. */
 export interface AlertExclusions {
@@ -72,7 +77,7 @@ export interface AlertRule {
     min_avg_viewers: number | null;
     language: string | null;
     /** A plain string is found anywhere in the title, whatever its capitals. */
-    keywords: (string | TitlePhrase)[] | null;
+    keywords: TitleWord[] | null;
     exclude: Partial<AlertExclusions> | null;
     notify_email: boolean;
     notify_discord: boolean;
@@ -84,6 +89,8 @@ export interface AlertRule {
     notification_template: AlertNotificationTemplate | LegacyAlertNotificationTemplate | null;
     is_active: boolean;
     latest_tracking: { triggered_at: string } | null;
+    /** Streams only "don't alert if" kept the rule quiet about. */
+    silenced_count: number;
     created_at: string;
 }
 
@@ -179,6 +186,10 @@ export interface BlacklistRule {
     value: string;
     twitch_user_id: string | null;
     profile_image_url: string | null;
+    /** How a keyword is looked for in a title. */
+    whole_word: boolean;
+    case: boolean;
+    regex: boolean;
     created_at: string;
 }
 
@@ -201,7 +212,7 @@ export interface Flash {
     success: string | null;
     error: string | null;
     /** The request that takes the action back, offered as Undo in the message. */
-    undo?: { method: 'post' | 'delete'; url: string; data?: Record<string, string> } | null;
+    undo?: { method: 'post' | 'delete'; url: string; data?: Record<string, string | boolean> } | null;
 }
 
 // A type alias (not an interface) so it satisfies Inertia's PageProps index-signature constraint.

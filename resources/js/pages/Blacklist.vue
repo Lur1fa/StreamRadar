@@ -2,11 +2,13 @@
 import { computed, ref, watch, onMounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ShieldBan, Type, Tag, Trash2, Plus } from 'lucide-vue-next';
+import WordSwitches from '@/components/alerts/WordSwitches.vue';
 import TabRow from '@/components/TabRow.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate, channelUrl } from '@/utils';
-import type { BlacklistRule } from '@/types';
+import { phraseText } from '@/utils/titleMatch';
+import type { BlacklistRule, TitlePhrase } from '@/types';
 import FieldError from '@/components/FieldError.vue';
 import SmartImage from '@/components/SmartImage.vue';
 
@@ -60,12 +62,21 @@ function addRule() {
     const value = inputValue.value.trim();
     if (!value) return;
     const type = currentType();
-    router.post('/blacklist', { type, value }, {
+    const regex = type === 'keyword' ? /^\/(.+)\/$/.exec(value)?.[1] : undefined;
+    router.post('/blacklist', regex ? { type, value: regex, regex: true } : { type, value }, {
         preserveScroll: true,
         onStart: () => { error.value = ''; },
         onSuccess: () => { inputValue.value = ''; },
         onError: (errors) => { error.value = errors.value ?? ''; },
     });
+}
+
+const phraseOf = ({ value, whole_word, case: matchCase, regex }: BlacklistRule): TitlePhrase => ({ text: value, whole_word, case: matchCase, regex });
+const nameOf = (rule: BlacklistRule) => phraseText(phraseOf(rule));
+
+function toggleOption(rule: BlacklistRule, option: 'whole_word' | 'case') {
+    const { text: value, ...options } = phraseOf(rule);
+    router.post('/blacklist', { type: rule.type, value, ...options, [option]: !rule[option] }, { preserveScroll: true });
 }
 
 function removeRule(rule: BlacklistRule) {
@@ -105,6 +116,7 @@ function removeRule(rule: BlacklistRule) {
             </button>
         </div>
         <FieldError id="blocked-entry-error" :message="error" />
+        <p v-if="tab === 'keywords'" class="mt-2 text-xs text-gray-500 dark:text-zinc-400">Capitals are ignored, and longer words count too. In the list, <b class="font-semibold">ab</b> finds whole words only and <b class="font-semibold">Aa</b> makes capitals count. For a regular expression, write it between slashes: /^re-?run/.</p>
     </form>
 
     <EmptyState v-if="itemsFor(tab).length === 0" :icon="ShieldBan" :title="`No ${tab} blocked`">
@@ -115,7 +127,7 @@ function removeRule(rule: BlacklistRule) {
 
     <!-- Items list -->
     <TransitionGroup v-else name="list" tag="div" class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden divide-y divide-gray-100/60 dark:divide-zinc-800/60">
-        <div v-for="item in itemsFor(tab)" :key="item.id"
+        <div v-for="item in itemsFor(tab)" :key="`${item.type}:${item.value}`"
             class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors">
             <SmartImage v-if="item.type === 'channel'" :src="item.profile_image_url" kind="avatar" alt="" :label="item.value" class="w-8 h-8 rounded-full shrink-0" />
             <div v-else class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
@@ -125,10 +137,13 @@ function removeRule(rule: BlacklistRule) {
 
             <div class="flex-1 min-w-0">
                 <Link v-if="item.type === 'channel'" :href="channelUrl(item.value)" class="text-sm font-medium text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ item.value }}</Link>
-                <p v-else class="text-sm font-medium text-gray-900 dark:text-white">{{ item.value }}</p>
+                <p v-else :class="['text-sm font-medium text-gray-900 dark:text-white break-words', item.regex && 'font-mono']">{{ nameOf(item) }}</p>
+            </div>
+            <div v-if="item.type === 'keyword'" class="flex shrink-0 gap-0.5 rounded-lg bg-gray-100 dark:bg-zinc-800 p-0.5 text-gray-700 dark:text-zinc-300">
+                <WordSwitches :phrase="phraseOf(item)" @toggle="toggleOption(item, $event)" />
             </div>
             <span class="text-xs text-gray-500 dark:text-zinc-400 shrink-0 hidden sm:block">{{ formatDate(item.created_at, { year: 'numeric', month: 'short', day: 'numeric' }) }}</span>
-            <button type="button" :aria-label="`Unblock ${item.value}`" @click="removeRule(item)" class="shrink-0 p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+            <button type="button" :aria-label="`Unblock ${nameOf(item)}`" @click="removeRule(item)" class="shrink-0 p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
                 <Trash2 class="w-4 h-4" />
             </button>
         </div>

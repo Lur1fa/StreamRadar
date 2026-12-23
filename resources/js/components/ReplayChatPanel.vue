@@ -7,6 +7,7 @@
 // (the player's live duration, since an unfinished VOD keeps growing). A 429 pauses requests for
 // Retry-After (at least 5 s, doubling), other failures are retried a few times, then reported.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import ChatHeader from '@/components/ChatHeader.vue';
 import ChatLine from '@/components/ChatLine.vue';
 import ChatPausedButton from '@/components/ChatPausedButton.vue';
 import UserCard from '@/components/UserCard.vue';
@@ -273,10 +274,10 @@ onBeforeUnmount(() => {
 
 <template>
     <div role="region" aria-label="Chat replay" class="flex flex-col h-full bg-white dark:bg-zinc-900 overflow-hidden">
-        <div class="flex items-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400 border-b border-gray-200 dark:border-zinc-800">
-            <span class="flex-1 tabular-nums"><slot name="title">Chat replay</slot></span>
-            <slot name="actions" />
-        </div>
+        <ChatHeader>
+            <slot name="title">Chat replay</slot>
+            <template #actions><slot name="actions" /></template>
+        </ChatHeader>
 
         <div v-if="unavailable" role="status" class="px-3 py-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">Chat replay unavailable</div>
 

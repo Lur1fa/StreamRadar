@@ -78,6 +78,43 @@ for (const [device, width, height] of [
     });
 }
 
+for (const theatre of [false, true]) {
+    test(`on an upright phone, the chat is shown again where it was collapsed${theatre ? ' in theatre' : ''}`, async ({ page }) => {
+        await open(page, 412, 915);
+        if (theatre) await page.getByRole('button', { name: 'Theatre' }).click();
+        const collapse = page.getByRole('button', { name: 'Collapse chat' });
+        const expand = page.getByRole('button', { name: 'Show chat' });
+        const place = await collapse.boundingBox();
+
+        await collapse.click();
+        expect(await expand.boundingBox()).toEqual(place);
+        await expect(expand).toBeFocused();
+
+        await expand.click();
+        await expect(collapse).toBeFocused();
+    });
+}
+
+test('beside the player, the chat is shown again from the corner of the player', async ({ page }) => {
+    await open(page, 836, 376);
+    await page.getByRole('button', { name: 'Collapse chat' }).click();
+
+    const expand = page.getByRole('button', { name: 'Show chat' });
+    await expect(expand).toBeFocused();
+    const found = (await expand.boundingBox())!;
+    const player = await box(page, 'player');
+    expect(found.y).toBeGreaterThanOrEqual(player.y);
+    expect(found.y + found.height).toBeLessThan(player.y + player.height / 2);
+});
+
+test('a collapsed chat adds nothing to scroll to in theatre on a phone too small for both', async ({ page }) => {
+    await open(page, 568, 320);
+    await page.getByRole('button', { name: 'Collapse chat' }).click();
+    await page.getByRole('button', { name: 'Theatre' }).click();
+
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(320);
+});
+
 test('turning the device keeps the player and chat', async ({ page }) => {
     await open(page, 412, 915);
     const player = await page.getByTestId('player').elementHandle();

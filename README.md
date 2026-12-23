@@ -16,6 +16,9 @@ You need Docker. You don't need a Twitch account or API keys.
 
 <sub>The channels, streams and chat messages in all pictures are made up.</sub>
 
+> [!NOTE]
+> StreamRadar is built with heavy use of AI. That includes the code, the tests and the documentation. Every change has to pass the automatic tests and my review before it is merged.
+
 ## Quick start
 
 You need Docker with Compose 2.24 or newer on an x86-64 (amd64) machine. There is no ARM image.

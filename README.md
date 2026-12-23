@@ -12,7 +12,7 @@ It is for people who run their own services and either
 
 You need Docker. You don't need a Twitch account or API keys.
 
-![A live stream in StreamRadar: the player with its controls, the channel's title, category and viewer count below it, and the chat on the right](docs/images/watch.webp)
+![A live stream in StreamRadar: the player with its controls and the chat on the right. Below the player are the channel's title, category and viewer count](docs/images/watch.webp)
 
 <sub>The channels, streams and chat messages in all pictures are made up.</sub>
 
@@ -56,11 +56,11 @@ StreamRadar checks the categories and channels you follow every five minutes and
 
 A rule can look at the category, viewers, language and title. "Don't alert if" keeps it quiet for reruns, tags or channels you name, and you can try a title before you save. Alerts go to ntfy, Discord, Telegram, e-mail or a webhook.
 
-![An alert rule for the category Retro: at least 50 viewers, English, title contains speedrun or race, but not rerun. Below it, a test title that would alert, and ntfy as the destination](docs/images/alert-rule.webp)
+![An alert rule for the category Retro: at least 50 viewers, English, title contains speedrun or race but not rerun. Below it are a test title that would alert and ntfy as the destination](docs/images/alert-rule.webp)
 
 ### Watch without contacting Twitch
 
-Video, chat and images reach your browser through your server. Besides live streams with rewind, there are past broadcasts with chapters and chat replay, clips, a miniplayer, theatre mode, and 7TV, BetterTTV and FrankerFaceZ emotes. See [Watching](docs/watching.md).
+Video, chat and images reach your browser through your server. Besides live streams with rewind, there are clips, a miniplayer, theatre mode and past broadcasts with chapters and chat replay. Chat shows 7TV, BetterTTV and FrankerFaceZ emotes. See [Watching](docs/watching.md).
 
 ### Share it
 

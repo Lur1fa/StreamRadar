@@ -20,7 +20,7 @@ Signing in is always required. There is no open mode, no default account and no 
 
 Follows, alerts, block list, history and the stream list belong to the account that created them. No account sees or changes another one's. Deleting an account deletes its data.
 
-Only give accounts to people you trust with your server's resources: each followed category costs requests to Twitch, e-mail goes out through your mail server, and webhooks can reach the hosts in `WEBHOOK_ALLOWED_HOSTS`.
+Only give accounts to people you trust with your server's resources: each followed category costs requests to Twitch, e-mail goes out through your mail server and webhooks can reach the hosts in `WEBHOOK_ALLOWED_HOSTS`.
 
 Administrators manage accounts under **Users** in the account menu or with the [commands](commands.md). The last administrator can't be demoted, disabled or deleted.
 
@@ -66,9 +66,9 @@ Passwords need at least 12 characters (`AUTH_PASSWORD_MIN_LENGTH`) and are store
 
 A session ends
 
-- after 2 hours without activity (`SESSION_LIFETIME`, in minutes),
-- 30 days after signing in (`AUTH_SESSION_MAX_DAYS`, 0 turns this off),
-- as soon as the account is disabled.
+- after 2 hours without activity (`SESSION_LIFETIME`, in minutes)
+- 30 days after signing in (`AUTH_SESSION_MAX_DAYS`, 0 turns this off)
+- as soon as the account is disabled
 
 ## Stored secrets
 

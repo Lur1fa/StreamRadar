@@ -53,7 +53,7 @@ While Twitch records a broadcast, its live stream has a seek bar back to the sta
 
 The **Videos** tab lists a channel's past broadcasts, highlights and uploads. Each opens in the same layout as a live stream, with a read-only chat replay that follows the player.
 
-![A past broadcast: the player halfway through a two-hour recording, with chapter, speed and quality controls, and the chat replay on the right](images/past-broadcast.webp)
+![A past broadcast: the player halfway through a two-hour recording, with chapter, speed and quality controls. The chat replay is on the right](images/past-broadcast.webp)
 
 - A past broadcast opens where you stopped, on any device.
 - Chapters are the broadcast's category changes. **Settings → Player** can also split the seek bar at them.
@@ -72,7 +72,7 @@ Chat is read-only. The server holds one anonymous connection to Twitch chat for 
 
 Scrolling up pauses chat and shows how many messages came in since. Click that button or scroll back down to resume.
 
-**Settings → Chat** has text size and spacing, timestamps, 7TV, BetterTTV and FrankerFaceZ emotes and badges, hidden phrases, highlights, and how deleted messages look. These settings follow your account to every device.
+**Settings → Chat** has text size and spacing, timestamps, hidden phrases, highlights and how deleted messages look. The emotes and badges of 7TV, BetterTTV and FrankerFaceZ are set there too. These settings follow your account to every device.
 
 ## Browsing and search
 
@@ -101,8 +101,8 @@ A past broadcast in source quality costs as much as a live stream, and seeking f
 
 ## Connection to Twitch
 
-StreamRadar reads the public API of Twitch's website, anonymously and without developer keys. The API is unofficial, using it is against Twitch's terms, and it can break whenever Twitch changes it.
+StreamRadar reads the public API of Twitch's website, anonymously and without developer keys. The API is unofficial. Using it is against Twitch's terms, and it can break whenever Twitch changes it.
 
 For chat emotes and badges the server also contacts 7TV, BetterTTV, FrankerFaceZ and Chatterino, and twitchtracker.com if you filter by average viewers.
 
-**Settings → Admin settings → Twitch connection → Test connection** checks every step: the API, the playback token, the playlist, a piece of video, and chat. `php artisan twitch:check` runs the same checks.
+**Settings → Admin settings → Twitch connection → Test connection** checks every step: the API, the playback token, the playlist, a piece of video and chat. `php artisan twitch:check` runs the same checks.

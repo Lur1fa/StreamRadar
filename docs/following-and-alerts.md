@@ -36,7 +36,7 @@ The channel appears under **Following → Live** whenever it is live, whatever i
 
 Your default filters are under **Settings → Filters**: viewers, average viewers, languages and keywords. A category can use them or have filters of its own, and a filter for a tag applies to the followed categories that carry it.
 
-**Blocked** in the account menu hides channels, keywords and tags. A keyword can match whole words only, match exact capitals, or be a regular expression. The page of a blocked channel still opens, with a note and a button to remove the block.
+**Blocked** in the account menu hides channels, keywords and tags. A keyword can match whole words only, match exact capitals or be a regular expression. The page of a blocked channel still opens, with a note and a button to remove the block.
 
 **Large categories.** Twitch serves the 100 most-watched streams of a category and no more. If a filter names languages, StreamRadar asks for each of them separately (up to 10), so it gets the top 100 of each. In a very large category, a language filter therefore finds smaller streams that would be missing otherwise.
 
@@ -50,17 +50,17 @@ Your default filters are under **Settings → Filters**: viewers, average viewer
 
 A rule sends to every enabled destination of each type it has switched on.
 
-**Don't alert if** keeps a rule quiet when the title contains a word, a Twitch tag matches, or the stream is from a channel you name. Capitals and fancy letters make no difference unless you say so, and **Try a title** shows what a title would do.
+**Don't alert if** keeps a rule quiet when the title contains a word, a Twitch tag matches or the stream is from a channel you name. Capitals and fancy letters make no difference unless you say so, and **Try a title** shows what a title would do.
 
 **Presets** (**Alerts → Presets**) hold settings you use in several rules, such as "No reruns". A rule gets a copy, so changing the preset later leaves the rule as it is.
 
-**The message** can be customised per rule. Its fields include the streamer, title, category, viewers, the link to Twitch, and the link to the channel in StreamRadar.
+**The message** can be customised per rule. Its fields include the streamer, title, category, viewers, the link to Twitch and the link to the channel in StreamRadar.
 
 If a delivery is interrupted, an alert can arrive twice.
 
 ## Destinations
 
-Each account keeps its own list under **Settings → Notifications**. Click **Add destination**, pick the type and fill in its fields. You can have several of the same type, switch each on or off, and send a test alert from the list.
+Each account keeps its own list under **Settings → Notifications**. Click **Add destination**, pick the type and fill in its fields. You can have several of the same type, switch each on or off and send a test alert from the list.
 
 | Type | Fields |
 |------|--------|
@@ -68,7 +68,7 @@ Each account keeps its own list under **Settings → Notifications**. Click **Ad
 | **Discord** | A [webhook URL](https://support.discord.com/hc/en-us/articles/228383668) from your server. |
 | **Telegram** | Bot token from [@BotFather](https://t.me/BotFather) and your chat ID. Send `/start` to the bot first; [@userinfobot](https://t.me/userinfobot) tells you the ID. |
 | **E-mail** | One or more addresses and an optional subject prefix. An administrator first sets up the mail server under **Settings → Admin settings → Mail server**. |
-| **Webhook** | Method (POST, PUT or PATCH), URL, query parameters, headers, and authentication (none, Basic or Bearer token). |
+| **Webhook** | Method (POST, PUT or PATCH), URL, query parameters, headers and authentication (none, Basic or Bearer token). |
 
 A webhook gets each batch of alerts as JSON:
 
@@ -76,7 +76,7 @@ A webhook gets each batch of alerts as JSON:
 {"event": "stream.alerts.batch", "count": 1, "alerts": []}
 ```
 
-Credentials don't belong in a URL: use the token, username and password fields, or **Authentication** for a webhook.
+Credentials don't belong in a URL: use the token, username and password fields. A webhook has **Authentication** for this.
 
 A destination in your own network, such as an ntfy server, has to be allowed by its host name, see [Outgoing requests](accounts-and-security.md#outgoing-requests).
 

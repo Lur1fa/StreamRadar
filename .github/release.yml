@@ -1,0 +1,9 @@
+# Keeps dependency updates apart from the other changes in GitHub's generated release notes.
+changelog:
+  categories:
+    - title: Changes
+      labels: ["*"]
+      exclude:
+        labels: [dependencies]
+    - title: Dependencies
+      labels: [dependencies]

@@ -259,6 +259,8 @@ With `OIDC_AUTO_PROVISION=false` only people who already have an account can use
 
 The redirect URI is `https://your-host/auth/oidc/callback`. SSO is additive: local password login stays available (set `AUTH_LOCAL_LOGIN=false` to require SSO), and the `user:*` commands always work, so an unreachable identity provider never locks admins out.
 
+To let in only certain e-mail domains, set `OIDC_ALLOWED_EMAIL_DOMAINS=example.com`. The provider has to confirm the address (`email_verified`), otherwise the sign-in is refused.
+
 **Lockout protection.** Failed logins are rate-limited per IP, with a progressive lockout per account and IP, so failures from elsewhere don't lock you out. An account is locked for everyone only after 100 failures in a day. `php artisan user:password` ends a lockout, and also enables the account again if an administrator had disabled it. Passwords are bcrypt-hashed with a configurable minimum length (`AUTH_PASSWORD_MIN_LENGTH`, default 12).
 
 **Sessions.** A session ends after 2 hours without activity (`SESSION_LIFETIME`, in minutes), 30 days after signing in (`AUTH_SESSION_MAX_DAYS`, 0 turns this off), and as soon as the account is disabled.

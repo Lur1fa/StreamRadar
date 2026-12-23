@@ -339,3 +339,27 @@ function parseState(Request $authReq, OidcService $service, Store $store): strin
 {
     return $store->get('oidc_flow')['state'];
 }
+
+test('a limit to e-mail domains lets in only verified addresses of these domains', function (array $claims, ?string $refusal) {
+    $kp = oidcKeypair();
+    app()->instance('oidc_test_jwk', $kp['jwk']);
+    configureOidc($kp['jwk'], ['oidc.allowed_email_domains' => ['Example.com']]);
+
+    $store = freshStore();
+    $service = driveOidc($store, $kp['private'], $claims);
+    $callback = Request::create('/auth/oidc/callback', 'GET', ['state' => $store->get('__state'), 'code' => 'c']);
+    $callback->setLaravelSession($store);
+    $signIn = fn () => $service->resolveUser($service->handleCallback($callback));
+
+    if ($refusal === null) {
+        expect($signIn()->email)->toBe('alice@example.com');
+    } else {
+        expect($signIn)->toThrow(OidcException::class, $refusal);
+        expect(User::count())->toBe(0);
+    }
+})->with([
+    'verified, allowed domain' => [[], null],
+    'unverified, allowed domain' => [['email_verified' => false], 'has not verified your e-mail address'],
+    'verified, other domain' => [['email' => 'alice@example.org'], 'not permitted'],
+    'no address' => [['email' => null], 'not permitted'],
+]);

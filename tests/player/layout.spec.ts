@@ -26,7 +26,6 @@ for (const [device, width, height] of [
         const chat = await box(page, 'chat');
         expect(chat.x).toBeGreaterThanOrEqual(player.x + player.width);
         expect(chat.x + chat.width).toBeCloseTo(width, 0);
-        expect(chat.width).toBeGreaterThanOrEqual(239); // 240 with its border
         expect(chat.y).toBe(player.y);
         expect(player.y + player.height).toBeLessThanOrEqual(height);
     });
@@ -42,6 +41,15 @@ for (const [device, width, height] of [
         expect(player.y).toBeGreaterThanOrEqual(0);
         expect(player.y + player.height).toBeLessThanOrEqual(height);
         await expect(page.getByTestId('info')).toBeHidden();
+    });
+}
+
+for (const [width, height, chat] of [[640, 360, 240], [1024, 1366, 340], [1366, 620, 340]] as const) {
+    test(`the chat is ${chat} px wide in a ${width}x${height} window`, async ({ page }) => {
+        await open(page, width, height);
+
+        expect((await page.locator('[data-chat-slot]').boundingBox())!.width).toBe(chat);
+        if (height >= 500) expect((await box(page, 'info')).y, 'the info starts inside the window').toBeLessThan(height);
     });
 }
 
@@ -103,10 +111,12 @@ test('the button of a paused chat fits into the narrowest chat', async ({ page }
     await open(page, 640, 360);
     await page.getByTestId('messages').evaluate((el) => { el.scrollTop = 200; });
 
-    const button = (await page.getByRole('button', { name: 'Chat paused' }).boundingBox())!;
+    const button = page.getByRole('button', { name: 'Chat paused' });
+    const found = (await button.boundingBox())!;
     const chat = await box(page, 'chat');
-    expect(button.x).toBeGreaterThanOrEqual(chat.x);
-    expect(button.x + button.width).toBeLessThanOrEqual(chat.x + chat.width);
+    expect(found.x).toBeGreaterThanOrEqual(chat.x);
+    expect(found.x + found.width).toBeLessThanOrEqual(chat.x + chat.width);
+    expect(await button.locator('span').evaluate((el) => el.scrollWidth - el.clientWidth), 'none of its text is cut off').toBe(0);
 });
 
 test('the player stays in a low window when the browser font is larger', async ({ page }) => {

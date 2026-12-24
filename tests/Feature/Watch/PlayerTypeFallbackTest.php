@@ -1042,6 +1042,22 @@ test('viewers wait while the last type is refused during a break', function () {
     expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8);
 });
 
+test('types that failed during a break get another try once it must be over', function () {
+    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    ptfFetch();
+    foreach (array_keys($this->adsOn) as $entry) {
+        app(PlayerTypes::class)->skip('chan', $entry, ad: false);
+    }
+    $this->playlistFail['site/web'] = 99;
+    $this->adsOn = [];
+
+    $this->travel(200)->seconds();
+    $this->get('/watch/live/chan/720p60.m3u8');
+    $this->travel(4)->seconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
+});
+
 test('a refusal is shown once the break must be over', function () {
     $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'], true);
     ptfFetch();

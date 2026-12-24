@@ -404,6 +404,25 @@ test('the seconds left of an ad run on between two playlists', function (bool $n
     'not numbered, so another ad can follow' => [false, 1],
 ]);
 
+test('the seconds left of an ad count from when its playlist was read', function () {
+    $this->freezeTime();
+    watchSignIn();
+    Http::fake([
+        '*gql.twitch.tv/*' => function () {
+            $this->travel(4)->seconds();
+
+            return Http::response(watchToken());
+        },
+        '*usher.ttvnw.net/*' => Http::response(watchFixture('hls/master.m3u8')),
+        '*.playlist.ttvnw.net/*' => Http::response(watchFixture('hls/media_ad.m3u8')),
+    ]);
+
+    $this->get('/watch/live/tumblurr/720p60.m3u8')->assertOk();
+
+    // The last playlist was read 8 s after the request began, because each of two types took 4 s for its token.
+    $this->getJson('/watch/live/tumblurr/state')->assertOk()->assertJsonPath('ad_break.remaining', 25);
+});
+
 test('guests are redirected to login', function (string $url) {
     Http::fake();
     $this->get($url)->assertRedirect('/login');

@@ -35,6 +35,9 @@ class LivePlaylistService
     /** For how long one request goes on to further player types. The player loads about 18 s ahead. */
     private const SWITCH_BUDGET = 5.0;
 
+    /** When the last playlist was read. A request can go on to others for some seconds after it began. */
+    private float $readAt = 0.0;
+
     public function __construct(
         private PlaybackService $playback,
         private VideoRelay $relay,
@@ -172,7 +175,7 @@ class LivePlaylistService
 
         $this->putState($login, $key, ['fetched_at' => $now, 'timeline' => $timeline->toState()]);
         $ad = $timeline->adBreak();
-        Cache::put("watch:live:{$login}:ad", $ad === null ? null : [...$ad, 'at' => $now], self::AD_TTL);
+        Cache::put("watch:live:{$login}:ad", $ad === null ? null : [...$ad, 'at' => $this->readAt], self::AD_TTL);
 
         return $timeline;
     }
@@ -310,6 +313,7 @@ class LivePlaylistService
      */
     private function ingest(string $login, LiveTimeline $timeline, MediaPlaylist $upstream): void
     {
+        $this->readAt = $this->now();
         Cache::lock("watch:live:{$login}:numbering:lock", 3)->block(1, function () use ($login, $timeline, $upstream) {
             $key = $this->numberingKey($login);
             $state = Cache::get($key);

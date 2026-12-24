@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { FakeClip, FakeRecording } from './fakeVideo';
 import { currentTime, expectPlaying } from './playback';
 
@@ -20,35 +20,76 @@ test('a past broadcast plays from where it was left, or from the start', async (
     await expectPlaying(page);
 });
 
-test('the menus of a narrow player stay inside it', async ({ page }) => {
+const TEN_ENTRIES = [2160, 1440, 1080, 900, 720, 480, 360, 160];
+
+async function expectInside(inner: Locator, outer: Locator) {
+    const [a, b] = [(await inner.boundingBox())!, (await outer.boundingBox())!];
+    expect(a.x).toBeGreaterThanOrEqual(b.x);
+    expect(a.y).toBeGreaterThanOrEqual(b.y);
+    expect(a.x + a.width).toBeLessThanOrEqual(b.x + b.width);
+    expect(a.y + a.height).toBeLessThanOrEqual(b.y + b.height);
+}
+
+for (const [way, width, height] of [['sideways', 640, 360], ['upright', 412, 915]] as const) {
+    test(`the menus of a narrow player stay inside it on a phone held ${way}`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        const recording = new FakeRecording();
+        recording.qualities = TEN_ENTRIES;
+        await recording.serve(page);
+        await page.goto('/?video=0&width=400');
+        await expectPlaying(page);
+
+        for (const name of ['Chapters', 'Playback speed', 'Quality']) {
+            const button = page.getByRole('button', { name: new RegExp(`^${name}`) });
+            await button.click();
+            const menu = page.getByRole('menu', { name });
+            await expectInside(menu, page.locator('[data-player-container]'));
+            if (name !== 'Chapters') expect((await menu.boundingBox())!.height, `${name} uses the room there is`).toBeGreaterThan(170);
+            await button.click();
+        }
+    });
+}
+
+test('a long quality menu fits on the screen of a phone in fullscreen', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 360 });
     const recording = new FakeRecording();
-    recording.qualities = [1080, 720, 480, 360, 160];
+    recording.qualities = TEN_ENTRIES;
     await recording.serve(page);
     await page.goto('/?video=0&width=400');
     await expectPlaying(page);
-    const player = (await page.locator('[data-player-container]').boundingBox())!;
 
-    for (const name of ['Chapters', 'Playback speed', 'Quality']) {
-        const button = page.getByRole('button', { name: new RegExp(`^${name}`) });
-        await button.click();
-        const menu = (await page.getByRole('menu', { name }).boundingBox())!;
-        expect(menu.x, name).toBeGreaterThanOrEqual(player.x);
-        expect(menu.y, name).toBeGreaterThanOrEqual(player.y);
-        expect(menu.x + menu.width, name).toBeLessThanOrEqual(player.x + player.width);
-        if (name !== 'Chapters') expect(menu.height, `${name} uses the room there is`).toBeGreaterThan(170);
-        await button.click();
-    }
+    await page.getByRole('button', { name: 'Fullscreen' }).click();
+    await expect(page.getByRole('button', { name: 'Exit fullscreen' })).toBeVisible();
+    await page.getByRole('button', { name: 'Quality' }).click();
+    const menu = page.getByRole('menu', { name: 'Quality' });
+    await expectInside(menu, page.locator('[data-player-container]'));
+    expect((await menu.boundingBox())!.height, 'it uses the room there is').toBeGreaterThan(300);
 });
 
-test('the captions button leaves room for the others in a narrow player', async ({ page }) => {
-    await new FakeRecording().serve(page);
-    await page.goto('/?video=0&width=400');
+for (const [width, font] of [[400, 16], [360, 16], [320, 16], [412, 24]]) {
+    test(`with captions, all buttons fit into a player ${width} px wide with ${font} px text`, async ({ page }) => {
+        await new FakeRecording().serve(page);
+        await page.goto(`/?video=0&width=${width}`);
+        await expectPlaying(page);
+        await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}px`; }, font);
+
+        await page.locator('video').evaluate((video: HTMLVideoElement) => { video.addTextTrack('captions'); });
+        await expect(page.getByRole('button', { name: 'Captions' })).toBeVisible();
+        // The icon and its padding.
+        expect((await page.getByRole('button', { name: /^Chapters/ }).boundingBox())!.width).toBeCloseTo(1.75 * font, 0);
+        await expectInside(page.getByRole('button', { name: 'Fullscreen' }), page.locator('[data-player-container]'));
+    });
+}
+
+test('the notice of a muted part leaves the seek bar of a narrow player free', async ({ page }) => {
+    const recording = new FakeRecording();
+    recording.muted = [{ start: 0, end: 60 }];
+    await recording.serve(page);
+    await page.goto('/?video=0&width=343');
     await expectPlaying(page);
 
-    await page.locator('video').evaluate((video: HTMLVideoElement) => { video.addTextTrack('captions'); });
-    await expect(page.getByRole('button', { name: 'Captions' })).toBeVisible();
-    // 28 px: the icon and its padding.
-    expect((await page.getByRole('button', { name: /^Chapters/ }).boundingBox())!.width).toBe(28);
+    const notice = (await page.locator('[data-muted-notice]').boundingBox())!;
+    expect(notice.y + notice.height).toBeLessThanOrEqual((await page.getByRole('slider', { name: 'Seek' }).boundingBox())!.y);
 });
 
 test('a chapter of a past broadcast can be opened', async ({ page }) => {

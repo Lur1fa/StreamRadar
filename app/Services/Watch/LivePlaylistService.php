@@ -236,7 +236,7 @@ class LivePlaylistService
             }
             if ($this->playerTypes->active($login) === PlayerTypes::FINAL && $this->countsAsFinal($login, $source)) {
                 // The ads stay listed for a while after the break. The first session was an older one, the others are new.
-                $upstream = $timeline->adBreak() === null ? null : $this->withoutAds($login, $variant, array_slice($tried, 1), $switchUntil);
+                $upstream = $timeline->adBreak() === null ? null : $this->withoutAds($login, $variant, array_slice($tried, 1), $switchUntil, $source === PlayerTypes::FINAL ? 'showed an ad' : 'was refused');
                 if ($upstream !== null) {
                     $this->ingest($login, $timeline, $upstream);
                 }
@@ -311,9 +311,10 @@ class LivePlaylistService
      */
     private function insteadOfFinal(string $login, string $variant, PlaybackForbidden|TwitchUnavailable $e, bool $playlistFailed, float $until): MediaPlaylist
     {
+        $reason = Redactor::message($e->getMessage());
         // A failed token ends a round, see withoutAds. A slow failure leaves time for one type, or no round would ever begin.
         $upstream = $playlistFailed || $e instanceof PlaybackForbidden
-            ? $this->withoutAds($login, $variant, [], max($until, $this->now() + 1))
+            ? $this->withoutAds($login, $variant, [], max($until, $this->now() + 1), $e instanceof PlaybackForbidden ? "was refused ({$reason})" : "has no usable playlist ({$reason})")
             : null;
         if ($upstream === null) {
             $this->playerTypes->finalFailed($login);
@@ -330,10 +331,11 @@ class LivePlaylistService
      * would begin again each time.
      *
      * @param  list<string>  $tried  types whose new session showed the break in this request
+     * @param  string  $why  why the final type is left, for the log; nothing from Twitch unredacted
      *
      * @throws LockTimeoutException
      */
-    private function withoutAds(string $login, string $variant, array $tried, float $until): ?MediaPlaylist
+    private function withoutAds(string $login, string $variant, array $tried, float $until, string $why): ?MediaPlaylist
     {
         $entries = array_values(array_diff($this->playerTypes->toRetry($login), $tried));
         /** @var array<string, string> $refused refused types (=> why), skipped once a later type answers */
@@ -359,8 +361,8 @@ class LivePlaylistService
             if ($master === null) {
                 break;
             }
-            foreach ($refused as $type => $why) {
-                $this->skipInBreak($login, $type, $why, 'asking the next type');
+            foreach ($refused as $type => $reason) {
+                $this->skipInBreak($login, $type, $reason, 'asking the next type');
             }
             $refused = [];
 
@@ -372,7 +374,7 @@ class LivePlaylistService
             }
             if ($playlist !== null && $playlist->segments !== [] && ! AdDetector::hasAd($playlist)) {
                 $this->playback->adopt($login, $entry, $master);
-                Log::info('Player type '.PlayerTypes::FINAL." can't be used on {$login} during the ad break; switching to a new session of {$entry}");
+                Log::info('Player type '.PlayerTypes::FINAL." {$why} on {$login}; switching to a new session of {$entry}");
 
                 return $playlist;
             }

@@ -1150,6 +1150,33 @@ test('a refused refresh of the master leaves a running break alone', function ()
         ->and(app(PlayerTypes::class)->inCascade('chan'))->toBeTrue();
 });
 
+test('the log says why the last type is replaced during a break', function (Closure $given, string $why) {
+    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    $given->call($this);
+    ptfFetch();
+    $this->newSessionFree['popout/web'] = true;
+    $this->travel(11)->seconds();
+    Log::spy();
+    ptfFetch();
+
+    Log::shouldHaveReceived('info')->once()->with("Player type site/web {$why} on chan; switching to a new session of popout/web");
+})->with([
+    'an ad' => [function () {
+        $this->adsOn['site/web'] = true;
+    }, 'showed an ad'],
+    'a broken playlist' => [function () {
+        $this->playlistFail['site/web'] = 99;
+    }, 'has no usable playlist (Media playlist answered 500)'],
+    'refused, with an older session' => [function () {
+        $this->tokenForbidden['site/web'] = 'closed';
+    }, 'was refused'],
+    'refused' => [function () {
+        $this->tokenForbidden['site/web'] = 'closed';
+        $this->playlistFail['frontpage/ios'] = 99;
+        $this->playlistFailStatus = 404;
+    }, 'was refused (closed)'],
+]);
+
 test('a refusal is shown once the break must be over', function () {
     $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'], true);
     ptfFetch();

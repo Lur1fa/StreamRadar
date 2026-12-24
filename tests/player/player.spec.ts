@@ -120,6 +120,34 @@ test('Up and Down scroll the mod log and leave the volume alone', async ({ page 
     expect(await page.getByRole('slider', { name: 'Volume' }).inputValue()).toBe(volume);
 });
 
+for (const [way, choose] of [
+    ['its button', (page: Page) => page.getByRole('button', { name: 'Theatre mode' }).click()],
+    ['Alt+T', (page: Page) => page.keyboard.press('Alt+t')],
+] as const) {
+    for (const before of ['the normal page', 'theatre']) {
+        test(`${way} goes from fullscreen to theatre, opened from ${before}`, async ({ page }) => {
+            await new FakeChannel().serve(page);
+            await page.goto('/?chat');
+            await expectPlaying(page);
+            const theatre = page.getByRole('button', { name: 'Theatre mode' });
+            if (before === 'theatre') await theatre.click();
+
+            await page.getByRole('button', { name: 'Fullscreen' }).click();
+            await expect(page.getByRole('button', { name: 'Exit fullscreen' })).toBeVisible();
+            await expect(theatre).toHaveAttribute('aria-pressed', 'false');
+            await choose(page);
+
+            await expect(page.getByRole('button', { name: 'Fullscreen', exact: true })).toBeVisible();
+            expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+            await expect(theatre).toHaveAttribute('aria-pressed', 'true');
+            await expectPlaying(page);
+
+            await theatre.click();
+            await expect(theatre).toHaveAttribute('aria-pressed', 'false');
+        });
+    }
+}
+
 test('a live stream can be rewound and brought back to live', async ({ page }) => {
     const channel = new FakeChannel();
     await open(page, channel);

@@ -38,7 +38,7 @@ Chat is to the right of the player in windows from 1024 pixels width on, and fro
 | Up, Down | Volume |
 | Left, Right | Seek 10 seconds (videos, and live streams that can be rewound) |
 | < and > | Playback speed (videos only) |
-| Alt+T | Theatre mode |
+| Alt+T | Theatre mode, also straight from fullscreen |
 | Esc | Close the menu, then leave theatre mode |
 
 The keys K, M, F, < and > can be turned off under **Settings → Player**.

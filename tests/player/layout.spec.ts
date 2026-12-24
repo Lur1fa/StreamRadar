@@ -144,6 +144,33 @@ test('the chat stays at its newest message when the device is turned, unless the
     expect(await belowView()).toBeGreaterThan(200);
 });
 
+for (const reading of [false, true]) {
+    test(`a picture that loads late ${reading ? 'leaves a reader who scrolled up alone' : 'keeps the newest message in view'}`, async ({ page }) => {
+        await open(page, 836, 376);
+        const messages = page.getByTestId('messages');
+        await expect.poll(() => messages.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+        if (reading) {
+            await messages.evaluate((el) => { el.scrollTop = 200; });
+            await expect(page.getByRole('button', { name: 'Chat paused' })).toBeVisible();
+        }
+
+        await page.route('**/late.svg', async (route) => {
+            await page.waitForTimeout(300);
+            await route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80"/>' });
+        });
+        const height = await messages.evaluate((el) => {
+            const picture = new Image();
+            picture.src = '/late.svg';
+            el.lastElementChild!.append(picture);
+            return el.scrollHeight;
+        });
+        await expect.poll(() => messages.evaluate((el) => el.scrollHeight)).toBeGreaterThan(height);
+
+        if (reading) expect(await messages.evaluate((el) => el.scrollTop)).toBe(200);
+        else await expect.poll(() => messages.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThanOrEqual(1);
+    });
+}
+
 test('the button of a paused chat fits into the narrowest chat', async ({ page }) => {
     await open(page, 640, 360);
     await page.getByTestId('messages').evaluate((el) => { el.scrollTop = 200; });

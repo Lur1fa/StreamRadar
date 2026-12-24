@@ -633,6 +633,9 @@ function onFullscreenChange() {
     fullscreen.value = document.fullscreenElement === container.value;
 }
 
+/** Fullscreen covers the page's theatre mode, and choosing it there leads back to it. */
+const inTheatre = computed(() => props.theatre && !fullscreen.value);
+
 /** What the mouse button does per the player options; without options a left click plays or pauses. */
 function mouseAction(button: number): ClickAction {
     return prefs.value ? clickAction(button, prefs.value) : button === 0 ? 'play' : 'none';
@@ -1098,14 +1101,14 @@ onBeforeUnmount(() => {
                     </li>
                 </ul>
             </div>
-            <PlayerTooltip v-slot="{ describedby }" :text="theatre ? 'Exit theatre mode' : 'Theatre mode'" :shortcut="SHORTCUTS.theatre">
+            <PlayerTooltip v-slot="{ describedby }" :text="inTheatre ? 'Exit theatre mode' : 'Theatre mode'" :shortcut="SHORTCUTS.theatre">
                 <button
                     type="button"
                     data-theatre-toggle
                     class="p-1 rounded hover:text-purple-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
                     aria-label="Theatre mode (Alt+T)"
                     :aria-describedby="describedby"
-                    :aria-pressed="theatre"
+                    :aria-pressed="inTheatre"
                     @click="$emit('theatre')"
                 >
                     <PanelTop class="w-5 h-5" />

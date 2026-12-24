@@ -23,7 +23,8 @@ const PlayerPage = defineComponent({
         const offline = ref(false);
         const query = new URLSearchParams(location.search);
         const width = Number(query.get('width') ?? 640);
-        const player = () => h(VideoPlayer, { ...asked(), onOffline: () => { offline.value = true; } });
+        const player = (page?: { theatre: boolean; toggleTheatre: () => void }) =>
+            h(VideoPlayer, { ...asked(), theatre: page?.theatre, onTheatre: page?.toggleTheatre, onOffline: () => { offline.value = true; } });
 
         if (query.has('chat')) {
             return () => h(WatchLayout, { active: true }, {

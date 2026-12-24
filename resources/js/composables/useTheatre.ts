@@ -36,8 +36,9 @@ interface TheatreOptions {
 }
 
 /**
- * Theatre mode for the page that calls it: Alt+T toggles it and Escape leaves it, unless the
- * Escape was already handled (a menu calls preventDefault), a dialog is open or focus is in a text field.
+ * Theatre mode for the page that calls it: Alt+T toggles it, or goes there from fullscreen, and Escape
+ * leaves it, unless the key was already handled (a menu calls preventDefault), a dialog is open or focus
+ * is in a text field.
  */
 export function useTheatre(options: TheatreOptions): { theatre: ComputedRef<boolean>; toggle(): void } {
     const mounted = ref(false);
@@ -70,19 +71,23 @@ export function useTheatre(options: TheatreOptions): { theatre: ComputedRef<bool
         });
     }
 
+    /** The layout behind fullscreen can't be seen, so from there theatre always goes on, never off. */
     function toggle() {
-        set(!wanted.value);
+        if (document.fullscreenElement) {
+            set(true);
+            document.exitFullscreen();
+        } else {
+            set(!wanted.value);
+        }
     }
 
     function onKeydown(event: KeyboardEvent) {
         if (!active.value || event.defaultPrevented || isTyping(event.target) || modalOpen()) return;
-        // In full screen the browser owns Escape, and the layout behind it should not move.
-        if (document.fullscreenElement) return;
-
         if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.code === 'KeyT') {
             event.preventDefault();
             if (!event.repeat) toggle();
-        } else if (event.key === 'Escape' && theatre.value) {
+        } else if (event.key === 'Escape' && theatre.value && !document.fullscreenElement) {
+            // In fullscreen the browser owns Escape, and the layout behind it should not move.
             event.preventDefault();
             set(false);
         }

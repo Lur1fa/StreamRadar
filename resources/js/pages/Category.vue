@@ -65,7 +65,8 @@ const base = computed(() => `/category/${encodeURIComponent(props.category?.slug
 const categoryName = computed(() => props.category?.name ?? props.name ?? '');
 
 function filterQuery(languages: string[], tag: string | null) {
-    const query: Record<string, string | string[]> = {};
+    // Without the view, a followed category opens on Your matches.
+    const query: Record<string, string | string[]> = { view: 'live' };
     if (categoryName.value) query.name = categoryName.value;
     // An explicit empty selection must beat the account's default languages.
     query.languages = languages.length ? languages : [''];

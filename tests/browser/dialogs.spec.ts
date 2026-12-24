@@ -137,6 +137,26 @@ test('the panels of the filter bar stay on screen wherever their buttons wrap to
     await expect(buttons[1].locator('+ *')).toBeInViewport({ ratio: 1 });
 });
 
+test('a filter on All live stays on All live', async ({ page }) => {
+    await page.goto('/settings/admin');
+    await page.locator('input[type=file]').setInputFiles({
+        name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ categories: [{ twitch_id: '27284', name: 'Retro' }] })),
+    });
+    await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+    await expect(page.getByText(/^Configuration imported \(/)).toBeVisible();
+
+    await page.goto('/category/retro?name=Retro');
+    const allLive = page.getByRole('group', { name: 'Streams to show' }).getByRole('link', { name: 'All live' });
+    await allLive.click();
+    await expect(allLive).toHaveAttribute('aria-current', 'true');
+
+    await page.getByRole('button', { name: /^Languages/ }).click();
+    await page.getByRole('checkbox', { name: 'German' }).check();
+    // Each load first tries Twitch a few times.
+    await expect(page.getByRole('button', { name: 'Remove German' })).toBeVisible({ timeout: 8_000 });
+    await expect(allLive).toHaveAttribute('aria-current', 'true');
+});
+
 test('the section menu of the settings on a phone keeps the current section in view', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/settings');

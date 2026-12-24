@@ -1177,6 +1177,25 @@ test('the log says why the last type is replaced during a break', function (Clos
     }, 'was refused (closed)'],
 ]);
 
+test('playlists that stay broken end the break for the viewer', function () {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    ptfFetch();
+    ptfFetch('1080p60');
+    $this->playlistFail = array_fill_keys(app(PlayerTypes::class)->list(), 999);
+
+    foreach (range(1, 75) as $_) {
+        $this->travel(4)->seconds();
+        ptfFetch();
+        $this->get('/watch/live/chan/1080p60.m3u8');
+        if ($_ > 50) {
+            expect(app(PlayerTypes::class)->inCascade('chan'))->toBeFalse()
+                ->and(app(LivePlaylistService::class)->state('chan')['ad_break'])->toBeNull();
+        }
+    }
+    // The player shows an error with a Retry button.
+    $this->get('/watch/live/chan/480p30.m3u8')->assertStatus(503);
+});
+
 test('a refusal is shown once the break must be over', function () {
     $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'], true);
     ptfFetch();

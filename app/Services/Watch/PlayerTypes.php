@@ -24,7 +24,7 @@ final class PlayerTypes
     public const SKIP_SECONDS = 3600;
 
     /** No ad break is expected to last longer. */
-    private const BREAK_SECONDS = 180;
+    public const BREAK_SECONDS = 180;
 
     /** Seconds between two rounds of asking the types again during a break on every type. */
     private const RETRY_SECONDS = 10;

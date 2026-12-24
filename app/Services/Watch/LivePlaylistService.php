@@ -93,7 +93,7 @@ class LivePlaylistService
      */
     public function state(string $login): array
     {
-        $ad = Cache::get($this->adKey($login));
+        $ad = $this->running($login, Cache::get($this->adKey($login)));
         $source = $this->playback->liveSource($login);
         if ($source !== null) {
             [$playerType, $platform] = PlayerTypes::split($source);
@@ -101,7 +101,7 @@ class LivePlaylistService
         }
 
         return [
-            'ad_break' => is_array($ad) ? $this->adBreakNow($ad) : null,
+            'ad_break' => $ad === null ? null : $this->adBreakNow($ad),
             'source' => $source,
         ];
     }
@@ -137,7 +137,20 @@ class LivePlaylistService
         $over = ($ad['remaining'] ?? 0) <= $this->now() - ($ad['at'] ?? 0);
         $last = isset($ad['ad'], $ad['ads']) && $ad['ad'] === $ad['ads'];
 
-        return $ad === null || ($over && ! $last) ? ['remaining' => null] : $ad;
+        return $ad === null || ($over && ! $last) ? ['remaining' => null, 'at' => $ad['at'] ?? $this->now()] : $ad;
+    }
+
+    /**
+     * A stored ad break, or null if it must be over: while nothing can be read, no playlist says so.
+     *
+     * @return array{remaining: ?int, ad?: ?int, ads?: ?int, at?: float}|null
+     */
+    private function running(string $login, mixed $ad): ?array
+    {
+        $running = is_array($ad)
+            && ($this->playerTypes->inCascade($login) || $this->now() - ($ad['at'] ?? 0) < PlayerTypes::BREAK_SECONDS);
+
+        return $running ? $ad : null;
     }
 
     private function refreshed(string $login, string $variant): LiveTimeline
@@ -208,7 +221,9 @@ class LivePlaylistService
     {
         // The last request can have moved to a type, during a break, whose playlist it had no time for. It can have been
         // for another quality.
-        $inBreak = $timeline->adBreak() !== null || Cache::get($this->adKey($login)) !== null || $this->playerTypes->inCascade($login);
+        $inBreak = $this->playerTypes->inCascade($login)
+            || $this->running($login, $timeline->adBreak()) !== null
+            || $this->running($login, Cache::get($this->adKey($login))) !== null;
         $from = null;
         try {
             [$upstream, $source] = $inBreak

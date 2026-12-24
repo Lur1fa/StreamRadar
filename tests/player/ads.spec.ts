@@ -75,6 +75,22 @@ test('the ad notice leaves the button for the chat free', async ({ page }) => {
     expect((await notice.boundingBox())!.y).toBe(12);
 });
 
+for (const [width, height, muted] of [[640, 410, false], [1024, 900, true]] as const) {
+    test(`the ad notice leaves the button for the chat free in a ${width}x${height} window${muted ? ' without sound' : ''}`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        if (muted) await refuseSound(page);
+        const channel = new FakeChannel(0);
+        channel.startAds();
+        await channel.serve(page);
+        await page.goto('/?chat');
+        await page.getByRole('button', { name: 'Collapse' }).click();
+
+        await expect(page.locator('[data-unmute]')).toHaveCount(muted ? 1 : 0);
+        await expect(page.locator('[data-ad-notice]')).toBeVisible();
+        await expectApart(page.locator('[data-ad-notice]'), page.getByRole('button', { name: 'Show chat' }));
+    });
+}
+
 test('the ad notice leaves the button for the sound free in a narrow player', async ({ page }) => {
     await refuseSound(page);
     const channel = new FakeChannel(0);

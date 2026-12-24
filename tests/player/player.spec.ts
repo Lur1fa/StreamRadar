@@ -70,6 +70,18 @@ test('the seek bar of a narrow player can be used while the video stats are open
     await page.locator('[data-seek-bar]').click({ trial: true, position: { x: 5, y: 5 }, timeout: 3_000 });
 });
 
+test('a click on the picture pauses, also beside an open box', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
+    await new FakeChannel().serve(page);
+    await page.goto('/');
+    await expectPlaying(page);
+    await expect(page.getByRole('group', { name: 'Video stats' })).toBeVisible();
+
+    const picture = (await page.locator('video').boundingBox())!;
+    await page.mouse.click(picture.x + picture.width - 60, picture.y + picture.height / 2);
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+});
+
 test('the last row of the video stats can be read above the controls, also by keyboard', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
     await new FakeChannel().serve(page);

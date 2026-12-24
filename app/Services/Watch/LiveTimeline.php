@@ -18,7 +18,7 @@ final class LiveTimeline
 
     /**
      * @param  list<array{seq: int, uri: string, duration: float, pdt: ?string, disc: bool, cc?: int, at?: int}>  $segments  cc: the channel's discontinuity sequence number, for shared numbers; at: when the chunk was first listed (epoch seconds)
-     * @param  array{remaining: ?int, ad?: ?int, ads?: ?int}|null  $ad
+     * @param  array{remaining: ?int, ad?: ?int, ads?: ?int, at?: float}|null  $ad
      */
     private function __construct(
         private int $nextSeq = 0,
@@ -212,7 +212,8 @@ final class LiveTimeline
             $this->discSeq = $head['cc'] - ($head['disc'] ? 1 : 0);
         }
 
-        $this->ad = $ads->adBreak($upstream);
+        $ad = $ads->adBreak($upstream);
+        $this->ad = $ad === null ? null : [...$ad, 'at' => (float) now()->format('U.u')];
     }
 
     /** The channel has gone offline: what is listed is all there will be. */
@@ -304,7 +305,7 @@ final class LiveTimeline
         return implode("\n", $out)."\n";
     }
 
-    /** @return array{remaining: ?int, ad?: ?int, ads?: ?int}|null */
+    /** @return array{remaining: ?int, ad?: ?int, ads?: ?int, at?: float}|null `at`: when the playlist was read, which `remaining` counts from */
     public function adBreak(): ?array
     {
         return $this->ad;

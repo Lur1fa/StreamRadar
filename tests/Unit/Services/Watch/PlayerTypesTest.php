@@ -207,3 +207,10 @@ test('a new session of the final fallback without ads keeps the channel until th
     $types->finalAnswered('a', ad: false);
     expect($types->active('a'))->toBe('popout/web');
 });
+
+test('a late ad on the final type begins no break once the channel has left it', function () {
+    $types = app(PlayerTypes::class);
+    $types->finalAnswered('a', ad: true);
+
+    expect($types->active('a'))->toBe('popout/web')->and($types->inCascade('a'))->toBeFalse();
+});

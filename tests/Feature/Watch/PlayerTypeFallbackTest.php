@@ -55,6 +55,8 @@ beforeEach(function () {
     $this->playlistFail = [];
     $this->playlistFailStatus = 500;
     $this->playlistFailSeconds = 0;
+    // Runs when a media playlist is asked for, with its 'type/platform'.
+    $this->onPlaylist = null;
     // Runs before a media playlist request fails.
     $this->onPlaylistFail = null;
     /** @var array<string, int> added to the upstream media sequence, per 'type/platform' */
@@ -114,6 +116,9 @@ beforeEach(function () {
         '*.playlist.ttvnw.net/*' => function (ClientRequest $r) {
             preg_match('#REDACTED-([a-z-]+)-([a-z]+)-(\d+)\.m3u8$#', $r->url(), $m);
             $entry = "{$m[1]}/{$m[2]}";
+            if ($this->onPlaylist !== null) {
+                ($this->onPlaylist)($entry);
+            }
             if (($this->playlistFail[$entry] ?? 0) > 0) {
                 $this->playlistFail[$entry]--;
                 $this->travel($this->playlistFailSeconds)->seconds();
@@ -1194,6 +1199,31 @@ test('playlists that stay broken end the break for the viewer', function () {
     }
     // The player shows an error with a Retry button.
     $this->get('/watch/live/chan/480p30.m3u8')->assertStatus(503);
+});
+
+test('no new session is asked for once another quality has found one', function () {
+    ptfBreakOnEveryType();
+    $this->onPlaylist = function (string $entry) {
+        $this->onPlaylist = null;
+        expect($entry)->toBe('site/web');
+        $this->adsOn['popout/web'] = false;
+        $playback = app(PlaybackService::class);
+        $playback->adopt('chan', 'popout/web', $playback->newMaster('chan', 'popout/web'));
+    };
+
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(ptfAsked())->toBe(['popout/web']);
+});
+
+test('a quality with nothing to show keeps the countdown of the others', function () {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    $this->playlistBody['site/web'] = str_replace('DURATION=4.000', 'DURATION=19.000', ptfUpstream($this->upstream, 'site', 'web', 1, true));
+    ptfFetch();
+    $this->playlistBody = [];
+    $this->playlistFail['site/web'] = 99;
+    ptfFetch('1080p60');
+
+    $this->getJson('/watch/live/chan/state')->assertJsonPath('ad_break.remaining', 15);
 });
 
 test('a refusal is shown once the break must be over', function () {

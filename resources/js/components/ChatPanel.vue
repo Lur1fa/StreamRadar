@@ -23,8 +23,7 @@ const MAX_MESSAGES = 300;
 /** While paused, older messages are kept longer so the ones being read stay. */
 const MAX_PAUSED_MESSAGES = 1000;
 
-/** `fill`: take the height of the parent (the channel page's chat column) instead of a fixed one. */
-const props = defineProps<{ login: string; fill?: boolean }>();
+const props = defineProps<{ login: string }>();
 
 const page = usePage<{ realtime: { key: string } | null }>();
 
@@ -241,7 +240,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div role="region" aria-label="Chat" :class="['flex flex-col bg-white dark:bg-zinc-900 overflow-hidden', fill ? 'h-full' : 'h-[420px] lg:h-[600px] rounded-xl shadow-sm dark:shadow-none']">
+    <div role="region" aria-label="Chat" class="flex h-full flex-col overflow-hidden bg-white dark:bg-zinc-900">
         <ChatHeader>
             Chat
             <template #actions>

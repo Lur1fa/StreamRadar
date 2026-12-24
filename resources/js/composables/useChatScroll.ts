@@ -76,12 +76,18 @@ export function useChatScroll(scroller: Ref<HTMLElement | null>, reverse: () => 
 
     watch(reverse, () => nextTick(toEdge));
 
-    // Turning the phone wraps the messages anew, which moves the newest one out of view.
+    // Turning the phone wraps the messages anew, and so can an emote whose picture loads late: both move the newest
+    // message out of view.
     watch(scroller, (el, _, onCleanup) => {
         if (!el) return;
-        const resized = new ResizeObserver(() => { if (!paused.value) toEdge(); });
+        const follow = () => { if (!paused.value) toEdge(); };
+        const resized = new ResizeObserver(follow);
         resized.observe(el);
-        onCleanup(() => resized.disconnect());
+        el.addEventListener('load', follow, true); // `load` doesn't bubble
+        onCleanup(() => {
+            resized.disconnect();
+            el.removeEventListener('load', follow, true);
+        });
     }, { flush: 'post' });
 
     return { paused, unread, onScroll, onWheel, toEdge, onAdded, reset };

@@ -225,7 +225,7 @@ function removeFromBlacklist() {
 
         <template #chat="{ collapse }">
             <!-- Goes on unseen while the stream is rewound, so nothing is missing after it. -->
-            <ChatPanel :key="channel.login" :login="channel.login" fill :class="replaysChat && 'invisible absolute inset-0'">
+            <ChatPanel :key="channel.login" :login="channel.login" :class="replaysChat && 'invisible absolute inset-0'">
                 <template v-if="!replaysChat" #actions>
                     <button v-if="rewound" type="button" data-chat-swap :class="SWAP_BUTTON" @click="showLiveChat(false)">Follow the picture</button>
                     <CollapseChatButton @click="collapse" />

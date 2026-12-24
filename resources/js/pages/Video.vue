@@ -108,7 +108,7 @@ function retry() {
                 <Link v-if="video.category" :href="categoryUrl(video.category.name)" class="inline-block mt-1 text-sm font-medium text-purple-700 dark:text-purple-400 hover:underline">{{ video.category.name }}</Link>
             </div>
 
-            <div class="flex flex-col items-start sm:items-end gap-2">
+            <div class="flex flex-col items-start @min-[41rem]:items-end gap-2">
                 <div class="flex flex-wrap items-center gap-2">
                     <FollowButton :channel="{ login: video.owner.login, name: video.owner.display_name }" :followed="tracked" />
                     <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-purple-700 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-500/10 transition-colors">

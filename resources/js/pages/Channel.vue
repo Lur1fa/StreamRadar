@@ -271,7 +271,7 @@ function removeFromBlacklist() {
                 </div>
             </div>
 
-            <div class="flex flex-col items-start sm:items-end gap-2">
+            <div class="flex flex-col items-start @min-[41rem]:items-end gap-2">
                 <div class="flex flex-wrap items-center gap-2">
                     <FollowButton :channel="{ login: channel.login, name: channel.display_name }" :followed="tracked" />
                     <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-purple-700 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-500/10 transition-colors">
@@ -314,13 +314,13 @@ function removeFromBlacklist() {
                     <h2 :id="`home-${row.key}`" class="text-base font-semibold text-gray-900 dark:text-white">{{ row.title }}</h2>
                     <Link :href="tabHref(row.key)" preserve-state preserve-scroll class="text-sm font-medium text-purple-700 dark:text-purple-400 hover:underline">View all</Link>
                 </div>
-                <div v-if="row.items === undefined" role="status" class="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-4">
+                <div v-if="row.items === undefined" role="status" class="grid grid-cols-2 @min-[45rem]:max-2xl:grid-cols-3 2xl:grid-cols-6 gap-4">
                     <span class="sr-only">Loading {{ row.title.toLowerCase() }}</span>
                     <div v-for="i in 6" :key="i" class="aspect-video rounded-lg bg-gray-200 dark:bg-zinc-800 animate-pulse" aria-hidden="true"></div>
                 </div>
                 <UnavailableNotice v-else-if="row.items === null" @retry="reloadHome" />
                 <p v-else-if="!row.items.length" class="text-sm text-gray-600 dark:text-zinc-400">{{ row.empty }}</p>
-                <div v-else class="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-4">
+                <div v-else class="grid grid-cols-2 @min-[45rem]:max-2xl:grid-cols-3 2xl:grid-cols-6 gap-4">
                     <template v-if="row.key === 'videos'">
                         <VideoTile v-for="video in (row.items as VideoItem[])" :key="video.id" :video="video" :now="now" />
                     </template>

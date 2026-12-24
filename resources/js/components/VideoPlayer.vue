@@ -968,7 +968,7 @@ onBeforeUnmount(() => {
             <button v-if="rewound && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-zinc-900 hover:bg-purple-100 transition-colors" @click="goLive()">Go live</button>
         </div>
 
-        <div v-if="!mini" ref="controls" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" @focusin="controlsFocused = ($event.target as Element).matches(':focus-visible')" @focusout="controlsFocused = false" :class="['absolute inset-x-0 bottom-0 z-20 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white has-focus-visible:opacity-100 transition-opacity', fullscreen ? '[--player-height:100dvh]' : '[--player-height:56.25cqw]', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
+        <div v-if="!mini" ref="controls" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" @focusin="controlsFocused = ($event.target as Element).matches(':focus-visible')" @focusout="controlsFocused = false" :class="['absolute inset-x-0 bottom-0 z-20 flex flex-col gap-1 px-3 py-2 @max-[16rem]:gap-0 @max-[16rem]:py-0.5 bg-gradient-to-t from-black/80 to-transparent text-white has-focus-visible:opacity-100 transition-opacity', fullscreen ? '[--player-height:100dvh]' : '[--player-height:56.25cqw]', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
             <div v-if="!live || recordingId !== null" class="flex items-center gap-2 text-xs tabular-nums">
                 <!-- Room for 10:00:00, so the bar stays where it is. -->
                 <span class="w-[8ch] shrink-0 text-right">{{ clock(position) }}</span>
@@ -991,7 +991,7 @@ onBeforeUnmount(() => {
                         type="button"
                         data-go-live
                         :aria-disabled="!canGoLive"
-                        :class="['flex h-7 w-20 shrink-0 items-center justify-center gap-1.5 rounded-md font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400', canGoLive ? 'bg-white text-zinc-900 hover:bg-purple-100' : 'cursor-default']"
+                        :class="['flex h-7 @max-[16rem]:h-5 w-20 shrink-0 items-center justify-center gap-1.5 rounded-md font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400', canGoLive ? 'bg-white text-zinc-900 hover:bg-purple-100' : 'cursor-default']"
                         @click="canGoLive && goLive()"
                     ><span :class="['h-2 w-2 rounded-full', canGoLive ? 'bg-zinc-500' : 'bg-red-500']" aria-hidden="true"></span>{{ canGoLive ? 'Go live' : 'LIVE' }}</button>
                 </template>

@@ -82,23 +82,28 @@ test('a click on the picture pauses, also beside an open box', async ({ page }) 
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 });
 
-test('the last row of the video stats can be read above the controls, also by keyboard', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
-    await new FakeChannel().serve(page);
-    await page.goto('/?width=343');
-    await expectPlaying(page);
-    await page.getByRole('button', { name: 'Pause' }).click(); // the controls stay
-    const volume = await page.getByRole('slider', { name: 'Volume' }).inputValue();
-    const lastRow = page.getByRole('group', { name: 'Video stats' }).getByText('Source');
+for (const [width, fontSize] of [[343, 16], [320, 32]]) {
+    test(`the last row of the video stats can be read above the controls, also by keyboard (${width} px wide, ${fontSize} px text)`, async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
+        await new FakeChannel().serve(page);
+        await page.goto(`/?width=${width}`);
+        await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}px`; }, fontSize);
+        await expectPlaying(page);
+        await page.getByRole('button', { name: 'Pause' }).click(); // the controls stay
+        const volume = await page.getByRole('slider', { name: 'Volume' }).inputValue();
+        const rows = page.getByRole('group', { name: 'Video stats' }).locator('dl');
 
-    await page.getByRole('group', { name: 'Video stats' }).locator('dl').focus();
-    await expect(async () => {
-        await page.keyboard.press('ArrowDown');
-        const row = (await lastRow.boundingBox())!;
-        expect(row.y + row.height).toBeLessThanOrEqual((await page.locator('[data-controls]').boundingBox())!.y);
-    }).toPass({ timeout: 10_000 });
-    expect(await page.getByRole('slider', { name: 'Volume' }).inputValue()).toBe(volume);
-});
+        await rows.focus();
+        await expect(async () => {
+            await page.keyboard.press('ArrowDown');
+            const row = (await rows.getByText('Source').boundingBox())!;
+            const top = Math.max((await rows.boundingBox())!.y, (await page.locator('[data-player-container]').boundingBox())!.y);
+            expect(row.y).toBeGreaterThanOrEqual(top);
+            expect(row.y + row.height).toBeLessThanOrEqual((await page.locator('[data-controls]').boundingBox())!.y);
+        }).toPass({ timeout: 10_000 });
+        expect(await page.getByRole('slider', { name: 'Volume' }).inputValue()).toBe(volume);
+    });
+}
 
 test('Up and Down scroll the mod log and leave the volume alone', async ({ page }) => {
     await new FakeChannel().serve(page);

@@ -419,7 +419,7 @@ test('a failed token for the next type skips to the one after', function () {
     expect(ptfLastPlaylist())->toBe('frontpage-ios-2')
         ->and(app(PlayerTypes::class)->active('chan'))->toBe('frontpage/ios')
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/ios')
-        ->and(array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests))
+        ->and(ptfAsked())
         ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios']);
     Log::shouldHaveReceived('info')->withArgs(fn (string $m) => str_starts_with($m, 'Player type frontpage/web could not be fetched')
         && str_ends_with($m, 'on chan; switching to popout/ios'))->once();
@@ -470,7 +470,7 @@ test('when every type is refused the first refusal is answered and nothing is sk
     $this->get('/watch/live/chan/master.m3u8')->assertForbidden()
         ->assertExactJson(['error' => 'forbidden', 'reason' => 'geoblock_0']);
 
-    expect(array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests))
+    expect(ptfAsked())
         ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'])
         ->and(app(PlayerTypes::class)->active('chan'))->toBe('popout/web')
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBeNull();
@@ -564,7 +564,7 @@ test('when every type fails during a switch the previous master keeps playing', 
     }
 
     // One pass through the list, not one per poll: the app-wide breaker stays shut.
-    expect(array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests))
+    expect(ptfAsked())
         ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'])
         ->and(Cache::has('twitch_gql_circuit_open'))->toBeFalse();
 });
@@ -592,7 +592,7 @@ test('types that fail at token time are not asked again on every poll', function
     }
 
     // One failing pass per type, not one per poll: the failures keep their hour.
-    expect(array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests))
+    expect(ptfAsked())
         ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'])
         ->and(app(PlayerTypes::class)->active('chan'))->toBe('site/web')
         ->and(app(PlayerTypes::class)->inCascade('chan'))->toBeFalse();
@@ -647,7 +647,7 @@ test('a break on every type ends on site/web with today\'s freeze, then returns 
     $body = ptfFetch();
 
     // The first type is asked twice: its session can be an older one.
-    expect(array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests))
+    expect(ptfAsked())
         ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web', 'popout/web'])
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('site/web')
         ->and(substr_count($body, '#EXTINF'))->toBe(6)
@@ -676,7 +676,7 @@ test('during a break on every type the channel moves to the first new session th
         $this->adsOn[$entry] = true;
     }
     ptfFetch();
-    $asked = fn () => array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests);
+    $asked = ptfAsked(...);
     $this->tokenRequests = [];
 
     // None is: site/web keeps its session, or a break at the start of each session would never end.
@@ -721,7 +721,7 @@ test('a type whose token fails during a break on every type is not asked again f
         ptfFetch();
     }
 
-    expect(array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests))
+    expect(ptfAsked())
         ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', ...array_fill(0, 4, 'site/web')])
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('site/web')
         ->and(Cache::has('twitch_gql_circuit_open'))->toBeFalse();

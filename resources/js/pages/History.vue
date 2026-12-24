@@ -154,7 +154,7 @@ const types = Object.keys(typeConfig);
                         <span v-if="event.metadata.alerts" class="mx-1">&middot;</span>
                         <span v-if="event.metadata.alerts" class="text-amber-700 dark:text-amber-400">{{ countLabel(event.metadata.alerts, 'alert') }}</span>
                         <span class="mx-1">&middot;</span>
-                        <span class="text-gray-500 dark:text-zinc-400">{{ event.metadata.duration }}s</span>
+                        <span class="text-gray-500 dark:text-zinc-400">{{ event.metadata.duration }} s</span>
                     </p>
                     <p v-else-if="event.title" class="text-xs text-gray-500 dark:text-zinc-400 truncate mt-0.5">
                         {{ event.title }}

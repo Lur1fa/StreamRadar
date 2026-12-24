@@ -71,7 +71,7 @@ onBeforeUnmount(() => clearInterval(timer));
 
 <template>
     <!-- Shrinks to the room that is left, and then the rows scroll. -->
-    <div class="relative flex min-h-16 max-w-full px-3 py-2 rounded-lg bg-black/75 text-white font-mono text-xs leading-5 select-text pointer-events-auto" role="group" aria-label="Video stats">
+    <div class="relative flex min-h-16 max-w-full px-3 py-2 @max-[16rem]:min-h-8 @max-[16rem]:py-1 rounded-lg bg-black/75 text-white font-mono text-xs leading-5 @max-[16rem]:leading-none select-text pointer-events-auto" role="group" aria-label="Video stats">
         <button type="button" class="absolute top-1 right-1 p-0.5 rounded hover:bg-white/20" aria-label="Close video stats" @click="$emit('close')">
             <X class="w-3.5 h-3.5" />
         </button>

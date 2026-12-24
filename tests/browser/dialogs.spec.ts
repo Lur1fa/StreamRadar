@@ -1,12 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { signIn } from './signIn';
 
-test.beforeEach(async ({ page }) => {
-    await page.goto('/login');
-    await page.getByLabel('E-mail').fill('alex@example.com');
-    await page.getByLabel('Password').fill('correct-horse-battery');
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await page.waitForURL((url) => url.pathname !== '/login');
-});
+test.beforeEach(({ page }) => signIn(page));
 
 test('a backup is imported after a question that says what is in it', async ({ page }) => {
     await page.goto('/settings/admin');

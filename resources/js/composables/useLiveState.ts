@@ -3,14 +3,10 @@ import { appFetch } from '@/utils/getJson';
 
 const STATE_POLL_MS = 2000;
 
-/**
- * Polls a live stream's state URL for an ad break (`adBreak`), the player type it plays (`source`)
- * and whether it switched type in the last few seconds (`switching`, judged by the server's clock).
- */
+/** Polls a live stream's state URL for an ad break (`adBreak`) and the player type it plays (`source`). */
 export function useLiveState(getUrl: () => string) {
     const adBreak = ref<{ remaining: number | null } | null>(null);
     const source = ref<{ playerType: string; platform: string; fallback: boolean } | null>(null);
-    const switching = ref(false);
     let timer: number | undefined;
     let run = 0;
 
@@ -24,7 +20,6 @@ export function useLiveState(getUrl: () => string) {
             source.value = src && typeof src.player_type === 'string'
                 ? { playerType: src.player_type, platform: String(src.platform ?? ''), fallback: src.fallback === true }
                 : null;
-            switching.value = body?.switching === true;
         } catch {
             // Keep the last known state; the next poll tries again.
         }
@@ -41,10 +36,9 @@ export function useLiveState(getUrl: () => string) {
         clearInterval(timer);
         timer = undefined;
         adBreak.value = null;
-        switching.value = false;
     }
 
     onBeforeUnmount(stopPolling);
 
-    return { adBreak, source, switching, startPolling, stopPolling };
+    return { adBreak, source, startPolling, stopPolling };
 }

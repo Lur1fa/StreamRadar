@@ -49,7 +49,7 @@ export class FakeChannel {
                 return route.fulfill({ json: { video_id: '1', uptime: Math.floor(this.uptime) } });
             case 'state':
                 if (!this.signedIn) return this.signInPage(route);
-                return route.fulfill({ json: { ad_break: this.ads?.to === Infinity ? { remaining: 15 } : null, source: null, switching: false } });
+                return route.fulfill({ json: { ad_break: this.ads?.to === Infinity ? { remaining: 15 } : null, source: null } });
             default:
                 return route.fulfill({ status: 404 });
         }

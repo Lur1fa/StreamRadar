@@ -1110,6 +1110,25 @@ test('the notice stays while the playlist of the last type hangs', function () {
     expect(app(LivePlaylistService::class)->state('chan')['ad_break'])->not->toBeNull();
 });
 
+test('the notice drops the time of an ad that is over while nothing can be read', function (string $number, ?int $after) {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    $this->playlistBody['site/web'] = str_replace('DURATION=4.000', 'DURATION=19.000'.$number, ptfUpstream($this->upstream, 'site', 'web', 1, true));
+    ptfFetch();
+    $this->getJson('/watch/live/chan/state')->assertJsonPath('ad_break.remaining', 15);
+    $this->playlistBody = [];
+    $this->playlistFail['site/web'] = 99;
+
+    foreach ([5 => 10, 20 => $after] as $seconds => $remaining) {
+        $this->travelTo(CarbonImmutable::createFromTimestamp(1797364980 + $seconds));
+        ptfFetch();
+        $this->getJson('/watch/live/chan/state')->assertJsonPath('ad_break.remaining', $remaining);
+    }
+})->with([
+    'without a number' => ['', null],
+    'one of several' => [',X-TV-TWITCH-AD-POD-POSITION="0",X-TV-TWITCH-AD-POD-LENGTH="2"', null],
+    'the last one' => [',X-TV-TWITCH-AD-POD-POSITION="1",X-TV-TWITCH-AD-POD-LENGTH="2"', 0],
+]);
+
 test('a refusal is shown once the break must be over', function () {
     $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'], true);
     ptfFetch();

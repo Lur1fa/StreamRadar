@@ -125,6 +125,21 @@ class LivePlaylistService
         return $ad;
     }
 
+    /**
+     * The ad break while no playlist can be read: once the last known ad must be over, nothing tells which one runs.
+     * After the last ad of the break, the notice keeps saying that the stream is back soon.
+     *
+     * @param  array{remaining: ?int, ad?: ?int, ads?: ?int, at?: float}|null  $ad
+     * @return array{remaining: ?int, ad?: ?int, ads?: ?int, at?: float}
+     */
+    private function unreadAdBreak(?array $ad): array
+    {
+        $over = ($ad['remaining'] ?? 0) <= $this->now() - ($ad['at'] ?? 0);
+        $last = isset($ad['ad'], $ad['ads']) && $ad['ad'] === $ad['ads'];
+
+        return $ad === null || ($over && ! $last) ? ['remaining' => null] : $ad;
+    }
+
     private function refreshed(string $login, string $variant): LiveTimeline
     {
         $key = $this->stateKey($login, $variant);
@@ -157,7 +172,7 @@ class LivePlaylistService
             ]);
             if ($this->playerTypes->inCascade($login)) {
                 // The player waits with the notice. After an error it would give up before the break is over.
-                Cache::put("watch:live:{$login}:ad", $timeline->adBreak() ?? Cache::get("watch:live:{$login}:ad") ?? ['remaining' => null], self::AD_TTL);
+                Cache::put("watch:live:{$login}:ad", $this->unreadAdBreak($timeline->adBreak() ?? Cache::get("watch:live:{$login}:ad")), self::AD_TTL);
 
                 return $timeline;
             }

@@ -187,6 +187,20 @@ final class PlayerTypes
     }
 
     /**
+     * The final fallback can't be used during a cascade, so it can't tell when the break is over: the cascade ends once
+     * any break must be.
+     */
+    public function finalFailed(string $login): void
+    {
+        $since = Cache::get($this->cascadeKey($login));
+        if ($since === self::SKIP_AD) {
+            Cache::put($this->cascadeKey($login), now()->getTimestamp(), self::SKIP_SECONDS);
+        } elseif ($since !== null && now()->getTimestamp() - $since >= self::BREAK_SECONDS) {
+            $this->endCascade($login);
+        }
+    }
+
+    /**
      * Begin a round: the types to ask for a new session while the final fallback shows a break, itself included; none
      * if the last round began less than some seconds ago. Twitch decides per session whether it gets the break, so a new one is often free
      * of it. What the last round had no time for comes first, without a wait.

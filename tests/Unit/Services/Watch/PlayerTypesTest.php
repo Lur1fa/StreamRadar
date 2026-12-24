@@ -133,6 +133,25 @@ test('split gives the player type and the platform', function () {
         ->and(PlayerTypes::split('popout'))->toBe(['popout', '']);
 });
 
+test('a final fallback that keeps failing holds the channel until any break is over', function (bool $showedAd) {
+    $types = app(PlayerTypes::class);
+    foreach (['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'] as $type) {
+        $types->skip('a', $type, ad: true);
+    }
+    if ($showedAd) {
+        $types->finalAnswered('a', ad: true);
+    }
+
+    $types->finalFailed('a');
+    $this->travel(179)->seconds();
+    $types->finalFailed('a');
+    expect($types->active('a'))->toBe('site/web');
+
+    $this->travel(1)->seconds();
+    $types->finalFailed('a');
+    expect($types->active('a'))->toBe('popout/web');
+})->with(['showed the break' => true, 'never answered' => false]);
+
 test('a final fallback without ads keeps the channel until the break of the other types is over', function () {
     $types = app(PlayerTypes::class);
     $cascade = fn () => collect(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'])->each(fn (string $type) => $types->skip('a', $type, ad: true));

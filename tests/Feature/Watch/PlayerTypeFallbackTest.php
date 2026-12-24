@@ -1207,6 +1207,24 @@ test('a new session no longer stands in for the refused last type', function () 
         ->and(app(PlaybackService::class)->standsInForRefusal('chan'))->toBeFalse();
 });
 
+test('a break is over when the session that stands in for the refused last type has no more ads', function () {
+    ptfAdOnOthers();
+    $this->tokenForbidden['site/web'] = 'closed';
+    foreach (range(1, 2) as $_) {
+        ptfFetch();
+        $this->travel(4)->seconds();
+    }
+    expect(app(PlayerTypes::class)->inCascade('chan'))->toBeTrue();
+
+    $this->adsOn = [];
+    ptfFetch();
+    expect(app(PlayerTypes::class)->inCascade('chan'))->toBeFalse();
+
+    $this->travel(31)->seconds();
+    ptfFetch();
+    expect(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
+});
+
 test('playlists that stay broken end the break for the viewer', function () {
     $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
     ptfFetch();

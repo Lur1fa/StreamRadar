@@ -249,7 +249,7 @@ class LivePlaylistService
             if (! $hasAd || $this->now() >= $switchUntil) {
                 return;
             }
-            if ($this->playerTypes->active($login) === PlayerTypes::FINAL && $this->countsAsFinal($login, $source)) {
+            if ($this->countsAsFinal($login, $source)) {
                 // The ads stay listed for a while after the break. The first session was an older one, the others are new.
                 $upstream = $timeline->adBreak() === null ? null : $this->withoutAds($login, $variant, array_slice($tried, 1), $switchUntil, $source === PlayerTypes::FINAL ? 'showed an ad' : 'was refused');
                 if ($upstream !== null) {
@@ -307,12 +307,14 @@ class LivePlaylistService
     }
 
     /**
-     * Whether a playlist is the final type's, or that of an older session which stands in because the type was refused.
+     * Whether the channel is on the final type and a playlist is that type's, or that of an older session which stands in
+     * because the type was refused.
      * One that stands in after a failed token doesn't count: a failed token ends a round, see withoutAds.
      */
     private function countsAsFinal(string $login, ?string $source): bool
     {
-        return $source === PlayerTypes::FINAL || ($source !== null && $this->playback->standsInForRefusal($login));
+        return $this->playerTypes->active($login) === PlayerTypes::FINAL
+            && ($source === PlayerTypes::FINAL || ($source !== null && $this->playback->standsInForRefusal($login)));
     }
 
     /**
@@ -407,14 +409,14 @@ class LivePlaylistService
     /**
      * Switch the channel's player type when its playlist shows an ad: skip the
      * type the playlist came from, so the next fetch reads the next type's
-     * master. The final fallback is never passed over; it tells when a cascade (a
-     * break that skipped every type) is over. The ad skips are forgotten then,
+     * master. The final fallback is never passed over; it, or a
+     * session that stands in for it, tells when a cascade (a break that skipped every type) is over. The ad skips are forgotten then,
      * so the next break starts from the top of the list again, while types
      * skipped for a failed token or usher request keep their hour. Ad chunks are still removed on ingest.
      */
     private function followAds(string $login, string $source, bool $hasAd): void
     {
-        if ($source === PlayerTypes::FINAL) {
+        if ($this->countsAsFinal($login, $source)) {
             $this->playerTypes->finalAnswered($login, $hasAd);
 
             return;

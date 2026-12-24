@@ -19,7 +19,8 @@ class LivePlaylistService
 {
     private const STATE_TTL = 60;
 
-    private const AD_TTL = 10;
+    /** Longer than a request that waits for a slow playlist, or the notice would come and go. */
+    private const AD_TTL = 60;
 
     /** Outlives every quality's state, so no quality ever restarts the channel's numbers. */
     private const NUMBERING_TTL = 120;

@@ -1098,6 +1098,18 @@ test('a channel can be opened after a break that nobody watched to its end', fun
     }, 503],
 ]);
 
+test('the notice stays while the playlist of the last type hangs', function () {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    ptfFetch();
+    $this->playlistFail['site/web'] = 99;
+    $this->playlistFailSeconds = 10;
+
+    $this->travel(5)->seconds();
+    ptfFetch();
+    $this->travel(15)->seconds();
+    expect(app(LivePlaylistService::class)->state('chan')['ad_break'])->not->toBeNull();
+});
+
 test('a refusal is shown once the break must be over', function () {
     $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'], true);
     ptfFetch();

@@ -379,7 +379,7 @@ test('state reports an ad break', function () {
     $this->get('/watch/live/tumblurr/720p60.m3u8')->assertOk();
 
     $state = $this->getJson('/watch/live/TumBlurr/state')->assertOk()->json();
-    expect($state['ad_break'])->toBeArray()->toHaveKey('remaining');
+    expect($state['ad_break'])->toBe(['remaining' => 25, 'ad' => 1, 'ads' => 3]);
 });
 
 test('guests are redirected to login', function (string $url) {

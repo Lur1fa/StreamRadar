@@ -17,6 +17,7 @@ import { usePrefs } from '@/composables/usePrefs';
 import { useRecovery } from '@/composables/useRecovery';
 import { useRewind } from '@/composables/useRewind';
 import { useVodExtras } from '@/composables/useVodExtras';
+import { adLabel } from '@/utils/adLabel';
 import { appFetch, SignedOutError } from '@/utils/getJson';
 import { initialWatch, nextStep } from '@/utils/latencyWatch';
 import { clickAction, wheelStep } from '@/utils/playerInput';
@@ -816,11 +817,7 @@ const levelMode = computed(() => {
     return selectedLevel.value === AUTO ? (current ? `Auto (${current.label})` : 'Auto') : (current?.label ?? 'Auto');
 });
 
-const adLabel = computed(() => adBreak.value === null
-    ? ''
-    : adBreak.value.remaining === null ? 'Ad break' : `Ad break, back in about ${adBreak.value.remaining} s`);
-
-const waitsForAds = computed(() => adLabel.value !== '' && loading.value && !failed.value);
+const waitsForAds = computed(() => adBreak.value !== null && loading.value && !failed.value);
 
 const letters = computed(() => prefs.value?.letter_shortcuts ?? true);
 usePlayerShortcuts({
@@ -946,7 +943,7 @@ onBeforeUnmount(() => {
 
         <!-- Only while the picture stands still: until then, what is loaded plays on. Below the buttons that can be in this corner. -->
         <p role="status" :class="['absolute top-3 right-3 z-20 pointer-events-none beside:[section:has(>[data-chat-expand])_&]:top-14', !mini && (startedMuted || showStats) && '@max-[40rem]:top-14']">
-            <span v-if="waitsForAds" data-ad-notice class="flex items-center gap-2 rounded-lg bg-zinc-900/95 px-3 py-1.5 text-sm @max-[28rem]:text-xs font-medium text-white tabular-nums shadow-lg ring-1 ring-white/10"><Loader2 class="w-4 h-4 animate-spin" aria-hidden="true" />{{ adLabel }}</span>
+            <span v-if="adBreak && waitsForAds" data-ad-notice class="flex items-center gap-2 rounded-lg bg-zinc-900/95 px-3 py-1.5 text-sm @max-[28rem]:text-xs font-medium text-white tabular-nums shadow-lg ring-1 ring-white/10"><Loader2 class="w-4 h-4 animate-spin" aria-hidden="true" />{{ adLabel(adBreak) }}</span>
         </p>
 
         <VideoStats v-if="showStats && !mini" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />

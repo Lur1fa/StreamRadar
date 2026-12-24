@@ -88,7 +88,7 @@ class LivePlaylistService
      * The channel's status for the player: the ad break and the player type its
      * master was fetched as (`fallback` on the final type).
      *
-     * @return array{ad_break: ?array{remaining: ?int}, source: ?array{player_type: string, platform: string, fallback: bool}}
+     * @return array{ad_break: ?array{remaining: ?int, ad?: ?int, ads?: ?int}, source: ?array{player_type: string, platform: string, fallback: bool}}
      */
     public function state(string $login): array
     {

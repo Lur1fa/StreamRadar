@@ -248,7 +248,6 @@ class LivePlaylistService
         $entries = array_values(array_diff($this->playerTypes->toRetry($login), $tried));
         /** @var array<string, string> $refused refused types (=> why), skipped once a later type answers */
         $refused = [];
-        $failed = false;
 
         foreach ($entries as $i => $entry) {
             if ($this->now() >= $until) {
@@ -265,12 +264,7 @@ class LivePlaylistService
                 continue;
             } catch (TwitchUnavailable $e) {
                 $this->skipInBreak($login, $entry, 'could not be fetched ('.Redactor::message($e->getMessage()).')');
-                if ($failed) {
-                    break; // Failures in a row open the circuit breaker for the whole app.
-                }
-                $failed = true;
-
-                continue;
+                break; // Failures in a row open the circuit breaker for the whole app.
             }
             if ($master === null) {
                 break;
@@ -279,7 +273,6 @@ class LivePlaylistService
                 $this->skipInBreak($login, $type, $why);
             }
             $refused = [];
-            $failed = false;
 
             try {
                 $response = $this->playback->get($this->variantUrl($master['variants'], $variant));

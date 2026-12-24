@@ -715,7 +715,7 @@ test('a type whose token fails during a break on every type is not asked again f
     }
 
     expect(array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests))
-        ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', ...array_fill(0, 6, 'site/web')])
+        ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', ...array_fill(0, 4, 'site/web')])
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('site/web')
         ->and(Cache::has('twitch_gql_circuit_open'))->toBeFalse();
 });
@@ -774,10 +774,9 @@ test('a round of new sessions that takes too long goes on in the next request', 
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/ios');
 });
 
-test('a type that fails or is refused does not end a round of new sessions', function () {
+test('a refused type does not end a round of new sessions', function () {
     ptfBreakOnEveryType();
-    $this->tokenStatus['popout/web'] = 500;
-    $this->tokenForbidden['frontpage/web'] = 'closed';
+    $this->tokenForbidden['popout/web'] = $this->tokenForbidden['frontpage/web'] = 'closed';
     $this->newSessionFree['popout/ios'] = true;
 
     expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
@@ -786,6 +785,17 @@ test('a type that fails or is refused does not end a round of new sessions', fun
     // Both are left alone for an hour, also after the break.
     app(PlayerTypes::class)->endCascade('chan');
     expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/ios');
+});
+
+test('a type that fails slowly ends a round of new sessions, and the next request asks for none', function () {
+    ptfBreakOnEveryType();
+    $this->tokenStatus['popout/web'] = 500;
+    $this->tokenSeconds = 6;
+    ptfFetch();
+    $this->travel(1100)->milliseconds();
+    ptfFetch();
+
+    expect(ptfAsked())->toBe(['popout/web']);
 });
 
 test('a channel that refuses every new session during a break loses no type', function () {

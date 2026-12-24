@@ -740,6 +740,18 @@ function ptfAsked(): array
     return array_map(fn (array $t) => "{$t['player_type']}/{$t['platform']}", test()->tokenRequests);
 }
 
+/** @return list<string> every type but the last */
+function ptfOthers(): array
+{
+    return array_values(array_diff(app(PlayerTypes::class)->list(), [PlayerTypes::FINAL]));
+}
+
+/** Every type but the last shows an ad. */
+function ptfAdOnOthers(): void
+{
+    test()->adsOn = array_fill_keys(ptfOthers(), true);
+}
+
 /** A break on every type that the channel has already met. */
 function ptfBreakOnEveryType(): void
 {
@@ -990,7 +1002,7 @@ test('what a round had no time for is asked once', function () {
 });
 
 test('the last type is replaced by a new session if its playlist fails during a break', function (int $status, int $seconds) {
-    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    ptfAdOnOthers();
     $this->playlistFail['site/web'] = 99;
     $this->playlistFailStatus = $status;
     $this->playlistFailSeconds = $seconds;
@@ -1003,7 +1015,7 @@ test('the last type is replaced by a new session if its playlist fails during a 
 })->with(['failed' => [500, 0], 'gone' => [404, 0], 'slow' => [500, 10]]);
 
 test('later types get their turn while the playlist of the last type hangs', function () {
-    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    ptfAdOnOthers();
     ptfFetch();
     $this->playlistFail['site/web'] = 99;
     $this->playlistFailSeconds = 10;
@@ -1019,7 +1031,7 @@ test('later types get their turn while the playlist of the last type hangs', fun
 });
 
 test('new sessions are asked for while an older one stands in for the refused last type', function () {
-    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    ptfAdOnOthers();
     $this->tokenForbidden['site/web'] = 'UNAUTHORIZED_ENTITLEMENTS';
     ptfFetch();
     expect(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/ios');
@@ -1031,7 +1043,7 @@ test('new sessions are asked for while an older one stands in for the refused la
 });
 
 test('viewers wait while the last type is refused during a break', function () {
-    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    ptfAdOnOthers();
     $this->tokenForbidden['site/web'] = 'UNAUTHORIZED_ENTITLEMENTS';
     $this->playlistFail['frontpage/ios'] = 99;
     $this->playlistFailStatus = 404;
@@ -1053,7 +1065,7 @@ test('viewers wait while the last type is refused during a break', function () {
 });
 
 test('types that failed during a break get another try once it must be over', function () {
-    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    ptfAdOnOthers();
     ptfFetch();
     foreach (array_keys($this->adsOn) as $entry) {
         app(PlayerTypes::class)->skip('chan', $entry, ad: false);
@@ -1078,12 +1090,12 @@ test('a break counts without another type that showed it', function (Closure $gi
     $this->travel(11)->seconds();
     expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8);
 })->with([
-    'the others failed before' => fn () => array_map(fn ($entry) => app(PlayerTypes::class)->skip('chan', $entry, ad: false), ['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios']),
+    'the others failed before' => fn () => array_map(fn ($entry) => app(PlayerTypes::class)->skip('chan', $entry, ad: false), ptfOthers()),
     'the list has only the last type' => fn () => Setting::set('twitch_player_types', 'site/web'),
 ]);
 
 test('a channel can be opened after a break that nobody watched to its end', function (Closure $given, array $answers) {
-    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    ptfAdOnOthers();
     $given->call($this);
     ptfFetch();
     app(PlaybackService::class)->forgetMaster('chan');
@@ -1133,7 +1145,7 @@ test('the notice drops the time of an ad that is over while nothing can be read'
 ]);
 
 test('a failed token of the last type asks for no further one while an older session is broken', function () {
-    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    ptfAdOnOthers();
     $this->tokenStatus['site/web'] = 500;
     $this->playlistFail['frontpage/ios'] = 99;
     ptfFetch();
@@ -1147,7 +1159,7 @@ test('a failed token of the last type asks for no further one while an older ses
 });
 
 test('a refused refresh of the master leaves a running break alone', function () {
-    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    ptfAdOnOthers();
     $this->tokenForbidden['site/web'] = 'UNAUTHORIZED_ENTITLEMENTS';
     ptfFetch();
 
@@ -1156,7 +1168,7 @@ test('a refused refresh of the master leaves a running break alone', function ()
 });
 
 test('the log says why the last type is replaced during a break', function (Closure $given, string $why) {
-    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    ptfAdOnOthers();
     $given->call($this);
     ptfFetch();
     $this->newSessionFree['popout/web'] = true;
@@ -1227,9 +1239,9 @@ test('a quality with nothing to show keeps the countdown of the others', functio
 });
 
 test('a refusal is shown once the break must be over', function () {
-    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'], true);
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
     ptfFetch();
-    $this->tokenForbidden = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'], 'UNAUTHORIZED_ENTITLEMENTS');
+    $this->tokenForbidden = array_fill_keys(app(PlayerTypes::class)->list(), 'UNAUTHORIZED_ENTITLEMENTS');
     app(PlaybackService::class)->forgetMaster('chan');
 
     $this->travel(5)->seconds();
@@ -1242,7 +1254,7 @@ test('a refusal is shown once the break must be over', function () {
 });
 
 test('a failed token of the last type during a break asks for no further one', function () {
-    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'], true);
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
     ptfFetch();
     app(PlaybackService::class)->forgetMaster('chan');
     $this->tokenStatus['site/web'] = 500;

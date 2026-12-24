@@ -163,3 +163,13 @@ test('the player stays in a low window when the browser font is larger', async (
     const player = await box(page, 'player');
     expect(player.y + player.height).toBeLessThanOrEqual(480);
 });
+
+test('a larger browser font does not turn a laptop window into a low one', async ({ playwright, launchOptions, baseURL }) => {
+    // Media queries follow the font size of the browser, not the one of the page.
+    const browser = await playwright.chromium.launch({ ...launchOptions, args: ['--blink-settings=defaultFontSize=24'] });
+    const page = await browser.newPage({ baseURL });
+    await open(page, 1600, 620);
+
+    expect((await box(page, 'info')).y, 'the info starts inside the window').toBeLessThan(620);
+    await browser.close();
+});

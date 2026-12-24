@@ -53,7 +53,7 @@ class PlaybackService
     public function liveVariants(string $login, bool $refresh = false): array
     {
         if ($refresh) {
-            // The connection test only looks: others may be watching the cached session.
+            // The connection test leaves a running break alone: others may be watching the channel.
             return $this->liveMaster($login, refresh: true)['variants'];
         }
 

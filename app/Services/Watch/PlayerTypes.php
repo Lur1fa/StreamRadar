@@ -219,7 +219,7 @@ final class PlayerTypes
     }
 
     /**
-     * Begin a round: the types to ask for a new session while the final fallback shows a break, itself included; none
+     * Begin a round: the types to ask for a new session while the final fallback shows a break or can't be used, itself included; none
      * if the last round began less than some seconds ago. Twitch decides per session whether it gets the break, so a new one is often free
      * of it. What the last round had no time for comes first, without a wait.
      *

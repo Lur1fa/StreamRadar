@@ -215,7 +215,7 @@ class LivePlaylistService
      * Bring the timeline up to date. A playlist with an ad is followed at once by the next player type's, so that a
      * break is over before the player has used up what it has loaded.
      *
-     * @throws ChannelOffline|TwitchUnavailable|LockTimeoutException
+     * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable|LockTimeoutException
      */
     private function update(string $login, string $variant, LiveTimeline $timeline, float $switchUntil): void
     {
@@ -471,6 +471,7 @@ class LivePlaylistService
      * @return array{0: ?MediaPlaylist, 1: ?string}
      *
      * @throws ChannelOffline when the channel has no variant of this kind
+     * @throws PlaybackForbidden when every type is refused
      * @throws TwitchUnavailable when the playlist cannot be fetched or read
      */
     private function fetch(string $login, string $variant, ?string &$from = null): array

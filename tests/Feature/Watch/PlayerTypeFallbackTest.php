@@ -1126,6 +1126,20 @@ test('the notice drops the time of an ad that is over while nothing can be read'
     'the last one' => [',X-TV-TWITCH-AD-POD-POSITION="1",X-TV-TWITCH-AD-POD-LENGTH="2"', 0],
 ]);
 
+test('a failed token of the last type asks for no further one while an older session is broken', function () {
+    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    $this->tokenStatus['site/web'] = 500;
+    $this->playlistFail['frontpage/ios'] = 99;
+    ptfFetch();
+    $this->tokenRequests = [];
+
+    foreach (range(1, 12) as $_) {
+        $this->travel(4)->seconds();
+        ptfFetch();
+    }
+    expect(array_unique(ptfAsked()))->toBe(['site/web']);
+});
+
 test('a refusal is shown once the break must be over', function () {
     $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'], true);
     ptfFetch();

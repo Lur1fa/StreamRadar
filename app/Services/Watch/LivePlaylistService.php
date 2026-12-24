@@ -218,7 +218,7 @@ class LivePlaylistService
             if (! $this->playerTypes->inCascade($login)) {
                 throw $e;
             }
-            $this->ingest($login, $timeline, $this->insteadOfFinal($login, $variant, $e, playlistFailed: $from !== null, until: $switchUntil));
+            $this->ingest($login, $timeline, $this->insteadOfFinal($login, $variant, $e, playlistFailed: $this->countsAsFinal($login, $from), until: $switchUntil));
 
             return;
         }
@@ -234,7 +234,7 @@ class LivePlaylistService
             if (! $hasAd || $this->now() >= $switchUntil) {
                 return;
             }
-            if ($this->playerTypes->active($login) === PlayerTypes::FINAL && ($source === PlayerTypes::FINAL || $this->playback->standsInForRefusal($login))) {
+            if ($this->playerTypes->active($login) === PlayerTypes::FINAL && $this->countsAsFinal($login, $source)) {
                 // The ads stay listed for a while after the break. The first session was an older one, the others are new.
                 $upstream = $timeline->adBreak() === null ? null : $this->withoutAds($login, $variant, array_slice($tried, 1), $switchUntil);
                 if ($upstream !== null) {
@@ -292,10 +292,19 @@ class LivePlaylistService
     }
 
     /**
+     * Whether a playlist is the final type's, or that of an older session which stands in because the type was refused.
+     * One that stands in after a failed token doesn't count: a failed token ends a round, see withoutAds.
+     */
+    private function countsAsFinal(string $login, ?string $source): bool
+    {
+        return $source === PlayerTypes::FINAL || ($source !== null && $this->playback->standsInForRefusal($login));
+    }
+
+    /**
      * The final type can't be used during a break on every other one: the playlist of a new session that is free of it.
      * A refusal counts as a failure here, because the player waits after a failure but gives up after a refusal.
      *
-     * @param  bool  $playlistFailed  the type's playlist failed, and not its token
+     * @param  bool  $playlistFailed  the playlist failed, and not the token
      *
      * @throws TwitchUnavailable when no new session is free
      * @throws LockTimeoutException

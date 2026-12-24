@@ -66,6 +66,24 @@ test('the seek bar of a narrow player can be used while the video stats are open
     await page.locator('[data-seek-bar]').click({ trial: true, position: { x: 5, y: 5 }, timeout: 3_000 });
 });
 
+test('the last row of the video stats can be read above the controls, also by keyboard', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
+    await new FakeChannel().serve(page);
+    await page.goto('/?width=343');
+    await expectPlaying(page);
+    await page.getByRole('button', { name: 'Pause' }).click(); // the controls stay
+    const volume = await page.getByRole('slider', { name: 'Volume' }).inputValue();
+    const lastRow = page.getByRole('group', { name: 'Video stats' }).getByText('Source');
+
+    await page.getByRole('group', { name: 'Video stats' }).locator('dl').focus();
+    await expect(async () => {
+        await page.keyboard.press('ArrowDown');
+        const row = (await lastRow.boundingBox())!;
+        expect(row.y + row.height).toBeLessThanOrEqual((await page.locator('[data-controls]').boundingBox())!.y);
+    }).toPass({ timeout: 10_000 });
+    expect(await page.getByRole('slider', { name: 'Volume' }).inputValue()).toBe(volume);
+});
+
 test('a live stream can be rewound and brought back to live', async ({ page }) => {
     const channel = new FakeChannel();
     await open(page, channel);

@@ -13,6 +13,7 @@ import { useLatency } from '@/composables/useLatency';
 import { usePlayerControls } from '@/composables/usePlayerControls';
 import type { RewindState } from '@/composables/usePlayerHost';
 import { useCaptions } from '@/composables/useCaptions';
+import { useElementHeight } from '@/composables/useElementHeight';
 import { usePrefs } from '@/composables/usePrefs';
 import { useRecovery } from '@/composables/useRecovery';
 import { useRewind } from '@/composables/useRewind';
@@ -640,9 +641,11 @@ const controlsShown = computed(() => tapped.value || moving.value || menu.value 
 
 const controls = ref<HTMLElement | null>(null);
 const controlsFocused = ref(false);
-const captions = reactive(useCaptions(video, () => (controlsShown.value || controlsFocused.value) && controls.value && video.value
-    ? controls.value.offsetHeight / video.value.offsetHeight
-    : 0));
+const controlsHeight = ref(0);
+useElementHeight(controls, controlsHeight);
+/** How much of the picture the controls cover, in px. */
+const covered = computed(() => (controlsShown.value || controlsFocused.value ? controlsHeight.value : 0));
+const captions = reactive(useCaptions(video, () => (video.value ? covered.value / video.value.offsetHeight : 0)));
 
 /** An unassigned button keeps the browser's own behaviour (the context menu, middle-click scrolling). */
 function onMouse(e: MouseEvent, button: number) {
@@ -929,8 +932,8 @@ onBeforeUnmount(() => {
             >Muted by Twitch until {{ clock(mutedPart.end) }}</span>
         </div>
 
-        <!-- One below the other, so that nothing covers anything at any text size. What doesn't fit can be scrolled to. -->
-        <div class="absolute inset-0 z-20 flex flex-col items-start gap-2 overflow-y-auto p-3 @max-[16rem]:gap-1 @max-[16rem]:p-1.5 pointer-events-none">
+        <!-- One below the other, so that nothing covers anything at any text size. What doesn't fit can be scrolled to, clear of the controls. -->
+        <div class="absolute inset-0 z-20 flex flex-col items-start gap-2 overflow-y-auto p-3 @max-[16rem]:gap-1 @max-[16rem]:p-1.5 pointer-events-none" :style="covered ? { paddingBottom: `${covered}px` } : undefined">
             <div v-if="showResumed && !mini && !failed" data-resumed role="status" @pointerenter="holdResumed" @focusin="holdResumed" @pointerleave="hideResumedLater" @focusout="hideResumedLater" class="flex max-w-full shrink-0 flex-wrap items-center gap-1 rounded-lg pointer-events-auto bg-zinc-900/95 py-1 pl-3 pr-1 text-sm text-white shadow-lg ring-1 ring-white/10">
                 <span>Resumed at <span class="tabular-nums">{{ clock(startAt ?? 0) }}</span></span>
                 <button type="button" class="ml-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-purple-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" @click="startOver"><RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />Start over</button>

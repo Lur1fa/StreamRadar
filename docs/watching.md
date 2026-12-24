@@ -82,9 +82,9 @@ A list shows at most 100 items, the most Twitch serves without its website's int
 
 ## Ads
 
-StreamRadar asks Twitch for the stream as different player types and moves to the next one when a type shows an ad or can't be fetched. A skipped type is tried again after an hour.
+StreamRadar asks Twitch for the stream as different player types and moves to the next one when a type shows an ad or can't be fetched. A skipped type is tried again after an hour at the latest. While every type shows ads, they are asked again about every 10 seconds, except those that couldn't be fetched.
 
-Ad segments are always removed. The picture therefore freezes for a second or so while it switches, and for the whole break if every type shows ads. This is best effort: a playlist that StreamRadar doesn't recognise plays as Twitch sends it, ads included. Past broadcasts are not filtered.
+Ad segments are always removed. You normally don't notice the switch, because the next type fills in what the ad covered. If every type shows ads, what is already loaded plays on for up to about 18 seconds. Then the picture freezes until the break is over or a type is free of it, with a notice. This is best effort: a playlist that StreamRadar doesn't recognise plays as Twitch sends it, ads included. Past broadcasts are not filtered.
 
 An administrator can change the order of the types under **Settings → Admin settings → Twitch connection**.
 

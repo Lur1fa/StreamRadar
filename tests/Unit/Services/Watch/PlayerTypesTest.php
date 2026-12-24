@@ -118,16 +118,6 @@ test('the end of a cascade forgets only the skips for ads', function () {
     expect($types->active('a'))->toBe('popout/web');
 });
 
-test('switchedAt records the last switch time', function () {
-    $types = new PlayerTypes;
-    expect($types->switchedAt('a'))->toBeNull();
-
-    $this->travelTo(now()->startOfSecond());
-    $types->skip('a', 'popout/web', ad: false);
-
-    expect($types->switchedAt('a'))->toBe(now()->getTimestamp());
-});
-
 test('list drops malformed saved entries', function () {
     Setting::set('twitch_player_types', 'popout/web,popout,frontpage/xbox');
 
@@ -159,6 +149,42 @@ test('a final fallback without ads keeps the channel until the break of the othe
     $cascade();
     $types->finalAnswered('a', ad: true);
     expect($types->active('a'))->toBe('site/web');
+    $types->finalAnswered('a', ad: false);
+    expect($types->active('a'))->toBe('popout/web');
+});
+
+test('types skipped for an ad and the final fallback are offered for a retry every ten seconds', function () {
+    $types = app(PlayerTypes::class);
+    foreach (['popout/web', 'frontpage/web', 'popout/ios'] as $type) {
+        $types->skip('a', $type, ad: true);
+    }
+    $types->skip('a', 'frontpage/ios', ad: false);
+    expect($types->toRetry('a'))->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'site/web']);
+
+    $this->travel(9)->seconds();
+    expect($types->toRetry('a'))->toBe([]);
+    $this->travel(2)->seconds();
+    $types->skip('a', 'site/web', ad: false);
+    expect($types->toRetry('a'))->toBe(['popout/web', 'frontpage/web', 'popout/ios'])
+        ->and($types->toRetry('a'))->toBe([]);
+
+    $types->readmit('a', 'frontpage/web');
+    expect($types->active('a'))->toBe('frontpage/web')
+        ->and($types->inCascade('a'))->toBeFalse();
+});
+
+test('a new session of the final fallback without ads keeps the channel until the break of the other types is over', function () {
+    $types = app(PlayerTypes::class);
+    foreach (['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'] as $type) {
+        $types->skip('a', $type, ad: true);
+    }
+    $types->finalAnswered('a', ad: true);
+
+    $types->readmit('a', 'site/web');
+    $types->finalAnswered('a', ad: false);
+    expect($types->active('a'))->toBe('site/web');
+
+    $this->travel(3)->minutes();
     $types->finalAnswered('a', ad: false);
     expect($types->active('a'))->toBe('popout/web');
 });

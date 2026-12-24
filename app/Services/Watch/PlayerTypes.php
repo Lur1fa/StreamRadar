@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
  *
  * An entry is `playerType/platform`, e.g. `popout/web`. The first entry that
  * is not skipped for a channel is its active type. `site/web` is always the
- * last resort and is never skipped, so today's behaviour (ad chunks removed,
+ * last resort and is never passed over, so today's behaviour (ad chunks removed,
  * picture frozen) remains when every other type fails.
  */
 final class PlayerTypes
@@ -25,6 +25,9 @@ final class PlayerTypes
 
     /** No ad break is expected to last longer. */
     private const BREAK_SECONDS = 180;
+
+    /** Seconds between two rounds of asking the types again during a break on every type. */
+    private const RETRY_SECONDS = 10;
 
     private const GENERATION_KEY = 'watch:player-types:gen';
 
@@ -113,7 +116,7 @@ final class PlayerTypes
 
     /**
      * Skip a type for the channel for an hour. The final fallback is never
-     * skipped. The skip remembers why: one for an ad ends with the break (see
+     * passed over, a failure only keeps it out of toRetry. The skip remembers why: one for an ad ends with the break (see
      * endCascade); one for a failure (a token or usher request) keeps its hour.
      * When the channel lands on the final fallback with an ad skip among its
      * skips, a break has cascaded down the list.
@@ -121,11 +124,14 @@ final class PlayerTypes
     public function skip(string $login, string $entry, bool $ad): void
     {
         if ($entry === self::FINAL) {
+            if (! $ad) {
+                Cache::put($this->skipKey($login, $entry), self::SKIP_FAILURE, self::SKIP_SECONDS);
+            }
+
             return;
         }
 
         Cache::put($this->skipKey($login, $entry), $ad ? self::SKIP_AD : self::SKIP_FAILURE, self::SKIP_SECONDS);
-        Cache::put($this->switchedKey($login), now()->getTimestamp(), self::SKIP_SECONDS * 2);
 
         if ($this->active($login) === self::FINAL && $this->adSkips($login) !== []) {
             Cache::put($this->cascadeKey($login), now()->getTimestamp(), self::SKIP_SECONDS);
@@ -148,18 +154,10 @@ final class PlayerTypes
         Log::info("Player type {$from} {$why} on {$login}; switching to {$to}");
 
         if ($to === self::FINAL && Cache::add(self::FINAL_WARNED_KEY, true, self::SKIP_SECONDS)) {
-            Log::warning("Channel {$login} fell back to player type ".self::FINAL.', which shows ads (they are removed and the picture freezes). The player-type list in Settings may need updating.');
+            Log::warning("Channel {$login} fell back to player type ".self::FINAL.', because every other type showed an ad or failed. If this happens outside ad breaks, the player-type list under Settings → Admin settings → Twitch connection may need updating.');
         }
 
         return $to;
-    }
-
-    /** Unix seconds of the channel's last switch, if any. */
-    public function switchedAt(string $login): ?int
-    {
-        $at = Cache::get($this->switchedKey($login));
-
-        return is_numeric($at) ? (int) $at : null;
     }
 
     /** True when a break has skipped every type down to the final fallback. */
@@ -184,6 +182,34 @@ final class PlayerTypes
             Cache::put($this->cascadeKey($login), self::SKIP_AD, self::SKIP_SECONDS);
         } elseif ($since === self::SKIP_AD || now()->getTimestamp() - $since >= self::BREAK_SECONDS) {
             $this->endCascade($login);
+        }
+    }
+
+    /**
+     * Begin a round: the types to ask for a new session while the final fallback shows a break, itself included; none
+     * if the last round began less than some seconds ago. Twitch decides per session whether it gets the break, so a new one is often free
+     * of it.
+     *
+     * @return list<string>
+     */
+    public function toRetry(string $login): array
+    {
+        if (! Cache::add($this->retryKey($login), true, self::RETRY_SECONDS)) {
+            return [];
+        }
+
+        return Cache::has($this->skipKey($login, self::FINAL)) ? $this->adSkips($login) : [...$this->adSkips($login), self::FINAL];
+    }
+
+    /** A new session of the type is free of the break: the type is used again. */
+    public function readmit(string $login, string $entry): void
+    {
+        if ($entry !== self::FINAL) {
+            Cache::forget($this->skipKey($login, $entry));
+            Cache::forget($this->cascadeKey($login));
+        } elseif ($this->inCascade($login)) {
+            // This session never showed the break, see finalAnswered.
+            Cache::put($this->cascadeKey($login), now()->getTimestamp(), self::SKIP_SECONDS);
         }
     }
 
@@ -230,8 +256,8 @@ final class PlayerTypes
         return "watch:live:{$login}:cascade:{$this->generation()}";
     }
 
-    private function switchedKey(string $login): string
+    private function retryKey(string $login): string
     {
-        return "watch:live:{$login}:switched";
+        return "watch:live:{$login}:retry:{$this->generation()}";
     }
 }

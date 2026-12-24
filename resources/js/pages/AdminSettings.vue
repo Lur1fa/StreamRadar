@@ -206,7 +206,7 @@ const sections = [
                                     class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
                                 <button type="button" @click="form.twitch_player_types = ''" class="px-3 py-2 text-xs font-medium whitespace-nowrap bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">Reset to default</button>
                             </div>
-                            <p class="mt-1 text-xs text-gray-500 dark:text-zinc-400">Tried in order for live streams; a type that shows ads is skipped for an hour. site/web is always the last resort.</p>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-zinc-400">Tried in order for live streams; a type that shows ads is skipped for up to an hour. site/web is always the last resort.</p>
                             <FieldError id="setting-twitch-player-types-error" :message="form.errors.twitch_player_types" />
                         </div>
                     </div>

@@ -43,6 +43,18 @@ final class AdDetector
         return self::coveringRange($s, $dateRanges) !== null;
     }
 
+    public static function hasAd(MediaPlaylist $p): bool
+    {
+        $trusted = self::titlesTrusted($p);
+        foreach ($p->segments as $s) {
+            if (self::isAd($s, $p->dateRanges, $trusted)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * @return array{remaining: ?int}|null
      */

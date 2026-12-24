@@ -8,9 +8,9 @@ use App\Services\Watch\MediaPlaylist;
 /**
  * @param  list<array{0: 'live'|'ad', 1: int}>  $chunks  kind and PDT offset in seconds (null offset = no PDT)
  */
-function ltPlaylist(array $chunks, int $mediaSequence = 100, bool $ended = false, bool $pdt = true, ?string $rawPdt = null): MediaPlaylist
+function ltPlaylist(array $chunks, int $mediaSequence = 100, bool $ended = false, bool $pdt = true, ?string $rawPdt = null, int $shiftMs = 0): MediaPlaylist
 {
-    $base = new DateTimeImmutable('2026-01-01T00:00:00.000Z');
+    $base = (new DateTimeImmutable('2026-01-01T00:00:00.000Z'))->modify("{$shiftMs} milliseconds");
     $lines = ['#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-TARGETDURATION:2', "#EXT-X-MEDIA-SEQUENCE:{$mediaSequence}"];
     // Real Twitch always announces stitched ads with a DATERANGE.
     $adOffsets = array_map(fn ($c) => $c[1], array_filter($chunks, fn ($c) => $c[0] === 'ad'));
@@ -22,7 +22,7 @@ function ltPlaylist(array $chunks, int $mediaSequence = 100, bool $ended = false
         if ($rawPdt !== null) {
             $lines[] = '#EXT-X-PROGRAM-DATE-TIME:'.$rawPdt;
         } elseif ($pdt) {
-            $lines[] = '#EXT-X-PROGRAM-DATE-TIME:'.$base->modify("+{$offset} seconds")->format('Y-m-d\TH:i:s.000\Z');
+            $lines[] = '#EXT-X-PROGRAM-DATE-TIME:'.$base->modify("+{$offset} seconds")->format('Y-m-d\TH:i:s.v\Z');
         }
         $title = $kind === 'ad' ? 'Amazon|1' : 'live';
         $lines[] = "#EXTINF:2.000,{$title}";
@@ -99,6 +99,19 @@ test('ads in the middle are removed and a discontinuity marks the return', funct
         ->and($extinfs[2])->toBeLessThan($disc)
         ->and($l[$disc + 1])->toStartWith('#EXT-X-PROGRAM-DATE-TIME')
         ->and($l[$disc + 2])->toStartWith('#EXTINF');
+});
+
+test("another session's chunks for the time of an ad go where the ad was", function () {
+    $t = ltTimeline();
+    $t->ingest(ltPlaylist([...ltChunks('live', 0, 3), ...ltChunks('ad', 3, 2)]), new AdDetector);
+    expect($t->adBreak())->not->toBeNull();
+
+    $t->ingest(ltPlaylist(ltChunks('live', 0, 6)), new AdDetector);
+    $out = ltRendered($t);
+
+    expect(substr_count($out, '#EXTINF'))->toBe(6)
+        ->and(substr_count($out, '#EXT-X-DISCONTINUITY'."\n"))->toBe(1)
+        ->and($t->adBreak())->toBeNull();
 });
 
 test('all-ads first ingest renders an empty playlist and an ad break', function () {
@@ -327,6 +340,58 @@ test('variants first requested at different times share sequence numbers', funct
     }
     ltExpectGapless($a);
     ltExpectGapless($b);
+});
+
+test('a session that times the same chunks a little differently repeats and drops none', function (int $shiftMs) {
+    $store = [];
+    [$a, $b] = [ltTimeline(), ltTimeline()];
+    ltShared($a, $store, ltPlaylist([...ltChunks('live', 0, 3), ...ltChunks('ad', 3, 2)]));
+    ltShared($b, $store, ltPlaylist(ltChunks('live', 0, 2)));
+
+    ltShared($a, $store, ltPlaylist(ltChunks('live', 0, 6), shiftMs: $shiftMs));
+    ltShared($b, $store, ltPlaylist(ltChunks('live', 0, 7), shiftMs: $shiftMs));
+    ltShared($a, $store, ltPlaylist(ltChunks('live', 1, 7), shiftMs: $shiftMs));
+
+    $chunks = fn (LiveTimeline $t) => array_map(fn (array $s) => [$s['seq'], explode('-', $s['uri'])[1]], $t->toState()['segments']);
+    expect($chunks($a))->toBe(array_map(fn (int $i) => [$i, (string) ($i * 2)], range(0, 7)))
+        ->and($chunks($b))->toBe(array_map(fn (int $i) => [$i, (string) ($i * 2)], range(0, 6)));
+})->with([2, -2, 400, -400]);
+
+test('the chunk after a very short one gets its own number in every quality', function () {
+    $list = fn (int $count) => MediaPlaylist::parse(implode("\n", ['#EXTM3U', '#EXT-X-TARGETDURATION:2', '#EXT-X-MEDIA-SEQUENCE:0', ...array_merge(...array_slice([
+        ['#EXT-X-PROGRAM-DATE-TIME:2026-01-01T00:00:00.000Z', '#EXTINF:2.000,live', 'https://video.example/0.ts'],
+        ['#EXT-X-PROGRAM-DATE-TIME:2026-01-01T00:00:02.000Z', '#EXTINF:0.235,live', 'https://video.example/1.ts'],
+        ['#EXT-X-PROGRAM-DATE-TIME:2026-01-01T00:00:02.235Z', '#EXTINF:1.000,live', 'https://video.example/2.ts'],
+        ['#EXT-X-PROGRAM-DATE-TIME:2026-01-01T00:00:03.235Z', '#EXTINF:2.000,live', 'https://video.example/3.ts'],
+    ], 0, $count))])."\n");
+    $store = [];
+    [$a, $b] = [ltTimeline(), ltTimeline()];
+    ltShared($a, $store, $list(2));
+    ltShared($b, $store, $list(3));
+    ltShared($a, $store, $list(4));
+    ltShared($b, $store, $list(4));
+
+    foreach ([$a, $b] as $t) {
+        expect(array_column($t->toState()['segments'], 'uri', 'seq'))
+            ->toBe(array_map(fn (int $i) => "https://video.example/{$i}.ts", range(0, 3)));
+    }
+});
+
+test('a chunk that starts more than half a second after another is not the same one', function () {
+    $numbering = LiveNumbering::fromState(null);
+    $first = $numbering->number(10_000, 4000, false);
+
+    expect($numbering->number(10_500, 4000, false)['seq'])->toBe($first['seq'])
+        ->and($numbering->number(10_600, 4000, false)['seq'])->toBe($first['seq'] + 1);
+});
+
+test('the end of a stream ends its ad break', function () {
+    $t = ltTimeline();
+    $t->ingest(ltPlaylist([...ltChunks('live', 0, 3), ...ltChunks('ad', 3, 2)]), new AdDetector);
+    expect($t->adBreak())->not->toBeNull();
+
+    $t->end();
+    expect($t->adBreak())->toBeNull();
 });
 
 test('variants stay aligned across an ad break', function () {

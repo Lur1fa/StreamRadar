@@ -28,9 +28,17 @@ beforeEach(function () {
     $this->tokenRequests = [];
     // What upstream serves right now: [first chunk index, upstream sequence].
     $this->upstream = ['from' => 0, 'useq' => 500];
-    /** @var array<string, bool> ads served per 'type/platform' */
+    /** @var array<string, bool|int> ads served per 'type/platform', or how many of them */
     $this->adsOn = [];
+    /** @var array<string, bool> a new session gets no ads, per 'type/platform' */
+    $this->newSessionFree = [];
+    // Runs when a token is asked for.
+    $this->onToken = null;
     $this->usherStatus = 200;
+    /** @var array<string, string> body to answer with instead of the media playlist, per 'type/platform' */
+    $this->playlistBody = [];
+    // How long Twitch takes to answer with a token.
+    $this->tokenSeconds = 0;
     /** @var array<string, int> token (gql) status per 'type/platform' */
     $this->tokenStatus = [];
     /** @var array<string, bool> token answered 200 with a null token, per 'type/platform' */
@@ -51,6 +59,13 @@ beforeEach(function () {
             $type = (string) ($r['variables']['playerType'] ?? '');
             $platform = (string) ($r['variables']['platform'] ?? '');
             $this->tokenRequests[] = ['player_type' => $type, 'platform' => $platform];
+            $this->travel($this->tokenSeconds)->seconds();
+            if ($this->onToken !== null) {
+                ($this->onToken)();
+            }
+            if ($this->newSessionFree["{$type}/{$platform}"] ?? false) {
+                $this->adsOn["{$type}/{$platform}"] = false;
+            }
             if (($status = $this->tokenStatus["{$type}/{$platform}"] ?? 200) !== 200) {
                 return Http::response('nope', $status);
             }
@@ -98,6 +113,9 @@ beforeEach(function () {
 
                 return Http::response('nope', 500);
             }
+            if (isset($this->playlistBody[$entry])) {
+                return Http::response($this->playlistBody[$entry]);
+            }
             $upstream = ['from' => $this->upstream['from'], 'useq' => $this->upstream['useq'] + ($this->useqShift[$entry] ?? 0)];
 
             return Http::response(ptfUpstream($upstream, $m[1], $m[2], (int) $m[3], $this->adsOn[$entry] ?? false));
@@ -108,19 +126,19 @@ beforeEach(function () {
 /**
  * A media playlist of one type's copy of the stream: the same chunks (by PDT,
  * duration and title) for every type, under a path naming the type. With ads
- * on, the last two chunks of the window are an ad.
+ * on, every chunk from the seventh of the stream is an ad, or that many.
  *
  * @param  array{from: int, useq: int}  $u
  */
-function ptfUpstream(array $u, string $type, string $platform, int $variant, bool $ads): string
+function ptfUpstream(array $u, string $type, string $platform, int $variant, bool|int $ads): string
 {
     $base = new DateTimeImmutable('2026-12-15T20:00:00.000Z');
     $at = fn (int $i) => $base->modify('+'.($i * 2).' seconds')->format('Y-m-d\TH:i:s.000\Z');
     $last = $u['from'] + 7;
-    $adChunks = $ads ? [$last - 1, $last] : [];
+    $adChunks = $ads ? range(max(6, $u['from']), is_int($ads) ? 5 + $ads : $last) : [];
     $lines = ['#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-TARGETDURATION:2', "#EXT-X-MEDIA-SEQUENCE:{$u['useq']}"];
     if ($adChunks !== []) {
-        $lines[] = '#EXT-X-DATERANGE:ID="stitched-ad-1",CLASS="twitch-stitched-ad",START-DATE="'.$at($adChunks[0]).'",DURATION=4.000';
+        $lines[] = '#EXT-X-DATERANGE:ID="stitched-ad-1",CLASS="twitch-stitched-ad",START-DATE="'.$at($adChunks[0]).'",DURATION='.(count($adChunks) * 2).'.000';
     }
     foreach (range($u['from'], $last) as $i) {
         $ad = in_array($i, $adChunks, true);
@@ -144,19 +162,17 @@ test('a live master is requested as popout/web by default', function () {
 
 test('the state names the active source', function () {
     $this->getJson('/watch/live/chan/state')->assertOk()
-        ->assertExactJson(['ad_break' => null, 'source' => null, 'switched_at' => null, 'switching' => false]);
+        ->assertExactJson(['ad_break' => null, 'source' => null]);
 
     $this->get('/watch/live/chan/master.m3u8')->assertOk();
 
     $this->getJson('/watch/live/chan/state')->assertOk()->assertExactJson([
         'ad_break' => null,
         'source' => ['player_type' => 'popout', 'platform' => 'web', 'fallback' => false],
-        'switched_at' => null,
-        'switching' => false,
     ]);
 });
 
-test('the state marks the final type as the fallback and names the switch time', function () {
+test('the state marks the final type as the fallback', function () {
     $types = app(PlayerTypes::class);
     foreach (['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'] as $entry) {
         $types->skip('chan', $entry, ad: false);
@@ -168,16 +184,7 @@ test('the state marks the final type as the fallback and names the switch time',
     $this->getJson('/watch/live/chan/state')->assertOk()->assertExactJson([
         'ad_break' => null,
         'source' => ['player_type' => 'site', 'platform' => 'web', 'fallback' => true],
-        'switched_at' => 1797364980,
-        'switching' => true,
     ]);
-
-    // "Switching" is judged by the server's clock: 15 s after the switch it is over.
-    $this->travel(15)->seconds();
-    $this->getJson('/watch/live/chan/state')->assertJsonPath('switching', true);
-    $this->travel(1)->seconds();
-    $this->getJson('/watch/live/chan/state')->assertJsonPath('switching', false)
-        ->assertJsonPath('switched_at', 1797364980);
 });
 
 test('a master cached for another type is refetched', function () {
@@ -205,7 +212,6 @@ test('an offline channel does not skip a type', function () {
     $this->get('/watch/live/chan/720p60.m3u8');
 
     expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/web')
-        ->and(app(PlayerTypes::class)->switchedAt('chan'))->toBeNull()
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBeNull();
 });
 
@@ -279,29 +285,40 @@ function ptfExpectContinuous(array $renders): array
     return $merged;
 }
 
-test('an ad on popout switches the channel to frontpage', function () {
+test('an ad on popout is replaced by frontpage in the same request', function () {
     Log::spy();
     $this->adsOn['popout/web'] = true;
 
     $body = ptfFetch();
 
-    // Still served, ad chunks removed, the break reported.
-    expect(substr_count($body, '#EXTINF'))->toBe(6)
+    // Nothing is missing: frontpage lists the stream's own chunks for the time of the ad.
+    expect(substr_count($body, '#EXTINF'))->toBe(8)
         ->and($body)->not->toContain('Amazon')
-        ->and(ptfLastPlaylist())->toBe('popout-web-2')
-        ->and(app(PlayerTypes::class)->active('chan'))->toBe('frontpage/web');
-    $this->getJson('/watch/live/chan/state')->assertJsonPath('ad_break.remaining', 0);
+        ->and(substr_count($body, "#EXT-X-DISCONTINUITY\n"))->toBe(1)
+        ->and(ptfLastPlaylist())->toBe('frontpage-web-2')
+        ->and(end($this->tokenRequests))->toBe(['player_type' => 'frontpage', 'platform' => 'web']);
     Log::shouldHaveReceived('info')->with('Player type popout/web showed an ad on chan; switching to frontpage/web')->once();
+    $this->getJson('/watch/live/chan/state')->assertOk()->assertExactJson([
+        'ad_break' => null,
+        'source' => ['player_type' => 'frontpage', 'platform' => 'web', 'fallback' => false],
+    ]);
+});
 
-    $this->travel(1100)->milliseconds();
-    ptfFetch();
+test('a request that has gone through types for long enough leaves the rest to the next one', function () {
+    foreach (['popout/web', 'frontpage/web', 'popout/ios'] as $entry) {
+        $this->adsOn[$entry] = true;
+    }
+    $this->tokenSeconds = 3;
+
+    $body = ptfFetch();
 
     expect(ptfLastPlaylist())->toBe('frontpage-web-2')
-        ->and(end($this->tokenRequests))->toBe(['player_type' => 'frontpage', 'platform' => 'web']);
-    $this->getJson('/watch/live/chan/state')->assertOk()
-        ->assertJsonPath('source', ['player_type' => 'frontpage', 'platform' => 'web', 'fallback' => false])
-        ->assertJsonPath('switched_at', 1797364980)
-        ->assertJsonPath('switching', true);
+        ->and(substr_count($body, '#EXTINF'))->toBe(6);
+    $this->getJson('/watch/live/chan/state')->assertJsonPath('ad_break.remaining', 0);
+
+    $this->travel(1100)->milliseconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(ptfLastPlaylist())->toBe('frontpage-ios-2');
 });
 
 test('chunk numbers continue across a switch', function () {
@@ -322,7 +339,7 @@ test('chunk numbers continue across a switch', function () {
     expect(array_unique(array_column($plain, 'cc')))->toBe([0])
         ->and($plain)->toHaveCount(10);
 
-    // A switch on an ad: the ad chunks are left out, the numbers still run on.
+    // A switch on an ad: the next type's chunks take the place of the ad, and the numbers run on.
     $this->travel(2)->seconds();
     $this->upstream = ['from' => 4, 'useq' => 504];
     $this->adsOn['frontpage/web'] = true;
@@ -333,8 +350,9 @@ test('chunk numbers continue across a switch', function () {
     expect(ptfLastPlaylist())->toBe('popout-ios-2');
 
     $all = ptfExpectContinuous($renders);
-    expect($all)->toHaveCount(12)
-        ->and(end($all)['seq'])->toBe(11);
+    expect($all)->toHaveCount(14)
+        ->and(end($all)['seq'])->toBe(13)
+        ->and(array_values(array_unique(array_column($all, 'cc'))))->toBe([0, 1]);
 });
 
 test("a viewer's existing variant names keep working after a switch", function () {
@@ -365,7 +383,6 @@ test('a transient playlist error does not skip popout', function () {
     ptfFetch(); // upstream answers 500; what we have is served
 
     expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/web')
-        ->and(app(PlayerTypes::class)->switchedAt('chan'))->toBeNull()
         ->and($this->tokenRequests)->toHaveCount(1);
 
     // Today's backoff: no upstream request for 3 s.
@@ -408,8 +425,7 @@ test('a failed token with no cached master moves on to the next type', function 
 
     expect(ptfLastPlaylist())->toBe('frontpage-web-2')
         ->and(app(PlayerTypes::class)->active('chan'))->toBe('frontpage/web')
-        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/web')
-        ->and(app(PlayerTypes::class)->switchedAt('chan'))->toBe(1797364980);
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/web');
     Log::shouldHaveReceived('info')->withArgs(fn (string $m) => str_starts_with($m, 'Player type popout/web could not be fetched'))->once();
 
     // Even after the master expires, popout stays skipped: no 503 loop.
@@ -449,7 +465,6 @@ test('when every type is refused the first refusal is answered and nothing is sk
     expect(array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests))
         ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'])
         ->and(app(PlayerTypes::class)->active('chan'))->toBe('popout/web')
-        ->and(app(PlayerTypes::class)->switchedAt('chan'))->toBeNull()
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBeNull();
 });
 
@@ -458,8 +473,7 @@ test('when every type is forbidden at usher the channel stays forbidden', functi
 
     $this->get('/watch/live/chan/master.m3u8')->assertForbidden()->assertJson(['reason' => 'vod_manifest_restricted']);
 
-    expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/web')
-        ->and(app(PlayerTypes::class)->switchedAt('chan'))->toBeNull();
+    expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/web');
 });
 
 test('a type forbidden at usher while switching is skipped', function () {
@@ -480,7 +494,6 @@ test('an open GraphQL circuit breaker skips nothing', function () {
     // No cached master: today's 503, no type skipped, no token asked for.
     $this->get('/watch/live/chan/720p60.m3u8')->assertStatus(503);
     expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/web')
-        ->and(app(PlayerTypes::class)->switchedAt('chan'))->toBeNull()
         ->and($this->tokenRequests)->toBe([]);
 
     // During a switch: the loop stops at once and the cached master keeps playing.
@@ -488,8 +501,6 @@ test('an open GraphQL circuit breaker skips nothing', function () {
     $this->travel(4)->seconds();
     ptfFetch();
     $this->adsOn['popout/web'] = true;
-    $this->travel(1100)->milliseconds();
-    ptfFetch(); // ad: popout skipped
     Cache::put('twitch_gql_circuit_open', true, 60);
     $requests = ptfPlaylistRequests();
     $this->travel(1100)->milliseconds();
@@ -625,17 +636,12 @@ test('a break on every type ends on site/web with today\'s freeze, then returns 
         $this->adsOn[$entry] = true;
     }
 
-    $sources = [];
-    foreach (range(1, 8) as $_) {
-        $body = ptfFetch();
-        $sources[] = app(PlaybackService::class)->liveSource('chan');
-        if (end($sources) === 'site/web') {
-            break;
-        }
-        $this->travel(1100)->milliseconds();
-    }
+    $body = ptfFetch();
 
-    expect($sources)->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'])
+    // The first type is asked twice: its session can be an older one.
+    expect(array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests))
+        ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web', 'popout/web'])
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('site/web')
         ->and(substr_count($body, '#EXTINF'))->toBe(6)
         ->and(app(PlayerTypes::class)->inCascade('chan'))->toBeTrue();
     $this->getJson('/watch/live/chan/state')->assertOk()
@@ -657,6 +663,134 @@ test('a break on every type ends on site/web with today\'s freeze, then returns 
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
 });
 
+test('during a break on every type the channel moves to the first new session that is free of it', function () {
+    foreach (app(PlayerTypes::class)->list() as $entry) {
+        $this->adsOn[$entry] = true;
+    }
+    ptfFetch();
+    $asked = fn () => array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests);
+    $this->tokenRequests = [];
+
+    // None is: site/web keeps its session, or a break at the start of each session would never end.
+    $this->travel(11)->seconds();
+    ptfFetch();
+    expect($asked())->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'])
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('site/web');
+
+    // Not again before ten seconds have passed, for any quality.
+    $this->travel(2)->seconds();
+    ptfFetch();
+    ptfFetch('480p30');
+    expect($asked())->toHaveCount(5);
+
+    $this->tokenRequests = [];
+    $this->adsOn['frontpage/web'] = false;
+    $this->travel(9)->seconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and($asked())->toBe(['popout/web', 'frontpage/web'])
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/web');
+    $this->getJson('/watch/live/chan/state')->assertJsonPath('ad_break', null);
+
+    // The session that was found is the one that plays on.
+    $this->travel(2)->seconds();
+    ptfFetch('480p30');
+    expect($asked())->toHaveCount(2)
+        ->and(ptfLastPlaylist())->toStartWith('frontpage-web-');
+});
+
+test('a type whose token fails during a break on every type is not asked again for an hour', function () {
+    foreach (app(PlayerTypes::class)->list() as $entry) {
+        $this->adsOn[$entry] = true;
+    }
+    ptfFetch();
+    $this->tokenRequests = [];
+    foreach (['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'] as $entry) {
+        $this->tokenStatus[$entry] = 500;
+    }
+
+    foreach (range(1, 8) as $_) {
+        $this->travel(11)->seconds();
+        ptfFetch();
+    }
+
+    expect(array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests))
+        ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', ...array_fill(0, 4, 'site/web')])
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('site/web')
+        ->and(Cache::has('twitch_gql_circuit_open'))->toBeFalse();
+});
+
+/** A break on every type that the channel has already met. */
+function ptfBreakOnEveryType(): void
+{
+    $test = test();
+    $test->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    ptfFetch();
+    $test->tokenRequests = [];
+    $test->travel(11)->seconds();
+}
+
+test('an open GraphQL circuit breaker during a break on every type skips nothing', function () {
+    ptfBreakOnEveryType();
+    Cache::put('twitch_gql_circuit_open', true, 60);
+    ptfFetch();
+    expect($this->tokenRequests)->toBe([]);
+
+    Cache::forget('twitch_gql_circuit_open');
+    $this->travel(11)->seconds();
+    ptfFetch();
+    expect($this->tokenRequests)->toHaveCount(5);
+});
+
+test('a new session without a usable playlist is passed over during a break', function (?string $body) {
+    ptfBreakOnEveryType();
+    $this->adsOn['popout/web'] = $this->adsOn['frontpage/web'] = false;
+    if ($body === null) {
+        $this->playlistFail['popout/web'] = 1;
+    } else {
+        $this->playlistBody['popout/web'] = $body;
+    }
+
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/web');
+})->with(['failed' => null, 'unreadable' => 'nope', 'empty' => "#EXTM3U\n#EXT-X-TARGETDURATION:2\n"]);
+
+test('a round of new sessions ends after some seconds', function () {
+    ptfBreakOnEveryType();
+    $this->tokenSeconds = 3;
+    ptfFetch();
+
+    expect($this->tokenRequests)->toHaveCount(2);
+});
+
+test('the ad break is known when the playlist of the next type fails', function () {
+    $this->adsOn['popout/web'] = true;
+    $this->playlistFail['frontpage/web'] = 1;
+
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(6);
+    $this->getJson('/watch/live/chan/state')->assertJsonPath('ad_break.remaining', 0);
+});
+
+test('chunks listed before another quality got in the way keep their address', function () {
+    ptfFetch();
+    $this->travel(2)->seconds();
+    $this->upstream = ['from' => 1, 'useq' => 501];
+    $this->adsOn['popout/web'] = 3;
+    $address = fn (string $body) => preg_match('#\S*(?:%2F|/)v2-c-9\.ts\S*#', $body, $m) ? $m[0] : null;
+
+    // The next type's token arrives while another quality is numbering chunks.
+    Sleep::fake(syncWithCarbon: true);
+    $lock = Cache::lock('watch:live:chan:numbering:lock', 10);
+    $this->onToken = fn () => $lock->get();
+    $this->upstream = ['from' => 2, 'useq' => 502];
+    $first = ptfFetch();
+    $lock->release();
+    $this->onToken = null;
+    $this->travel(2)->seconds();
+    $second = ptfFetch();
+
+    expect($address($first))->not->toBeNull()->and($address($second))->toBe($address($first));
+});
+
 test('the final fallback warning is logged at most once an hour', function () {
     Log::spy();
     $types = app(PlayerTypes::class);
@@ -670,7 +804,7 @@ test('the final fallback warning is logged at most once an hour', function () {
     Log::shouldHaveReceived('warning')->once();
 });
 
-test('site/web showing ads is never skipped', function () {
+test('site/web showing ads is never skipped, only asked for a new session now and then', function () {
     Setting::set('twitch_player_types', 'site/web');
     $this->adsOn['site/web'] = true;
 
@@ -680,8 +814,27 @@ test('site/web showing ads is never skipped', function () {
 
     expect(substr_count($body, '#EXTINF'))->toBe(6)
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('site/web')
-        ->and(app(PlayerTypes::class)->switchedAt('chan'))->toBeNull()
-        ->and($this->tokenRequests)->toHaveCount(1);
+        ->and($this->tokenRequests)->toHaveCount(2);
+
+    $this->newSessionFree['site/web'] = true;
+    $this->travel(10)->seconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and($this->tokenRequests)->toHaveCount(3);
+});
+
+test('no new session is asked for once live chunks follow the ad', function () {
+    foreach (app(PlayerTypes::class)->list() as $entry) {
+        $this->adsOn[$entry] = true;
+    }
+    ptfFetch();
+    $this->tokenRequests = [];
+
+    foreach (app(PlayerTypes::class)->list() as $entry) {
+        $this->adsOn[$entry] = 1;
+    }
+    $this->travel(11)->seconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(7)
+        ->and($this->tokenRequests)->toBe([]);
 });
 
 test('a quality missing from the new type falls back to the closest lower one', function () {

@@ -101,18 +101,41 @@ final class LiveNumbering
         return $this->lastMs === null ? null : $this->next - 1;
     }
 
+    /** On some channels each session gives the same chunk a slightly different PDT: how far apart they can be, in ms. */
+    public static function tolerance(int $durMs): int
+    {
+        return min(500, intdiv($durMs, 2));
+    }
+
+    /** @return array{0: int, 1: int, 2: bool}|null */
+    private function known(int $ms, int $tolerance): ?array
+    {
+        if (isset($this->chunks[$ms])) {
+            return $this->chunks[$ms];
+        }
+        foreach ($this->chunks as $at => $chunk) {
+            if (abs($at - $ms) <= $tolerance) {
+                return $chunk;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * The numbers for the content chunk starting at $ms, assigning the next ones
      * if the channel has not seen it. Null when the channel's numbering has
      * already moved past it: it cannot be numbered without breaking the order.
      *
      * @param  bool  $disc  this quality saw a discontinuity right before it
+     * @param  ?int  $prevDurMs  duration of this quality's chunk before it: after a short one, the next starts close by
      * @return array{seq: int, cc: int, disc: bool}|null
      */
-    public function number(int $ms, int $durMs, bool $disc): ?array
+    public function number(int $ms, int $durMs, bool $disc, ?int $prevDurMs = null): ?array
     {
-        if (isset($this->chunks[$ms])) {
-            [$seq, $cc, $d] = $this->chunks[$ms];
+        $known = $this->known($ms, self::tolerance(min($durMs, $prevDurMs ?? $durMs)));
+        if ($known !== null) {
+            [$seq, $cc, $d] = $known;
 
             return ['seq' => $seq, 'cc' => $cc, 'disc' => $d];
         }

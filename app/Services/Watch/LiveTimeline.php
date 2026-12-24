@@ -157,27 +157,29 @@ final class LiveTimeline
             $ms = self::time($s->programDateTime);
 
             $seen = $ms !== null
-                ? ($lastMs !== null && $ms <= $lastMs)
+                ? ($lastMs !== null && $ms <= $lastMs + LiveNumbering::tolerance($prevDurMs))
                 : ($this->lastUseq !== null && $s->sequence <= $this->lastUseq);
             if ($seen) {
                 continue;
             }
 
-            $gap = $ms !== null && $lastMs !== null && $ms > $lastMs + $prevDurMs + 1000;
-
-            if ($ms !== null) {
-                $this->lastPdt = $s->programDateTime;
-                $lastMs = $ms;
-            }
             $this->lastUseq = $s->sequence;
-            $prevDurMs = (int) round($s->duration * 1000);
 
+            // An ad's PDT is not marked as seen: another session can still list the stream's own chunk for that time.
             if ($ads->isAd($s, $upstream->dateRanges, $titlesTrusted)) {
                 $this->pendingDisc = true;
 
                 continue;
             }
 
+            $gap = $ms !== null && $lastMs !== null && $ms > $lastMs + $prevDurMs + 1000;
+            if ($ms !== null) {
+                $this->lastPdt = $s->programDateTime;
+                $lastMs = $ms;
+            }
+            $prevDurMs = (int) round($s->duration * 1000);
+
+            // After an ad always: the session that fills the gap can time its chunks a little differently.
             $disc = $this->pendingDisc || $gap || $s->discontinuity;
             $this->pendingDisc = false;
 
@@ -213,6 +215,13 @@ final class LiveTimeline
         $this->ad = $ads->adBreak($upstream);
     }
 
+    /** The channel has gone offline: what is listed is all there will be. */
+    public function end(): void
+    {
+        $this->ended = true;
+        $this->ad = null;
+    }
+
     /** Hand a numbering nobody has used yet (new, or expired) our last chunk to carry on from. */
     private function seed(LiveNumbering $numbering): void
     {
@@ -233,7 +242,12 @@ final class LiveTimeline
         // What this quality saw before the chunk only speaks for the channel when
         // this quality holds the channel's latest chunk; otherwise the PDT decides.
         $followsChannel = $last !== null && isset($last['cc']) && $last['seq'] === $numbering->last();
-        $n = $numbering->number($ms, (int) round($s->duration * 1000), $s->discontinuity || ($disc && $followsChannel));
+        $n = $numbering->number(
+            $ms,
+            (int) round($s->duration * 1000),
+            $s->discontinuity || ($disc && $followsChannel),
+            $last === null ? null : (int) round($last['duration'] * 1000),
+        );
         if ($n === null) {
             // The channel has numbered past this chunk without it: leave it out.
             return;

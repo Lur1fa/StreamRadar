@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { atLeastViewers, formatUptime } from './format.ts';
+import { atLeastStreams, atLeastViewers, formatUptime } from './format.ts';
 
 test('uptime drops the hours it does not have', () => {
     const start = '2026-01-01T00:00:00Z';
@@ -12,4 +12,8 @@ test('uptime drops the hours it does not have', () => {
 
 test('a viewer limit reads the same everywhere', () => {
     assert.equal(atLeastViewers(1000), `${(1000).toLocaleString()}+ viewers`);
+});
+
+test('a count that may be higher says so', () => {
+    assert.equal(atLeastStreams(97), '97+ streams');
 });

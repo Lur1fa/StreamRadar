@@ -102,7 +102,12 @@ class CategoryController extends Controller
         $languages = self::languages($request);
         $tag = self::tag($request);
 
-        [$streams, $unavailable] = $this->fromTwitch($twitchDown, fn () => $this->streams($header['id'], $languages, $tag, null, Blacklist::for($user)));
+        $blacklist = Blacklist::for($user);
+
+        [$streams, $unavailable] = $this->fromTwitch($twitchDown, fn () => [
+            ...$this->streams($header['id'], $languages, $tag, null, $blacklist),
+            'total' => $this->twitch->categoryStreamCount($header['id'], $languages, $tag === null ? [] : [$tag], fn (array $stream) => ! $blacklist->blocks($stream)),
+        ]);
 
         return Inertia::render('Category', [
             ...$common,
@@ -122,8 +127,8 @@ class CategoryController extends Controller
      * A first page from Twitch, or an empty one flagged unavailable. Once the
      * category lookup has failed, Twitch is not asked again.
      *
-     * @param  \Closure(): array{items: list<array<string, mixed>>, cursor: ?string}  $fetch
-     * @return array{0: array{items: list<array<string, mixed>>, cursor: ?string}, 1: bool}
+     * @param  \Closure(): array{items: list<array<string, mixed>>, cursor: ?string, total?: array{count: int, more: bool}}  $fetch
+     * @return array{0: array{items: list<array<string, mixed>>, cursor: ?string, total?: array{count: int, more: bool}}, 1: bool}
      */
     private function fromTwitch(bool $twitchDown, \Closure $fetch): array
     {

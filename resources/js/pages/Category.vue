@@ -14,6 +14,7 @@ import { useDensity } from '@/composables/useDensity';
 import { useNow } from '@/composables/useNow';
 import { usePagedList } from '@/composables/usePagedList';
 import { clipPeriods, countLabel, describeFilters, sizedImage } from '@/utils';
+import { atLeastStreams } from '@/utils/format';
 import { getJson } from '@/utils/getJson';
 import type { CategoryDetail, ClipItem, GlobalFilters, LiveStream, Paged, KeptStream, StreamFilterValues, TagFilter } from '@/types';
 import CategoryFilters, { type CategorySettings } from '@/components/CategoryFilters.vue';
@@ -34,7 +35,8 @@ const props = defineProps<{
     slug?: string;
     name?: string | null;
     tab: 'streams' | 'clips';
-    streams?: Paged<LiveStream>;
+    /** `total` counts the whole list, not only this page; with `more`, Twitch has streams it doesn't list. */
+    streams?: Paged<LiveStream> & { total?: { count: number; more: boolean } };
     filters?: { languages: string[]; tag: string | null };
     availableLanguages?: string[];
     clips?: Paged<ClipItem>;
@@ -123,6 +125,11 @@ function applyLiveFilters(patch: StreamFilterValues) {
 }
 
 const liveValues = computed<StreamFilterValues>(() => ({ languages: languages.value, tag: tag.value }));
+const liveSummary = computed(() => {
+    const total = props.streams?.total;
+    if (!total || (total.more && !total.count)) return undefined;
+    return total.more ? atLeastStreams(total.count) : countLabel(total.count, 'stream');
+});
 const density = useDensity();
 
 // ---- Your matches / Filters ----
@@ -258,6 +265,7 @@ function retry() {
             :available-languages="availableLanguages ?? []"
             :default-languages="defaultLanguages ?? []"
             sort-note="Sorted by viewers, as on Twitch"
+            :summary="liveSummary"
             v-model:density="density"
             @change="applyLiveFilters"
         />

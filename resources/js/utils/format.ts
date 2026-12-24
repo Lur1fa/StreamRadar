@@ -5,6 +5,11 @@ export function atLeastViewers(count: number): string {
     return `${count.toLocaleString()}+ viewers`;
 }
 
+/** "100+ streams": the least there are, where Twitch doesn't list them all. */
+export function atLeastStreams(count: number): string {
+    return `${count.toLocaleString()}+ streams`;
+}
+
 /** How long ago something started: "3h 5m", "24m". */
 export function formatUptime(startedAt: string, now: number): string {
     const minutes = Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 60000));

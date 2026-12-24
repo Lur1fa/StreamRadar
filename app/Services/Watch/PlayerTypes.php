@@ -121,7 +121,7 @@ final class PlayerTypes
      * Skip a type for the channel for an hour. The final fallback is never
      * passed over, a failure only keeps it out of toRetry. The skip remembers why: one for an ad, or for a broken playlist
      * during a break, ends with the break (an ad skip below, see endCascade); one for a failure (a token or usher request)
-     * keeps its hour, unless the final fallback fails until any break must be over, see finalFailed.
+     * keeps its hour, unless the final fallback fails until any break must be over, see startOver.
      * When the channel lands on the final fallback with an ad skip among its
      * skips, a break has cascaded down the list.
      */
@@ -200,11 +200,17 @@ final class PlayerTypes
         if ($since === self::SKIP_AD) {
             Cache::put($this->cascadeKey($login), now()->getTimestamp(), self::SKIP_SECONDS);
         } elseif ($since !== null && now()->getTimestamp() - $since >= self::BREAK_SECONDS) {
-            foreach ($this->list() as $entry) {
-                Cache::forget($this->skipKey($login, $entry));
-            }
-            Cache::forget($this->cascadeKey($login));
+            $this->startOver($login);
         }
+    }
+
+    /** Forget every skip of the channel, so that it starts again from the first type. */
+    public function startOver(string $login): void
+    {
+        foreach ($this->list() as $entry) {
+            Cache::forget($this->skipKey($login, $entry));
+        }
+        Cache::forget($this->cascadeKey($login));
     }
 
     /**

@@ -58,11 +58,8 @@ class PlaybackService
             if (! $this->playerTypes->inCascade($login)) {
                 throw $e;
             }
-            $this->playerTypes->finalFailed($login);
-            if ($this->playerTypes->inCascade($login)) {
-                // The player asks again after a failure, but gives up after a refusal.
-                throw new TwitchUnavailable('Refused during an ad break', 0, $e);
-            }
+            // Without a session nobody waits for the end of the break: start with the first type, as for any channel.
+            $this->playerTypes->startOver($login);
 
             return $this->liveMaster($login, $refresh)['variants'];
         } catch (TwitchUnavailable $e) {

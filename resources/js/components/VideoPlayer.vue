@@ -818,6 +818,14 @@ const levelMode = computed(() => {
 });
 
 const waitsForAds = computed(() => adBreak.value !== null && loading.value && !failed.value);
+/** Said once, unlike the seconds in the notice. */
+const loadingStatus = computed(() => (!loading.value || failed.value ? '' : waitsForAds.value ? 'Ad break' : 'Loading video'));
+
+/** The video stats start below what else is in their corner. In a narrow player the ad notice is there too. */
+const statsTop = computed(() => {
+    const above = Number(showResumed.value) + Number(startedMuted.value);
+    return [['top-2', 'top-14', 'top-25'][above], waitsForAds.value && ['@max-[40rem]:top-14', '@max-[40rem]:top-25', '@max-[40rem]:top-36'][above]];
+});
 
 const letters = computed(() => prefs.value?.letter_shortcuts ?? true);
 usePlayerShortcuts({
@@ -912,7 +920,7 @@ onBeforeUnmount(() => {
             @error="onVideoError"
         ></video>
 
-        <p role="status" class="sr-only">{{ loading && !failed ? 'Loading video' : '' }}</p>
+        <p role="status" class="sr-only">{{ loadingStatus }}</p>
         <div v-if="loading && !failed && !waitsForAds" aria-hidden="true" class="absolute inset-0 flex items-center justify-center pointer-events-none">
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
         </div>
@@ -942,11 +950,11 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Only while the picture stands still: until then, what is loaded plays on. Below the buttons that can be in this corner. -->
-        <p role="status" :class="['absolute top-3 right-3 z-20 pointer-events-none beside:[section:has(>[data-chat-expand])_&]:top-14', !mini && (startedMuted || showStats) && '@max-[40rem]:top-14']">
-            <span v-if="adBreak && waitsForAds" data-ad-notice class="flex items-center gap-2 rounded-lg bg-zinc-900/95 px-3 py-1.5 text-sm @max-[28rem]:text-xs font-medium text-white tabular-nums shadow-lg ring-1 ring-white/10"><Loader2 class="w-4 h-4 animate-spin" aria-hidden="true" />{{ adLabel(adBreak) }}</span>
+        <p :class="['absolute top-3 right-3 z-20 pointer-events-none beside:[section:has(>[data-chat-expand])_&]:top-14', !mini && startedMuted && '@max-[40rem]:top-14']">
+            <span v-if="adBreak && waitsForAds" data-ad-notice class="flex items-center gap-2 rounded-lg bg-zinc-900/95 px-3 py-1.5 text-sm @max-[28rem]:text-xs @max-[16rem]:py-0.5 @max-[16rem]:leading-none font-medium text-white tabular-nums shadow-lg ring-1 ring-white/10"><Loader2 class="w-4 h-4 animate-spin" aria-hidden="true" />{{ adLabel(adBreak) }}</span>
         </p>
 
-        <VideoStats v-if="showStats && !mini" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
+        <VideoStats v-if="showStats && !mini" :class="statsTop" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
 
         <div v-if="failed" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
             <p class="text-sm font-medium">{{ failure?.message }}</p>

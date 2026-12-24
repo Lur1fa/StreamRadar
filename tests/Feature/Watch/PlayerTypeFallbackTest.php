@@ -49,8 +49,9 @@ beforeEach(function () {
     $this->usherStatusFor = [];
     /** @var array<string, list<string>> variants usher leaves out, per 'type/platform' */
     $this->usherOmit = [];
-    /** @var array<string, int> media playlist requests to answer 500, per 'type/platform' */
+    /** @var array<string, int> media playlist requests to fail, per 'type/platform' */
     $this->playlistFail = [];
+    $this->playlistFailStatus = 500;
     /** @var array<string, int> added to the upstream media sequence, per 'type/platform' */
     $this->useqShift = [];
 
@@ -111,7 +112,7 @@ beforeEach(function () {
             if (($this->playlistFail[$entry] ?? 0) > 0) {
                 $this->playlistFail[$entry]--;
 
-                return Http::response('nope', 500);
+                return Http::response('nope', $this->playlistFailStatus);
             }
             if (isset($this->playlistBody[$entry])) {
                 return Http::response($this->playlistBody[$entry]);
@@ -714,10 +715,16 @@ test('a type whose token fails during a break on every type is not asked again f
     }
 
     expect(array_map(fn ($t) => "{$t['player_type']}/{$t['platform']}", $this->tokenRequests))
-        ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', ...array_fill(0, 4, 'site/web')])
+        ->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', ...array_fill(0, 6, 'site/web')])
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('site/web')
         ->and(Cache::has('twitch_gql_circuit_open'))->toBeFalse();
 });
+
+/** @return list<string> the types asked for a token */
+function ptfAsked(): array
+{
+    return array_map(fn (array $t) => "{$t['player_type']}/{$t['platform']}", test()->tokenRequests);
+}
 
 /** A break on every type that the channel has already met. */
 function ptfBreakOnEveryType(): void
@@ -754,20 +761,110 @@ test('a new session without a usable playlist is passed over during a break', fu
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/web');
 })->with(['failed' => null, 'unreadable' => 'nope', 'empty' => "#EXTM3U\n#EXT-X-TARGETDURATION:2\n"]);
 
-test('a round of new sessions ends after some seconds', function () {
+test('a round of new sessions that takes too long goes on in the next request', function () {
     ptfBreakOnEveryType();
+    $this->newSessionFree['frontpage/ios'] = true;
     $this->tokenSeconds = 3;
     ptfFetch();
+    expect(ptfAsked())->toBe(['popout/web', 'frontpage/web']);
 
-    expect($this->tokenRequests)->toHaveCount(2);
+    $this->travel(1100)->milliseconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(ptfAsked())->toBe(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'])
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/ios');
 });
 
-test('the ad break is known when the playlist of the next type fails', function () {
-    $this->adsOn['popout/web'] = true;
-    $this->playlistFail['frontpage/web'] = 1;
+test('a type that fails or is refused does not end a round of new sessions', function () {
+    ptfBreakOnEveryType();
+    $this->tokenStatus['popout/web'] = 500;
+    $this->tokenForbidden['frontpage/web'] = 'closed';
+    $this->newSessionFree['popout/ios'] = true;
 
-    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(6);
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/ios');
+
+    // Both are left alone for an hour, also after the break.
+    app(PlayerTypes::class)->endCascade('chan');
+    expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/ios');
+});
+
+test('a channel that refuses every new session during a break loses no type', function () {
+    ptfBreakOnEveryType();
+    foreach (app(PlayerTypes::class)->list() as $entry) {
+        $this->tokenForbidden[$entry] = 'closed';
+    }
+    ptfFetch();
+    expect($this->tokenRequests)->toHaveCount(5);
+
+    $this->tokenForbidden = [];
+    $this->travel(11)->seconds();
+    ptfFetch();
+    expect($this->tokenRequests)->toHaveCount(10);
+});
+
+test('a channel that goes offline during a round of new sessions ends the round', function () {
+    ptfBreakOnEveryType();
+    $this->usherStatus = 404;
+
+    expect(ptfFetch())->not->toContain('#EXT-X-ENDLIST') // the session that plays tells when it is over
+        ->and(ptfAsked())->toBe(['popout/web'])
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('site/web');
+});
+
+test('the ad break is known when no other type can be used', function (int $status) {
+    Setting::set('twitch_player_types', 'popout/web,site/web');
+    $this->adsOn['popout/web'] = true;
+    $this->playlistFail['site/web'] = 9;
+    $this->playlistFailStatus = $status;
+    // Only a playlist that answers 403 makes the server ask for a third token.
+    $this->onToken = function () {
+        if (count($this->tokenRequests) === 3) {
+            $this->tokenForbidden['site/web'] = 'closed';
+        }
+    };
+
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(6)
+        ->and($this->tokenRequests)->toHaveCount($status === 403 ? 3 : 2);
     $this->getJson('/watch/live/chan/state')->assertJsonPath('ad_break.remaining', 0);
+})->with(['failed' => 500, 'refused' => 403]);
+
+test('a type whose playlist cannot be used is passed over when another type shows an ad', function (?string $body) {
+    $this->adsOn['popout/web'] = true;
+    if ($body === null) {
+        $this->playlistFail['frontpage/web'] = 9;
+    } else {
+        $this->playlistBody['frontpage/web'] = $body;
+    }
+
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/ios');
+
+    // It is used again after the break, like a type that showed an ad.
+    app(PlayerTypes::class)->endCascade('chan');
+    expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/web');
+})->with(['failed' => null, 'unreadable' => 'nope', 'empty' => "#EXTM3U\n#EXT-X-TARGETDURATION:2\n"]);
+
+test('a type without sound only is passed over when another type shows an ad', function () {
+    $this->usherOmit['frontpage/web'] = ['audio_only'];
+    ptfFetch('audio_only');
+    $this->adsOn['popout/web'] = true;
+    $this->travel(1100)->milliseconds();
+
+    expect(substr_count(ptfFetch('audio_only'), '#EXTINF'))->toBe(8)
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/ios');
+});
+
+test('a type that a request had no time left for is passed over by the next one if its playlist fails', function () {
+    $this->adsOn['popout/web'] = $this->adsOn['frontpage/web'] = true;
+    $this->playlistFail['popout/ios'] = 9;
+    $this->tokenSeconds = 3;
+    ptfFetch();
+    expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/ios');
+
+    $this->travel(1100)->milliseconds();
+    $this->tokenSeconds = 0;
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/ios');
 });
 
 test('chunks listed before another quality got in the way keep their address', function () {

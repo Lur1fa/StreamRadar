@@ -188,17 +188,31 @@ final class PlayerTypes
     /**
      * Begin a round: the types to ask for a new session while the final fallback shows a break, itself included; none
      * if the last round began less than some seconds ago. Twitch decides per session whether it gets the break, so a new one is often free
-     * of it.
+     * of it. What the last round had no time for comes first, without a wait.
      *
      * @return list<string>
      */
     public function toRetry(string $login): array
     {
+        $left = Cache::pull($this->retryNextKey($login));
+        if (is_array($left)) {
+            return $left;
+        }
         if (! Cache::add($this->retryKey($login), true, self::RETRY_SECONDS)) {
             return [];
         }
 
         return Cache::has($this->skipKey($login, self::FINAL)) ? $this->adSkips($login) : [...$this->adSkips($login), self::FINAL];
+    }
+
+    /**
+     * The round ran out of time before these types: the next request goes on with them.
+     *
+     * @param  list<string>  $entries
+     */
+    public function retryNext(string $login, array $entries): void
+    {
+        Cache::put($this->retryNextKey($login), $entries, self::RETRY_SECONDS);
     }
 
     /** A new session of the type is free of the break: the type is used again. */
@@ -259,5 +273,10 @@ final class PlayerTypes
     private function retryKey(string $login): string
     {
         return "watch:live:{$login}:retry:{$this->generation()}";
+    }
+
+    private function retryNextKey(string $login): string
+    {
+        return "watch:live:{$login}:retry-next:{$this->generation()}";
     }
 }

@@ -165,7 +165,10 @@ class LivePlaylistService
      */
     private function update(string $login, string $variant, LiveTimeline $timeline, float $switchUntil): void
     {
-        [$upstream, $source] = $this->fetch($login, $variant);
+        // The last request can have moved to a type, during a break, whose playlist it had no time for.
+        [$upstream, $source] = $timeline->adBreak() === null
+            ? $this->fetch($login, $variant)
+            : $this->fetchUsable($login, $variant, $switchUntil);
         $tried = [];
         while ($upstream !== null) {
             if ($upstream->ended) {
@@ -193,12 +196,42 @@ class LivePlaylistService
                 if (in_array($this->playback->liveMaster($login)['source'], $tried, true)) {
                     return;
                 }
-                [$upstream, $source] = $this->fetch($login, $variant);
+                [$upstream, $source] = $this->fetchUsable($login, $variant, $switchUntil);
             } catch (ChannelOffline|PlaybackForbidden|TwitchUnavailable) {
                 return; // What was read stays; the next poll tries again.
             }
         }
         $timeline->end();
+    }
+
+    /**
+     * Like fetch, for the type a channel moves to during a break: one whose playlist fails or lists nothing is passed
+     * over like one that shows an ad, or it would hold the channel although a later type can be free of the break.
+     *
+     * @return array{0: ?MediaPlaylist, 1: ?string}
+     *
+     * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable the last type's failure
+     */
+    private function fetchUsable(string $login, string $variant, float $until): array
+    {
+        while (true) {
+            try {
+                [$upstream, $source] = $this->fetch($login, $variant);
+                if ($upstream === null || $upstream->segments !== []) {
+                    return [$upstream, $source];
+                }
+                $failure = new TwitchUnavailable('Media playlist lists nothing');
+            } catch (ChannelOffline|TwitchUnavailable $e) {
+                $failure = $e;
+            }
+
+            // Any other source is a cached master that stands in while every type fails.
+            $source = $this->playback->liveSource($login);
+            if ($source === null || $source === PlayerTypes::FINAL || $source !== $this->playerTypes->active($login) || $this->now() >= $until) {
+                throw $failure;
+            }
+            $this->playerTypes->switchFrom($login, $source, 'has no usable playlist ('.Redactor::message($failure->getMessage()).')', ad: true);
+        }
     }
 
     /**
@@ -212,23 +245,41 @@ class LivePlaylistService
      */
     private function withoutAds(string $login, string $variant, array $tried, float $until): ?MediaPlaylist
     {
-        foreach (array_diff($this->playerTypes->toRetry($login), $tried) as $entry) {
+        $entries = array_values(array_diff($this->playerTypes->toRetry($login), $tried));
+        /** @var array<string, string> $refused refused types (=> why), skipped once a later type answers */
+        $refused = [];
+        $failed = false;
+
+        foreach ($entries as $i => $entry) {
             if ($this->now() >= $until) {
+                $this->playerTypes->retryNext($login, array_slice($entries, $i));
                 break;
             }
             try {
                 $master = $this->playback->newMaster($login, $entry);
             } catch (GqlCircuitOpen) {
                 break;
-            } catch (PlaybackForbidden|TwitchUnavailable $e) {
-                $this->playerTypes->skip($login, $entry, ad: false);
-                $why = ($e instanceof PlaybackForbidden ? 'was refused' : 'could not be fetched').' ('.Redactor::message($e->getMessage()).')';
-                Log::info("Player type {$entry} {$why} on {$login}; staying on ".PlayerTypes::FINAL);
-                break; // Failures in a row open the circuit breaker for the whole app.
+            } catch (PlaybackForbidden $e) {
+                $refused[$entry] = 'was refused ('.Redactor::message($e->getMessage()).')';
+
+                continue;
+            } catch (TwitchUnavailable $e) {
+                $this->skipInBreak($login, $entry, 'could not be fetched ('.Redactor::message($e->getMessage()).')');
+                if ($failed) {
+                    break; // Failures in a row open the circuit breaker for the whole app.
+                }
+                $failed = true;
+
+                continue;
             }
             if ($master === null) {
                 break;
             }
+            foreach ($refused as $type => $why) {
+                $this->skipInBreak($login, $type, $why);
+            }
+            $refused = [];
+            $failed = false;
 
             try {
                 $response = $this->playback->get($this->variantUrl($master['variants'], $variant));
@@ -245,6 +296,12 @@ class LivePlaylistService
         }
 
         return null;
+    }
+
+    private function skipInBreak(string $login, string $entry, string $why): void
+    {
+        $this->playerTypes->skip($login, $entry, ad: false);
+        Log::info("Player type {$entry} {$why} on {$login}; staying on ".PlayerTypes::FINAL);
     }
 
     /**

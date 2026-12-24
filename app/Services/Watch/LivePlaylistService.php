@@ -211,7 +211,7 @@ class LivePlaylistService
      *
      * @return array{0: ?MediaPlaylist, 1: ?string}
      *
-     * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable the last type's failure
+     * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable when no type is left, the time is up, or another request has changed the type
      */
     private function fetchUsable(string $login, string $variant, float $until): array
     {
@@ -267,14 +267,14 @@ class LivePlaylistService
 
                 continue;
             } catch (TwitchUnavailable $e) {
-                $this->skipInBreak($login, $entry, 'could not be fetched ('.Redactor::message($e->getMessage()).')');
+                $this->skipInBreak($login, $entry, 'could not be fetched ('.Redactor::message($e->getMessage()).')', 'staying on '.PlayerTypes::FINAL);
                 break; // Failures in a row open the circuit breaker for the whole app.
             }
             if ($master === null) {
                 break;
             }
             foreach ($refused as $type => $why) {
-                $this->skipInBreak($login, $type, $why);
+                $this->skipInBreak($login, $type, $why, 'asking the next type');
             }
             $refused = [];
 
@@ -295,10 +295,10 @@ class LivePlaylistService
         return null;
     }
 
-    private function skipInBreak(string $login, string $entry, string $why): void
+    private function skipInBreak(string $login, string $entry, string $why, string $next): void
     {
         $this->playerTypes->skip($login, $entry, ad: false);
-        Log::info("Player type {$entry} {$why} on {$login}; staying on ".PlayerTypes::FINAL);
+        Log::info("Player type {$entry} {$why} on {$login}; {$next}");
     }
 
     /**
@@ -307,7 +307,7 @@ class LivePlaylistService
      * master. The final fallback is never passed over; it tells when a cascade (a
      * break that skipped every type) is over. The ad skips are forgotten then,
      * so the next break starts from the top of the list again, while types
-     * skipped for failing keep their hour. Ad chunks are still removed on ingest.
+     * skipped for a failed token or usher request keep their hour. Ad chunks are still removed on ingest.
      */
     private function followAds(string $login, string $source, bool $hasAd): void
     {

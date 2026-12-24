@@ -100,6 +100,21 @@ test('the last row of the video stats can be read above the controls, also by ke
     expect(await page.getByRole('slider', { name: 'Volume' }).inputValue()).toBe(volume);
 });
 
+test('Up and Down scroll the mod log and leave the volume alone', async ({ page }) => {
+    await new FakeChannel().serve(page);
+    await page.goto('/?chat=log');
+    await expectPlaying(page);
+    const volume = await page.getByRole('slider', { name: 'Volume' }).inputValue();
+    const log = page.getByRole('region', { name: 'Mod log' });
+
+    await log.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => log.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await page.keyboard.press('ArrowUp');
+    expect(await page.getByRole('slider', { name: 'Volume' }).inputValue()).toBe(volume);
+});
+
 test('a live stream can be rewound and brought back to live', async ({ page }) => {
     const channel = new FakeChannel();
     await open(page, channel);

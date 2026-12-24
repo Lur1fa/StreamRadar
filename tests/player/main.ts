@@ -2,6 +2,7 @@ import '../../resources/css/app.css';
 import { createApp, defineComponent, h, ref, type DefineComponent } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
 import FloatingVue from 'floating-vue';
+import ModLogPanel from '@/components/ModLogPanel.vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
 
@@ -13,7 +14,10 @@ function asked() {
     return { src: '/watch/live/test/master.m3u8', live: true };
 }
 
-/** The player, as wide as `?width` says or with `?chat` beside or above a chat, and whether it said that the channel is offline. */
+/** More than the panel can show at once. */
+const modLog = Array.from({ length: 60 }, (_, i) => ({ kind: 'ban' as const, login: `viewer${i}`, duration: null, text: null, ts: 0 }));
+
+/** The player, as wide as `?width` says or with `?chat` beside or above a chat (`?chat=log`: its mod log), and whether it said that the channel is offline. */
 const PlayerPage = defineComponent({
     setup() {
         const offline = ref(false);
@@ -24,7 +28,9 @@ const PlayerPage = defineComponent({
         if (query.has('chat')) {
             return () => h(WatchLayout, { active: true }, {
                 player,
-                chat: ({ collapse }: { collapse: () => void }) => h('button', { onClick: collapse }, 'Collapse'),
+                chat: ({ collapse }: { collapse: () => void }) => query.get('chat') === 'log'
+                    ? h('div', { class: 'relative h-full' }, h(ModLogPanel, { entries: modLog }))
+                    : h('button', { onClick: collapse }, 'Collapse'),
             });
         }
 

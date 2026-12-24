@@ -63,7 +63,7 @@ const { player: prefs } = usePrefs();
 
 /** The live ad-break state sits next to the master playlist: .../master.m3u8 -> .../state. */
 const stateUrl = () => props.src.replace(/master\.m3u8$/, 'state');
-const { adBreak, source, switching, startPolling, stopPolling } = useLiveState(stateUrl);
+const { adBreak, source, startPolling, stopPolling } = useLiveState(stateUrl);
 
 /** The live stream plays from its running recording. */
 const rewound = ref(false);
@@ -818,8 +818,9 @@ const levelMode = computed(() => {
 
 const adLabel = computed(() => adBreak.value === null
     ? ''
-    : switching.value ? 'Ad break, switching to backup stream'
     : adBreak.value.remaining === null ? 'Ad break' : `Ad break, back in about ${adBreak.value.remaining} s`);
+
+const waitsForAds = computed(() => adLabel.value !== '' && loading.value && !failed.value);
 
 const letters = computed(() => prefs.value?.letter_shortcuts ?? true);
 usePlayerShortcuts({
@@ -915,7 +916,7 @@ onBeforeUnmount(() => {
         ></video>
 
         <p role="status" class="sr-only">{{ loading && !failed ? 'Loading video' : '' }}</p>
-        <div v-if="loading && !failed" aria-hidden="true" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div v-if="loading && !failed && !waitsForAds" aria-hidden="true" class="absolute inset-0 flex items-center justify-center pointer-events-none">
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
         </div>
 
@@ -943,9 +944,10 @@ onBeforeUnmount(() => {
             >Muted by Twitch until {{ clock(mutedPart.end) }}</span>
         </div>
 
-        <div v-if="adLabel && !failed" class="absolute inset-0 flex items-center justify-center bg-black/50 pointer-events-none" role="status">
-            <span class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium text-center">{{ adLabel }}</span>
-        </div>
+        <!-- Only while the picture stands still: until then, what is loaded plays on. Below the buttons that can be in this corner. -->
+        <p role="status" :class="['absolute top-3 right-3 z-20 pointer-events-none beside:[section:has(>[data-chat-expand])_&]:top-14', !mini && (startedMuted || showStats) && '@max-[40rem]:top-14']">
+            <span v-if="waitsForAds" data-ad-notice class="flex items-center gap-2 rounded-lg bg-zinc-900/95 px-3 py-1.5 text-sm @max-[28rem]:text-xs font-medium text-white tabular-nums shadow-lg ring-1 ring-white/10"><Loader2 class="w-4 h-4 animate-spin" aria-hidden="true" />{{ adLabel }}</span>
+        </p>
 
         <VideoStats v-if="showStats && !mini" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
 

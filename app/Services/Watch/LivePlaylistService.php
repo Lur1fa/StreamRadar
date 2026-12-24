@@ -216,7 +216,7 @@ class LivePlaylistService
     {
         while (true) {
             try {
-                [$upstream, $source] = $this->fetch($login, $variant);
+                [$upstream, $source] = $this->fetch($login, $variant, $from);
                 if ($upstream === null || $upstream->segments !== [] || $upstream->ended || $source === PlayerTypes::FINAL) {
                     return [$upstream, $source];
                 }
@@ -225,12 +225,12 @@ class LivePlaylistService
                 $failure = $e;
             }
 
-            // Any other source is a cached master that stands in while every type fails.
-            $source = $this->playback->liveSource($login);
-            if ($source === null || $source === PlayerTypes::FINAL || $source !== $this->playerTypes->active($login)) {
+            // Without a type, no playlist was asked for. One that isn't active stands in while every type fails, or
+            // another quality has already switched away from it.
+            if ($from === null || $from === PlayerTypes::FINAL || $from !== $this->playerTypes->active($login)) {
                 throw $failure;
             }
-            $this->playerTypes->switchFrom($login, $source, 'has no usable playlist ('.Redactor::message($failure->getMessage()).')', ad: true);
+            $this->playerTypes->switchFrom($login, $from, 'has no usable playlist ('.Redactor::message($failure->getMessage()).')', ad: true);
             if ($this->now() >= $until) {
                 throw $failure; // The next request goes on with the type after it.
             }
@@ -356,27 +356,32 @@ class LivePlaylistService
      * The upstream media playlist and the player type of the master it came
      * from, or [null, null] when the channel has gone offline.
      *
+     * @param  ?string  $from  set to the type whose playlist was read last, also when that fails; null if none was asked for
      * @return array{0: ?MediaPlaylist, 1: ?string}
      *
      * @throws ChannelOffline when the channel has no variant of this kind
      * @throws TwitchUnavailable when the playlist cannot be fetched or read
      */
-    private function fetch(string $login, string $variant): array
+    private function fetch(string $login, string $variant, ?string &$from = null): array
     {
+        $from = null;
         try {
             $master = $this->playback->liveMaster($login);
         } catch (ChannelOffline) {
             return [null, null];
         }
+        $from = $master['source'];
         $response = $this->playback->get($this->variantUrl($master['variants'], $variant));
 
         if (in_array($response->status(), [403, 404, 410], true)) {
             // The token behind the variant URL has expired or the stream restarted.
+            $from = null;
             try {
                 $master = $this->playback->liveMaster($login, refresh: true);
             } catch (ChannelOffline) {
                 return [null, null];
             }
+            $from = $master['source'];
             $response = $this->playback->get($this->variantUrl($master['variants'], $variant));
         }
 

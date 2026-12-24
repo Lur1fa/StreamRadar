@@ -116,8 +116,8 @@ final class PlayerTypes
 
     /**
      * Skip a type for the channel for an hour. The final fallback is never
-     * passed over, a failure only keeps it out of toRetry. The skip remembers why: one for an ad ends with the break (see
-     * endCascade); one for a failure (a token or usher request) keeps its hour.
+     * passed over, a failure only keeps it out of toRetry. The skip remembers why: one for an ad, or for a broken playlist
+     * during a break, ends with the break (see endCascade); one for a failure (a token or usher request) keeps its hour.
      * When the channel lands on the final fallback with an ad skip among its
      * skips, a break has cascaded down the list.
      */
@@ -144,7 +144,7 @@ final class PlayerTypes
      * list may need updating.
      *
      * @param  string  $why  e.g. "showed an ad"; nothing from Twitch unredacted
-     * @param  bool  $ad  the type showed an ad (rather than failing)
+     * @param  bool  $ad  the skip ends with the break (rather than after an hour)
      * @return string the channel's new active type
      */
     public function switchFrom(string $login, string $from, string $why, bool $ad): string

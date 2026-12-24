@@ -75,7 +75,7 @@ final class AdDetector
         $rangeEnd = self::time($range->startDate) + self::ms($range->duration);
         $lastEnd = self::time($last->programDateTime) + self::ms($last->duration);
 
-        $numbered = $range->podPosition !== null && $range->podLength !== null && $range->podPosition >= 0 && $range->podPosition < $range->podLength;
+        $numbered = $range->podPosition !== null && $range->podLength !== null && $range->podPosition < $range->podLength;
 
         return [
             'remaining' => max(0, intdiv($rangeEnd - $lastEnd + 999, 1000)),

@@ -82,12 +82,17 @@ final readonly class MediaPlaylist
                     $a['CLASS'] ?? '',
                     $a['START-DATE'] ?? '',
                     isset($a['DURATION']) ? (float) $a['DURATION'] : null,
-                    isset($a['X-TV-TWITCH-AD-POD-POSITION']) ? (int) $a['X-TV-TWITCH-AD-POD-POSITION'] : null,
-                    isset($a['X-TV-TWITCH-AD-POD-LENGTH']) ? (int) $a['X-TV-TWITCH-AD-POD-LENGTH'] : null,
+                    self::integer($a['X-TV-TWITCH-AD-POD-POSITION'] ?? ''),
+                    self::integer($a['X-TV-TWITCH-AD-POD-LENGTH'] ?? ''),
                 );
             }
         }
 
         return new self($targetDuration, $mediaSequence, $ended, $mapUri, $segments, $dateRanges, $playlistType);
+    }
+
+    private static function integer(string $value): ?int
+    {
+        return ctype_digit($value) ? (int) $value : null;
     }
 }

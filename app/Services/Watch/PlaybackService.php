@@ -52,8 +52,13 @@ class PlaybackService
      */
     public function liveVariants(string $login, bool $refresh = false): array
     {
+        if ($refresh) {
+            // The connection test only looks: others may be watching the cached session.
+            return $this->liveMaster($login, refresh: true)['variants'];
+        }
+
         try {
-            return $this->liveMaster($login, $refresh)['variants'];
+            return $this->liveMaster($login)['variants'];
         } catch (PlaybackForbidden $e) {
             if (! $this->playerTypes->inCascade($login)) {
                 throw $e;
@@ -61,7 +66,7 @@ class PlaybackService
             // Without a session nobody waits for the end of the break: start with the first type, as for any channel.
             $this->playerTypes->startOver($login);
 
-            return $this->liveMaster($login, $refresh)['variants'];
+            return $this->liveMaster($login)['variants'];
         } catch (TwitchUnavailable $e) {
             $this->playerTypes->finalFailed($login);
 

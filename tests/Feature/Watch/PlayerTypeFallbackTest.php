@@ -3,6 +3,7 @@
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Watch\LivePlaylistService;
+use App\Services\Watch\PlaybackForbidden;
 use App\Services\Watch\PlaybackService;
 use App\Services\Watch\PlayerTypes;
 use Carbon\CarbonImmutable;
@@ -1138,6 +1139,15 @@ test('a failed token of the last type asks for no further one while an older ses
         ptfFetch();
     }
     expect(array_unique(ptfAsked()))->toBe(['site/web']);
+});
+
+test('a refused refresh of the master leaves a running break alone', function () {
+    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    $this->tokenForbidden['site/web'] = 'UNAUTHORIZED_ENTITLEMENTS';
+    ptfFetch();
+
+    expect(fn () => app(PlaybackService::class)->liveVariants('chan', refresh: true))->toThrow(PlaybackForbidden::class)
+        ->and(app(PlayerTypes::class)->inCascade('chan'))->toBeTrue();
 });
 
 test('a refusal is shown once the break must be over', function () {

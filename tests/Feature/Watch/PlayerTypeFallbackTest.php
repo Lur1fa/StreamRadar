@@ -2,6 +2,7 @@
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Watch\LivePlaylistService;
 use App\Services\Watch\PlaybackService;
 use App\Services\Watch\PlayerTypes;
 use Carbon\CarbonImmutable;
@@ -1032,10 +1033,13 @@ test('viewers wait while the last type is refused during a break', function () {
 
     foreach (range(1, 4) as $_) {
         $this->travel(4)->seconds();
-        expect(ptfFetch())->toBe($before);
+        expect(ptfFetch())->toBe($before)
+            ->and(app(LivePlaylistService::class)->state('chan')['ad_break'])->not->toBeNull();
     }
-    // Another quality has nothing to show yet.
-    $this->get('/watch/live/chan/1080p60.m3u8')->assertStatus(503);
+    // Another quality has nothing to show yet, and its player waits as well.
+    foreach (range(1, 2) as $_) {
+        expect(ptfFetch('1080p60'))->not->toContain('#EXTINF');
+    }
 
     $this->newSessionFree['popout/web'] = true;
     $this->travel(10)->seconds();

@@ -135,7 +135,7 @@ class LivePlaylistService
         $failedUntil = is_array($entry) && is_numeric($entry['failed_until'] ?? null) ? (float) $entry['failed_until'] : 0.0;
         if ($now < $failedUntil) {
             // Negative cache: the last attempt failed moments ago; do not hammer upstream.
-            if ($timeline->isEmpty()) {
+            if ($timeline->isEmpty() && ! $this->playerTypes->inCascade($login)) {
                 throw new TwitchUnavailable('Upstream recently failed');
             }
 
@@ -154,6 +154,12 @@ class LivePlaylistService
                 'failed_until' => $now + self::FAILURE_BACKOFF,
                 'timeline' => $timeline->toState(),
             ]);
+            if ($this->playerTypes->inCascade($login)) {
+                // The player waits with the notice. After an error it would give up before the break is over.
+                Cache::put("watch:live:{$login}:ad", $timeline->adBreak() ?? Cache::get("watch:live:{$login}:ad") ?? ['remaining' => null], self::AD_TTL);
+
+                return $timeline;
+            }
             if ($timeline->isEmpty()) {
                 throw $e;
             }

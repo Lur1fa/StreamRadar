@@ -884,6 +884,18 @@ test('a type that a request had no time left for is passed over by the next one 
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/ios');
 });
 
+test('a broken type that a request for another quality moved to is passed over too', function () {
+    $this->adsOn['popout/web'] = $this->adsOn['frontpage/web'] = true;
+    $this->playlistFail['popout/ios'] = 9;
+    $this->tokenSeconds = 3;
+    ptfFetch();
+
+    $this->travel(1100)->milliseconds();
+    $this->tokenSeconds = 0;
+    expect(substr_count(ptfFetch('1080p60'), '#EXTINF'))->toBe(8)
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/ios');
+});
+
 test('one request does not wait for several types whose playlists fail slowly', function () {
     $this->adsOn['popout/web'] = true;
     $this->playlistFail = ['frontpage/web' => 9, 'popout/ios' => 9];

@@ -165,8 +165,9 @@ class LivePlaylistService
      */
     private function update(string $login, string $variant, LiveTimeline $timeline, float $switchUntil): void
     {
-        // The last request can have moved to a type, during a break, whose playlist it had no time for.
-        [$upstream, $source] = $timeline->adBreak() === null
+        // The last request can have moved to a type, during a break, whose playlist it had no time for. It can have been
+        // for another quality.
+        [$upstream, $source] = $timeline->adBreak() === null && Cache::get("watch:live:{$login}:ad") === null
             ? $this->fetch($login, $variant)
             : $this->fetchUsable($login, $variant, $switchUntil);
         $tried = [];

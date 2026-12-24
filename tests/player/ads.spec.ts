@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { FakeChannel } from './fakeChannel';
+import { FakeRecording } from './fakeVideo';
 import { expectPlaying } from './playback';
 
 test('a stream goes on by itself after an ad break', async ({ page }) => {
@@ -85,22 +86,67 @@ test('the ad notice leaves the button for the sound free in a narrow player', as
     await expectApart(page.locator('[data-ad-notice]'), page.getByRole('button', { name: 'Turn on sound' }));
 });
 
-for (const width of [343, 480]) {
-    test(`the ad notice leaves the video stats free in a player ${width} px wide`, async ({ page }) => {
-        await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
-        const channel = new FakeChannel(0);
-        channel.startAds();
-        await channel.serve(page);
-        await page.goto(`/?width=${width}`);
-
-        await expect(page.locator('[data-ad-notice]')).toBeVisible();
-        const stats = page.getByRole('group', { name: 'Video stats' });
-        await expectApart(page.locator('[data-ad-notice]'), stats);
-        // What doesn't fit can be scrolled to.
-        await stats.getByText('Source').scrollIntoViewIfNeeded();
-        await expect(stats.getByText('Source')).toBeInViewport({ ratio: 0.9 });
-    });
+/** At every width and text size, nothing in the corner covers anything else, and each row of the video stats can be read. */
+async function expectCornerApart(page: Page, others: string[]) {
+    const stats = page.getByRole('group', { name: 'Video stats' });
+    const boxes = [...others.map((other) => page.locator(other)), stats];
+    for (const width of [320, 343, 412, 480, 640]) {
+        for (const text of [16, 24, 32]) {
+            await test.step(`${width} px wide with ${text} px text`, async () => {
+                await page.evaluate(([w, t]) => {
+                    document.querySelector('main')!.style.width = `${w}px`;
+                    document.documentElement.style.fontSize = `${t}px`;
+                }, [width, text]);
+                for (const [i, box] of boxes.entries()) for (const other of boxes.slice(i + 1)) await expectApart(box, other);
+                for (const row of await stats.locator('dt').all()) {
+                    // The values change each second, and a longer one above moves the row away again.
+                    await expect(async () => {
+                        await row.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+                        await expect(row).toBeInViewport({ ratio: 0.5, timeout: 100 });
+                    }).toPass({ timeout: 5_000 });
+                }
+                await boxes[0].evaluate((el) => el.scrollIntoView());
+            });
+        }
+    }
 }
+
+test('the ad notice, the button for the sound and the video stats leave each other free', async ({ page }) => {
+    await refuseSound(page);
+    await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
+    const channel = new FakeChannel(0);
+    channel.startAds();
+    await channel.serve(page);
+    await page.goto('/');
+
+    await expect(page.locator('[data-ad-notice]')).toBeVisible();
+    await expectCornerApart(page, ['[data-unmute]', '[data-ad-notice]']);
+});
+
+test('the note about resuming, the button for the sound and the video stats leave each other free', async ({ page }) => {
+    await refuseSound(page);
+    await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=50&resumed');
+
+    await expect(page.locator('[data-unmute]')).toBeVisible();
+    await expectCornerApart(page, ['[data-resumed]', '[data-unmute]']);
+});
+
+test('the ad notice leaves the video stats free beside the button for the chat', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 360 });
+    await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
+    const channel = new FakeChannel(0);
+    channel.startAds();
+    await channel.serve(page);
+    await page.goto('/?chat');
+    await page.getByRole('button', { name: 'Collapse' }).click();
+
+    const notice = page.locator('[data-ad-notice]');
+    await expect(notice).toBeVisible();
+    await expectApart(notice, page.getByRole('button', { name: 'Show chat' }));
+    await expectApart(notice, page.getByRole('group', { name: 'Video stats' }));
+});
 
 test('the ad notice fits into a very narrow player with text twice as large', async ({ page }) => {
     await refuseSound(page);

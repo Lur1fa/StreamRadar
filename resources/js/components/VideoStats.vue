@@ -70,18 +70,16 @@ onBeforeUnmount(() => clearInterval(timer));
 </script>
 
 <template>
-    <!-- The parent sets the upper edge. From there to the lower edge of the player, the rows scroll if they don't fit. -->
-    <div class="absolute inset-x-2 bottom-2 z-10 flex items-start pointer-events-none">
-        <div class="relative flex max-h-full max-w-full px-3 py-2 rounded-lg bg-black/75 text-white font-mono text-xs leading-5 select-text pointer-events-auto" role="group" aria-label="Video stats">
-            <button type="button" class="absolute top-1 right-1 p-0.5 rounded hover:bg-white/20" aria-label="Close video stats" @click="$emit('close')">
-                <X class="w-3.5 h-3.5" />
-            </button>
-            <dl class="grid grid-cols-[auto_1fr] gap-x-3 pr-4 overflow-y-auto">
-                <template v-for="row in rows" :key="row.label">
-                    <dt class="text-zinc-300">{{ row.label }}</dt>
-                    <dd class="tabular-nums">{{ row.value }}</dd>
-                </template>
-            </dl>
-        </div>
+    <!-- Shrinks to the room that is left, and then the rows scroll. -->
+    <div class="relative flex min-h-16 max-w-full px-3 py-2 rounded-lg bg-black/75 text-white font-mono text-xs leading-5 select-text pointer-events-auto" role="group" aria-label="Video stats">
+        <button type="button" class="absolute top-1 right-1 p-0.5 rounded hover:bg-white/20" aria-label="Close video stats" @click="$emit('close')">
+            <X class="w-3.5 h-3.5" />
+        </button>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-3 pr-4 overflow-y-auto">
+            <template v-for="row in rows" :key="row.label">
+                <dt class="text-zinc-300">{{ row.label }}</dt>
+                <dd class="tabular-nums">{{ row.value }}</dd>
+            </template>
+        </dl>
     </div>
 </template>

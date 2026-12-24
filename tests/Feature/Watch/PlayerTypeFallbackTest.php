@@ -995,6 +995,22 @@ test('the last type is replaced by a new session if its playlist fails during a 
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
 })->with(['failed' => [500, 0], 'gone' => [404, 0], 'slow' => [500, 10]]);
 
+test('later types get their turn while the playlist of the last type hangs', function () {
+    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    ptfFetch();
+    $this->playlistFail['site/web'] = 99;
+    $this->playlistFailSeconds = 10;
+    $this->newSessionFree['popout/ios'] = true;
+
+    $this->travel(1100)->milliseconds();
+    $this->tokenSeconds = 1;
+    foreach (range(1, 3) as $_) {
+        ptfFetch();
+        $this->travel(4)->seconds();
+    }
+    expect(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/ios');
+});
+
 test('viewers wait while the last type is refused during a break', function () {
     $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
     $this->tokenForbidden['site/web'] = 'UNAUTHORIZED_ENTITLEMENTS';

@@ -29,6 +29,9 @@ final class PlayerTypes
     /** Seconds between two rounds of asking the types again during a break on every type. */
     private const RETRY_SECONDS = 10;
 
+    /** What a round had no time for is kept longer than a request that first waits for a slow playlist. */
+    private const RETRY_NEXT_SECONDS = 60;
+
     private const GENERATION_KEY = 'watch:player-types:gen';
 
     private const SKIP_AD = 'ad';
@@ -227,7 +230,7 @@ final class PlayerTypes
      */
     public function retryNext(string $login, array $entries): void
     {
-        Cache::put($this->retryNextKey($login), $entries, self::RETRY_SECONDS);
+        Cache::put($this->retryNextKey($login), $entries, self::RETRY_NEXT_SECONDS);
     }
 
     /** A new session of the type is free of the break: the type is used again. */

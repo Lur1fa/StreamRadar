@@ -45,9 +45,13 @@ test('a stream that keeps failing stops with a message, and Retry starts it agai
     test.setTimeout(60_000);
     const channel = new FakeChannel();
     channel.playlistStatus = 403;
+    await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
     await open(page, channel);
+    await expect(page.getByRole('group', { name: 'Video stats' })).toBeVisible();
 
     await expect(page.getByRole('alert')).toContainText('Playback failed', { timeout: 40_000 });
+    // They would cover the message in a narrow player.
+    await expect(page.getByRole('group', { name: 'Video stats' })).toHaveCount(0);
 
     channel.playlistStatus = 200;
     await page.getByRole('button', { name: 'Retry' }).click();
@@ -64,6 +68,36 @@ test('the seek bar of a narrow player can be used while the video stats are open
     await expect(page.getByRole('group', { name: 'Video stats' })).toBeVisible();
 
     await page.locator('[data-seek-bar]').click({ trial: true, position: { x: 5, y: 5 }, timeout: 3_000 });
+});
+
+test('a click on the picture pauses, also beside an open box', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
+    await new FakeChannel().serve(page);
+    await page.goto('/');
+    await expectPlaying(page);
+    await expect(page.getByRole('group', { name: 'Video stats' })).toBeVisible();
+
+    const picture = (await page.locator('video').boundingBox())!;
+    await page.mouse.click(picture.x + picture.width - 60, picture.y + picture.height / 2);
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+});
+
+test('the last row of the video stats can be read above the controls, also by keyboard', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
+    await new FakeChannel().serve(page);
+    await page.goto('/?width=343');
+    await expectPlaying(page);
+    await page.getByRole('button', { name: 'Pause' }).click(); // the controls stay
+    const volume = await page.getByRole('slider', { name: 'Volume' }).inputValue();
+    const lastRow = page.getByRole('group', { name: 'Video stats' }).getByText('Source');
+
+    await page.getByRole('group', { name: 'Video stats' }).locator('dl').focus();
+    await expect(async () => {
+        await page.keyboard.press('ArrowDown');
+        const row = (await lastRow.boundingBox())!;
+        expect(row.y + row.height).toBeLessThanOrEqual((await page.locator('[data-controls]').boundingBox())!.y);
+    }).toPass({ timeout: 10_000 });
+    expect(await page.getByRole('slider', { name: 'Volume' }).inputValue()).toBe(volume);
 });
 
 test('a live stream can be rewound and brought back to live', async ({ page }) => {

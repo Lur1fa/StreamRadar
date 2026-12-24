@@ -382,6 +382,47 @@ test('state reports an ad break', function () {
     expect($state['ad_break'])->toBe(['remaining' => 25, 'ad' => 1, 'ads' => 3]);
 });
 
+test('the seconds left of an ad run on between two playlists', function (bool $numbered, int $end) {
+    $this->freezeTime();
+    watchSignIn();
+    $playlist = str_replace('DURATION=30.334', 'DURATION=9.334', watchFixture('hls/media_ad.m3u8'));
+    Http::fake([
+        '*gql.twitch.tv/*' => Http::response(watchToken()),
+        '*usher.ttvnw.net/*' => Http::response(watchFixture('hls/master.m3u8')),
+        '*.playlist.ttvnw.net/*' => Http::response($numbered ? $playlist : str_replace('X-TV-TWITCH-AD-POD-', 'X-OTHER-', $playlist)),
+    ]);
+    $remaining = fn () => $this->getJson('/watch/live/tumblurr/state')->assertOk()->json('ad_break.remaining');
+
+    $this->get('/watch/live/tumblurr/720p60.m3u8')->assertOk();
+    expect($remaining())->toBe(4);
+    $this->travel(2)->seconds();
+    expect($remaining())->toBe(2);
+    $this->travel(5)->seconds();
+    expect($remaining())->toBe($end);
+})->with([
+    'numbered' => [true, 0],
+    'not numbered, so another ad can follow' => [false, 1],
+]);
+
+test('the seconds left of an ad count from when its playlist was read', function () {
+    $this->freezeTime();
+    watchSignIn();
+    Http::fake([
+        '*gql.twitch.tv/*' => function () {
+            $this->travel(4)->seconds();
+
+            return Http::response(watchToken());
+        },
+        '*usher.ttvnw.net/*' => Http::response(watchFixture('hls/master.m3u8')),
+        '*.playlist.ttvnw.net/*' => Http::response(watchFixture('hls/media_ad.m3u8')),
+    ]);
+
+    $this->get('/watch/live/tumblurr/720p60.m3u8')->assertOk();
+
+    // The last playlist was read 8 s after the request began, because each of two types took 4 s for its token.
+    $this->getJson('/watch/live/tumblurr/state')->assertOk()->assertJsonPath('ad_break.remaining', 25);
+});
+
 test('guests are redirected to login', function (string $url) {
     Http::fake();
     $this->get($url)->assertRedirect('/login');

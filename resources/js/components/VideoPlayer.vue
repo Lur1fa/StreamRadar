@@ -13,6 +13,7 @@ import { useLatency } from '@/composables/useLatency';
 import { usePlayerControls } from '@/composables/usePlayerControls';
 import type { RewindState } from '@/composables/usePlayerHost';
 import { useCaptions } from '@/composables/useCaptions';
+import { useElementHeight } from '@/composables/useElementHeight';
 import { usePrefs } from '@/composables/usePrefs';
 import { useRecovery } from '@/composables/useRecovery';
 import { useRewind } from '@/composables/useRewind';
@@ -644,9 +645,11 @@ const controlsShown = computed(() => tapped.value || moving.value || menu.value 
 
 const controls = ref<HTMLElement | null>(null);
 const controlsFocused = ref(false);
-const captions = reactive(useCaptions(video, () => (controlsShown.value || controlsFocused.value) && controls.value && video.value
-    ? controls.value.offsetHeight / video.value.offsetHeight
-    : 0));
+const controlsHeight = ref(0);
+useElementHeight(controls, controlsHeight);
+/** How much of the picture the controls cover, in px. */
+const covered = computed(() => (controlsShown.value || controlsFocused.value ? controlsHeight.value : 0));
+const captions = reactive(useCaptions(video, () => (video.value ? covered.value / video.value.offsetHeight : 0)));
 
 /** An unassigned button keeps the browser's own behaviour (the context menu, middle-click scrolling). */
 function onMouse(e: MouseEvent, button: number) {
@@ -822,6 +825,8 @@ const levelMode = computed(() => {
 });
 
 const waitsForAds = computed(() => adBreak.value !== null && loading.value && !failed.value);
+/** Said once, unlike the seconds in the notice. */
+const loadingStatus = computed(() => (!loading.value || failed.value ? '' : waitsForAds.value ? 'Ad break' : 'Loading video'));
 
 const letters = computed(() => prefs.value?.letter_shortcuts ?? true);
 usePlayerShortcuts({
@@ -917,24 +922,10 @@ onBeforeUnmount(() => {
             @error="onVideoError"
         ></video>
 
-        <p role="status" class="sr-only">{{ loading && !failed ? 'Loading video' : '' }}</p>
+        <p role="status" class="sr-only">{{ loadingStatus }}</p>
         <div v-if="loading && !failed && !waitsForAds" aria-hidden="true" class="absolute inset-0 flex items-center justify-center pointer-events-none">
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
         </div>
-
-        <div v-if="showResumed && !mini && !failed" data-resumed role="status" @pointerenter="holdResumed" @focusin="holdResumed" @pointerleave="hideResumedLater" @focusout="hideResumedLater" class="absolute top-3 left-3 z-20 flex items-center gap-1 rounded-lg bg-zinc-900/95 py-1 pl-3 pr-1 text-sm text-white shadow-lg ring-1 ring-white/10">
-            <span>Resumed at <span class="tabular-nums">{{ clock(startAt ?? 0) }}</span></span>
-            <button type="button" class="ml-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-purple-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" @click="startOver"><RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />Start over</button>
-            <button type="button" class="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" aria-label="Dismiss" @click="showResumed = false"><X class="w-3.5 h-3.5" aria-hidden="true" /></button>
-        </div>
-
-        <button
-            v-if="startedMuted && !mini && !failed"
-            type="button"
-            data-unmute
-            :class="['absolute left-3 z-20 flex items-center gap-1.5 rounded-lg bg-zinc-900/95 px-3 py-2 text-sm font-semibold text-white shadow-lg ring-1 ring-white/10 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400', showResumed ? 'top-14' : 'top-3']"
-            @click="unmute"
-        ><VolumeX class="w-4 h-4" aria-hidden="true" />Turn on sound</button>
 
         <!-- In the lower half, clear of the picture's centre and above the control bar. -->
         <div class="absolute inset-x-0 bottom-[max(22%,5.5rem)] flex justify-center pointer-events-none" role="status" aria-live="polite">
@@ -946,12 +937,30 @@ onBeforeUnmount(() => {
             >Muted by Twitch until {{ clock(mutedPart.end) }}</span>
         </div>
 
-        <!-- Only while the picture stands still: until then, what is loaded plays on. Below the buttons that can be in this corner. -->
-        <p role="status" :class="['absolute top-3 right-3 z-20 pointer-events-none beside:[section:has(>[data-chat-expand])_&]:top-14', !mini && (startedMuted || showStats) && '@max-[40rem]:top-14']">
-            <span v-if="adBreak && waitsForAds" data-ad-notice class="flex items-center gap-2 rounded-lg bg-zinc-900/95 px-3 py-1.5 text-sm @max-[28rem]:text-xs font-medium text-white tabular-nums shadow-lg ring-1 ring-white/10"><Loader2 class="w-4 h-4 animate-spin" aria-hidden="true" />{{ adLabel(adBreak) }}</span>
-        </p>
+        <!-- One below the other, so that nothing covers anything at any text size. What doesn't fit can be scrolled to, clear of the controls. -->
+        <div class="absolute inset-0 z-20 flex flex-col items-start gap-2 overflow-y-auto p-3 @max-[16rem]:gap-1 @max-[16rem]:p-1.5 pointer-events-none" :style="covered ? { paddingBottom: `${covered}px` } : undefined">
+            <div v-if="showResumed && !mini && !failed" data-resumed role="status" @pointerenter="holdResumed" @focusin="holdResumed" @pointerleave="hideResumedLater" @focusout="hideResumedLater" class="flex max-w-full shrink-0 flex-wrap items-center gap-1 rounded-lg pointer-events-auto bg-zinc-900/95 py-1 pl-3 pr-1 text-sm text-white shadow-lg ring-1 ring-white/10">
+                <span>Resumed at <span class="tabular-nums">{{ clock(startAt ?? 0) }}</span></span>
+                <button type="button" class="ml-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-purple-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" @click="startOver"><RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />Start over</button>
+                <button type="button" class="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" aria-label="Dismiss" @click="showResumed = false"><X class="w-3.5 h-3.5" aria-hidden="true" /></button>
+            </div>
+            <button
+                v-if="startedMuted && !mini && !failed"
+                type="button"
+                data-unmute
+                class="flex shrink-0 items-center gap-1.5 rounded-lg pointer-events-auto bg-zinc-900/95 px-3 py-2 text-sm @max-[16rem]:leading-none font-semibold text-white shadow-lg ring-1 ring-white/10 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+                @click="unmute"
+            ><VolumeX class="w-4 h-4" aria-hidden="true" />Turn on sound</button>
 
-        <VideoStats v-if="showStats && !mini" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
+            <!-- Only while the picture stands still: until then, what is loaded plays on. In a wide player it is in the other corner, and below the button for the chat if that is there. -->
+            <p
+                v-if="adBreak && waitsForAds"
+                data-ad-notice
+                class="flex shrink-0 items-center gap-2 self-end rounded-lg bg-zinc-900/95 px-3 py-1.5 text-sm @max-[28rem]:text-xs @max-[16rem]:px-2 @max-[16rem]:py-0.5 @max-[16rem]:leading-none font-medium text-white tabular-nums shadow-lg ring-1 ring-white/10 @min-[40rem]:absolute @min-[40rem]:top-3 @min-[40rem]:right-3 beside:[section:has(>[data-chat-expand])_&]:first:mt-11 beside:@min-[40rem]:[section:has(>[data-chat-expand])_&]:mt-11"
+            ><Loader2 class="w-4 h-4 animate-spin" aria-hidden="true" />{{ adLabel(adBreak) }}</p>
+
+            <VideoStats v-if="showStats && !mini && !failed" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
+        </div>
 
         <div v-if="failed" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
             <p class="text-sm font-medium">{{ failure?.message }}</p>

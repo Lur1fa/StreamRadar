@@ -64,6 +64,7 @@ test('adBreak names the ad of the break that is running', function (string $pod,
     'the second of two' => [',X-TV-TWITCH-AD-POD-POSITION="1",X-TV-TWITCH-AD-POD-LENGTH="2"', 2, 2],
     'not numbered' => ['', null, null],
     'an empty place' => [',X-TV-TWITCH-AD-POD-POSITION="",X-TV-TWITCH-AD-POD-LENGTH="3"', null, null],
+    'a place that is not a number' => [',X-TV-TWITCH-AD-POD-POSITION="x",X-TV-TWITCH-AD-POD-LENGTH="3"', null, null],
     'a place outside the break' => [',X-TV-TWITCH-AD-POD-POSITION="2",X-TV-TWITCH-AD-POD-LENGTH="2"', null, null],
 ]);
 

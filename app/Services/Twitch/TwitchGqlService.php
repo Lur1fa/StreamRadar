@@ -95,12 +95,42 @@ class TwitchGqlService
      */
     public function categoryStreams(string $id, array $languages, array $tags, ?string $cursor, int $first = 30): array
     {
+        return $this->listPage(GqlQueries::CATEGORY_STREAMS_FILTERED, $this->categoryStreamVariables($id, $languages, $tags), fn (array $d) => $d['game']['streams'] ?? null, StreamMapper::toCard(...), $cursor, $first);
+    }
+
+    /**
+     * How many of a category's streams pass $keep, from the list categoryStreams() keeps. `more` is true when Twitch
+     * has streams beyond that list, so the count is only the least there are.
+     *
+     * @param  list<string>  $languages
+     * @param  list<string>  $tags
+     * @param  \Closure(array<string, mixed>): bool  $keep
+     * @return array{count: int, more: bool}
+     */
+    public function categoryStreamCount(string $id, array $languages, array $tags, \Closure $keep): array
+    {
+        $streams = $this->categoryStreams($id, $languages, $tags, null, self::LIST_LIMIT)['items'];
+        $variables = $this->categoryStreamVariables($id, $languages, $tags) + ['first' => self::LIST_LIMIT];
+
+        return [
+            'count' => collect($streams)->filter($keep)->unique('id')->count(),
+            'more' => Cache::get($this->listKey(GqlQueries::CATEGORY_STREAMS_FILTERED, $variables).':more', true),
+        ];
+    }
+
+    /**
+     * @param  list<string>  $languages
+     * @param  list<string>  $tags
+     * @return array<string, mixed>
+     */
+    private function categoryStreamVariables(string $id, array $languages, array $tags): array
+    {
         $variables = ['id' => $id] + $this->languageVariables($languages);
         if ($tags !== []) {
             $variables['tags'] = array_values($tags);
         }
 
-        return $this->listPage(GqlQueries::CATEGORY_STREAMS_FILTERED, $variables, fn (array $d) => $d['game']['streams'] ?? null, StreamMapper::toCard(...), $cursor, $first);
+        return $variables;
     }
 
     /** @return array{items: list<array{id: string, login: string, display_name: string, profile_image_url: ?string, live: bool, viewers: ?int, category: ?string}>, cursor: ?string} */
@@ -191,7 +221,7 @@ class TwitchGqlService
      */
     private function cachedPage(string $query, array $variables, int $seconds, \Closure $fetch, ?string $cursor, int $first): array
     {
-        $key = 'twitch:list:'.sha1($query.json_encode($variables));
+        $key = $this->listKey($query, $variables);
         $load = function () use ($key, $fetch) {
             $items = $fetch();
             Cache::put($key.':paging', $items, self::PAGING_CACHE_SECONDS);
@@ -207,10 +237,19 @@ class TwitchGqlService
         return SlicedPage::slice($items, $cursor, $first);
     }
 
+    /** @param  array<string, mixed>  $variables */
+    private function listKey(string $query, array $variables): string
+    {
+        return 'twitch:list:'.sha1($query.json_encode($variables));
+    }
+
     /** @return list<array> */
     private function fetchList(string $query, array $variables, callable $connection, callable $map): array
     {
-        $edges = $connection($this->gql->query($query, $variables))['edges'] ?? [];
+        $page = $connection($this->gql->query($query, $variables));
+        // Twitch can stop short of LIST_LIMIT and still have more, so the number of items doesn't tell.
+        Cache::put($this->listKey($query, $variables).':more', (bool) ($page['pageInfo']['hasNextPage'] ?? false), self::PAGING_CACHE_SECONDS);
+        $edges = $page['edges'] ?? [];
         $items = [];
         foreach ($edges as $edge) {
             if (! empty($edge['node'])) {

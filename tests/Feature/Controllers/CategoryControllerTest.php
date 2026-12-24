@@ -74,6 +74,24 @@ test('filters out blacklisted channels, keywords and tags', function () {
         ->and($logins)->toContain('torimiisu');
 });
 
+test('All live counts the whole list without blocked streams, and says when Twitch has more', function (bool $more) {
+    $streams = categoryFixture('category_streams_filtered');
+    $edges = $streams['data']['game']['streams']['edges'];
+    foreach (range(1, 40) as $i) {
+        $edge = $edges[1];
+        $edge['node']['id'] = "extra-{$i}";
+        $edges[] = $edge;
+    }
+    $streams['data']['game']['streams'] = ['pageInfo' => ['hasNextPage' => $more], 'edges' => $edges];
+    fakeCategory($streams);
+    BlacklistRule::factory()->channel('KlupaTwins')->create();
+
+    $this->get('/category/just-chatting')
+        ->assertInertia(fn ($page) => $page->where('streams.total', ['count' => 69, 'more' => $more]));
+
+    expect(streamRequests())->toBe(1);
+})->with([true, false]);
+
 test('All live shows every language, whatever the account default languages are', function () {
     setAccountSetting('global_languages', json_encode(['de', 'pl']));
     fakeCategory();

@@ -16,7 +16,7 @@ test('a stream goes on by itself after an ad break', async ({ page }) => {
     // What was loaded before the ads plays on without a notice.
     await expectPlaying(page);
     await expect(page.getByText('Ad break')).toHaveCount(0);
-    await expect(page.getByText('Ad break, back in about 15 s')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('Ad break, back in about 20 s')).toBeVisible({ timeout: 20_000 });
     channel.endAds();
 
     await expect(page.getByText('Ad break')).toHaveCount(0);
@@ -32,7 +32,7 @@ test('a stream opened during an ad break starts after it', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('Ad break, ad 1 of 2')).toBeVisible();
     channel.ad = { ad: 2, ads: 2 };
-    await expect(page.getByText('Ad break, back in about 15 s')).toBeVisible();
+    await expect(page.getByText('Ad break, back in about 20 s')).toBeVisible();
 
     channel.endAds();
 

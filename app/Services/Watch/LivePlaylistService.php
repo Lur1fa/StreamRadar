@@ -165,7 +165,11 @@ class LivePlaylistService
      */
     private function update(string $login, string $variant, LiveTimeline $timeline, float $switchUntil): void
     {
-        [$upstream, $source] = $this->fetch($login, $variant);
+        // The last request can have moved to a type, during a break, whose playlist it had no time for. It can have been
+        // for another quality.
+        [$upstream, $source] = $timeline->adBreak() === null && Cache::get("watch:live:{$login}:ad") === null
+            ? $this->fetch($login, $variant)
+            : $this->fetchUsable($login, $variant, $switchUntil);
         $tried = [];
         while ($upstream !== null) {
             if ($upstream->ended) {
@@ -193,12 +197,45 @@ class LivePlaylistService
                 if (in_array($this->playback->liveMaster($login)['source'], $tried, true)) {
                     return;
                 }
-                [$upstream, $source] = $this->fetch($login, $variant);
+                [$upstream, $source] = $this->fetchUsable($login, $variant, $switchUntil);
             } catch (ChannelOffline|PlaybackForbidden|TwitchUnavailable) {
                 return; // What was read stays; the next poll tries again.
             }
         }
         $timeline->end();
+    }
+
+    /**
+     * Like fetch, for the type a channel moves to during a break: one whose playlist fails or lists nothing is passed
+     * over like one that shows an ad, or it would hold the channel although a later type can be free of the break.
+     *
+     * @return array{0: ?MediaPlaylist, 1: ?string}
+     *
+     * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable when no type is left, the time is up, or another request has changed the type
+     */
+    private function fetchUsable(string $login, string $variant, float $until): array
+    {
+        while (true) {
+            try {
+                [$upstream, $source] = $this->fetch($login, $variant, $from);
+                if ($upstream === null || $upstream->segments !== [] || $upstream->ended || $source === PlayerTypes::FINAL) {
+                    return [$upstream, $source];
+                }
+                $failure = new TwitchUnavailable('Media playlist lists nothing');
+            } catch (ChannelOffline|TwitchUnavailable $e) {
+                $failure = $e;
+            }
+
+            // Without a type, no playlist was asked for. One that isn't active stands in while every type fails, or
+            // another quality has already switched away from it.
+            if ($from === null || $from === PlayerTypes::FINAL || $from !== $this->playerTypes->active($login)) {
+                throw $failure;
+            }
+            $this->playerTypes->switchFrom($login, $from, 'has no usable playlist ('.Redactor::message($failure->getMessage()).')', ad: true);
+            if ($this->now() >= $until) {
+                throw $failure; // The next request goes on with the type after it.
+            }
+        }
     }
 
     /**
@@ -212,23 +249,34 @@ class LivePlaylistService
      */
     private function withoutAds(string $login, string $variant, array $tried, float $until): ?MediaPlaylist
     {
-        foreach (array_diff($this->playerTypes->toRetry($login), $tried) as $entry) {
+        $entries = array_values(array_diff($this->playerTypes->toRetry($login), $tried));
+        /** @var array<string, string> $refused refused types (=> why), skipped once a later type answers */
+        $refused = [];
+
+        foreach ($entries as $i => $entry) {
             if ($this->now() >= $until) {
+                $this->playerTypes->retryNext($login, array_slice($entries, $i));
                 break;
             }
             try {
                 $master = $this->playback->newMaster($login, $entry);
             } catch (GqlCircuitOpen) {
                 break;
-            } catch (PlaybackForbidden|TwitchUnavailable $e) {
-                $this->playerTypes->skip($login, $entry, ad: false);
-                $why = ($e instanceof PlaybackForbidden ? 'was refused' : 'could not be fetched').' ('.Redactor::message($e->getMessage()).')';
-                Log::info("Player type {$entry} {$why} on {$login}; staying on ".PlayerTypes::FINAL);
+            } catch (PlaybackForbidden $e) {
+                $refused[$entry] = 'was refused ('.Redactor::message($e->getMessage()).')';
+
+                continue;
+            } catch (TwitchUnavailable $e) {
+                $this->skipInBreak($login, $entry, 'could not be fetched ('.Redactor::message($e->getMessage()).')', 'staying on '.PlayerTypes::FINAL);
                 break; // Failures in a row open the circuit breaker for the whole app.
             }
             if ($master === null) {
                 break;
             }
+            foreach ($refused as $type => $why) {
+                $this->skipInBreak($login, $type, $why, 'asking the next type');
+            }
+            $refused = [];
 
             try {
                 $response = $this->playback->get($this->variantUrl($master['variants'], $variant));
@@ -247,13 +295,19 @@ class LivePlaylistService
         return null;
     }
 
+    private function skipInBreak(string $login, string $entry, string $why, string $next): void
+    {
+        $this->playerTypes->skip($login, $entry, ad: false);
+        Log::info("Player type {$entry} {$why} on {$login}; {$next}");
+    }
+
     /**
      * Switch the channel's player type when its playlist shows an ad: skip the
      * type the playlist came from, so the next fetch reads the next type's
      * master. The final fallback is never passed over; it tells when a cascade (a
      * break that skipped every type) is over. The ad skips are forgotten then,
      * so the next break starts from the top of the list again, while types
-     * skipped for failing keep their hour. Ad chunks are still removed on ingest.
+     * skipped for a failed token or usher request keep their hour. Ad chunks are still removed on ingest.
      */
     private function followAds(string $login, string $source, bool $hasAd): void
     {
@@ -303,27 +357,32 @@ class LivePlaylistService
      * The upstream media playlist and the player type of the master it came
      * from, or [null, null] when the channel has gone offline.
      *
+     * @param  ?string  $from  set to the type whose playlist was read last, also when that fails; null if none was asked for
      * @return array{0: ?MediaPlaylist, 1: ?string}
      *
      * @throws ChannelOffline when the channel has no variant of this kind
      * @throws TwitchUnavailable when the playlist cannot be fetched or read
      */
-    private function fetch(string $login, string $variant): array
+    private function fetch(string $login, string $variant, ?string &$from = null): array
     {
+        $from = null;
         try {
             $master = $this->playback->liveMaster($login);
         } catch (ChannelOffline) {
             return [null, null];
         }
+        $from = $master['source'];
         $response = $this->playback->get($this->variantUrl($master['variants'], $variant));
 
         if (in_array($response->status(), [403, 404, 410], true)) {
             // The token behind the variant URL has expired or the stream restarted.
+            $from = null;
             try {
                 $master = $this->playback->liveMaster($login, refresh: true);
             } catch (ChannelOffline) {
                 return [null, null];
             }
+            $from = $master['source'];
             $response = $this->playback->get($this->variantUrl($master['variants'], $variant));
         }
 

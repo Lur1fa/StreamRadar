@@ -116,8 +116,9 @@ final class PlayerTypes
 
     /**
      * Skip a type for the channel for an hour. The final fallback is never
-     * passed over, a failure only keeps it out of toRetry. The skip remembers why: one for an ad ends with the break (see
-     * endCascade); one for a failure (a token or usher request) keeps its hour.
+     * passed over, a failure only keeps it out of toRetry. The skip remembers why: one for an ad, or for a broken playlist
+     * during a break, ends with the break (an ad skip below, see endCascade); one for a failure (a token or usher request)
+     * keeps its hour.
      * When the channel lands on the final fallback with an ad skip among its
      * skips, a break has cascaded down the list.
      */
@@ -144,7 +145,7 @@ final class PlayerTypes
      * list may need updating.
      *
      * @param  string  $why  e.g. "showed an ad"; nothing from Twitch unredacted
-     * @param  bool  $ad  the type showed an ad (rather than failing)
+     * @param  bool  $ad  the skip ends with the break (rather than after an hour)
      * @return string the channel's new active type
      */
     public function switchFrom(string $login, string $from, string $why, bool $ad): string
@@ -188,17 +189,31 @@ final class PlayerTypes
     /**
      * Begin a round: the types to ask for a new session while the final fallback shows a break, itself included; none
      * if the last round began less than some seconds ago. Twitch decides per session whether it gets the break, so a new one is often free
-     * of it.
+     * of it. What the last round had no time for comes first, without a wait.
      *
      * @return list<string>
      */
     public function toRetry(string $login): array
     {
+        $left = Cache::pull($this->retryNextKey($login));
+        if (is_array($left)) {
+            return $left;
+        }
         if (! Cache::add($this->retryKey($login), true, self::RETRY_SECONDS)) {
             return [];
         }
 
         return Cache::has($this->skipKey($login, self::FINAL)) ? $this->adSkips($login) : [...$this->adSkips($login), self::FINAL];
+    }
+
+    /**
+     * The round ran out of time before these types: the next request goes on with them.
+     *
+     * @param  list<string>  $entries
+     */
+    public function retryNext(string $login, array $entries): void
+    {
+        Cache::put($this->retryNextKey($login), $entries, self::RETRY_SECONDS);
     }
 
     /** A new session of the type is free of the break: the type is used again. */
@@ -226,7 +241,7 @@ final class PlayerTypes
         Cache::forget($this->cascadeKey($login));
     }
 
-    /** @return list<string> the channel's entries skipped for an ad */
+    /** @return list<string> the channel's entries whose skip ends with the break */
     private function adSkips(string $login): array
     {
         return array_values(array_filter(
@@ -259,5 +274,10 @@ final class PlayerTypes
     private function retryKey(string $login): string
     {
         return "watch:live:{$login}:retry:{$this->generation()}";
+    }
+
+    private function retryNextKey(string $login): string
+    {
+        return "watch:live:{$login}:retry-next:{$this->generation()}";
     }
 }

@@ -56,7 +56,7 @@ function refresh() {
     out.push({ label: 'Quality', value: props.levelMode || NONE });
     if (props.live) {
         const type = props.source ? `${props.source.playerType}/${props.source.platform}` : null;
-        out.push({ label: 'Source', value: type ? (props.source?.fallback ? `${type} (ads removed)` : type) : NONE });
+        out.push({ label: 'Source', value: type ? (props.source?.fallback ? `${type} (last resort)` : type) : NONE });
     }
     if (props.recording) out.push({ label: 'Source', value: 'Recording' });
     rows.value = out;

@@ -861,16 +861,6 @@ test('a type whose playlist cannot be used is passed over when another type show
     expect(app(PlayerTypes::class)->active('chan', ['popout/web']))->toBe('frontpage/web');
 })->with(['failed' => null, 'unreadable' => 'nope', 'empty' => "#EXTM3U\n#EXT-X-TARGETDURATION:2\n"]);
 
-test('a type without sound only is passed over when another type shows an ad', function () {
-    $this->usherOmit['frontpage/web'] = ['audio_only'];
-    ptfFetch('audio_only');
-    $this->adsOn['popout/web'] = true;
-    $this->travel(1100)->milliseconds();
-
-    expect(substr_count(ptfFetch('audio_only'), '#EXTINF'))->toBe(8)
-        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/ios');
-});
-
 test('a type that a request had no time left for is passed over by the next one if its playlist fails', function () {
     $this->adsOn['popout/web'] = $this->adsOn['frontpage/web'] = true;
     $this->playlistFail['popout/ios'] = 9;
@@ -1073,7 +1063,7 @@ test('no new session is asked for once live chunks follow the ad', function () {
         ->and($this->tokenRequests)->toBe([]);
 });
 
-test('a quality missing from the new type falls back to the closest lower one', function () {
+test('a quality missing from the new type falls back to the closest lower one, and sound only to the lowest', function () {
     $this->usherOmit['frontpage/web'] = ['1080p60', '720p60', '160p30', 'audio_only'];
     foreach (['1080p60', '720p60', '160p30', 'audio_only'] as $name) {
         ptfFetch($name);
@@ -1091,7 +1081,7 @@ test('a quality missing from the new type falls back to the closest lower one', 
     expect(ptfLastPlaylist())->toBe('frontpage-web-3'); // same height, lower frame rate
     ptfFetch('160p30');
     expect(ptfLastPlaylist())->toBe('frontpage-web-5'); // nothing lower: the closest, 360p30
-
-    // audio_only maps only to audio.
-    $this->get('/watch/live/chan/audio_only.m3u8')->assertNotFound()->assertJson(['error' => 'offline']);
+    ptfFetch('audio_only');
+    expect(ptfLastPlaylist())->toBe('frontpage-web-5'); // the lowest
+    expect(app(PlayerTypes::class)->active('chan'))->toBe('frontpage/web');
 });

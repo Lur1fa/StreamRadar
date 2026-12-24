@@ -418,13 +418,13 @@ class LivePlaylistService
 
     /**
      * The URL of the named variant. When the master lacks it (a player type
-     * switch to a type without that quality), the closest lower variant of the
-     * same kind stands in (the closest higher when none is lower), so a viewer
-     * is never told "offline" because of a switch.
+     * switch to a type without that quality), the closest lower variant stands
+     * in (the closest higher when none is lower, the lowest for sound only), so
+     * a viewer is never told "offline" because of a switch.
      *
      * @param  list<Variant>  $variants
      *
-     * @throws ChannelOffline when the master has no variant of that kind
+     * @throws ChannelOffline when nothing can stand in
      */
     private function variantUrl(array $variants, string $name): string
     {
@@ -440,15 +440,14 @@ class LivePlaylistService
                     return $v->url;
                 }
             }
-
+            $wanted = [0, 0];
+        } elseif (preg_match('/^(\d+)p(\d+)?$/', $name, $m) === 1) {
+            $wanted = [(int) $m[1], (int) ($m[2] ?? 30)];
+        } else {
             throw new ChannelOffline("No variant {$name}");
         }
 
-        // Video: rank by [height, frame rate], from the name (e.g. 720p60) for the one asked for.
-        if (preg_match('/^(\d+)p(\d+)?$/', $name, $m) !== 1) {
-            throw new ChannelOffline("No variant {$name}");
-        }
-        $wanted = [(int) $m[1], (int) ($m[2] ?? 30)];
+        // Rank by [height, frame rate], from the name (e.g. 720p60) for the one asked for.
         $lower = $higher = null;
         foreach ($variants as $v) {
             if ($v->resolution === null || preg_match('/^\d+x(\d+)$/', $v->resolution, $r) !== 1) {

@@ -43,13 +43,33 @@ class PlaybackService
     public function __construct(private TwitchGqlService $twitch, private PlayerTypes $playerTypes) {}
 
     /**
+     * The qualities for a player that opens the channel. It asks for no playlist without them, so a break that nobody
+     * watched to its end must end here too when the final type can't be used.
+     *
      * @return list<Variant>
      *
      * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable
      */
     public function liveVariants(string $login, bool $refresh = false): array
     {
-        return $this->liveMaster($login, $refresh)['variants'];
+        try {
+            return $this->liveMaster($login, $refresh)['variants'];
+        } catch (PlaybackForbidden $e) {
+            if (! $this->playerTypes->inCascade($login)) {
+                throw $e;
+            }
+            $this->playerTypes->finalFailed($login);
+            if ($this->playerTypes->inCascade($login)) {
+                // The player asks again after a failure, but gives up after a refusal.
+                throw new TwitchUnavailable('Refused during an ad break', 0, $e);
+            }
+
+            return $this->liveMaster($login, $refresh)['variants'];
+        } catch (TwitchUnavailable $e) {
+            $this->playerTypes->finalFailed($login);
+
+            throw $e; // One failed token per request, see LivePlaylistService::insteadOfFinal.
+        }
     }
 
     /**

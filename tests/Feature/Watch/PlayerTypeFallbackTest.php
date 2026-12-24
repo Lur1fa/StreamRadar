@@ -1076,6 +1076,28 @@ test('a break counts without another type that showed it', function (Closure $gi
     'the list has only the last type' => fn () => Setting::set('twitch_player_types', 'site/web'),
 ]);
 
+test('a channel can be opened after a break that nobody watched to its end', function (Closure $given, int $first) {
+    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    $given->call($this);
+    ptfFetch();
+    app(PlaybackService::class)->forgetMaster('chan');
+
+    // The player asks again after a 503, but gives up after a refusal.
+    $this->travel(100)->seconds();
+    $this->get('/watch/live/chan/master.m3u8')->assertStatus(503);
+
+    $this->travel(100)->seconds();
+    $this->get('/watch/live/chan/master.m3u8')->assertStatus($first);
+    $this->get('/watch/live/chan/master.m3u8')->assertOk();
+})->with([
+    'refused' => [function () {
+        $this->tokenForbidden['site/web'] = 'UNAUTHORIZED_ENTITLEMENTS';
+    }, 200],
+    'failed' => [function () {
+        $this->tokenStatus['site/web'] = 500;
+    }, 503],
+]);
+
 test('a refusal is shown once the break must be over', function () {
     $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'], true);
     ptfFetch();

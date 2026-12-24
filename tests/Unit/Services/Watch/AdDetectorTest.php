@@ -41,18 +41,35 @@ test('adBreak reports the seconds left when a stitched-ad range covers the end',
     $r = new DateRange('a', 'twitch-stitched-ad', '2026-01-01T00:00:00.000Z', 30.0);
     $p = new MediaPlaylist(6, 0, false, null, [seg('live', '2025-12-31T23:59:58.000Z'), seg('x', '2026-01-01T00:00:10.000Z')], [$r]);
 
-    expect(AdDetector::adBreak($p))->toBe(['remaining' => 18]);
+    expect(AdDetector::adBreak($p))->toBe(['remaining' => 18, 'ad' => null, 'ads' => null]);
 });
 
 test('adBreak on the real ad fixture', function () {
     // range ends 20:03:57.845, last chunk ends 20:03:33.511 -> ceil(24.334) = 25
-    expect(AdDetector::adBreak(MediaPlaylist::parse(file_get_contents(base_path('tests/Fixtures/twitch/hls/media_ad.m3u8')))))->toBe(['remaining' => 25]);
+    expect(AdDetector::adBreak(MediaPlaylist::parse(file_get_contents(base_path('tests/Fixtures/twitch/hls/media_ad.m3u8')))))->toBe(['remaining' => 25, 'ad' => 1, 'ads' => 3]);
 });
+
+test('adBreak names the ad of the break that is running', function (string $pod, ?int $ad, ?int $ads) {
+    $p = MediaPlaylist::parse(implode("\n", [
+        '#EXTM3U',
+        '#EXT-X-DATERANGE:ID="a",CLASS="twitch-stitched-ad",START-DATE="2026-01-01T00:00:00.000Z",DURATION=15.000,X-TV-TWITCH-AD-POD-POSITION="0",X-TV-TWITCH-AD-POD-LENGTH="2"',
+        '#EXT-X-DATERANGE:ID="b",CLASS="twitch-stitched-ad",START-DATE="2026-01-01T00:00:15.000Z",DURATION=30.000'.$pod,
+        '#EXT-X-PROGRAM-DATE-TIME:2026-01-01T00:00:16.000Z',
+        '#EXTINF:2.000,Amazon|1',
+        'https://x/a.ts',
+    ])."\n");
+
+    expect(AdDetector::adBreak($p))->toBe(['remaining' => 27, 'ad' => $ad, 'ads' => $ads]);
+})->with([
+    'the second of two' => [',X-TV-TWITCH-AD-POD-POSITION="1",X-TV-TWITCH-AD-POD-LENGTH="2"', 2, 2],
+    'not numbered' => ['', null, null],
+    'a place outside the break' => [',X-TV-TWITCH-AD-POD-POSITION="2",X-TV-TWITCH-AD-POD-LENGTH="2"', null, null],
+]);
 
 test('adBreak has null remaining without a covering range', function () {
     $p = new MediaPlaylist(6, 0, false, null, [seg('live', '2026-01-01T00:00:08.000Z'), seg('Amazon|1', '2026-01-01T00:00:10.000Z')], []);
 
-    expect(AdDetector::adBreak($p))->toBe(['remaining' => null]);
+    expect(AdDetector::adBreak($p))->toBe(['remaining' => null, 'ad' => null, 'ads' => null]);
 });
 
 test('adBreak is null when the playlist ends on live chunks', function () {
@@ -84,7 +101,7 @@ test('adBreak remaining is exact for whole-second differences', function () {
     // last chunk ends at 20:03:39.845 -> exactly 18 s left
     $p = new MediaPlaylist(6, 0, false, null, [seg('x', '2026-12-15T20:03:37.845Z')], [$r]);
 
-    expect(AdDetector::adBreak($p))->toBe(['remaining' => 18]);
+    expect(AdDetector::adBreak($p))->toBe(['remaining' => 18, 'ad' => null, 'ads' => null]);
 });
 
 test('titles are only trusted when the playlist has a live chunk or a stitched-ad range', function () {

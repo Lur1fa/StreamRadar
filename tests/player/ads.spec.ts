@@ -27,8 +27,11 @@ test('a stream goes on by itself after an ad break', async ({ page }) => {
 test('a stream opened during an ad break starts after it', async ({ page }) => {
     const channel = new FakeChannel(0);
     channel.startAds();
+    channel.ad = { ad: 1, ads: 2 };
     await channel.serve(page);
     await page.goto('/');
+    await expect(page.getByText('Ad break, ad 1 of 2')).toBeVisible();
+    channel.ad = { ad: 2, ads: 2 };
     await expect(page.getByText('Ad break, back in about 15 s')).toBeVisible();
 
     channel.endAds();

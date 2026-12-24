@@ -18,7 +18,7 @@ final class LiveTimeline
 
     /**
      * @param  list<array{seq: int, uri: string, duration: float, pdt: ?string, disc: bool, cc?: int, at?: int}>  $segments  cc: the channel's discontinuity sequence number, for shared numbers; at: when the chunk was first listed (epoch seconds)
-     * @param  array{remaining: ?int}|null  $ad
+     * @param  array{remaining: ?int, ad?: ?int, ads?: ?int}|null  $ad
      */
     private function __construct(
         private int $nextSeq = 0,
@@ -304,7 +304,7 @@ final class LiveTimeline
         return implode("\n", $out)."\n";
     }
 
-    /** @return array{remaining: ?int}|null */
+    /** @return array{remaining: ?int, ad?: ?int, ads?: ?int}|null */
     public function adBreak(): ?array
     {
         return $this->ad;

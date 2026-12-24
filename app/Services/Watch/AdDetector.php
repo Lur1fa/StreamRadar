@@ -56,7 +56,9 @@ final class AdDetector
     }
 
     /**
-     * @return array{remaining: ?int}|null
+     * The seconds left of the ad at the end of the playlist, and which of how many ads of the break it is.
+     *
+     * @return array{remaining: ?int, ad: ?int, ads: ?int}|null
      */
     public static function adBreak(MediaPlaylist $p): ?array
     {
@@ -67,13 +69,19 @@ final class AdDetector
 
         $range = self::coveringRange($last, $p->dateRanges);
         if ($range === null) {
-            return ['remaining' => null];
+            return ['remaining' => null, 'ad' => null, 'ads' => null];
         }
 
         $rangeEnd = self::time($range->startDate) + self::ms($range->duration);
         $lastEnd = self::time($last->programDateTime) + self::ms($last->duration);
 
-        return ['remaining' => max(0, intdiv($rangeEnd - $lastEnd + 999, 1000))];
+        $numbered = $range->podPosition !== null && $range->podLength !== null && $range->podPosition >= 0 && $range->podPosition < $range->podLength;
+
+        return [
+            'remaining' => max(0, intdiv($rangeEnd - $lastEnd + 999, 1000)),
+            'ad' => $numbered ? $range->podPosition + 1 : null,
+            'ads' => $numbered ? $range->podLength : null,
+        ];
     }
 
     /**

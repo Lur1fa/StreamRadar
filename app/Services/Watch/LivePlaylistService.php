@@ -93,7 +93,7 @@ class LivePlaylistService
      */
     public function state(string $login): array
     {
-        $ad = Cache::get("watch:live:{$login}:ad");
+        $ad = Cache::get($this->adKey($login));
         $source = $this->playback->liveSource($login);
         if ($source !== null) {
             [$playerType, $platform] = PlayerTypes::split($source);
@@ -172,7 +172,7 @@ class LivePlaylistService
             ]);
             if ($this->playerTypes->inCascade($login)) {
                 // The player waits with the notice. After an error it would give up before the break is over.
-                Cache::put("watch:live:{$login}:ad", $this->unreadAdBreak($timeline->adBreak() ?? Cache::get("watch:live:{$login}:ad")), self::AD_TTL);
+                Cache::put($this->adKey($login), $this->unreadAdBreak($timeline->adBreak() ?? Cache::get($this->adKey($login))), self::AD_TTL);
 
                 return $timeline;
             }
@@ -193,7 +193,7 @@ class LivePlaylistService
         }
 
         $this->putState($login, $key, ['fetched_at' => $now, 'timeline' => $timeline->toState()]);
-        Cache::put("watch:live:{$login}:ad", $timeline->adBreak(), self::AD_TTL);
+        Cache::put($this->adKey($login), $timeline->adBreak(), self::AD_TTL);
 
         return $timeline;
     }
@@ -208,7 +208,7 @@ class LivePlaylistService
     {
         // The last request can have moved to a type, during a break, whose playlist it had no time for. It can have been
         // for another quality.
-        $inBreak = $timeline->adBreak() !== null || Cache::get("watch:live:{$login}:ad") !== null || $this->playerTypes->inCascade($login);
+        $inBreak = $timeline->adBreak() !== null || Cache::get($this->adKey($login)) !== null || $this->playerTypes->inCascade($login);
         $from = null;
         try {
             [$upstream, $source] = $inBreak
@@ -523,6 +523,11 @@ class LivePlaylistService
         }
 
         return ($lower ?? $higher ?? throw new ChannelOffline("No variant {$name}"))[1]->url;
+    }
+
+    private function adKey(string $login): string
+    {
+        return "watch:live:{$login}:ad";
     }
 
     private function numberingKey(string $login): string

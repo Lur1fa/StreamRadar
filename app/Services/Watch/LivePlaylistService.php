@@ -329,12 +329,17 @@ class LivePlaylistService
     private function insteadOfFinal(string $login, string $variant, PlaybackForbidden|TwitchUnavailable $e, bool $playlistFailed, float $until): MediaPlaylist
     {
         $reason = Redactor::message($e->getMessage());
+        $why = match (true) {
+            $e instanceof PlaybackForbidden => "was refused ({$reason})",
+            $playlistFailed => "has no usable playlist ({$reason})",
+            default => "could not be fetched ({$reason})",
+        };
         // A failed token ends a round, see withoutAds. A slow failure leaves time for one type, or no round would ever begin.
         $upstream = $playlistFailed || $e instanceof PlaybackForbidden
-            ? $this->withoutAds($login, $variant, [], max($until, $this->now() + 1), $e instanceof PlaybackForbidden ? "was refused ({$reason})" : "has no usable playlist ({$reason})")
+            ? $this->withoutAds($login, $variant, [], max($until, $this->now() + 1), $why)
             : null;
         if ($upstream === null) {
-            $this->playerTypes->finalFailed($login);
+            $this->playerTypes->finalFailed($login, $why);
 
             throw $e instanceof TwitchUnavailable ? $e : new TwitchUnavailable('Refused during an ad break', 0, $e);
         }

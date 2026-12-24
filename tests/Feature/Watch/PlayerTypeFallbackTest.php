@@ -1225,6 +1225,30 @@ test('a break is over when the session that stands in for the refused last type 
     expect(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
 });
 
+test('the log says why the channel starts again from the first type', function (Closure $given, string $why) {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    ptfFetch();
+    app(PlaybackService::class)->forgetMaster('chan');
+    $given->call($this);
+    Log::spy();
+    foreach (range(1, 50) as $_) {
+        $this->travel(4)->seconds();
+        $this->get('/watch/live/chan/720p60.m3u8');
+    }
+
+    Log::shouldHaveReceived('info')->with("Player type site/web {$why} on chan; starting again with popout/web")->once();
+})->with([
+    'a broken playlist' => [function () {
+        $this->playlistFail['site/web'] = 99;
+    }, 'has no usable playlist (Media playlist answered 500)'],
+    'refused' => [function () {
+        $this->tokenForbidden['site/web'] = 'closed';
+    }, 'was refused (closed)'],
+    'a failed token' => [function () {
+        $this->tokenNull['site/web'] = true;
+    }, 'could not be fetched (Twitch returned no playback token)'],
+]);
+
 test('playlists that stay broken end the break for the viewer', function () {
     $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
     ptfFetch();

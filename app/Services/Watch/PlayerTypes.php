@@ -194,23 +194,28 @@ final class PlayerTypes
      * The final fallback can't be used during a cascade, so it can't tell when the break is over: the cascade ends once
      * any break must be. Types that failed get another try then too, or this one would hold the channel for their hour.
      */
-    public function finalFailed(string $login): void
+    public function finalFailed(string $login, string $why): void
     {
         $since = Cache::get($this->cascadeKey($login));
         if ($since === self::SKIP_AD) {
             Cache::put($this->cascadeKey($login), now()->getTimestamp(), self::SKIP_SECONDS);
         } elseif ($since !== null && now()->getTimestamp() - $since >= self::BREAK_SECONDS) {
-            $this->startOver($login);
+            $this->startOver($login, $why);
         }
     }
 
-    /** Forget every skip of the channel, so that it starts again from the first type. */
-    public function startOver(string $login): void
+    /**
+     * Forget every skip of the channel, so that it starts again from the first type.
+     *
+     * @param  string  $why  why the final fallback can't be used, for the log; nothing from Twitch unredacted
+     */
+    public function startOver(string $login, string $why): void
     {
         foreach ($this->list() as $entry) {
             Cache::forget($this->skipKey($login, $entry));
         }
         Cache::forget($this->cascadeKey($login));
+        Log::info('Player type '.self::FINAL." {$why} on {$login}; starting again with {$this->active($login)}");
     }
 
     /**

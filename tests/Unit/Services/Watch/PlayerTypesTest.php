@@ -142,13 +142,13 @@ test('a final fallback that keeps failing holds the channel until any break is o
         $types->finalAnswered('a', ad: true);
     }
 
-    $types->finalFailed('a');
+    $types->finalFailed('a', 'was refused');
     $this->travel(179)->seconds();
-    $types->finalFailed('a');
+    $types->finalFailed('a', 'was refused');
     expect($types->active('a'))->toBe('site/web');
 
     $this->travel(1)->seconds();
-    $types->finalFailed('a');
+    $types->finalFailed('a', 'was refused');
     expect($types->active('a'))->toBe('popout/web');
 })->with(['showed the break' => true, 'never answered' => false]);
 

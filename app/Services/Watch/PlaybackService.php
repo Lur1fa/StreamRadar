@@ -64,11 +64,11 @@ class PlaybackService
                 throw $e;
             }
             // Without a session nobody waits for the end of the break: start with the first type, as for any channel.
-            $this->playerTypes->startOver($login);
+            $this->playerTypes->startOver($login, 'was refused ('.Redactor::message($e->getMessage()).')');
 
             return $this->liveMaster($login)['variants'];
         } catch (TwitchUnavailable $e) {
-            $this->playerTypes->finalFailed($login);
+            $this->playerTypes->finalFailed($login, 'could not be fetched ('.Redactor::message($e->getMessage()).')');
 
             throw $e; // One failed token per request, see LivePlaylistService::insteadOfFinal.
         }

@@ -448,8 +448,8 @@ function onEnded() {
     else if (atLive.value && wantsPlay) recovery.checkGone();
 }
 
-/** A rebuilt stream that stays paused never fires `playing`: stop the spinner once it has data. */
-function onLoadedData() {
+/** Without `playing`, which a paused video never fires, the spinner stops once there is a picture (again). */
+function onPicture() {
     if (video.value?.paused) recovery.plays();
 }
 
@@ -903,7 +903,8 @@ onBeforeUnmount(() => {
             @playing="onPlaying"
             @play="onPlay"
             @pause="onPause"
-            @loadeddata="onLoadedData"
+            @loadeddata="onPicture"
+            @canplay="onPicture"
             @seeked="onSeeked"
             @loadedmetadata="syncTime"
             @durationchange="syncTime"

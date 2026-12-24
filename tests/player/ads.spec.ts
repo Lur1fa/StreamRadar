@@ -45,6 +45,22 @@ async function expectApart(a: Locator, b: Locator) {
     expect(p.x + p.width <= q.x || q.x + q.width <= p.x || p.y + p.height <= q.y || q.y + q.height <= p.y, 'they do not overlap').toBe(true);
 }
 
+test('a stream paused while it waits for the end of an ad break stops loading after the break', async ({ page }) => {
+    const channel = new FakeChannel(16);
+    await channel.serve(page);
+    await page.goto('/');
+    await expectPlaying(page);
+    channel.startAds();
+    await expect(page.locator('[data-ad-notice]')).toBeVisible({ timeout: 20_000 });
+
+    await page.getByRole('button', { name: 'Pause' }).click();
+    channel.endAds();
+
+    await expect(page.locator('[data-ad-notice]')).toHaveCount(0);
+    await expect(page.getByText('Loading video')).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+});
+
 test('the ad notice leaves the button for the chat free', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 900 });
     const channel = new FakeChannel(0);

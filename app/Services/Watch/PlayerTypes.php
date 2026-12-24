@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Log;
  *
  * An entry is `playerType/platform`, e.g. `popout/web`. The first entry that
  * is not skipped for a channel is its active type. `site/web` is always the
- * last resort and is never passed over, so today's behaviour (ad chunks removed,
- * picture frozen) remains when every other type fails.
+ * last resort and is never passed over: its ad chunks are removed, and the
+ * picture freezes until the break is over or a new session is free of it.
  */
 final class PlayerTypes
 {

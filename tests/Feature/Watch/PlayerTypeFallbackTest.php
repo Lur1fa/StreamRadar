@@ -1011,6 +1011,18 @@ test('later types get their turn while the playlist of the last type hangs', fun
     expect(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/ios');
 });
 
+test('new sessions are asked for while an older one stands in for the refused last type', function () {
+    $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
+    $this->tokenForbidden['site/web'] = 'UNAUTHORIZED_ENTITLEMENTS';
+    ptfFetch();
+    expect(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/ios');
+
+    $this->newSessionFree['popout/web'] = true;
+    $this->travel(1100)->milliseconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
+});
+
 test('viewers wait while the last type is refused during a break', function () {
     $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'], true);
     $this->tokenForbidden['site/web'] = 'UNAUTHORIZED_ENTITLEMENTS';

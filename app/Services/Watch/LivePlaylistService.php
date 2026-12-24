@@ -212,7 +212,7 @@ class LivePlaylistService
             if (! $hasAd || $this->now() >= $switchUntil) {
                 return;
             }
-            if ($source === PlayerTypes::FINAL) {
+            if ($this->playerTypes->active($login) === PlayerTypes::FINAL && ($source === PlayerTypes::FINAL || $this->playback->standsInForRefusal($login))) {
                 // The ads stay listed for a while after the break. The first session was an older one, the others are new.
                 $upstream = $timeline->adBreak() === null ? null : $this->withoutAds($login, $variant, array_slice($tried, 1), $switchUntil);
                 if ($upstream !== null) {

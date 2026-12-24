@@ -217,7 +217,7 @@ class LivePlaylistService
         while (true) {
             try {
                 [$upstream, $source] = $this->fetch($login, $variant);
-                if ($upstream === null || $upstream->segments !== []) {
+                if ($upstream === null || $upstream->segments !== [] || $upstream->ended || $source === PlayerTypes::FINAL) {
                     return [$upstream, $source];
                 }
                 $failure = new TwitchUnavailable('Media playlist lists nothing');
@@ -227,10 +227,13 @@ class LivePlaylistService
 
             // Any other source is a cached master that stands in while every type fails.
             $source = $this->playback->liveSource($login);
-            if ($source === null || $source === PlayerTypes::FINAL || $source !== $this->playerTypes->active($login) || $this->now() >= $until) {
+            if ($source === null || $source === PlayerTypes::FINAL || $source !== $this->playerTypes->active($login)) {
                 throw $failure;
             }
             $this->playerTypes->switchFrom($login, $source, 'has no usable playlist ('.Redactor::message($failure->getMessage()).')', ad: true);
+            if ($this->now() >= $until) {
+                throw $failure; // The next request goes on with the type after it.
+            }
         }
     }
 

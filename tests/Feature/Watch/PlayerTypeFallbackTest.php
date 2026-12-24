@@ -52,6 +52,7 @@ beforeEach(function () {
     /** @var array<string, int> media playlist requests to fail, per 'type/platform' */
     $this->playlistFail = [];
     $this->playlistFailStatus = 500;
+    $this->playlistFailSeconds = 0;
     /** @var array<string, int> added to the upstream media sequence, per 'type/platform' */
     $this->useqShift = [];
 
@@ -111,6 +112,7 @@ beforeEach(function () {
             $entry = "{$m[1]}/{$m[2]}";
             if (($this->playlistFail[$entry] ?? 0) > 0) {
                 $this->playlistFail[$entry]--;
+                $this->travel($this->playlistFailSeconds)->seconds();
 
                 return Http::response('nope', $this->playlistFailStatus);
             }
@@ -876,6 +878,42 @@ test('a type that a request had no time left for is passed over by the next one 
     expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/ios');
 });
+
+test('a type whose playlist takes too long to fail is passed over in the next request', function () {
+    $this->adsOn['popout/web'] = true;
+    $this->playlistFail['frontpage/web'] = 9;
+    $this->playlistFailSeconds = 10;
+    ptfFetch();
+
+    $this->travel(4)->seconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/ios')
+        ->and($this->playlistFail['frontpage/web'])->toBe(8);
+});
+
+test('an empty playlist of the last type ends the break', function () {
+    ptfBreakOnEveryType();
+    foreach (app(PlayerTypes::class)->list() as $entry) {
+        $this->tokenForbidden[$entry] = 'closed'; // no new session is free of the ad
+    }
+    $this->playlistBody['site/web'] = "#EXTM3U\n#EXT-X-TARGETDURATION:2\n";
+    ptfFetch();
+
+    expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/web');
+});
+
+test('a stream that ends with an empty playlist during a break ends for the viewer', function (string $entry) {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    ptfFetch();
+    app(PlaybackService::class)->forgetMaster('chan');
+    if ($entry !== 'site/web') {
+        app(PlayerTypes::class)->readmit('chan', $entry);
+    }
+    $this->playlistBody[$entry] = "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXT-X-ENDLIST\n";
+    $this->travel(2)->seconds();
+
+    expect(ptfFetch())->toContain('#EXT-X-ENDLIST');
+})->with(['popout/web', 'site/web']);
 
 test('chunks listed before another quality got in the way keep their address', function () {
     ptfFetch();

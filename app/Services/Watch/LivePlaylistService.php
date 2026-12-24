@@ -198,7 +198,7 @@ class LivePlaylistService
             // Another quality holds the channel: keep what was read until then
             // and leave fetched_at alone, so the next poll tries again.
             $this->putState($login, $key, ['fetched_at' => $fetchedAt, 'timeline' => $timeline->toState()]);
-            if ($timeline->isEmpty()) {
+            if ($timeline->isEmpty() && ! $this->playerTypes->inCascade($login)) {
                 throw new TwitchUnavailable('Live numbering busy');
             }
 

@@ -1249,6 +1249,15 @@ test('the log says why the channel starts again from the first type', function (
     }, 'could not be fetched (Twitch returned no playback token)'],
 ]);
 
+test('a quality with nothing to show waits while another one is numbering chunks', function () {
+    ptfAdOnOthers();
+    ptfFetch();
+    Sleep::fake(syncWithCarbon: true);
+    $lock = Cache::lock('watch:live:chan:numbering:lock', 60);
+    $lock->get();
+    expect(ptfFetch('1080p60'))->not->toContain('#EXTINF');
+});
+
 test('playlists that stay broken end the break for the viewer', function () {
     $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
     ptfFetch();

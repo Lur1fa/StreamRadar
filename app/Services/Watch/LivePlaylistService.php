@@ -100,9 +100,28 @@ class LivePlaylistService
         }
 
         return [
-            'ad_break' => is_array($ad) ? $ad : null,
+            'ad_break' => is_array($ad) ? $this->adBreakNow($ad) : null,
             'source' => $source,
         ];
+    }
+
+    /**
+     * A stored ad break with the seconds that are left by now: players load the playlist less often than they ask for
+     * the state. Without its number, an ad that has run out can still be followed by another one, so its seconds only
+     * reach 0 when the playlist says so.
+     *
+     * @param  array{remaining: ?int, ad?: ?int, ads?: ?int, at?: float}  $ad
+     * @return array{remaining: ?int, ad?: ?int, ads?: ?int}
+     */
+    private function adBreakNow(array $ad): array
+    {
+        $since = (int) ($this->now() - ($ad['at'] ?? $this->now()));
+        unset($ad['at']);
+        if (($ad['remaining'] ?? 0) > 0) {
+            $ad['remaining'] = max(isset($ad['ad']) ? 0 : 1, $ad['remaining'] - $since);
+        }
+
+        return $ad;
     }
 
     private function refreshed(string $login, string $variant): LiveTimeline
@@ -152,7 +171,8 @@ class LivePlaylistService
         }
 
         $this->putState($login, $key, ['fetched_at' => $now, 'timeline' => $timeline->toState()]);
-        Cache::put("watch:live:{$login}:ad", $timeline->adBreak(), self::AD_TTL);
+        $ad = $timeline->adBreak();
+        Cache::put("watch:live:{$login}:ad", $ad === null ? null : [...$ad, 'at' => $now], self::AD_TTL);
 
         return $timeline;
     }

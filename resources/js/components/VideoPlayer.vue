@@ -954,7 +954,7 @@ onBeforeUnmount(() => {
                 class="flex shrink-0 items-center gap-2 self-end rounded-lg bg-zinc-900/95 px-3 py-1.5 text-sm @max-[28rem]:text-xs @max-[16rem]:px-2 @max-[16rem]:py-0.5 @max-[16rem]:leading-none font-medium text-white tabular-nums shadow-lg ring-1 ring-white/10 @min-[40rem]:absolute @min-[40rem]:top-3 @min-[40rem]:right-3 beside:[section:has(>[data-chat-expand])_&]:first:mt-11 beside:@min-[40rem]:[section:has(>[data-chat-expand])_&]:mt-11"
             ><Loader2 class="w-4 h-4 animate-spin" aria-hidden="true" />{{ adLabel(adBreak) }}</p>
 
-            <VideoStats v-if="showStats && !mini" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
+            <VideoStats v-if="showStats && !mini && !failed" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
         </div>
 
         <div v-if="failed" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">

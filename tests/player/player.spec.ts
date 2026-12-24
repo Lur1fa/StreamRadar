@@ -45,9 +45,13 @@ test('a stream that keeps failing stops with a message, and Retry starts it agai
     test.setTimeout(60_000);
     const channel = new FakeChannel();
     channel.playlistStatus = 403;
+    await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
     await open(page, channel);
+    await expect(page.getByRole('group', { name: 'Video stats' })).toBeVisible();
 
     await expect(page.getByRole('alert')).toContainText('Playback failed', { timeout: 40_000 });
+    // They would cover the message in a narrow player.
+    await expect(page.getByRole('group', { name: 'Video stats' })).toHaveCount(0);
 
     channel.playlistStatus = 200;
     await page.getByRole('button', { name: 'Retry' }).click();

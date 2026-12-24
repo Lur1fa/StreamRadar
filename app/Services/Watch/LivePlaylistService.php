@@ -3,9 +3,12 @@
 namespace App\Services\Watch;
 
 use App\Services\Relay\VideoRelay;
+use App\Services\Twitch\GqlCircuitOpen;
 use App\Services\Twitch\TwitchUnavailable;
+use App\Support\Redactor;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 /**
@@ -29,8 +32,8 @@ class LivePlaylistService
     /** After a failed upstream fetch, serve what we have for this long without retrying. */
     private const FAILURE_BACKOFF = 3.0;
 
-    /** How long after a player-type switch the break label says "switching to backup stream". */
-    private const SWITCHING_SECONDS = 15;
+    /** For how long one request goes on to further player types. The player loads about 18 s ahead. */
+    private const SWITCH_BUDGET = 5.0;
 
     public function __construct(
         private PlaybackService $playback,
@@ -82,12 +85,10 @@ class LivePlaylistService
     }
 
     /**
-     * The channel's status for the player: the ad break, the player type its
-     * master was fetched as (`fallback` on the final type), the last switch, and
-     * whether it is recent (`switching`, by the server's clock; the player
-     * reads it only during an ad break).
+     * The channel's status for the player: the ad break and the player type its
+     * master was fetched as (`fallback` on the final type).
      *
-     * @return array{ad_break: ?array{remaining: ?int}, source: ?array{player_type: string, platform: string, fallback: bool}, switched_at: ?int, switching: bool}
+     * @return array{ad_break: ?array{remaining: ?int}, source: ?array{player_type: string, platform: string, fallback: bool}}
      */
     public function state(string $login): array
     {
@@ -98,13 +99,9 @@ class LivePlaylistService
             $source = ['player_type' => $playerType, 'platform' => $platform, 'fallback' => $source === PlayerTypes::FINAL];
         }
 
-        $switchedAt = $this->playerTypes->switchedAt($login);
-
         return [
             'ad_break' => is_array($ad) ? $ad : null,
             'source' => $source,
-            'switched_at' => $switchedAt,
-            'switching' => $switchedAt !== null && now()->getTimestamp() - $switchedAt <= self::SWITCHING_SECONDS,
         ];
     }
 
@@ -130,7 +127,7 @@ class LivePlaylistService
         }
 
         try {
-            [$upstream, $source] = $this->fetch($login, $variant);
+            $this->update($login, $variant, $timeline, $now + self::SWITCH_BUDGET);
         } catch (TwitchUnavailable $e) {
             // Fail open: keep playing what we have; the player retries.
             $this->putState($login, $key, [
@@ -143,29 +140,15 @@ class LivePlaylistService
             }
 
             return $timeline;
-        }
-
-        if ($upstream === null) {
-            $state = $timeline->toState();
-            $state['ended'] = true;
-            $state['ad'] = null;
-            $timeline = LiveTimeline::fromState($state);
-        } else {
-            if ($upstream->ended) {
-                $this->playback->forgetMaster($login);
+        } catch (LockTimeoutException) {
+            // Another quality holds the channel: keep what was read until then
+            // and leave fetched_at alone, so the next poll tries again.
+            $this->putState($login, $key, ['fetched_at' => $fetchedAt, 'timeline' => $timeline->toState()]);
+            if ($timeline->isEmpty()) {
+                throw new TwitchUnavailable('Live numbering busy');
             }
-            $this->followAds($login, (string) $source, $upstream);
-            try {
-                $this->ingest($login, $timeline, $upstream);
-            } catch (LockTimeoutException) {
-                // Another quality is numbering this channel's chunks: keep what we
-                // have and leave fetched_at alone, so the next poll tries again.
-                if ($timeline->isEmpty()) {
-                    throw new TwitchUnavailable('Live numbering busy');
-                }
 
-                return $timeline;
-            }
+            return $timeline;
         }
 
         $this->putState($login, $key, ['fetched_at' => $now, 'timeline' => $timeline->toState()]);
@@ -175,24 +158,105 @@ class LivePlaylistService
     }
 
     /**
+     * Bring the timeline up to date. A playlist with an ad is followed at once by the next player type's, so that a
+     * break is over before the player has used up what it has loaded.
+     *
+     * @throws ChannelOffline|TwitchUnavailable|LockTimeoutException
+     */
+    private function update(string $login, string $variant, LiveTimeline $timeline, float $switchUntil): void
+    {
+        [$upstream, $source] = $this->fetch($login, $variant);
+        $tried = [];
+        while ($upstream !== null) {
+            if ($upstream->ended) {
+                $this->playback->forgetMaster($login);
+            }
+            $hasAd = AdDetector::hasAd($upstream);
+            $this->followAds($login, (string) $source, $hasAd);
+            $this->ingest($login, $timeline, $upstream);
+            $tried[] = $source;
+            if (! $hasAd || $this->now() >= $switchUntil) {
+                return;
+            }
+            if ($source === PlayerTypes::FINAL) {
+                // The ads stay listed for a while after the break. The first session was an older one, the others are new.
+                $upstream = $timeline->adBreak() === null ? null : $this->withoutAds($login, $variant, array_slice($tried, 1), $switchUntil);
+                if ($upstream !== null) {
+                    $this->ingest($login, $timeline, $upstream);
+                }
+
+                return;
+            }
+
+            try {
+                // While every type fails, the cached master of one that showed an ad stands in.
+                if (in_array($this->playback->liveMaster($login)['source'], $tried, true)) {
+                    return;
+                }
+                [$upstream, $source] = $this->fetch($login, $variant);
+            } catch (ChannelOffline|PlaybackForbidden|TwitchUnavailable) {
+                return; // What was read stays; the next poll tries again.
+            }
+        }
+        $timeline->end();
+    }
+
+    /**
+     * During a break on every type: the playlist of a new session that is free of it, which the channel then goes on
+     * with. The session that shows the break is kept until then. Otherwise a break at the start of every new session
+     * would begin again each time.
+     *
+     * @param  list<string>  $tried  types whose new session showed the break in this request
+     *
+     * @throws LockTimeoutException
+     */
+    private function withoutAds(string $login, string $variant, array $tried, float $until): ?MediaPlaylist
+    {
+        foreach (array_diff($this->playerTypes->toRetry($login), $tried) as $entry) {
+            if ($this->now() >= $until) {
+                break;
+            }
+            try {
+                $master = $this->playback->newMaster($login, $entry);
+            } catch (GqlCircuitOpen) {
+                break;
+            } catch (PlaybackForbidden|TwitchUnavailable $e) {
+                $this->playerTypes->skip($login, $entry, ad: false);
+                $why = ($e instanceof PlaybackForbidden ? 'was refused' : 'could not be fetched').' ('.Redactor::message($e->getMessage()).')';
+                Log::info("Player type {$entry} {$why} on {$login}; staying on ".PlayerTypes::FINAL);
+                break; // Failures in a row open the circuit breaker for the whole app.
+            }
+            if ($master === null) {
+                break;
+            }
+
+            try {
+                $response = $this->playback->get($this->variantUrl($master['variants'], $variant));
+                $playlist = $response->successful() ? MediaPlaylist::parse($response->body()) : null;
+            } catch (ChannelOffline|TwitchUnavailable|InvalidArgumentException) {
+                continue;
+            }
+            if ($playlist !== null && $playlist->segments !== [] && ! AdDetector::hasAd($playlist)) {
+                $this->playback->adopt($login, $entry, $master);
+                Log::info('Player type '.PlayerTypes::FINAL." showed an ad on {$login}; switching to a new session of {$entry}");
+
+                return $playlist;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Switch the channel's player type when its playlist shows an ad: skip the
      * type the playlist came from, so the next fetch reads the next type's
-     * master. The final fallback is never skipped; it tells when a cascade (a
+     * master. The final fallback is never passed over; it tells when a cascade (a
      * break that skipped every type) is over. The ad skips are forgotten then,
      * so the next break starts from the top of the list again, while types
      * skipped for failing keep their hour. Ad chunks are still removed on ingest.
      */
-    private function followAds(string $login, string $source, MediaPlaylist $upstream): void
+    private function followAds(string $login, string $source, bool $hasAd): void
     {
-        $trusted = AdDetector::titlesTrusted($upstream);
-        $hasAd = false;
-        foreach ($upstream->segments as $s) {
-            if (AdDetector::isAd($s, $upstream->dateRanges, $trusted)) {
-                $hasAd = true;
-                break;
-            }
-        }
-
         if ($source === PlayerTypes::FINAL) {
             $this->playerTypes->finalAnswered($login, $hasAd);
 

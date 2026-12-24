@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\Http;
  * Playback tokens and the usher master playlist of a live channel. One token
  * per channel is shared by everyone watching it and replaced before it expires.
  * The token is asked for as the channel's active player type (PlayerTypes), and
- * the cached master records that type as its source.
+ * the cached master records that type as its source. A token and its master are
+ * one session at Twitch, which decides per session which ads it gets.
  */
 class PlaybackService
 {
@@ -192,21 +193,54 @@ class PlaybackService
      */
     private function fetchMaster(string $login, string $source): array
     {
-        $key = $this->masterKey($login);
-        [$playerType, $platform] = PlayerTypes::split($source);
-        $token = $this->twitch->streamPlaybackToken($login, bin2hex(random_bytes(16)), $playerType, $platform);
-        $master = $this->usher('api/v2/channel/hls/'.rawurlencode($login).'.m3u8', $token, ['allow_audio_only' => 'true', 'fast_bread' => 'true']);
+        $master = $this->newMaster($login, $source);
         if ($master === null) {
             $this->forgetMaster($login);
             throw new ChannelOffline("{$login} is offline");
         }
+        $this->storeMaster($login, $source, $master);
 
-        ['variants' => $variants, 'ttl' => $ttl] = $master;
-        if ($ttl > 0) {
-            Cache::put($key, ['source' => $source, 'variants' => array_map(fn (Variant $v) => (array) $v, $variants)], $ttl);
+        return $master['variants'];
+    }
+
+    /**
+     * A new session of the given type. The cached master stays in use until adopt() replaces it.
+     *
+     * @return ?array{variants: list<Variant>, ttl: int} null when the channel is offline
+     *
+     * @throws PlaybackForbidden|TwitchUnavailable
+     */
+    public function newMaster(string $login, string $source): ?array
+    {
+        [$playerType, $platform] = PlayerTypes::split($source);
+        $token = $this->twitch->streamPlaybackToken($login, bin2hex(random_bytes(16)), $playerType, $platform);
+
+        return $this->usher('api/v2/channel/hls/'.rawurlencode($login).'.m3u8', $token, ['allow_audio_only' => 'true', 'fast_bread' => 'true']);
+    }
+
+    /**
+     * Everyone watching the channel goes on with this new session, which is free of the ad.
+     *
+     * @param  array{variants: list<Variant>, ttl: int}  $master
+     *
+     * @throws LockTimeoutException
+     */
+    public function adopt(string $login, string $source, array $master): void
+    {
+        Cache::lock($this->masterKey($login).':lock', self::MASTER_LOCK_SECONDS)
+            ->block(self::MASTER_LOCK_WAIT_SECONDS, function () use ($login, $source, $master) {
+                $this->playerTypes->readmit($login, $source);
+                $this->storeMaster($login, $source, $master);
+            });
+    }
+
+    /** @param  array{variants: list<Variant>, ttl: int}  $master */
+    private function storeMaster(string $login, string $source, array $master): void
+    {
+        if ($master['ttl'] > 0) {
+            $variants = array_map(fn (Variant $v) => (array) $v, $master['variants']);
+            Cache::put($this->masterKey($login), ['source' => $source, 'variants' => $variants], $master['ttl']);
         }
-
-        return $variants;
     }
 
     /**

@@ -943,7 +943,7 @@ onBeforeUnmount(() => {
                 v-if="startedMuted && !mini && !failed"
                 type="button"
                 data-unmute
-                class="flex shrink-0 items-center gap-1.5 rounded-lg pointer-events-auto bg-zinc-900/95 px-3 py-2 text-sm font-semibold text-white shadow-lg ring-1 ring-white/10 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+                class="flex shrink-0 items-center gap-1.5 rounded-lg pointer-events-auto bg-zinc-900/95 px-3 py-2 text-sm @max-[16rem]:leading-none font-semibold text-white shadow-lg ring-1 ring-white/10 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
                 @click="unmute"
             ><VolumeX class="w-4 h-4" aria-hidden="true" />Turn on sound</button>
 

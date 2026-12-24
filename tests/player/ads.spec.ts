@@ -170,7 +170,11 @@ test('the ad notice fits into a very narrow player with text twice as large', as
     channel.startAds();
     await channel.serve(page);
     await page.goto('/?width=320');
-    await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+    await page.evaluate(() => {
+        document.documentElement.style.fontSize = '32px';
+        // A wide font, as on a computer without Inter.
+        document.body.style.fontFamily = 'DejaVu Sans';
+    });
 
     await expect(page.getByRole('button', { name: 'Turn on sound' })).toBeVisible();
     const notice = (await page.locator('[data-ad-notice]').boundingBox())!;

@@ -1194,6 +1194,19 @@ test('the log says why the last type is replaced during a break', function (Clos
     }, 'was refused (closed)'],
 ]);
 
+test('a new session no longer stands in for the refused last type', function () {
+    ptfAdOnOthers();
+    $this->tokenForbidden['site/web'] = 'closed';
+    ptfFetch();
+    expect(app(PlaybackService::class)->standsInForRefusal('chan'))->toBeTrue();
+
+    $this->newSessionFree['popout/web'] = true;
+    $this->travel(11)->seconds();
+    ptfFetch();
+    expect(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web')
+        ->and(app(PlaybackService::class)->standsInForRefusal('chan'))->toBeFalse();
+});
+
 test('playlists that stay broken end the break for the viewer', function () {
     $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
     ptfFetch();

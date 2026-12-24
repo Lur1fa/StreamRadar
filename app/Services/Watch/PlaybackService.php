@@ -263,6 +263,7 @@ class PlaybackService
             ->block(self::MASTER_LOCK_WAIT_SECONDS, function () use ($login, $source, $master) {
                 $this->playerTypes->readmit($login, $source);
                 $this->storeMaster($login, $source, $master);
+                Cache::forget($this->holdKey($login));
             });
     }
 

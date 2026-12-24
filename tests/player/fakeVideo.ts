@@ -43,6 +43,8 @@ export class FakeRecording {
     static readonly SEGMENTS = 60;
     /** The heights of its qualities. */
     qualities = [90];
+    /** The parts that Twitch muted. */
+    muted: { start: number; end: number }[] = [];
     /** What the player gets instead of the recording. */
     refusal: { status: number; json?: object } | null = null;
     /** Whether the relay refuses the video files, as it does once their addresses have expired. */
@@ -61,7 +63,7 @@ export class FakeRecording {
             case '720p30.m3u8':
                 return playlist(route, 0, Array.from({ length: FakeRecording.SEGMENTS }, (_, i) => [`#EXTINF:${SEGMENT_S}.000,`, `/video/${i}.m4s`]).flat(), true);
             case 'extras':
-                return route.fulfill({ json: { chapters: [{ start: 0, title: 'Warm-up' }, { start: 80, title: 'Final' }], muted: [], previews: null } });
+                return route.fulfill({ json: { chapters: [{ start: 0, title: 'Warm-up' }, { start: 80, title: 'Final' }], muted: this.muted, previews: null } });
             default:
                 return route.fulfill({ status: 404 });
         }

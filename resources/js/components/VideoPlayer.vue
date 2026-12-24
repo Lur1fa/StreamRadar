@@ -484,6 +484,10 @@ function setQuality(index: number) {
 
 const menuPanel = ref<HTMLElement | null>(null);
 
+const menuClass = 'absolute bottom-full right-0 mb-2 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10';
+/** --player-height less the row of buttons. */
+const lowMenuClass = 'max-h-[min(14rem,calc(var(--player-height)-3rem))]';
+
 async function toggleMenu(name: 'quality' | 'chapters' | 'speed') {
     menu.value = menu.value === name ? null : name;
     await nextTick();
@@ -933,7 +937,7 @@ onBeforeUnmount(() => {
         ><VolumeX class="w-4 h-4" aria-hidden="true" />Turn on sound</button>
 
         <!-- In the lower half, clear of the picture's centre and above the control bar. -->
-        <div class="absolute inset-x-0 bottom-[22%] flex justify-center pointer-events-none" role="status" aria-live="polite">
+        <div class="absolute inset-x-0 bottom-[max(22%,5.5rem)] flex justify-center pointer-events-none" role="status" aria-live="polite">
             <span v-if="hint && !mini" class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium tabular-nums">{{ hint }}</span>
             <span
                 v-else-if="mutedPart && !mini && !failed"
@@ -955,7 +959,7 @@ onBeforeUnmount(() => {
             <button v-if="rewound && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-zinc-900 hover:bg-purple-100 transition-colors" @click="goLive()">Go live</button>
         </div>
 
-        <div v-if="!mini" ref="controls" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" @focusin="controlsFocused = ($event.target as Element).matches(':focus-visible')" @focusout="controlsFocused = false" :class="['absolute inset-x-0 bottom-0 z-20 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white has-focus-visible:opacity-100 transition-opacity', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
+        <div v-if="!mini" ref="controls" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" @focusin="controlsFocused = ($event.target as Element).matches(':focus-visible')" @focusout="controlsFocused = false" :class="['absolute inset-x-0 bottom-0 z-20 flex flex-col gap-1 px-3 py-2 bg-gradient-to-t from-black/80 to-transparent text-white has-focus-visible:opacity-100 transition-opacity', fullscreen ? '[--player-height:100dvh]' : '[--player-height:56.25cqw]', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
             <div v-if="!live || recordingId !== null" class="flex items-center gap-2 text-xs tabular-nums">
                 <!-- Room for 10:00:00, so the bar stays where it is. -->
                 <span class="w-[8ch] shrink-0 text-right">{{ clock(position) }}</span>
@@ -983,7 +987,7 @@ onBeforeUnmount(() => {
                     ><span :class="['h-2 w-2 rounded-full', canGoLive ? 'bg-zinc-500' : 'bg-red-500']" aria-hidden="true"></span>{{ canGoLive ? 'Go live' : 'LIVE' }}</button>
                 </template>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 @max-[28rem]:gap-1 @max-[18rem]:gap-0">
             <PlayerTooltip v-slot="{ describedby }" :text="playing ? 'Pause' : 'Play'" :shortcut="SHORTCUTS.play">
                 <button type="button" class="p-1 hover:text-purple-300" :aria-label="playing ? 'Pause' : 'Play'" :aria-describedby="describedby" @click="togglePlay">
                     <Pause v-if="playing" class="w-5 h-5" />
@@ -996,8 +1000,8 @@ onBeforeUnmount(() => {
                     <Volume2 v-else class="w-5 h-5" />
                 </button>
             </PlayerTooltip>
-            <PlayerTooltip v-slot="{ describedby }" text="Volume">
-                <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" class="w-24 accent-purple-500 beside:@max-[28rem]:w-16" @input="onVolumeInput" />
+            <PlayerTooltip v-slot="{ describedby }" class="min-w-0" text="Volume">
+                <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" class="w-24 min-w-0 accent-purple-500 @max-[28rem]:w-16" @input="onVolumeInput" />
             </PlayerTooltip>
 
             <PlayerTooltip v-if="atLive && latency !== null && prefs?.latency_readout" v-slot="{ describedby }" text="Latency to broadcaster">
@@ -1014,14 +1018,14 @@ onBeforeUnmount(() => {
 
             <span class="ml-auto"></span>
 
-            <div v-if="chapters.length" class="relative flex min-w-0">
+            <div v-if="chapters.length" class="relative flex min-w-7">
                 <PlayerTooltip v-slot="{ describedby }" class="max-w-full" text="Chapters" :disabled="menu === 'chapters'">
                     <button ref="chaptersButton" type="button" class="flex min-w-0 items-center gap-1.5 p-1 text-sm hover:text-purple-300" :aria-label="chapter ? `Chapters, now ${chapter.title}` : 'Chapters'" :aria-describedby="describedby" :aria-expanded="menu === 'chapters'" aria-haspopup="menu" @click="toggleMenu('chapters')">
                         <List class="w-5 h-5 shrink-0" />
                         <span v-if="chapter" class="max-w-40 truncate @max-[40rem]:hidden">{{ chapter.title }}</span>
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'chapters'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 max-h-56 w-60 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 @max-[40rem]:-right-20 @max-[40rem]:max-h-28 beside:@max-[40rem]:max-h-[min(14rem,calc(56.25cqw-3rem))]" role="menu" aria-label="Chapters">
+                <ul v-if="menu === 'chapters'" ref="menuPanel" :class="[menuClass, lowMenuClass, 'w-60 @max-[40rem]:-right-20']" role="menu" aria-label="Chapters">
                     <li v-for="item in chapters" :key="item.start">
                         <button
                             type="button"
@@ -1040,7 +1044,7 @@ onBeforeUnmount(() => {
                 <PlayerTooltip v-slot="{ describedby }" text="Playback speed" :shortcut="letters ? SHORTCUTS.speed : undefined" :disabled="menu === 'speed'">
                     <button ref="speedButton" type="button" :class="['min-w-11 p-1 text-sm font-semibold tabular-nums hover:text-purple-300', speed !== 1 && 'text-purple-300']" :aria-label="`Playback speed, ${speed}×`" :aria-describedby="describedby" :aria-expanded="menu === 'speed'" aria-haspopup="menu" @click="toggleMenu('speed')">{{ speed }}×</button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'speed'" ref="menuPanel" class="absolute bottom-full right-0 mb-2 max-h-56 w-28 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 @max-[40rem]:max-h-28 beside:@max-[40rem]:max-h-[min(14rem,calc(56.25cqw-3rem))]" role="menu" aria-label="Playback speed">
+                <ul v-if="menu === 'speed'" ref="menuPanel" :class="[menuClass, lowMenuClass, 'w-28']" role="menu" aria-label="Playback speed">
                     <li v-for="value in SPEEDS" :key="value">
                         <button
                             type="button"
@@ -1064,8 +1068,7 @@ onBeforeUnmount(() => {
                         <Settings class="w-5 h-5" />
                     </button>
                 </PlayerTooltip>
-                <!-- As high as a 16:9 picture, less the row of buttons. Fullscreen has more room. -->
-                <ul v-if="menu === 'quality'" ref="menuPanel" :class="['absolute bottom-full right-0 mb-2 min-w-28 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10', !fullscreen && '@max-[40rem]:max-h-[calc(56.25cqw-3rem)]']" role="menu" aria-label="Quality">
+                <ul v-if="menu === 'quality'" ref="menuPanel" :class="[menuClass, 'min-w-28 max-h-[calc(var(--player-height)-3rem)]']" role="menu" aria-label="Quality">
                     <li v-for="option in clip ? levels : [{ index: AUTO, label: 'Auto' }, ...levels]" :key="option.index">
                         <button
                             type="button"

@@ -1058,6 +1058,20 @@ test('types that failed during a break get another try once it must be over', fu
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
 });
 
+test('a break counts without another type that showed it', function (Closure $given) {
+    $given();
+    $this->adsOn['site/web'] = true;
+    ptfFetch();
+    $this->playlistFail['site/web'] = 1;
+    $this->newSessionFree['site/web'] = true;
+
+    $this->travel(11)->seconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8);
+})->with([
+    'the others failed before' => fn () => array_map(fn ($entry) => app(PlayerTypes::class)->skip('chan', $entry, ad: false), ['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios']),
+    'the list has only the last type' => fn () => Setting::set('twitch_player_types', 'site/web'),
+]);
+
 test('a refusal is shown once the break must be over', function () {
     $this->adsOn = array_fill_keys(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios', 'site/web'], true);
     ptfFetch();

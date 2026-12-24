@@ -164,7 +164,7 @@ final class PlayerTypes
         return $to;
     }
 
-    /** True when a break has skipped every type down to the final fallback. */
+    /** True during a break that leaves the channel only the final fallback. */
     public function inCascade(string $login): bool
     {
         return Cache::has($this->cascadeKey($login));
@@ -173,12 +173,13 @@ final class PlayerTypes
     /**
      * The final fallback's playlist during a cascade. Without ads it means that the break is over, provided the
      * fallback showed the break before. If it never did, the other types may still be showing theirs, and going back
-     * to them would cascade again and again: they are left alone until any break must be over.
+     * to them would cascade again and again: they are left alone until any break must be over. An ad on the fallback
+     * begins a cascade too, for when the other types were skipped for failures or aren't listed.
      */
     public function finalAnswered(string $login, bool $ad): void
     {
         $since = Cache::get($this->cascadeKey($login));
-        if ($since === null) {
+        if ($since === null && ! ($ad && $this->active($login) === self::FINAL)) {
             return;
         }
 

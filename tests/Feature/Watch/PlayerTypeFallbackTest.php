@@ -1384,6 +1384,13 @@ test('a refusal is shown once the break must be over', function () {
     $this->get('/watch/live/chan/720p60.m3u8')->assertForbidden();
 });
 
+test('an ad stored without its time counts as over', function () {
+    ptfBreakOnEveryType();
+    Cache::put('watch:live:chan:ad', ['remaining' => 15, 'ad' => 1, 'ads' => 2], 60);
+
+    $this->getJson('/watch/live/chan/state')->assertJsonPath('ad_break.remaining', 0);
+});
+
 test('a failed token of the last type during a break asks for no further one', function () {
     $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
     ptfFetch();

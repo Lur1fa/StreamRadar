@@ -116,7 +116,7 @@ class LivePlaylistService
      */
     private function adBreakNow(array $ad): array
     {
-        $since = (int) ($this->now() - ($ad['at'] ?? $this->now()));
+        $since = (int) $this->adAge($ad);
         unset($ad['at']);
         if (($ad['remaining'] ?? 0) > 0) {
             $ad['remaining'] = max(isset($ad['ad']) ? 0 : 1, $ad['remaining'] - $since);
@@ -134,10 +134,10 @@ class LivePlaylistService
      */
     private function unreadAdBreak(?array $ad): array
     {
-        $over = ($ad['remaining'] ?? 0) <= $this->now() - ($ad['at'] ?? 0);
+        $over = $ad === null || ($ad['remaining'] ?? 0) <= $this->adAge($ad);
         $last = isset($ad['ad'], $ad['ads']) && $ad['ad'] === $ad['ads'];
 
-        return $ad === null || ($over && ! $last) ? ['remaining' => null, 'at' => $ad['at'] ?? $this->now()] : $ad;
+        return $over && ! $last ? ['remaining' => null, 'at' => $ad['at'] ?? $this->now()] : $ad;
     }
 
     /**
@@ -148,9 +148,19 @@ class LivePlaylistService
     private function running(string $login, mixed $ad): ?array
     {
         $running = is_array($ad)
-            && ($this->playerTypes->inCascade($login) || $this->now() - ($ad['at'] ?? 0) < PlayerTypes::BREAK_SECONDS);
+            && ($this->playerTypes->inCascade($login) || $this->adAge($ad) < PlayerTypes::BREAK_SECONDS);
 
         return $running ? $ad : null;
+    }
+
+    /**
+     * Seconds since the ad break was read. One stored without its time is old.
+     *
+     * @param  array{at?: float}  $ad
+     */
+    private function adAge(array $ad): float
+    {
+        return $this->now() - ($ad['at'] ?? 0);
     }
 
     private function refreshed(string $login, string $variant): LiveTimeline

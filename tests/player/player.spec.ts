@@ -246,6 +246,31 @@ test('sound only loads no picture, also while rewound and in the next stream, un
     expect(asked.at(-1)).toMatch(/^\/video\//);
 });
 
+test('a quality chosen while the sound loads, or after it failed, brings the picture back', async ({ page }) => {
+    test.setTimeout(60_000);
+    const channel = new FakeChannel();
+    channel.sound = true;
+    await open(page, channel);
+    await expectPlaying(page);
+
+    let answer = () => {};
+    const waits = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/watch/live/test/audio_only.m3u8', async (route) => { await waits; await route.fallback(); });
+    await choose(page, 'Sound only');
+    await expect(page.getByText('Loading video')).toHaveCount(1);
+    await choose(page, 'Auto');
+    answer();
+    await expectPlaying(page);
+    await expect(page.locator('[data-sound-only]')).toHaveCount(0);
+
+    await page.route('**/watch/live/test/audio_only.m3u8', (route) => route.fulfill({ status: 404 }));
+    await choose(page, 'Sound only');
+    await expect(page.getByRole('alert')).toBeVisible({ timeout: 45_000 });
+    await choose(page, 'Auto');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expectPlaying(page);
+});
+
 test('a stream without the sound alone plays its lowest quality instead', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('sr.player.quality', JSON.stringify({ label: 'Sound only', height: 0, fps: 0 })));
     await open(page, new FakeChannel());

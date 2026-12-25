@@ -118,6 +118,7 @@ const savedQuality = readStored<unknown>('sr.player.quality', null);
 let wantedQuality: Quality | null = isQuality(savedQuality) ? savedQuality : null; // null is Auto
 
 let clipUrls: string[] = []; // by level index
+let loadsSound = false; // the stream of the sound alone, which hls.js can't change to a picture
 let browserPlays = false; // a clip's file, or the playlist itself where hls.js can't run (iPhone)
 let timers: number[] = [];
 const scrubAt = ref<number | null>(null); // the seek thumb while it is dragged
@@ -282,6 +283,7 @@ async function start() {
             }
         });
 
+        loadsSound = soundUrl !== null;
         instance.loadSource(soundUrl ?? url);
         instance.attachMedia(el);
     } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
@@ -481,7 +483,6 @@ async function closeStats() {
 }
 
 function setQuality(index: number) {
-    const otherStream = (index === SOUND_ONLY) !== (selectedLevel.value === SOUND_ONLY);
     selectedLevel.value = index;
     if (props.clip) {
         // For this clip only: streams keep their Auto.
@@ -494,8 +495,9 @@ function setQuality(index: number) {
     wantedQuality = level ? { label: level.label, height: level.height, fps: level.fps } : null;
     writeStored('sr.player.quality', wantedQuality);
     closeMenu();
-    if (otherStream) start();
-    else if (hls.value && index !== SOUND_ONLY) hls.value.currentLevel = index;
+    if (failed.value) retry();
+    else if ((index === SOUND_ONLY) !== loadsSound) start();
+    else if (hls.value && !loadsSound) hls.value.currentLevel = index;
 }
 
 const menuPanel = ref<HTMLElement | null>(null);

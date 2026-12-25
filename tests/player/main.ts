@@ -7,7 +7,7 @@ import ModLogPanel from '@/components/ModLogPanel.vue';
 import PlayerSlot from '@/components/PlayerSlot.vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
-import { closePlayer } from '@/composables/usePlayerHost';
+import type { PlayerPrefs } from '@/types';
 
 /** What the page's address asks for: `?video=50&resumed`, `?clip`, or by default a live channel. */
 function asked() {
@@ -20,7 +20,7 @@ function asked() {
 /** More than the panel can show at once. */
 const modLog = Array.from({ length: 60 }, (_, i) => ({ kind: 'ban' as const, login: `viewer${i}`, duration: null, text: null, ts: 0 }));
 
-/** The player, as wide as `?width` says, with `?app` as the app shows it, or with `?chat` beside or above a chat (`?chat=log`: its mod log), and whether it said that the channel is offline. */
+/** The player, as wide as `?width` says, with `?app` as the app shows it (`?app=mini`: with the miniplayer on), or with `?chat` beside or above a chat (`?chat=log`: its mod log), and whether it said that the channel is offline. */
 const PlayerPage = defineComponent({
     setup() {
         const offline = ref(false);
@@ -39,8 +39,13 @@ const PlayerPage = defineComponent({
         }
 
         if (query.has('app')) {
-            const session = { ...asked(), key: 'test', href: '/', name: 'Test channel', title: 'Test stream', picture: '/picture-300x300.png' };
-            return () => h('main', { style: `width: ${width}px` }, [h(PlayerSlot, { session, theatre: false }), h(AppPlayer), h('button', { onClick: closePlayer }, 'Leave')]);
+            const left = ref(false);
+            const session = { ...asked(), key: 'test', href: '/stream', name: 'Test channel', title: 'Test stream', picture: '/picture-300x300.png' };
+            return () => h('main', { style: `width: ${width}px` }, [
+                left.value ? null : h(PlayerSlot, { session, theatre: false }),
+                h(AppPlayer),
+                h('button', { onClick: () => { left.value = true; } }, 'Leave'),
+            ]);
         }
 
         return () => h('main', { style: `width: ${width}px` }, [
@@ -50,8 +55,16 @@ const PlayerPage = defineComponent({
     },
 }) as DefineComponent;
 
+/** The options as they are at first, with the miniplayer. */
+const player: PlayerPrefs = {
+    always_theatre: false, latency_readout: false, auto_restart: false, restart_delay: 15, start_time_tooltip: false,
+    click_left: 'play', click_middle: 'none', click_right: 'none', wheel_volume: 'off', volume_step: 5,
+    miniplayer: true, chapters_on_bar: false, letter_shortcuts: true,
+};
+const prefs = new URLSearchParams(location.search).get('app') === 'mini' ? { player } : undefined;
+
 createInertiaApp({
-    page: { component: 'PlayerPage', props: { errors: {} }, url: '/', version: null, flash: {}, rescuedProps: [], rememberedState: {} },
+    page: { component: 'PlayerPage', props: { errors: {}, prefs }, url: '/', version: null, flash: {}, rescuedProps: [], rememberedState: {} },
     resolve: () => PlayerPage,
     setup({ el, App, props, plugin }) {
         createApp({ render: () => h(App, props) }).use(plugin).use(FloatingVue).mount(el!);

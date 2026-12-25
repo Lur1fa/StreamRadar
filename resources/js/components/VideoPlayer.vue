@@ -927,6 +927,8 @@ defineExpose({
     seekTo,
     seekBy,
     seekVideo,
+    pausesIn: computed(() => (sleep.ending ? sleep.left : null)),
+    keepPlaying,
     focus: () => container.value?.focus({ preventScroll: true }),
     announce: () => {
         if (!atLive.value && duration.value > 0) emit('duration', duration.value);

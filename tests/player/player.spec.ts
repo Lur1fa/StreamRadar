@@ -379,3 +379,22 @@ test('the sleep timer pauses, unless the viewer wants to keep playing', async ({
     await expect(page.getByText('Paused by the sleep timer')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 });
+
+test('the miniplayer says that the sleep timer ends and offers to keep playing', async ({ page }) => {
+    await page.clock.install();
+    await open(page, new FakeChannel(), '/?app=mini');
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.getByRole('menuitem', { name: 'Sleep timer' }).click();
+    await page.getByRole('menuitemradio', { name: '15 minutes' }).click();
+    await page.getByRole('button', { name: 'Leave' }).click();
+    const miniplayer = page.getByRole('region', { name: 'Miniplayer' });
+    await expect(miniplayer.getByRole('button', { name: 'Pause' })).toBeVisible();
+
+    await page.clock.fastForward('14:30');
+    await expect(miniplayer.getByText(/^Pausing in \d+ s$/)).toBeVisible();
+    await miniplayer.getByRole('button', { name: 'Keep playing' }).click();
+    await expect(miniplayer.getByText('Pausing in')).toHaveCount(0);
+    await page.clock.fastForward('02:00');
+    await expect(miniplayer.getByRole('button', { name: 'Pause' })).toBeVisible();
+});

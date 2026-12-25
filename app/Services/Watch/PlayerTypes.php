@@ -119,9 +119,11 @@ final class PlayerTypes
 
     /**
      * Skip a type for the channel for an hour. The final fallback is never
-     * passed over, a failure only keeps it out of toRetry. The skip remembers why: one for an ad, or for a broken playlist
-     * during a break, ends with the break (an ad skip below, see endCascade); one for a failure (a token or usher request)
-     * keeps its hour, unless the final fallback fails until any break must be over, see startOver.
+     * passed over, a failure only keeps it out of toRetry. The skip remembers
+     * why: one for an ad, or for a broken playlist during a break, ends with the
+     * break (an ad skip below, see endCascade); one for a failure (a token or
+     * usher request) keeps its hour, unless the final fallback fails until any
+     * break must be over, see startOver.
      * When the channel lands on the final fallback with an ad skip among its
      * skips, a break has cascaded down the list.
      */
@@ -219,9 +221,9 @@ final class PlayerTypes
     }
 
     /**
-     * Begin a round: the types to ask for a new session while the final fallback shows a break or can't be used, itself included; none
-     * if the last round began less than some seconds ago. Twitch decides per session whether it gets the break, so a new one is often free
-     * of it. What the last round had no time for comes first, without a wait.
+     * Begin a round: the types to ask for a new session while the final fallback shows a break or can't be used, itself
+     * included; none if the last round began less than some seconds ago. Twitch decides per session whether it gets the
+     * break, so a new one is often free of it. What the last round had no time for comes first, without a wait.
      *
      * @return list<string>
      */

@@ -308,8 +308,8 @@ class LivePlaylistService
 
     /**
      * Whether the channel is on the final type and a playlist is that type's, or that of an older session which stands in
-     * because the type was refused.
-     * One that stands in after a failed token doesn't count: a failed token ends a round, see withoutAds.
+     * because the type was refused. One that stands in after a failed token doesn't count: a failed token ends a round,
+     * see withoutAds.
      */
     private function countsAsFinal(string $login, ?string $source): bool
     {
@@ -414,10 +414,11 @@ class LivePlaylistService
     /**
      * Switch the channel's player type when its playlist shows an ad: skip the
      * type the playlist came from, so the next fetch reads the next type's
-     * master. The final fallback is never passed over; it, or a
-     * session that stands in for it, tells when a cascade (a break that skipped every type) is over. The ad skips are forgotten then,
-     * so the next break starts from the top of the list again, while types
-     * skipped for a failed token or usher request keep their hour. Ad chunks are still removed on ingest.
+     * master. The final fallback is never passed over; it, or a session that
+     * stands in for it, tells when a cascade (a break that skipped every type)
+     * is over. The ad skips are forgotten then, so the next break starts from
+     * the top of the list again, while types skipped for a failed token or usher
+     * request keep their hour. Ad chunks are still removed on ingest.
      */
     private function followAds(string $login, string $source, bool $hasAd): void
     {

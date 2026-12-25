@@ -212,6 +212,12 @@ class PlaybackService
         return ['source' => $cached['source'], 'variants' => array_map(fn (array $v) => new Variant(...$v), $cached['variants'])];
     }
 
+    /** @return list<string> the names of the cached master's qualities */
+    public function cachedQualities(string $login): array
+    {
+        return array_map(fn (Variant $v) => $v->name, $this->cachedMaster($login)['variants'] ?? []);
+    }
+
     /** Whether the cached master stands in because the final type was refused, and not because Twitch's API failed. */
     public function standsInForRefusal(string $login): bool
     {

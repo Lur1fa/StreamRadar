@@ -165,6 +165,30 @@ class LivePlaylistService
         return $this->now() - ($ad['at'] ?? 0);
     }
 
+    private function inBreak(string $login, LiveTimeline $timeline): bool
+    {
+        return $this->playerTypes->inCascade($login)
+            || $this->running($login, $timeline->adBreak()) !== null
+            || $this->running($login, Cache::get($this->adKey($login))) !== null;
+    }
+
+    /**
+     * A quality that nobody watched before a break has nothing to list: it lists what the closest other one does. On an
+     * empty playlist the player goes to another quality by itself.
+     */
+    private function fillInBreak(string $login, string $variant, LiveTimeline $timeline): void
+    {
+        $wanted = self::rank($variant);
+        if (! $timeline->isEmpty() || $wanted === null || $variant === self::SOUND_ONLY || ! $this->inBreak($login, $timeline)) {
+            return;
+        }
+        $others = array_filter($this->playback->cachedQualities($login), fn (string $name) => $name !== self::SOUND_ONLY && self::rank($name) !== null);
+        usort($others, fn (string $a, string $b) => abs(self::rank($a)[0] - $wanted[0]) <=> abs(self::rank($b)[0] - $wanted[0]));
+        foreach ($others as $other) {
+            $timeline->continueFrom(LiveTimeline::fromState(Cache::get($this->stateKey($login, $other))['timeline'] ?? null));
+        }
+    }
+
     private function refreshed(string $login, string $variant): LiveTimeline
     {
         $key = $this->stateKey($login, $variant);
@@ -190,6 +214,7 @@ class LivePlaylistService
             $this->update($login, $variant, $timeline, $now + self::SWITCH_BUDGET);
         } catch (TwitchUnavailable $e) {
             // Fail open: keep playing what we have; the player retries.
+            $this->fillInBreak($login, $variant, $timeline);
             $this->putState($login, $key, [
                 'fetched_at' => $fetchedAt,
                 'failed_until' => $now + self::FAILURE_BACKOFF,
@@ -209,6 +234,7 @@ class LivePlaylistService
         } catch (LockTimeoutException) {
             // Another quality holds the channel: keep what was read until then
             // and leave fetched_at alone, so the next poll tries again.
+            $this->fillInBreak($login, $variant, $timeline);
             $this->putState($login, $key, ['fetched_at' => $fetchedAt, 'timeline' => $timeline->toState()]);
             if ($timeline->isEmpty() && ! $this->playerTypes->inCascade($login)) {
                 throw new TwitchUnavailable('Live numbering busy');
@@ -217,6 +243,7 @@ class LivePlaylistService
             return $timeline;
         }
 
+        $this->fillInBreak($login, $variant, $timeline);
         $this->putState($login, $key, ['fetched_at' => $now, 'timeline' => $timeline->toState()]);
         Cache::put($this->adKey($login), $timeline->adBreak(), self::AD_TTL);
 
@@ -233,9 +260,7 @@ class LivePlaylistService
     {
         // The last request can have moved to a type, during a break, whose playlist it had no time for. It can have been
         // for another quality.
-        $inBreak = $this->playerTypes->inCascade($login)
-            || $this->running($login, $timeline->adBreak()) !== null
-            || $this->running($login, Cache::get($this->adKey($login))) !== null;
+        $inBreak = $this->inBreak($login, $timeline);
         $from = null;
         try {
             [$upstream, $source] = $inBreak

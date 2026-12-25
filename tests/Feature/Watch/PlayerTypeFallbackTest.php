@@ -1044,9 +1044,9 @@ test('viewers wait while the last type is refused during a break', function () {
         expect(ptfFetch())->toBe($before)
             ->and(app(LivePlaylistService::class)->state('chan')['ad_break'])->not->toBeNull();
     }
-    // Another quality has nothing to show yet, and its player waits as well.
+    // Sound only has nothing to show yet, and its player waits as well.
     foreach (range(1, 2) as $_) {
-        expect(ptfFetch('1080p60'))->not->toContain('#EXTINF');
+        expect(ptfFetch('audio_only'))->not->toContain('#EXTINF');
     }
 
     $this->newSessionFree['popout/web'] = true;
@@ -1252,7 +1252,42 @@ test('a quality with nothing to show waits while another one is numbering chunks
     Sleep::fake(syncWithCarbon: true);
     $lock = Cache::lock('watch:live:chan:numbering:lock', 60);
     $lock->get();
-    expect(ptfFetch('1080p60'))->not->toContain('#EXTINF');
+    expect(ptfFetch('audio_only'))->not->toContain('#EXTINF');
+});
+
+test('a quality opened during a break lists what the closest other one does, and goes on after it', function () {
+    $before = [];
+    foreach (['1080p60', '360p30', '480p30', 'audio_only'] as $variant) {
+        $before[$variant] = ptfFetch($variant);
+    }
+    // Every session lists nothing but ads.
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    $this->upstream = ['from' => 8, 'useq' => 508];
+    $this->travel(2)->seconds();
+    ptfFetch('480p30');
+
+    $opened = ptfFetch('720p60');
+    expect($opened)->toBe($before['480p30'])
+        ->and(app(LivePlaylistService::class)->state('chan')['ad_break'])->not->toBeNull();
+
+    $this->adsOn = [];
+    $this->upstream = ['from' => 14, 'useq' => 514];
+    $this->travel(12)->seconds();
+    $after = ptfFetch('720p60');
+    expect($after)->toContain('v4-c-7.ts', 'v2-c-14.ts')
+        ->and(substr_count($after, '#EXTINF'))->toBe(15)
+        ->and(substr_count($after, '#EXT-X-DISCONTINUITY'."\n"))->toBe(1);
+    ptfExpectContinuous([ptfNumbers($opened), ptfNumbers($after), ptfNumbers(ptfFetch('480p30'))]);
+});
+
+test('sound only opened during a break waits, because the others would show a picture', function () {
+    ptfFetch();
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    $this->upstream = ['from' => 8, 'useq' => 508];
+    $this->travel(2)->seconds();
+    ptfFetch();
+
+    expect(ptfFetch('audio_only'))->not->toContain('#EXTINF');
 });
 
 test('a break is noticed when the type before the last one is refused too', function () {

@@ -8,3 +8,12 @@ export async function expectPlaying(page: Page) {
     await expect.poll(() => currentTime(page), { timeout: 15_000 }).toBeGreaterThan(from + 0.5);
     await expect(page.getByText('Loading video')).toHaveCount(0);
 }
+
+export async function choose(page: Page, quality: string) {
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.getByRole('menuitemradio', { name: quality }).click();
+}
+
+/** As if "Sound only" had been chosen before, in this browser. */
+export const rememberSoundOnly = (page: Page) =>
+    page.addInitScript(() => localStorage.setItem('sr.player.quality', JSON.stringify({ label: 'Sound only', height: 0, fps: 0 })));

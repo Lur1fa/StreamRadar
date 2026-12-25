@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FakeChannel } from './fakeChannel';
-import { currentTime, expectPlaying } from './playback';
+import { choose, currentTime, expectPlaying, rememberSoundOnly } from './playback';
 
 async function open(page: Page, channel: FakeChannel) {
     await channel.serve(page);
@@ -215,11 +215,6 @@ function files(page: Page): string[] {
     return asked;
 }
 
-async function choose(page: Page, quality: string) {
-    await page.getByRole('button', { name: 'Quality' }).click();
-    await page.getByRole('menuitemradio', { name: quality }).click();
-}
-
 test('sound only loads no picture, also while rewound and in the next stream, until a quality is chosen', async ({ page }) => {
     const channel = new FakeChannel();
     channel.sound = true;
@@ -272,7 +267,7 @@ test('a quality chosen while the sound loads, or after it failed, brings the pic
 });
 
 test('a stream without the sound alone plays its lowest quality instead', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('sr.player.quality', JSON.stringify({ label: 'Sound only', height: 0, fps: 0 })));
+    await rememberSoundOnly(page);
     await open(page, new FakeChannel());
     await expectPlaying(page);
 

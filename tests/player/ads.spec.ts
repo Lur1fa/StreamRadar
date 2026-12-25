@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { FakeChannel } from './fakeChannel';
 import { FakeRecording } from './fakeVideo';
-import { expectPlaying } from './playback';
+import { expectPlaying, rememberSoundOnly } from './playback';
 
 test('a stream goes on by itself after an ad break', async ({ page }) => {
     test.setTimeout(60_000);
@@ -45,7 +45,7 @@ test('a stream opened during an ad break starts after it', async ({ page }) => {
 
 test('the sound alone, opened during a long ad break, starts after it', async ({ page }) => {
     test.setTimeout(90_000);
-    await page.addInitScript(() => localStorage.setItem('sr.player.quality', JSON.stringify({ label: 'Sound only', height: 0, fps: 0 })));
+    await rememberSoundOnly(page);
     const channel = new FakeChannel(0);
     channel.sound = true;
     channel.startAds();

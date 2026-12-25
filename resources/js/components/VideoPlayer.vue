@@ -1116,7 +1116,7 @@ onBeforeUnmount(() => {
                             @click="setQuality(option.index)"
                         >{{ option.label }}</button>
                     </li>
-                    <li class="border-t border-white/10 mt-1 pt-1">
+                    <li class="relative before:absolute before:inset-x-0 before:top-0 before:border-t before:border-white/10">
                         <button
                             type="button"
                             role="menuitemcheckbox"

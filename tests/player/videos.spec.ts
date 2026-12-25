@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { FakeClip, FakeRecording } from './fakeVideo';
-import { currentTime, expectPlaying } from './playback';
+import { choose, currentTime, expectPlaying } from './playback';
 
 async function openChapter(page: Page, title: string) {
     await page.getByRole('button', { name: /^Chapters/ }).click();
@@ -52,19 +52,24 @@ for (const [way, width, height] of [['sideways', 640, 360], ['upright', 412, 915
 
 test('a quality menu that goes on ends in the middle of an entry', async ({ page }) => {
     const recording = new FakeRecording();
-    recording.qualities = TEN_ENTRIES;
+    recording.sound = true;
     await recording.serve(page);
-    for (const width of [288, 320, 358, 384, 400]) {
-        await page.goto(`/?video=0&width=${width}`);
-        await expectPlaying(page);
-        await page.getByRole('button', { name: 'Quality' }).click();
-        const menu = page.getByRole('menu', { name: 'Quality' });
-        const shown = await menu.evaluate((el) => {
-            const entry = el.querySelector('button')!.getBoundingClientRect();
-            return ((el.getBoundingClientRect().bottom - entry.top) / entry.height) % 1;
-        });
-        expect(shown, `${width} px`).toBeGreaterThan(0.3);
-        expect(shown, `${width} px`).toBeLessThan(0.7);
+    for (const qualities of [TEN_ENTRIES, [90]]) {
+        recording.qualities = qualities;
+        for (const width of [288, 320, 358, 384, 400]) {
+            await page.goto(`/?video=0&width=${width}`);
+            await expectPlaying(page);
+            await page.getByRole('button', { name: 'Quality' }).click();
+            const cut = await page.getByRole('menu', { name: 'Quality' }).evaluate((el) => {
+                if (el.scrollHeight <= el.clientHeight) return null;
+                const bottom = el.getBoundingClientRect().bottom;
+                const entry = [...el.querySelectorAll('button')].map((button) => button.getBoundingClientRect()).find((box) => box.bottom > bottom)!;
+                return (bottom - entry.top) / entry.height;
+            });
+            if (cut === null && qualities !== TEN_ENTRIES) continue; // all of a short menu can fit
+            expect(cut, `${qualities.length} qualities, ${width} px`).toBeGreaterThan(0.3);
+            expect(cut, `${qualities.length} qualities, ${width} px`).toBeLessThan(0.7);
+        }
     }
 });
 
@@ -160,8 +165,7 @@ test('sound only goes on in the same place, also in a paused past broadcast', as
     await page.goto('/?video=50');
     await expectPlaying(page);
 
-    await page.getByRole('button', { name: 'Quality' }).click();
-    await page.getByRole('menuitemradio', { name: 'Sound only' }).click();
+    await choose(page, 'Sound only');
     await expect(page.locator('[data-sound-only]')).toBeVisible();
     await expectPlaying(page);
     expect(await currentTime(page)).toBeGreaterThanOrEqual(50);
@@ -169,16 +173,14 @@ test('sound only goes on in the same place, also in a paused past broadcast', as
 
     await page.getByRole('button', { name: 'Pause' }).click();
     const paused = await currentTime(page);
-    await page.getByRole('button', { name: 'Quality' }).click();
-    await page.getByRole('menuitemradio', { name: '90p' }).click();
+    await choose(page, '90p');
     await expect(page.getByText('Loading video')).toHaveCount(0);
     await expect.poll(() => currentTime(page)).toBeCloseTo(paused, 0);
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 
     await page.getByRole('slider', { name: 'Seek' }).press('Home');
     await expect.poll(() => currentTime(page)).toBe(0);
-    await page.getByRole('button', { name: 'Quality' }).click();
-    await page.getByRole('menuitemradio', { name: 'Sound only' }).click();
+    await choose(page, 'Sound only');
     await expect(page.locator('[data-sound-only]')).toBeVisible();
     expect(await currentTime(page)).toBeLessThan(1);
 });

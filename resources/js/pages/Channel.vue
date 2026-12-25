@@ -70,6 +70,7 @@ const session = computed(() => {
         href: channelUrl(login),
         name: props.channel.display_name,
         title: stream.value?.title ?? '',
+        picture: props.channel.profile_image_url,
     };
 });
 

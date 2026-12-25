@@ -38,11 +38,15 @@ export interface PlayerHandle {
     failed: boolean;
     currentTime: number;
     duration: number;
+    canSeek: boolean;
     /** The viewer wants it to play and it has not ended. */
     wantsToPlay(): boolean;
     togglePlay(): void;
+    setPlaying(play: boolean): void;
     toggleMute(): void;
     seekTo(seconds: number): void;
+    seekBy(seconds: number): void;
+    seekVideo(time: number): void;
     focus(): void;
     /** Emit what a page needs to know when it takes over a running player. */
     announce(): void;

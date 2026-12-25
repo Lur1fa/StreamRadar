@@ -443,6 +443,11 @@ function togglePlay() {
     }
 }
 
+function setPlaying(play: boolean) {
+    if (video.value?.paused === play) togglePlay();
+    else wantsPlay = play; // for a player that is just starting again
+}
+
 /** A `pause` the media element reports by itself (stream end, detaching during a rebuild) is not the viewer's. */
 function onPause() {
     playing.value = false;
@@ -613,6 +618,7 @@ function changeVolume(delta: number) {
     showHint(muted.value ? 'Muted' : `Volume ${percent()}`);
 }
 
+const canSeek = computed(() => (props.live ? recordingId.value !== null : duration.value > 0));
 const stepHint = (seconds: number) => showHint(`${seconds > 0 ? '+' : '\u2212'}${Math.abs(seconds)} s`);
 
 function seekBy(seconds: number) {
@@ -623,6 +629,12 @@ function seekBy(seconds: number) {
     if (!duration.value) return;
     seekTo((video.value?.currentTime ?? 0) + seconds);
     stepHint(seconds);
+}
+
+/** To a second of the video element, whose time is not the stream's while it is live. */
+function seekVideo(time: number) {
+    const seconds = Math.round(time - (video.value?.currentTime ?? 0));
+    if (seconds !== 0) seekBy(seconds);
 }
 
 function onVolumeInput(e: Event) {
@@ -885,10 +897,14 @@ defineExpose({
     failed,
     currentTime,
     duration,
+    canSeek,
     wantsToPlay: () => wantsPlay && video.value?.ended !== true,
     togglePlay,
+    setPlaying,
     toggleMute,
     seekTo,
+    seekBy,
+    seekVideo,
     focus: () => container.value?.focus({ preventScroll: true }),
     announce: () => {
         if (!atLive.value && duration.value > 0) emit('duration', duration.value);

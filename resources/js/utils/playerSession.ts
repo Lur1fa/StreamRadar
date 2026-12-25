@@ -13,6 +13,8 @@ export interface PlayerSession {
     href: string;
     name: string;
     title: string;
+    /** The channel's picture, for the system's media controls. */
+    picture?: string | null;
 }
 
 export interface LeaveState {

@@ -669,10 +669,35 @@ function onMenuKeydown(e: KeyboardEvent) {
     }
 }
 
+/** A press beside the open menu closes it, like the app's other menus. */
+function onMenuPress(e: MouseEvent) {
+    const inMenu = [menuPanel, chaptersButton, settingsButton].some((el) => el.value?.contains(e.target as Node));
+    if (!inMenu) menu.value = null;
+}
+
+function stopMenuEvents() {
+    document.removeEventListener('keydown', onMenuKeydown, true);
+    document.removeEventListener('mousedown', onMenuPress);
+}
+
 watch(menu, (open) => {
-    if (open) document.addEventListener('keydown', onMenuKeydown, true);
-    else document.removeEventListener('keydown', onMenuKeydown, true);
+    stopMenuEvents();
+    if (!open) return;
+    document.addEventListener('keydown', onMenuKeydown, true);
+    document.addEventListener('mousedown', onMenuPress);
 });
+
+/** Presses this soon after another can belong to the same double click. */
+const DOUBLE_CLICK_MS = 500;
+let lastPress = 0;
+let menuPress = false;
+
+/** Whether a press is for the menu: it is open, or the press belongs to a double click that has just closed it. */
+function notePress(e: PointerEvent) {
+    menuPress = menu.value !== null || (menuPress && e.timeStamp - lastPress < DOUBLE_CLICK_MS);
+    lastPress = e.timeStamp;
+    onPointerDown(e);
+}
 
 function applyVolume() {
     if (video.value) {
@@ -775,6 +800,10 @@ const captions = reactive(useCaptions(video, () => (video.value ? covered.value 
 
 /** An unassigned button keeps the browser's own behaviour (the context menu, middle-click scrolling). */
 function onMouse(e: MouseEvent, button: number) {
+    if (menuPress) {
+        e.preventDefault();
+        return;
+    }
     if (button === 0 && !props.mini && takesTap(controlsShown.value)) return;
     const action = mouseAction(button);
     if (action === 'none') return;
@@ -1026,14 +1055,14 @@ onBeforeUnmount(() => {
     clearTimeout(resumedTimer);
     clearTimeout(mutedNoticeTimer);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
-    document.removeEventListener('keydown', onMenuKeydown, true);
+    stopMenuEvents();
     destroyHls();
 });
 </script>
 
 <template>
     <div ref="container" data-player-container tabindex="-1" :class="['@container relative bg-black overflow-hidden aspect-video group/player select-none outline-none', !mini && 'rounded-xl', !mini && inside && !controlsShown && 'cursor-none']"
-        @pointerdown.passive="onPointerDown" @pointermove.passive="onPointerMove" @pointerleave="onPointerLeave">
+        @pointerdown.passive="notePress" @pointermove.passive="onPointerMove" @pointerleave="onPointerLeave">
         <video
             ref="video"
             class="w-full h-full"

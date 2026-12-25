@@ -132,6 +132,34 @@ test('the way back from a setting stays in sight, and a double click chooses not
     await expect(page.getByRole('menu', { name: 'Quality' })).toBeVisible();
 });
 
+test('a click beside an open menu, or a double click in it, leaves the video alone', async ({ page }) => {
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0');
+    await expectPlaying(page);
+    const pause = page.getByRole('button', { name: 'Pause' });
+    const menu = page.getByRole('menu');
+    const picture = page.locator('video');
+    const beside = { position: { x: 40, y: 40 } };
+
+    for (const button of [page.getByRole('button', { name: /^Chapters/ }), page.getByRole('button', { name: 'Settings' })]) {
+        await button.click();
+        await expect(menu).toBeVisible();
+        await picture.click(beside);
+        await expect(menu).toHaveCount(0);
+        await button.click();
+        await picture.dblclick(beside);
+        await expect(menu).toHaveCount(0);
+    }
+    await openSettings(page, 'Playback speed');
+    await page.getByRole('menuitemradio', { name: '1.5×' }).dblclick();
+    await expect(menu).toHaveCount(0);
+    await expect(pause).toBeVisible();
+
+    await page.waitForTimeout(500); // longer than a double click
+    await picture.click(beside);
+    await expect(pause).toHaveCount(0);
+});
+
 test('the settings show what is chosen', async ({ page }) => {
     const recording = new FakeRecording();
     recording.qualities = TEN_ENTRIES;

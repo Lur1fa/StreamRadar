@@ -18,8 +18,11 @@ class GqlQueries
 
     public const CHANNEL = 'query($login: String!) { user(login: $login) { id login displayName description profileImageURL(width: 300) followers { totalCount } lastBroadcast { startedAt title game { id name } } stream { '.self::STREAM_FIELDS.' } } }';
 
-    /** Extension panels answer only their __typename; segments take no `first` argument. */
-    public const CHANNEL_ABOUT = 'query($login: String!) { user(login: $login) { description panels { __typename ... on DefaultPanel { title description imageURL linkURL } } channel { socialMedias { name title url } schedule { segments { startAt endAt title categories { name } } } } } }';
+    /** `segmentList` starts with the stream planned for now. The `segments` field next to it knows only the current week and ends on Saturday. */
+    private const SCHEDULE_FIELDS = 'interruption { startAt endAt } segmentList(first: 30) { edges { node { startAt endAt title isCancelled categories { name } } } }';
+
+    /** Extension panels answer only their __typename. */
+    public const CHANNEL_ABOUT = 'query($login: String!) { user(login: $login) { description panels { __typename ... on DefaultPanel { title description imageURL linkURL } } channel { socialMedias { name title url } schedule { '.self::SCHEDULE_FIELDS.' } } } }';
 
     public const BADGES = 'query($id: ID!) { badges { setID version title imageURL(size: DOUBLE) } user(id: $id) { broadcastBadges { setID version title imageURL(size: DOUBLE) } } }';
 

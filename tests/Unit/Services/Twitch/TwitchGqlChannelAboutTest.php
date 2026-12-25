@@ -19,6 +19,12 @@ function fakeAbout(array $body): void
     Http::fake(['gql.twitch.tv/*' => Http::response($body)]);
 }
 
+/** A channel's schedule with these segments, as Twitch answers it. */
+function plannedStreams(array $segments, ?array $interruption = null): array
+{
+    return ['interruption' => $interruption, 'segmentList' => ['edges' => array_map(fn (array $segment) => ['node' => $segment], $segments)]];
+}
+
 beforeEach(function () {
     Cache::flush();
     // The fixture's first segment (Dec 20, 19:00 – Dec 21, 07:00 UTC) has ended; the other six are upcoming.
@@ -97,16 +103,16 @@ test('about without a channel, panels or segments gives empty lists', function (
         ->toBe(['description' => null, 'panels' => [], 'socials' => [], 'schedule' => []]);
 
     Cache::flush();
-    fakeAbout(['data' => ['user' => ['description' => null, 'panels' => [], 'channel' => ['socialMedias' => null, 'schedule' => ['segments' => null]]]]]);
+    fakeAbout(['data' => ['user' => ['description' => null, 'panels' => [], 'channel' => ['socialMedias' => null, 'schedule' => ['segmentList' => null]]]]]);
 
     expect(app(TwitchGqlService::class)->channelAbout('hasanabi')['schedule'])->toBe([]);
 
     Cache::flush();
-    fakeAbout(['data' => ['user' => ['description' => null, 'panels' => [], 'channel' => ['socialMedias' => [], 'schedule' => ['segments' => [
+    fakeAbout(['data' => ['user' => ['description' => null, 'panels' => [], 'channel' => ['socialMedias' => [], 'schedule' => plannedStreams([
         ['startAt' => 'not a time', 'endAt' => null, 'title' => 'x', 'categories' => []],
         ['startAt' => null, 'endAt' => '2027-01-01T00:00:00Z', 'title' => 'y', 'categories' => null],
         ['startAt' => '2027-01-01T00:00:00Z', 'endAt' => 'garbage', 'title' => null, 'categories' => null],
-    ]]]]]]);
+    ])]]]]);
 
     expect(app(TwitchGqlService::class)->channelAbout('hasanabi')['schedule'])
         ->toBe([['start_at' => '2027-01-01T00:00:00Z', 'end_at' => null, 'title' => null, 'category' => null]]);
@@ -124,7 +130,7 @@ test('about keeps at most 20 upcoming segments and drops past ones', function ()
         $segments[] = $segment(Carbon::parse('2026-12-22T18:00:00Z')->addDays($day)->format('Y-m-d\TH:i:s\Z'), null);
     }
     $body = aboutFixture();
-    $body['data']['user']['channel']['schedule']['segments'] = $segments;
+    $body['data']['user']['channel']['schedule'] = plannedStreams($segments);
     fakeAbout($body);
 
     $schedule = app(TwitchGqlService::class)->channelAbout('hasanabi')['schedule'];
@@ -183,7 +189,7 @@ test('schedule segments are sorted by start before the cap', function () {
     $segments = array_map($segment, array_reverse($starts));
     array_splice($segments, 5, 0, [$segment('2026-12-20T10:00:00Z'), $segment('2026-12-22T10:00:00-05:00')]);
     $body = aboutFixture();
-    $body['data']['user']['channel']['schedule']['segments'] = $segments;
+    $body['data']['user']['channel']['schedule'] = plannedStreams($segments);
     fakeAbout($body);
 
     $schedule = array_column(app(TwitchGqlService::class)->channelAbout('hasanabi')['schedule'], 'start_at');
@@ -215,4 +221,21 @@ test('about is cached for 10 minutes per login', function () {
     Carbon::setTestNow(now()->addMinutes(11));
     $twitch->channelAbout('hasanabi');
     Http::assertSentCount(3);
+});
+
+test('cancelled streams and those in an announced break are left out', function () {
+    $segment = fn (string $start, bool $cancelled = false) => ['startAt' => $start, 'endAt' => null, 'title' => '', 'isCancelled' => $cancelled, 'categories' => []];
+    $segments = [
+        $segment('2026-12-22T18:00:00Z'),
+        $segment('2026-12-23T18:00:00Z', true),
+        $segment('2026-12-24T18:00:00Z'),
+        $segment('2026-12-25T17:00:00Z'),
+        $segment('2026-12-26T18:00:00Z'),
+    ];
+    $body = aboutFixture();
+    $body['data']['user']['channel']['schedule'] = plannedStreams($segments, ['startAt' => '2026-12-24T18:00:00Z', 'endAt' => '2026-12-26T18:00:00Z']);
+    fakeAbout($body);
+
+    expect(array_column(app(TwitchGqlService::class)->channelAbout('hasanabi')['schedule'], 'start_at'))
+        ->toBe(['2026-12-22T18:00:00Z', '2026-12-26T18:00:00Z']);
 });

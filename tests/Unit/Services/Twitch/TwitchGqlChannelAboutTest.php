@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Twitch\TwitchGqlService;
+use App\Services\Twitch\TwitchUnavailable;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
@@ -282,6 +283,15 @@ test('scheduleByUsers keeps only what it can show in the cache', function () {
     app(TwitchGqlService::class)->scheduleByUsers(['anna']);
 
     expect($cached)->toHaveCount(1000)->and($cached[999]['start_at'])->toBeLessThan('2026-12-28T12:05:00Z');
+});
+
+test('scheduleByUsers does not take a failed lookup for an empty schedule', function () {
+    fakeAbout([
+        'data' => ['users' => [['id' => '1', 'login' => 'anna', 'channel' => ['schedule' => null]]]],
+        'errors' => [['message' => 'service timeout', 'path' => ['users', 0, 'channel', 'schedule']]],
+    ]);
+
+    expect(fn () => app(TwitchGqlService::class)->scheduleByUsers(['anna']))->toThrow(TwitchUnavailable::class);
 });
 
 test('scheduleByUsers sends nothing without channels', function () {

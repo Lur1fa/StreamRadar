@@ -49,7 +49,7 @@ class TwitchGqlService
     private const FOLLOWED_LIST_CACHE_SECONDS = 300;
 
     /** What a users query is made for. An empty answer with an error for one of these doesn't mean that there is none. */
-    private const USER_PARTS = ['stream', 'clips'];
+    private const USER_PARTS = ['stream', 'clips', 'channel', 'channel.schedule', 'channel.schedule.segmentList'];
 
     /** Category aliases per query. */
     private const CATEGORY_BATCH_SIZE = 50;
@@ -475,11 +475,15 @@ class TwitchGqlService
         $within = fn (array $items, Carbon $end) => $this->upcoming(array_filter($items, fn (array $s) => Carbon::parse($s['start_at'])->lessThan($end)));
 
         $items = Cache::remember($this->listKey(GqlQueries::USERS_SCHEDULE, ['logins' => $logins]), self::FOLLOWED_LIST_CACHE_SECONDS, function () use ($logins, $within) {
-            $items = [];
-            foreach ($this->users(GqlQueries::USERS_SCHEDULE, 'logins', $logins) as $user) {
+            $items = $failed = [];
+            foreach ($this->users(GqlQueries::USERS_SCHEDULE, 'logins', $logins, failed: $failed) as $user) {
                 foreach ($this->scheduleItems($user['channel']['schedule'] ?? null) as $item) {
                     $items[] = $item + ['owner' => $this->user($user)];
                 }
+            }
+
+            if ($items === [] && $failed !== []) {
+                throw new TwitchUnavailable('Twitch could not look up the schedules');
             }
 
             // Up to the last moment at which the cached list is read.

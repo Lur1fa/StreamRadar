@@ -805,14 +805,11 @@ const captions = reactive(useCaptions(video, () => (video.value ? covered.value 
 
 /** An unassigned button keeps the browser's own behaviour (the context menu, middle-click scrolling). */
 function onMouse(e: MouseEvent, button: number) {
-    if (menuPress) {
-        e.preventDefault();
-        return;
-    }
-    if (button === 0 && !props.mini && takesTap(controlsShown.value)) return;
+    if (button === 0 && !menuPress && !props.mini && takesTap(controlsShown.value)) return;
     const action = mouseAction(button);
     if (action === 'none') return;
     e.preventDefault();
+    if (menuPress) return;
     if (action === 'play') togglePlay();
     else if (action === 'mute') toggleMute();
     else if (action === 'theatre') emit('theatre');

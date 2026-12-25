@@ -155,6 +155,13 @@ test('a click beside an open menu, or a double click in it, leaves the video alo
     await expect(menu).toHaveCount(0);
     await expect(pause).toBeVisible();
 
+    // The right button does nothing in the player, so the browser's own menu opens.
+    await page.evaluate(() => document.addEventListener('contextmenu', (e) => { document.title = String(e.defaultPrevented); }));
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await picture.click({ ...beside, button: 'right' });
+    await expect(menu).toHaveCount(0);
+    expect(await page.title()).toBe('false');
+
     await page.waitForTimeout(500); // longer than a double click
     await picture.click(beside);
     await expect(pause).toHaveCount(0);

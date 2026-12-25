@@ -270,6 +270,19 @@ test('scheduleByUsers merges the next 7 days of all channels, next one first', f
     Http::assertSentCount(1);
 });
 
+test('scheduleByUsers reads what Twitch answers', function () {
+    Carbon::setTestNow('2026-12-25T21:00:00Z');
+    fakeAbout(json_decode(file_get_contents(base_path('tests/Fixtures/twitch/gql/users_schedule.json')), true));
+
+    $schedule = app(TwitchGqlService::class)->scheduleByUsers(['cohhcarnage', 'itmejp']);
+
+    expect(array_map(fn (array $s) => [$s['owner']['login'], $s['start_at'], $s['title']], array_slice($schedule, 0, 3)))->toBe([
+        ['itmejp', '2026-12-25T18:00:00Z', 'A little game called Path of Exile 2'],
+        ['cohhcarnage', '2026-12-26T13:00:00Z', 'Saturday Stream!'],
+        ['itmejp', '2026-12-26T18:00:00Z', 'PoE2'],
+    ]);
+});
+
 test('scheduleByUsers keeps only what it can show in the cache', function (int $channels, int $kept) {
     $user = fn (int $i) => ['id' => "{$i}", 'login' => "user{$i}", 'displayName' => "User{$i}", 'channel' => ['schedule' => plannedStreams(array_map(
         fn (int $hours) => ['startAt' => now()->addHours($hours)->toIso8601ZuluString(), 'endAt' => null, 'title' => '', 'categories' => []],

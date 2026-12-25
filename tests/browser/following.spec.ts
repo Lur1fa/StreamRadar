@@ -1,0 +1,58 @@
+import { expect, test, type Page } from '@playwright/test';
+import { signIn } from './signIn';
+
+const TITLE = 'A very long title of a planned stream that needs more than one line on every small screen';
+const CATEGORY = 'The Elder Scrolls V: Skyrim Special Edition';
+const owner = { id: '1', login: 'anna', display_name: 'Anna', profile_image_url: null };
+
+/** Opens a tab of Following from the Live tab, with these props in place of what needs Twitch. */
+async function openTab(page: Page, name: string, props: Record<string, unknown>) {
+    await page.route(`**/following/${name.toLowerCase()}`, async (route) => {
+        const response = await route.fetch();
+        const { deferredProps: _, ...json } = await response.json();
+        await route.fulfill({ response, json: { ...json, props: { ...json.props, hasChannels: true, ...props } } });
+    });
+    await page.goto('/following');
+    await page.getByRole('navigation', { name: 'Following' }).getByRole('link', { name }).click();
+}
+
+const fitsInto = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+test.beforeEach(({ page }) => signIn(page));
+
+test('a planned stream with a long title and category is readable at every width', async ({ page }) => {
+    const start = new Date(Date.now() + 3600_000).toISOString();
+    await openTab(page, 'Schedule', { schedule: [{ start_at: start, end_at: null, title: TITLE, category: CATEGORY, owner }] });
+
+    for (const width of [390, 640, 1024]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(page.getByRole('link', { name: CATEGORY })).toBeVisible();
+        expect((await page.getByText(TITLE).boundingBox())!.width).toBeGreaterThan(150);
+        expect(await fitsInto(page)).toBe(true);
+    }
+});
+
+test('a clip shows its channel and category', async ({ page }) => {
+    const clip = {
+        id: '1', slug: 'Made-Up', title: 'A made-up clip', views: 5, duration_seconds: 9, created_at: new Date().toISOString(), thumbnail_url: null,
+        broadcaster: { login: 'anna', display_name: 'Anna' }, curator: null, category: CATEGORY,
+    };
+    await openTab(page, 'Clips', { clips: { items: [clip], cursor: null } });
+
+    await expect(page.getByRole('link', { name: 'A made-up clip' }).first()).toHaveAttribute('href', '/clip/Made-Up');
+    await expect(page.getByText('Anna', { exact: true })).toBeVisible();
+    await expect(page.getByText(CATEGORY)).toBeVisible();
+});
+
+test('all tabs of Following are in sight on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/following');
+
+    const tabs = page.getByRole('navigation', { name: 'Following' }).getByRole('link');
+    await expect(tabs).toHaveText(['Live', 'Videos', 'Clips', 'Schedule', 'Categories', 'Channels']);
+    for (const tab of await tabs.all()) {
+        const box = (await tab.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(390);
+    }
+});

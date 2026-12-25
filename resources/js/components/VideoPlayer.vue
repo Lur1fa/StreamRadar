@@ -433,25 +433,18 @@ function onPlaying() {
 }
 
 function togglePlay() {
-    const el = video.value;
-    if (!el) return;
-    if (el.paused) {
-        wantsPlay = true;
-        play();
-    } else {
-        wantsPlay = false;
-        el.pause();
-    }
+    // While the stream is starting again the element is paused, although the viewer has not paused it.
+    if (video.value) setPlaying(video.value.paused && !playing.value);
 }
 
-function setPlaying(play: boolean) {
-    if (video.value?.paused === play) {
-        togglePlay();
-        return;
+function setPlaying(wanted: boolean) {
+    wantsPlay = wanted;
+    if (wanted) {
+        if (video.value?.paused) play();
+    } else {
+        playing.value = false; // an element that is paused already sends no `pause` event
+        video.value?.pause();
     }
-    // A player that is just starting again is paused already, without a `pause` event.
-    wantsPlay = play;
-    if (!play) playing.value = false;
 }
 
 /** A `pause` the media element reports by itself (stream end, detaching during a rebuild) is not the viewer's. */

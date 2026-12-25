@@ -53,7 +53,13 @@ test('media keys pause, play and seek, and the system is told what plays', async
     expect(await currentTime(page)).toBeGreaterThan(back + 5);
 });
 
-test('a stream that is paused while it starts again stays paused', async ({ page }) => {
+const pauses: [string, (page: Page) => Promise<unknown>][] = [
+    ['the media key', (page) => press(page, 'pause')],
+    ['the button', (page) => page.getByRole('button', { name: 'Pause' }).click()],
+    ['a click on the picture', (page) => page.locator('video').click({ position: { x: 40, y: 40 } })],
+];
+
+for (const [how, pause] of pauses) test(`a stream that is paused with ${how} while it starts again stays paused`, async ({ page }) => {
     const channel = new FakeChannel();
     await open(page, true, channel);
 
@@ -61,7 +67,7 @@ test('a stream that is paused while it starts again stays paused', async ({ page
     // The video is empty for a few seconds before the next start.
     await page.waitForFunction(() => document.querySelector('video')!.readyState === 0, null, { timeout: 40_000 });
     expect(await page.locator('video').evaluate((video: HTMLVideoElement) => video.paused)).toBe(true);
-    await press(page, 'pause');
+    await pause(page);
     channel.playlistStatus = 200;
 
     await expect(page.getByText('Loading video')).toHaveCount(0, { timeout: 20_000 });

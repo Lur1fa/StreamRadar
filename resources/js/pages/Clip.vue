@@ -34,6 +34,7 @@ const session = computed(() => props.clip && {
     href: `/clip/${props.clip.slug}`,
     name: props.clip.broadcaster.display_name,
     title: props.clip.title,
+    picture: props.clip.broadcaster.profile_image_url,
 });
 // The player's position in the clip, and where the viewer jumped to last, for the chat.
 // Coming back from the miniplayer, the clip goes on where it is.

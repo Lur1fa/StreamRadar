@@ -4,6 +4,7 @@ import { Link } from '@inertiajs/vue3';
 import { Maximize2, Pause, Play, Volume2, VolumeX, X } from 'lucide-vue-next';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import { useElementHeight } from '@/composables/useElementHeight';
+import { useMediaKeys } from '@/composables/useMediaKeys';
 import { useSavedPosition } from '@/composables/useSavedPosition';
 import { usePrefs } from '@/composables/usePrefs';
 import {
@@ -20,6 +21,8 @@ useElementHeight(box, miniHeight);
 
 const { player: prefs } = usePrefs();
 watch(() => prefs.value?.miniplayer, (on) => { if (on === false && mini.value) closePlayer(); });
+
+useMediaKeys();
 
 const saved = useSavedPosition();
 function track(seconds: number) {

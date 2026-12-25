@@ -41,6 +41,8 @@ Chat is to the right of the player in windows from 1024 pixels width on, and fro
 | Alt+T | Theatre mode |
 | Esc | Close the menu, then leave theatre mode |
 
+Media keys, headset buttons and the system's media controls play, pause and seek too.
+
 The keys K, M, F, < and > can be turned off under **Settings → Player**.
 
 **Sound only** in the quality menu loads a live stream or past broadcast without its picture. The browser remembers it like any other quality.

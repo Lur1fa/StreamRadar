@@ -38,6 +38,7 @@ const session = computed(() => props.video && {
     href: `/videos/${props.video.id}`,
     name: props.video.owner.display_name,
     title: props.video.title,
+    picture: props.video.owner.profile_image_url,
 });
 // Coming back from the miniplayer, the video goes on where it is.
 const openAt = (session.value && positionOf(session.value)) ?? (props.startAt ?? props.resumeAt ?? 0);

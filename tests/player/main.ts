@@ -2,7 +2,9 @@ import '../../resources/css/app.css';
 import { createApp, defineComponent, h, ref, type DefineComponent } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
 import FloatingVue from 'floating-vue';
+import AppPlayer from '@/components/AppPlayer.vue';
 import ModLogPanel from '@/components/ModLogPanel.vue';
+import PlayerSlot from '@/components/PlayerSlot.vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
 
@@ -17,7 +19,7 @@ function asked() {
 /** More than the panel can show at once. */
 const modLog = Array.from({ length: 60 }, (_, i) => ({ kind: 'ban' as const, login: `viewer${i}`, duration: null, text: null, ts: 0 }));
 
-/** The player, as wide as `?width` says or with `?chat` beside or above a chat (`?chat=log`: its mod log), and whether it said that the channel is offline. */
+/** The player, as wide as `?width` says, with `?app` as the app shows it, or with `?chat` beside or above a chat (`?chat=log`: its mod log), and whether it said that the channel is offline. */
 const PlayerPage = defineComponent({
     setup() {
         const offline = ref(false);
@@ -33,6 +35,11 @@ const PlayerPage = defineComponent({
                     ? h('div', { class: 'relative h-full' }, h(ModLogPanel, { entries: modLog }))
                     : h('button', { onClick: collapse }, 'Collapse'),
             });
+        }
+
+        if (query.has('app')) {
+            const session = { ...asked(), key: 'test', href: '/', name: 'Test channel', title: 'Test stream', picture: '/picture-300x300.png' };
+            return () => h('main', { style: `width: ${width}px` }, [h(PlayerSlot, { session, theatre: false }), h(AppPlayer)]);
         }
 
         return () => h('main', { style: `width: ${width}px` }, [

@@ -152,6 +152,38 @@ test('a final fallback that keeps failing holds the channel until any break is o
     expect($types->active('a'))->toBe('popout/web');
 })->with(['showed the break' => true, 'never answered' => false]);
 
+test('a final fallback that showed the break ends it, also after a failure in between', function (Closure $between) {
+    $types = app(PlayerTypes::class);
+    foreach (['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'] as $type) {
+        $types->skip('a', $type, ad: true);
+    }
+    $types->finalAnswered('a', ad: true);
+
+    $between($types);
+    expect($types->active('a'))->toBe('site/web');
+
+    $types->finalAnswered('a', ad: false);
+    expect($types->active('a'))->toBe('popout/web');
+})->with([
+    'its own' => [fn (PlayerTypes $types) => $types->finalFailed('a', 'was refused')],
+    "another type's" => [fn (PlayerTypes $types) => $types->skip('a', 'popout/web', ad: true)],
+]);
+
+test('a break stored by an older version still ends', function (string|int $stored, bool $atOnce) {
+    $types = app(PlayerTypes::class);
+    foreach (['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'] as $type) {
+        $types->skip('a', $type, ad: true);
+    }
+    Cache::put('watch:live:a:cascade:0', $stored === 'now' ? now()->getTimestamp() : $stored, 3600);
+
+    $types->finalAnswered('a', ad: false);
+    expect($types->active('a'))->toBe($atOnce ? 'popout/web' : 'site/web');
+
+    $this->travel(3)->minutes();
+    $types->finalAnswered('a', ad: false);
+    expect($types->active('a'))->toBe('popout/web');
+})->with(['showed the break' => ['ad', true], 'never showed it' => ['now', false]]);
+
 test('a final fallback without ads keeps the channel until the break of the other types is over', function () {
     $types = app(PlayerTypes::class);
     $cascade = fn () => collect(['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'])->each(fn (string $type) => $types->skip('a', $type, ad: true));

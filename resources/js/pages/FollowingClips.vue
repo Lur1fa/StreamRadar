@@ -74,7 +74,7 @@ function retry() {
 
             <template v-else>
                 <div class="grid grid-cards gap-x-4 gap-y-6">
-                    <ClipTile v-for="clip in items" :key="clip.id" :clip="clip" :now="now" show-broadcaster />
+                    <ClipTile v-for="clip in items" :key="clip.id" :clip="clip" :now="now" show-broadcaster show-category />
                 </div>
                 <LoadMore :loading="loading" :failed="failed" :done="done" @more="loadMore" />
             </template>

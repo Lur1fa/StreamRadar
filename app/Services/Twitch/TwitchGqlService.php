@@ -31,13 +31,15 @@ class TwitchGqlService
     /** A planned stream without an end counts as running for this long. */
     private const OPEN_END_HOURS = 3;
 
-    /** How far ahead the schedule of several channels looks. */
+    /** How far ahead the schedule of several channels looks, and how many planned streams it keeps: about 7 days of 140 channels that stream daily. */
     private const SCHEDULE_DAYS = 7;
+
+    private const FOLLOWED_SCHEDULE_LIMIT = 1000;
 
     /** Logins or ids per users query. */
     private const BATCH_SIZE = 100;
 
-    /** Videos, clips and planned streams of followed channels: how many videos or clips each channel adds, how many the merged list keeps, and how long it is reused. */
+    /** Videos and clips of followed channels: how many each channel adds, how many the merged list keeps, and how long it is reused. */
     private const VIDEOS_PER_CHANNEL = 20;
 
     private const CLIPS_PER_CHANNEL = 10;
@@ -470,7 +472,9 @@ class TwitchGqlService
             return [];
         }
 
-        $items = Cache::remember($this->listKey(GqlQueries::USERS_SCHEDULE, ['logins' => $logins]), self::FOLLOWED_LIST_CACHE_SECONDS, function () use ($logins) {
+        $within = fn (array $items, Carbon $end) => $this->upcoming(array_filter($items, fn (array $s) => Carbon::parse($s['start_at'])->lessThan($end)));
+
+        $items = Cache::remember($this->listKey(GqlQueries::USERS_SCHEDULE, ['logins' => $logins]), self::FOLLOWED_LIST_CACHE_SECONDS, function () use ($logins, $within) {
             $items = [];
             foreach ($this->users(GqlQueries::USERS_SCHEDULE, 'logins', $logins) as $user) {
                 foreach ($this->scheduleItems($user['channel']['schedule'] ?? null) as $item) {
@@ -478,12 +482,13 @@ class TwitchGqlService
                 }
             }
 
-            return $items;
+            // Up to the last moment at which the cached list is read.
+            $end = now()->addDays(self::SCHEDULE_DAYS)->addSeconds(self::FOLLOWED_LIST_CACHE_SECONDS);
+
+            return array_slice($within($items, $end), 0, self::FOLLOWED_SCHEDULE_LIMIT);
         });
 
-        $end = now()->addDays(self::SCHEDULE_DAYS);
-
-        return array_slice($this->upcoming(array_filter($items, fn (array $s) => Carbon::parse($s['start_at'])->lessThan($end))), 0, self::FOLLOWED_LIST_LIMIT);
+        return $within($items, now()->addDays(self::SCHEDULE_DAYS));
     }
 
     /**

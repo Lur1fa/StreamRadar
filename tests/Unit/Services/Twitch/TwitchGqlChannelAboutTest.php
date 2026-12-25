@@ -269,6 +269,21 @@ test('scheduleByUsers merges the next 7 days of all channels, next one first', f
     Http::assertSentCount(1);
 });
 
+test('scheduleByUsers keeps only what it can show in the cache', function () {
+    $user = fn (int $i) => ['id' => "{$i}", 'login' => "user{$i}", 'displayName' => "User{$i}", 'channel' => ['schedule' => plannedStreams(array_map(
+        fn (int $hours) => ['startAt' => now()->addHours($hours)->toIso8601ZuluString(), 'endAt' => null, 'title' => '', 'categories' => []],
+        range(1, 30 * 12, 12),
+    ))]];
+    fakeAbout(['data' => ['users' => array_map($user, range(1, 100))]]);
+    Cache::spy()->shouldReceive('remember')->once()->andReturnUsing(function ($key, $seconds, $load) use (&$cached) {
+        return $cached = $load();
+    });
+
+    app(TwitchGqlService::class)->scheduleByUsers(['anna']);
+
+    expect($cached)->toHaveCount(1000)->and($cached[999]['start_at'])->toBeLessThan('2026-12-28T12:05:00Z');
+});
+
 test('scheduleByUsers sends nothing without channels', function () {
     fakeAbout([]);
 

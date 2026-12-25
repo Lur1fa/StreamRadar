@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue';
 import type Hls from 'hls.js';
 import { Captions, CaptionsOff, ChevronLeft, ChevronRight, Headphones, List, Loader2, Maximize, Minimize, Moon, Pause, PanelTop, PictureInPicture2, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils/storage';
@@ -577,7 +577,7 @@ const submenus = computed(() => [
         id: 'quality' as const,
         name: 'Quality',
         now: levels.value.length ? levelMode.value : '',
-        changed: false,
+        changed: false, // lasts for all videos, unlike the others
         choices: (props.clip ? levels.value : [{ index: AUTO, label: 'Auto' }, ...levels.value])
             .map(({ index, label }) => ({ label, chosen: selectedLevel.value === index, choose: () => setQuality(index) })),
     },
@@ -599,6 +599,7 @@ const submenus = computed(() => [
     },
 ]);
 const settingsOpen = computed(() => menu.value !== null && menu.value !== 'chapters');
+const keysId = `player-keys-${useId()}`;
 const submenu = computed(() => submenus.value.find(({ id }) => id === menu.value));
 
 /** One menu takes the place of the other: the second click of a double click would act on what lies there now. */
@@ -1234,9 +1235,9 @@ onBeforeUnmount(() => {
                 <ul v-if="submenu" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-64 @max-[24rem]:max-w-full @min-[20rem]:scroll-pt-8']" role="menu" :aria-label="submenu.name" @click.capture="skipSecondClick">
                     <!-- It stays in sight where there is room for more than itself. -->
                     <li class="@min-[20rem]:sticky top-0 bg-zinc-900">
-                        <button type="button" role="menuitem" :aria-label="`${submenu.name}, back to all settings`" class="flex w-full items-center gap-1 px-2 py-1.5 text-left font-semibold whitespace-nowrap hover:bg-zinc-800" @click="leaveSubmenu">
+                        <button type="button" role="menuitem" :aria-describedby="submenu.keys && keysId" :aria-label="`${submenu.name}, back to all settings`" class="flex w-full items-center gap-1 px-2 py-1.5 text-left font-semibold whitespace-nowrap hover:bg-zinc-800" @click="leaveSubmenu">
                             <ChevronLeft class="w-4 h-4 shrink-0" aria-hidden="true" />{{ submenu.name }}
-                            <span v-if="submenu.keys" aria-hidden="true" class="ml-auto pr-1 font-normal text-zinc-400">{{ submenu.keys }}</span>
+                            <span v-if="submenu.keys" :id="keysId" aria-hidden="true" class="ml-auto pr-1 font-normal text-zinc-400">{{ submenu.keys }}</span>
                         </button>
                     </li>
                     <li v-for="(choice, i) in submenu.choices" :key="i">

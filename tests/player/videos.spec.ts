@@ -383,7 +383,9 @@ test('a player menu is used with the keyboard', async ({ page }) => {
     await page.keyboard.press('ArrowDown');
     await expect(item('1.25×')).toBeFocused();
     await page.keyboard.press('Home');
-    await expect(page.getByRole('menuitem', { name: 'Playback speed, back to all settings' })).toBeFocused();
+    const back = page.getByRole('menuitem', { name: 'Playback speed, back to all settings' });
+    await expect(back).toBeFocused();
+    await expect(back).toHaveAccessibleDescription('< >');
     await page.keyboard.press('ArrowUp');
     await expect(item('2×')).toBeFocused();
 

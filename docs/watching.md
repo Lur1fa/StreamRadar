@@ -51,7 +51,7 @@ The gear button opens the player's settings: quality, playback speed (videos onl
 
 **Sleep timer** pauses the player after 15 to 90 minutes. It goes on when you open another stream, and reloading the page turns it off.
 
-**Video stats** in the same menu opens a panel with resolution, bitrate, buffer, latency, dropped frames and source. A captions button appears when the broadcaster sends captions.
+**Video stats** in the settings menu opens a panel with resolution, bitrate, buffer, latency, dropped frames and source. A captions button appears when the broadcaster sends captions.
 
 **Picture-in-picture** shows the video in a window of its own above other windows. Firefox has its own button for it on the picture, so the player shows none there. In very narrow players it is in the settings menu.
 

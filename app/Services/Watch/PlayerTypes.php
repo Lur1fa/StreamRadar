@@ -273,6 +273,12 @@ final class PlayerTypes
         Cache::forget($this->cascadeKey($login));
     }
 
+    /** Whether the type is skipped until the break ends: it showed an ad, or its playlist failed during the break. */
+    public function showedAd(string $login, string $entry): bool
+    {
+        return in_array($entry, $this->adSkips($login), true);
+    }
+
     /** @return list<string> the channel's entries whose skip ends with the break */
     private function adSkips(string $login): array
     {

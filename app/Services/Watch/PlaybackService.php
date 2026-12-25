@@ -82,6 +82,8 @@ class PlaybackService
      * A refusal (PlaybackForbidden) moves on too, but the refused type is
      * skipped only once a later type answers: when every type is refused, the
      * channel itself is, and the first refusal is thrown with nothing skipped.
+     * During a break they are skipped even then: a cached master that showed the
+     * ad says that the channel can be watched.
      * When every type fails, or the GraphQL breaker is open (never a type
      * failure), the cached master keeps being served with its own source, as
      * before ad avoidance; with none, the failure is thrown. One request per
@@ -154,6 +156,10 @@ class PlaybackService
             } catch (PlaybackForbidden $e) {
                 $firstRefusal ??= $e;
                 if ($source === PlayerTypes::FINAL) {
+                    if ($standIn !== null && $this->playerTypes->showedAd($login, $standIn['source'])) {
+                        $this->skipRefused($login, $refused);
+                    }
+
                     return $this->standIn($login, $standIn, $firstRefusal);
                 }
                 $refused[$source] = Redactor::message($e->getMessage());

@@ -1258,6 +1258,28 @@ test('a quality with nothing to show waits while another one is numbering chunks
     expect(ptfFetch('1080p60'))->not->toContain('#EXTINF');
 });
 
+test('a break is noticed when the type before the last one is refused too', function () {
+    ptfAdOnOthers();
+    $this->tokenForbidden = ['frontpage/ios' => 'closed', 'site/web' => 'closed'];
+    ptfFetch();
+    expect(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/ios');
+
+    $this->newSessionFree['popout/web'] = true;
+    $this->travel(11)->seconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
+});
+
+test('a channel can be opened after a break in which the last two types were refused', function () {
+    ptfAdOnOthers();
+    $this->tokenForbidden = ['frontpage/ios' => 'closed', 'site/web' => 'closed'];
+    ptfFetch();
+    app(PlaybackService::class)->forgetMaster('chan');
+
+    $this->travel(10)->minutes();
+    $this->get('/watch/live/chan/master.m3u8')->assertOk();
+});
+
 test('playlists that stay broken end the break for the viewer', function () {
     $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
     ptfFetch();

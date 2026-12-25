@@ -24,7 +24,9 @@ Below the player are the channel's title, category and **Follow** button, and th
 
 About and Home load after the player, so a slow answer from Twitch doesn't hold up the stream.
 
-Chat is to the right of the player in windows from 1024 pixels width on, and from 640 pixels on if they are wider than high, such as on a phone held sideways. Otherwise it is below. **Theatre mode** hides everything but the player and chat. The browser remembers it, and whether chat is collapsed, for channels, past broadcasts and clips together.
+Chat is to the right of the player in windows at least 1024 pixels wide. If the window is wider than high, such as on a phone held sideways, 640 pixels are enough. Otherwise chat is below.
+
+**Theatre mode** hides everything but the player and chat. The browser remembers it, and whether chat is collapsed, for channels, past broadcasts and clips together.
 
 **The miniplayer** keeps a stream, past broadcast or clip playing in the corner when you leave its page. Click it to go back. **Settings → Player** turns it off.
 
@@ -49,11 +51,11 @@ The gear button opens the player's settings: quality, playback speed (videos onl
 
 **Sound only** is the last quality of a live stream or past broadcast and loads it without its picture. The browser remembers it like any other quality.
 
-**Sleep timer** pauses the player after 15 to 90 minutes. It goes on when you open another stream, and reloading the page turns it off.
+**Sleep timer** pauses the player after 15 to 90 minutes. The timer keeps running when you open another stream. Reloading the page turns it off.
 
 **Video stats** in the settings menu opens a panel with resolution, bitrate, buffer, latency, dropped frames and source. A captions button appears when the broadcaster sends captions.
 
-**Picture-in-picture** shows the video in a window of its own above other windows. Firefox has its own button for it on the picture, so the player shows none there. In very narrow players it is in the settings menu.
+**Picture-in-picture** shows the video in a window of its own above other windows. The button is missing in browsers that don't let a page open that window, such as Firefox before version 153. In very narrow players it is in the settings menu.
 
 ## Rewinding a live stream
 
@@ -94,7 +96,7 @@ A list shows at most 100 items, the most Twitch serves without its website's int
 
 StreamRadar asks Twitch for the stream as different player types and moves to the next one when a type shows an ad or can't be fetched. A skipped type is tried again after an hour at the latest. While every type shows ads, they are asked again about every 10 seconds, except those that couldn't be fetched.
 
-Ad segments are always removed. You normally don't notice the switch, because the next type fills in what the ad covered. If every type shows ads, what is already loaded plays on for up to about 18 seconds. Then the picture freezes until the break is over or a type is free of it, with a notice. This is best effort: a playlist that StreamRadar doesn't recognise plays as Twitch sends it, ads included. Past broadcasts are not filtered.
+Ad segments are always removed. You normally don't notice the switch, because the next type fills in what the ad covered. If every type shows ads, what is already loaded plays on for up to about 18 seconds. Then the picture stops and a notice appears until the break ends or a type without ads is found. This is best effort: a playlist that StreamRadar doesn't recognise plays as Twitch sends it, ads included. Past broadcasts are not filtered.
 
 An administrator can change the order of the types under **Settings → Admin settings → Twitch connection**.
 

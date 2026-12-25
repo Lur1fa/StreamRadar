@@ -44,11 +44,29 @@ for (const [way, width, height] of [['sideways', 640, 360], ['upright', 412, 915
             await button.click();
             const menu = page.getByRole('menu', { name });
             await expectInside(menu, page.locator('[data-player-container]'));
-            if (name !== 'Chapters') expect((await menu.boundingBox())!.height, `${name} uses the room there is`).toBeGreaterThan(170);
+            if (name !== 'Chapters') expect((await menu.boundingBox())!.height, `${name} uses the room there is`).toBeGreaterThan(140);
             await button.click();
         }
     });
 }
+
+test('a quality menu that goes on ends in the middle of an entry', async ({ page }) => {
+    const recording = new FakeRecording();
+    recording.qualities = TEN_ENTRIES;
+    await recording.serve(page);
+    for (const width of [288, 320, 358, 384, 400]) {
+        await page.goto(`/?video=0&width=${width}`);
+        await expectPlaying(page);
+        await page.getByRole('button', { name: 'Quality' }).click();
+        const menu = page.getByRole('menu', { name: 'Quality' });
+        const shown = await menu.evaluate((el) => {
+            const entry = el.querySelector('button')!.getBoundingClientRect();
+            return ((el.getBoundingClientRect().bottom - entry.top) / entry.height) % 1;
+        });
+        expect(shown, `${width} px`).toBeGreaterThan(0.3);
+        expect(shown, `${width} px`).toBeLessThan(0.7);
+    }
+});
 
 test('a long quality menu fits on the screen of a phone in fullscreen', async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 360 });

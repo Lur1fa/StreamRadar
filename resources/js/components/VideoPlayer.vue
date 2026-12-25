@@ -503,8 +503,9 @@ function setQuality(index: number) {
 const menuPanel = ref<HTMLElement | null>(null);
 
 const menuClass = 'absolute bottom-full right-0 mb-2 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10';
-/** --player-height less the row of buttons. */
-const lowMenuClass = 'max-h-[min(14rem,calc(var(--player-height)-3rem))]';
+/** At most --player-height less the row of buttons. A menu with more entries ends in the middle of one, which shows that it goes on. */
+const highMenuClass = 'max-h-[calc(round(down,var(--player-height)-4.25rem,2rem)+1.25rem)]';
+const lowMenuClass = 'max-h-[min(13.25rem,calc(round(down,var(--player-height)-4.25rem,2rem)+1.25rem))]';
 
 async function toggleMenu(name: 'quality' | 'chapters' | 'speed') {
     menu.value = menu.value === name ? null : name;
@@ -1104,7 +1105,7 @@ onBeforeUnmount(() => {
                         <Settings class="w-5 h-5" />
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'quality'" ref="menuPanel" :class="[menuClass, 'min-w-28 max-h-[calc(var(--player-height)-3rem)]']" role="menu" aria-label="Quality">
+                <ul v-if="menu === 'quality'" ref="menuPanel" :class="[menuClass, highMenuClass, 'min-w-28 @max-[24rem]:-right-16']" role="menu" aria-label="Quality">
                     <li v-for="option in clip ? levels : [{ index: AUTO, label: 'Auto' }, ...levels]" :key="option.index">
                         <button
                             type="button"

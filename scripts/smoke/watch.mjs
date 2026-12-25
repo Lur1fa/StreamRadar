@@ -273,7 +273,8 @@ for (const url of requests) {
     if (u.host !== origin.host && !extraHosts.includes(u.host)) failures.push(`request to foreign host: ${url}`);
 }
 for (const m of consoleMessages) {
-    if (m.includes('Content-Security-Policy')) failures.push(`CSP message: ${m}`);
+    // Chromium has written it with hyphens and with spaces.
+    if (/content.security.policy/i.test(m)) failures.push(`CSP message: ${m}`);
 }
 
 console.log(`hosts contacted: ${[...hosts].join(', ')}`);

@@ -23,7 +23,10 @@ export function scheduleDays<T extends ScheduleSegment>(segments: T[], today = n
     const days: ScheduleDay<T>[] = [];
     for (const segment of segments) {
         const start = new Date(segment.start_at);
-        const time = segment.end_at ? `${timeFormat.format(start)} – ${timeFormat.format(new Date(segment.end_at))}` : timeFormat.format(start);
+        // One unreadable time must not keep the whole list from showing.
+        if (Number.isNaN(start.getTime())) continue;
+        const end = segment.end_at ? new Date(segment.end_at) : null;
+        const time = end && !Number.isNaN(end.getTime()) ? `${timeFormat.format(start)} – ${timeFormat.format(end)}` : timeFormat.format(start);
         const key = dayKey(start);
         let day = days.find((d) => d.key === key);
         if (!day) {

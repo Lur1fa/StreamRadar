@@ -25,3 +25,11 @@ test('shows the end only when there is one', () => {
     assert.match(day.items[0].time, / – /);
     assert.doesNotMatch(day.items[1].time, /–/);
 });
+
+test('skips a time it cannot read', () => {
+    const start = new Date(2026, 11, 31, 18);
+    const days = scheduleDays([{ ...segment(start), start_at: 'soon' }, { ...segment(start), end_at: 'later' }], today);
+
+    assert.equal(days.length, 1);
+    assert.doesNotMatch(days[0].items[0].time, /–/);
+});

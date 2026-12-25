@@ -51,7 +51,7 @@ By default only the machine itself can open the app. For other devices, HTTPS an
 
 ### Follow categories and channels
 
-StreamRadar checks the categories and channels you follow every five minutes and lists their live streams. Filter them by language, viewers, title keywords and tags, and block what you never want to see.
+StreamRadar checks the categories and channels you follow every five minutes and lists their live streams. Filter them by language, viewers, title keywords and tags, and block what you never want to see. For the channels you follow, there are also lists of their newest videos, top clips and planned streams.
 
 ![All streams of the followed categories as a grid of cards, with a bar to search, filter, sort and group them](docs/images/all-categories.webp)
 
@@ -63,7 +63,7 @@ A rule can look at the category, viewers, language and title. "Don't alert if" k
 
 ### Watch without contacting Twitch
 
-Video, chat and images reach your browser through your server. Besides live streams with rewind, there are clips, a miniplayer, theatre mode and past broadcasts with chapters and chat replay. Chat shows 7TV, BetterTTV and FrankerFaceZ emotes. See [Watching](docs/watching.md).
+Video, chat and images reach your browser through your server. Besides live streams with rewind, there are clips and past broadcasts with chapters and chat replay. The player comes with a miniplayer, theatre mode, picture-in-picture, sound only and a sleep timer. Chat shows 7TV, BetterTTV and FrankerFaceZ emotes. See [Watching](docs/watching.md).
 
 ### Share it
 

@@ -51,6 +51,8 @@ beforeEach(function () {
     $this->usherStatusFor = [];
     /** @var array<string, list<string>> variants usher leaves out, per 'type/platform' */
     $this->usherOmit = [];
+    // Twitch's name for the 720p60 quality.
+    $this->variantName = '720p60';
     /** @var array<string, int> media playlist requests to fail, per 'type/platform' */
     $this->playlistFail = [];
     $this->playlistFailStatus = 500;
@@ -111,7 +113,7 @@ beforeEach(function () {
                 $master = preg_replace('#^\#EXT-X-STREAM-INF:[^\n]*STABLE-VARIANT-ID="'.$name.'"[^\n]*\n[^\n]*\n?#m', '', $master);
             }
 
-            return Http::response($master);
+            return Http::response(str_replace('STABLE-VARIANT-ID="720p60"', 'STABLE-VARIANT-ID="'.$this->variantName.'"', $master));
         },
         '*.playlist.ttvnw.net/*' => function (ClientRequest $r) {
             preg_match('#REDACTED-([a-z-]+)-([a-z]+)-(\d+)\.m3u8$#', $r->url(), $m);
@@ -1450,6 +1452,18 @@ test('a quality that does not exist leaves a round of new sessions to the others
     $this->newSessionFree['popout/web'] = true;
     expect(ptfFetch())->toContain('#EXTINF')
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
+});
+
+test('a quality with an unusual name gets a new session during a break too', function () {
+    $this->variantName = 'chunked';
+    ptfFetch('chunked');
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    $this->newSessionFree['popout/web'] = true;
+    $this->travel(2)->seconds();
+    ptfFetch('chunked');
+
+    expect(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web')
+        ->and(app(PlayerTypes::class)->inCascade('chan'))->toBeFalse();
 });
 
 test('an ad stored without its time counts as over', function () {

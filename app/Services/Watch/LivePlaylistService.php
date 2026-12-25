@@ -333,7 +333,7 @@ class LivePlaylistService
 
             // Without a type, no playlist was asked for. One that isn't active stands in while every type fails, or
             // another quality has already switched away from it. An unknown quality says nothing about the type.
-            if ($from === null || $from === PlayerTypes::FINAL || $from !== $this->playerTypes->active($login) || self::rank($variant) === null) {
+            if ($from === null || $from === PlayerTypes::FINAL || $from !== $this->playerTypes->active($login) || ! $this->exists($login, $variant)) {
                 throw $failure;
             }
             $this->playerTypes->switchFrom($login, $from, 'has no usable playlist ('.Redactor::message($failure->getMessage()).')', ad: true);
@@ -396,7 +396,7 @@ class LivePlaylistService
      */
     private function withoutAds(string $login, string $variant, array $tried, float $until, string $why): ?MediaPlaylist
     {
-        if (self::rank($variant) === null) {
+        if (! $this->exists($login, $variant)) {
             return null; // No session has it: leave the round to a quality that exists.
         }
         $entries = array_values(array_diff($this->playerTypes->toRetry($login), $tried));
@@ -616,6 +616,12 @@ class LivePlaylistService
         }
 
         return preg_match('/^(\d+)p(\d+)?$/', $name, $m) === 1 ? [(int) $m[1], (int) ($m[2] ?? 30)] : null;
+    }
+
+    /** Whether a quality of this name is listed, or another one can stand in for it. */
+    private function exists(string $login, string $name): bool
+    {
+        return self::rank($name) !== null || in_array($name, $this->playback->cachedQualities($login), true);
     }
 
     private function adKey(string $login): string

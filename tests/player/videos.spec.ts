@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { FakeClip, FakeRecording } from './fakeVideo';
-import { choose, currentTime, expectPlaying, rememberSoundOnly, startSleepTimer } from './playback';
+import { choose, currentTime, expectPlaying, openSettings, rememberSoundOnly, startSleepTimer } from './playback';
 
 async function openChapter(page: Page, title: string) {
     await page.getByRole('button', { name: /^Chapters/ }).click();
@@ -40,8 +40,9 @@ for (const [way, width, height] of [['sideways', 640, 360], ['upright', 412, 915
         await expectPlaying(page);
 
         for (const name of ['Chapters', 'Playback speed', 'Quality']) {
-            const button = page.getByRole('button', { name: new RegExp(`^${name}`) });
-            await button.click();
+            const button = page.getByRole('button', { name: name === 'Chapters' ? /^Chapters/ : 'Settings' });
+            if (name === 'Chapters') await button.click();
+            else await openSettings(page, name);
             const menu = page.getByRole('menu', { name });
             await expectInside(menu, page.locator('[data-player-container]'));
             if (name !== 'Chapters') expect((await menu.boundingBox())!.height, `${name} uses the room there is`).toBeGreaterThan(140);
@@ -50,7 +51,7 @@ for (const [way, width, height] of [['sideways', 640, 360], ['upright', 412, 915
     });
 }
 
-test('a quality menu that goes on ends in the middle of an entry', async ({ page }) => {
+test('a settings menu that goes on ends in the middle of an entry', async ({ page }) => {
     const recording = new FakeRecording();
     recording.sound = true;
     await recording.serve(page);
@@ -59,16 +60,19 @@ test('a quality menu that goes on ends in the middle of an entry', async ({ page
         for (const width of [288, 320, 358, 384, 400]) {
             await page.goto(`/?video=0&width=${width}`);
             await expectPlaying(page);
-            await page.getByRole('button', { name: 'Quality' }).click();
-            const cut = await page.getByRole('menu', { name: 'Quality' }).evaluate((el) => {
-                if (el.scrollHeight <= el.clientHeight) return null;
-                const bottom = el.getBoundingClientRect().bottom;
-                const entry = [...el.querySelectorAll('button')].map((button) => button.getBoundingClientRect()).find((box) => box.bottom > bottom)!;
-                return (bottom - entry.top) / entry.height;
-            });
-            if (cut === null && qualities !== TEN_ENTRIES) continue; // all of a short menu can fit
-            expect(cut, `${qualities.length} qualities, ${width} px`).toBeGreaterThan(0.3);
-            expect(cut, `${qualities.length} qualities, ${width} px`).toBeLessThan(0.7);
+            await page.getByRole('button', { name: 'Settings' }).click();
+            for (const name of ['Settings', 'Quality']) {
+                if (name === 'Quality') await page.getByRole('menuitem', { name }).click();
+                const cut = await page.getByRole('menu', { name }).evaluate((el) => {
+                    if (el.scrollHeight <= el.clientHeight) return null;
+                    const bottom = el.getBoundingClientRect().bottom;
+                    const entry = [...el.querySelectorAll('button')].map((button) => button.getBoundingClientRect()).find((box) => box.bottom > bottom)!;
+                    return (bottom - entry.top) / entry.height;
+                });
+                if (cut === null && !(name === 'Quality' && qualities === TEN_ENTRIES)) continue; // all of a short menu can fit
+                expect(cut, `${name}, ${qualities.length} qualities, ${width} px`).toBeGreaterThan(0.3);
+                expect(cut, `${name}, ${qualities.length} qualities, ${width} px`).toBeLessThan(0.7);
+            }
         }
     }
 });
@@ -80,7 +84,7 @@ test('a quality menu with very large text shows at least a whole entry', async (
     await page.goto('/?video=0&width=320');
     await page.addStyleTag({ content: 'html { font-size: 200% }' });
     await expectPlaying(page);
-    await page.getByRole('button', { name: 'Quality' }).click();
+    await openSettings(page, 'Quality');
     const menu = page.getByRole('menu', { name: 'Quality' });
     const entry = (await menu.getByRole('menuitemradio').first().boundingBox())!;
     expect((await menu.boundingBox())!.height).toBeGreaterThan(entry.height);
@@ -96,7 +100,7 @@ test('a long quality menu fits on the screen of a phone in fullscreen', async ({
 
     await page.getByRole('button', { name: 'Fullscreen' }).click();
     await expect(page.getByRole('button', { name: 'Exit fullscreen' })).toBeVisible();
-    await page.getByRole('button', { name: 'Quality' }).click();
+    await openSettings(page, 'Quality');
     const menu = page.getByRole('menu', { name: 'Quality' });
     await expectInside(menu, page.locator('[data-player-container]'));
     expect((await menu.boundingBox())!.height, 'it uses the room there is').toBeGreaterThan(300);
@@ -215,11 +219,11 @@ test('sound only is the last quality, with a picture and without', async ({ page
     await expectPlaying(page);
 
     const entries = ['Auto', '360p', '90p', 'Sound only'];
-    await page.getByRole('button', { name: 'Quality' }).click();
+    await openSettings(page, 'Quality');
     await expect(page.getByRole('menuitemradio')).toHaveText(entries);
     await page.getByRole('menuitemradio', { name: 'Sound only' }).click();
     await expect(page.locator('[data-sound-only]')).toBeVisible();
-    await page.getByRole('button', { name: 'Quality' }).click();
+    await openSettings(page, 'Quality');
     await expect(page.getByRole('menuitemradio')).toHaveText(entries);
 });
 
@@ -255,7 +259,7 @@ test('a clip goes on in the same place in another quality', async ({ page }) => 
     expect(new Set(clip.files)).toEqual(new Set(['720']));
     await expect.poll(() => currentTime(page)).toBeGreaterThan(2);
 
-    await page.getByRole('button', { name: 'Quality' }).click();
+    await openSettings(page, 'Quality');
     await page.getByRole('menuitemradio', { name: '360p' }).click();
 
     await expect.poll(() => clip.files).toContain('360');
@@ -284,7 +288,7 @@ test('a clip whose address has expired gets a new one', async ({ page }) => {
     await expect.poll(() => currentTime(page)).toBeGreaterThan(2);
 
     clip.expire();
-    await page.getByRole('button', { name: 'Quality' }).click();
+    await openSettings(page, 'Quality');
     await page.getByRole('menuitemradio', { name: '360p' }).click();
 
     await expectPlaying(page);
@@ -304,31 +308,41 @@ test('a clip that is gone says so', async ({ page }) => {
 test('a player menu is used with the keyboard', async ({ page }) => {
     await new FakeRecording().serve(page);
     await page.goto('/?video=0');
-    const speed = page.getByRole('button', { name: /^Playback speed/ });
+    const settings = page.getByRole('button', { name: 'Settings' });
+    const speed = page.getByRole('menuitem', { name: 'Playback speed' });
     const volume = await page.locator('video').evaluate((video: HTMLVideoElement) => video.volume);
 
-    await speed.focus();
+    await settings.focus();
     await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Quality' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(speed).toBeFocused();
+    await page.keyboard.press('ArrowRight');
     const item = (name: string) => page.getByRole('menuitemradio', { name, exact: true });
     await expect(item('Normal')).toBeFocused();
 
     await page.keyboard.press('ArrowDown');
     await expect(item('1.25×')).toBeFocused();
     await page.keyboard.press('Home');
+    await expect(page.getByRole('menuitem', { name: 'Playback speed, back to all settings' })).toBeFocused();
     await page.keyboard.press('ArrowUp');
     await expect(item('2×')).toBeFocused();
 
-    await page.keyboard.press('Escape');
+    await page.keyboard.press('ArrowLeft');
     await expect(speed).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(settings).toBeFocused();
     await page.keyboard.press('Enter');
+    await speed.press('Enter');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    await expect(speed).toHaveText('1.25×');
-    await expect(speed).toBeFocused();
+    await expect(settings).toBeFocused();
+    expect(await page.locator('video').evaluate((video: HTMLVideoElement) => video.playbackRate)).toBe(1.25);
 
     await page.keyboard.press('Enter');
+    await expect(speed).toContainText('1.25×');
     await page.keyboard.press('Tab');
     await expect(page.getByRole('menu')).toBeHidden();
-    await expect(speed).not.toBeFocused();
+    await expect(settings).not.toBeFocused();
     expect(await page.locator('video').evaluate((video: HTMLVideoElement) => video.volume)).toBe(volume);
 });

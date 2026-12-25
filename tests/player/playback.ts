@@ -9,8 +9,13 @@ export async function expectPlaying(page: Page) {
     await expect(page.getByText('Loading video')).toHaveCount(0);
 }
 
+export async function openSettings(page: Page, submenu: string) {
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('menuitem', { name: submenu }).click();
+}
+
 export async function choose(page: Page, quality: string) {
-    await page.getByRole('button', { name: 'Quality' }).click();
+    await openSettings(page, 'Quality');
     await page.getByRole('menuitemradio', { name: quality }).click();
 }
 
@@ -19,7 +24,6 @@ export const rememberSoundOnly = (page: Page) =>
     page.addInitScript(() => localStorage.setItem('sr.player.quality', JSON.stringify({ label: 'Sound only', height: 0, fps: 0 })));
 
 export async function startSleepTimer(page: Page, minutes: string) {
-    await page.getByRole('button', { name: 'Quality' }).click();
-    await page.getByRole('menuitem', { name: 'Sleep timer' }).click();
+    await openSettings(page, 'Sleep timer');
     await page.getByRole('menuitemradio', { name: minutes }).click();
 }

@@ -118,13 +118,16 @@ test('about without a channel, panels or segments gives empty lists', function (
         ->toBe([['start_at' => '2027-01-01T00:00:00Z', 'end_at' => null, 'title' => null, 'category' => null]]);
 });
 
-test('about keeps at most 20 upcoming segments and drops past ones', function () {
+test('about keeps the upcoming segments and drops past ones', function () {
     $segment = fn (string $start, ?string $end) => ['startAt' => $start, 'endAt' => $end, 'title' => '', 'categories' => []];
     $segments = [
         $segment('2026-12-19T10:00:00Z', '2026-12-19T12:00:00Z'),
         $segment('2026-12-20T10:00:00Z', null),
         // Started, not over: still on the schedule.
         $segment('2026-12-21T10:00:00Z', '2026-12-21T14:00:00Z'),
+        // Without an end it stays for three hours.
+        $segment('2026-12-21T09:00:00Z', null),
+        $segment('2026-12-21T09:01:00Z', null),
     ];
     for ($day = 0; $day < 25; $day++) {
         $segments[] = $segment(Carbon::parse('2026-12-22T18:00:00Z')->addDays($day)->format('Y-m-d\TH:i:s\Z'), null);
@@ -135,10 +138,10 @@ test('about keeps at most 20 upcoming segments and drops past ones', function ()
 
     $schedule = app(TwitchGqlService::class)->channelAbout('hasanabi')['schedule'];
 
-    expect($schedule)->toHaveCount(20)
-        ->and($schedule[0])->toBe(['start_at' => '2026-12-21T10:00:00Z', 'end_at' => '2026-12-21T14:00:00Z', 'title' => null, 'category' => null])
-        ->and($schedule[1]['start_at'])->toBe('2026-12-22T18:00:00Z')
-        ->and($schedule[19]['start_at'])->toBe('2027-01-09T18:00:00Z');
+    expect($schedule)->toHaveCount(27)
+        ->and($schedule[0]['start_at'])->toBe('2026-12-21T09:01:00Z')
+        ->and($schedule[1])->toBe(['start_at' => '2026-12-21T10:00:00Z', 'end_at' => '2026-12-21T14:00:00Z', 'title' => null, 'category' => null])
+        ->and($schedule[2]['start_at'])->toBe('2026-12-22T18:00:00Z');
 });
 
 test('social names are lowercased and titles are trimmed or null', function () {
@@ -179,7 +182,7 @@ test('links with userinfo are rejected', function () {
         ->and(array_column($about['socials'], 'name'))->toBe(['twitter']);
 });
 
-test('schedule segments are sorted by start before the cap', function () {
+test('schedule segments are sorted by start', function () {
     $segment = fn (string $start) => ['startAt' => $start, 'endAt' => null, 'title' => '', 'categories' => []];
     $starts = [];
     for ($day = 0; $day < 22; $day++) {
@@ -195,10 +198,7 @@ test('schedule segments are sorted by start before the cap', function () {
     $schedule = array_column(app(TwitchGqlService::class)->channelAbout('hasanabi')['schedule'], 'start_at');
 
     // 10:00 at -05:00 is 15:00 UTC, before 18:00 UTC the same day.
-    expect($schedule)->toHaveCount(20)
-        ->and($schedule[0])->toBe('2026-12-22T10:00:00-05:00')
-        ->and($schedule[1])->toBe('2026-12-22T18:00:00Z')
-        ->and($schedule[19])->toBe('2027-01-09T18:00:00Z');
+    expect($schedule)->toBe(['2026-12-22T10:00:00-05:00', ...$starts]);
 });
 
 test('about is null for an unknown user', function () {

@@ -28,8 +28,8 @@ class TwitchGqlService
     /** How long a channel's About and schedule data is reused. */
     private const ABOUT_CACHE_SECONDS = 600;
 
-    /** The most upcoming schedule segments returned. */
-    private const SCHEDULE_LIMIT = 20;
+    /** A planned stream without an end counts as running for this long. */
+    private const OPEN_END_HOURS = 3;
 
     /** Logins or ids per users query. */
     private const BATCH_SIZE = 100;
@@ -471,7 +471,7 @@ class TwitchGqlService
         }
 
         // Filtered on every read, so a cached list never shows a segment that has ended since.
-        $about['schedule'] = array_slice($this->upcoming($about['schedule']), 0, self::SCHEDULE_LIMIT);
+        $about['schedule'] = $this->upcoming($about['schedule']);
 
         return $about;
     }
@@ -545,7 +545,7 @@ class TwitchGqlService
     private function upcoming(array $items): array
     {
         $now = now();
-        $upcoming = array_filter($items, fn (array $s) => Carbon::parse($s['end_at'] ?? $s['start_at'])->greaterThan($now));
+        $upcoming = array_filter($items, fn (array $s) => ($s['end_at'] !== null ? Carbon::parse($s['end_at']) : Carbon::parse($s['start_at'])->addHours(self::OPEN_END_HOURS))->greaterThan($now));
         usort($upcoming, fn (array $a, array $b) => strtotime($a['start_at']) <=> strtotime($b['start_at']));
 
         return $upcoming;

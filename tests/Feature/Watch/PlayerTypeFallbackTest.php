@@ -1186,7 +1186,11 @@ test('the log says why the last type is replaced during a break', function (Clos
     }, 'has no usable playlist (Media playlist answered 500)'],
     'refused, with an older session' => [function () {
         $this->tokenForbidden['site/web'] = 'closed';
-    }, 'was refused'],
+    }, 'was refused (closed)'],
+    'refused, with a broken older session' => [function () {
+        $this->tokenForbidden['site/web'] = 'closed';
+        $this->playlistFail['frontpage/ios'] = 99;
+    }, 'was refused (closed)'],
     'refused' => [function () {
         $this->tokenForbidden['site/web'] = 'closed';
         $this->playlistFail['frontpage/ios'] = 99;
@@ -1278,6 +1282,20 @@ test('a channel can be opened after a break in which the last two types were ref
 
     $this->travel(10)->minutes();
     $this->get('/watch/live/chan/master.m3u8')->assertOk();
+});
+
+test('the log names the failed token of the last type, not the broken older session', function () {
+    ptfAdOnOthers();
+    $this->tokenNull['site/web'] = true;
+    $this->playlistFail['frontpage/ios'] = 99;
+    ptfFetch();
+    Log::spy();
+    foreach (range(1, 50) as $_) {
+        $this->travel(4)->seconds();
+        ptfFetch();
+    }
+
+    Log::shouldHaveReceived('info')->with('Player type site/web could not be fetched (Twitch returned no playback token) on chan; starting again with popout/web')->once();
 });
 
 test('playlists that stay broken end the break for the viewer', function () {

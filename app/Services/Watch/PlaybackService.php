@@ -36,10 +36,6 @@ class PlaybackService
     /** After every type failed, how long the cached master is served before trying again. */
     private const HOLD_SECONDS = 30;
 
-    private const HELD_REFUSED = 'refused';
-
-    private const HELD_FAILED = 'failed';
-
     public function __construct(private TwitchGqlService $twitch, private PlayerTypes $playerTypes) {}
 
     /**
@@ -197,7 +193,10 @@ class PlaybackService
         if ($standIn === null) {
             throw $e;
         }
-        Cache::put($this->holdKey($login), $e instanceof PlaybackForbidden ? self::HELD_REFUSED : self::HELD_FAILED, self::HOLD_SECONDS);
+        Cache::put($this->holdKey($login), [
+            'refused' => $e instanceof PlaybackForbidden,
+            'why' => ($e instanceof PlaybackForbidden ? 'was refused (' : 'could not be fetched (').Redactor::message($e->getMessage()).')',
+        ], self::HOLD_SECONDS);
 
         return $standIn;
     }
@@ -216,7 +215,13 @@ class PlaybackService
     /** Whether the cached master stands in because the final type was refused, and not because Twitch's API failed. */
     public function standsInForRefusal(string $login): bool
     {
-        return Cache::get($this->holdKey($login)) === self::HELD_REFUSED;
+        return (Cache::get($this->holdKey($login))['refused'] ?? false) === true;
+    }
+
+    /** Why the cached master stands in for the final type, for the log; null if it doesn't. */
+    public function whyStandIn(string $login): ?string
+    {
+        return Cache::get($this->holdKey($login))['why'] ?? null;
     }
 
     private function holdKey(string $login): string

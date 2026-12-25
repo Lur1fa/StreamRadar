@@ -233,7 +233,7 @@ class LivePlaylistService
             if (! $this->playerTypes->inCascade($login)) {
                 throw $e;
             }
-            $this->ingest($login, $timeline, $this->insteadOfFinal($login, $variant, $e, playlistFailed: $this->countsAsFinal($login, $from), until: $switchUntil));
+            $this->ingest($login, $timeline, $this->insteadOfFinal($login, $variant, $e, $from, $switchUntil));
 
             return;
         }
@@ -251,7 +251,7 @@ class LivePlaylistService
             }
             if ($this->countsAsFinal($login, $source)) {
                 // The ads stay listed for a while after the break. The first session was an older one, the others are new.
-                $upstream = $timeline->adBreak() === null ? null : $this->withoutAds($login, $variant, array_slice($tried, 1), $switchUntil, $source === PlayerTypes::FINAL ? 'showed an ad' : 'was refused');
+                $upstream = $timeline->adBreak() === null ? null : $this->withoutAds($login, $variant, array_slice($tried, 1), $switchUntil, $source === PlayerTypes::FINAL ? 'showed an ad' : (string) $this->playback->whyStandIn($login));
                 if ($upstream !== null) {
                     $this->ingest($login, $timeline, $upstream);
                 }
@@ -321,21 +321,21 @@ class LivePlaylistService
      * The final type can't be used during a break on every other one: the playlist of a new session that is free of it.
      * A refusal counts as a failure here, because the player waits after a failure but gives up after a refusal.
      *
-     * @param  bool  $playlistFailed  the playlist failed, and not the token
+     * @param  ?string  $from  the type whose playlist failed, null if it was the token
      *
      * @throws TwitchUnavailable when no new session is free
      * @throws LockTimeoutException
      */
-    private function insteadOfFinal(string $login, string $variant, PlaybackForbidden|TwitchUnavailable $e, bool $playlistFailed, float $until): MediaPlaylist
+    private function insteadOfFinal(string $login, string $variant, PlaybackForbidden|TwitchUnavailable $e, ?string $from, float $until): MediaPlaylist
     {
         $reason = Redactor::message($e->getMessage());
         $why = match (true) {
             $e instanceof PlaybackForbidden => "was refused ({$reason})",
-            $playlistFailed => "has no usable playlist ({$reason})",
-            default => "could not be fetched ({$reason})",
+            $from === PlayerTypes::FINAL => "has no usable playlist ({$reason})",
+            default => $this->playback->whyStandIn($login) ?? "could not be fetched ({$reason})",
         };
         // A failed token ends a round, see withoutAds. A slow failure leaves time for one type, or no round would ever begin.
-        $upstream = $playlistFailed || $e instanceof PlaybackForbidden
+        $upstream = $e instanceof PlaybackForbidden || $this->countsAsFinal($login, $from)
             ? $this->withoutAds($login, $variant, [], max($until, $this->now() + 1), $why)
             : null;
         if ($upstream === null) {

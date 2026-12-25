@@ -536,9 +536,11 @@ function closeMenu() {
     (keyboard ? button : container.value)?.focus({ preventScroll: true });
 }
 
+const wantsToPlay = () => wantsPlay && video.value?.ended !== true;
+
 const pausedBySleep = ref(false);
 const sleep = reactive(useSleepTimer(() => {
-    if (!wantsPlay) return;
+    if (!wantsToPlay() || failed.value) return;
     // "Keep playing" goes away.
     if (document.activeElement?.closest('[data-sleep-notice]')) container.value?.focus({ preventScroll: true });
     setPlaying(false);
@@ -937,7 +939,7 @@ defineExpose({
     currentTime,
     duration,
     canSeek,
-    wantsToPlay: () => wantsPlay && video.value?.ended !== true,
+    wantsToPlay,
     togglePlay,
     setPlaying,
     toggleMute,

@@ -350,3 +350,32 @@ test('a narrow player offers picture-in-picture in the quality menu', async ({ p
     await page.keyboard.press('Enter');
     await expect.poll(() => page.evaluate(() => document.pictureInPictureElement?.tagName)).toBe('VIDEO');
 });
+
+test('the sleep timer pauses, unless the viewer wants to keep playing', async ({ page }) => {
+    await page.clock.install();
+    await open(page, new FakeChannel());
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 15_000 });
+    const notice = page.locator('[data-sleep-notice]');
+    const start = async (minutes: string) => {
+        await page.getByRole('button', { name: 'Quality' }).click();
+        await page.getByRole('menuitem', { name: 'Sleep timer' }).click();
+        await page.getByRole('menuitemradio', { name: minutes }).click();
+    };
+
+    await start('15 minutes');
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Sleep timer: 15 min' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(notice).toHaveCount(0);
+    await page.clock.fastForward('14:30');
+    await expect(notice).toBeVisible();
+    await page.getByRole('button', { name: 'Keep playing' }).click();
+    await expect(notice).toHaveCount(0);
+    await page.clock.fastForward('02:00');
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+
+    await start('30 minutes');
+    await page.clock.fastForward('30:01');
+    await expect(page.getByText('Paused by the sleep timer')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+});

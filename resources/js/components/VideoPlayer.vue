@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import type Hls from 'hls.js';
-import { Captions, CaptionsOff, Headphones, List, Loader2, Maximize, Minimize, Pause, PanelTop, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
+import { Captions, CaptionsOff, Headphones, List, Loader2, Maximize, Minimize, Pause, PanelTop, PictureInPicture2, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils/storage';
 import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
@@ -10,6 +10,7 @@ import VideoStats from '@/components/VideoStats.vue';
 import { menuItems, moveInMenu } from '@/composables/useMenu';
 import { SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
 import { useLatency } from '@/composables/useLatency';
+import { usePictureInPicture } from '@/composables/usePictureInPicture';
 import { usePlayerControls } from '@/composables/usePlayerControls';
 import type { RewindState } from '@/composables/usePlayerHost';
 import { useCaptions } from '@/composables/useCaptions';
@@ -490,6 +491,7 @@ async function closeStats() {
 }
 
 function setQuality(index: number) {
+    if (index === SOUND_ONLY) pip.close();
     selectedLevel.value = index;
     if (props.clip) {
         // For this clip only: streams keep their Auto.
@@ -685,6 +687,7 @@ const controlsHeight = ref(0);
 useElementHeight(controls, controlsHeight);
 /** How much of the picture the controls cover, in px. */
 const covered = computed(() => (controlsShown.value || controlsFocused.value ? controlsHeight.value : 0));
+const pip = reactive(usePictureInPicture(video));
 const captions = reactive(useCaptions(video, () => (video.value ? covered.value / video.value.offsetHeight : 0)));
 
 /** An unassigned button keeps the browser's own behaviour (the context menu, middle-click scrolling). */
@@ -1146,6 +1149,11 @@ onBeforeUnmount(() => {
                     </li>
                 </ul>
             </div>
+            <PlayerTooltip v-if="pip.available && selectedLevel !== SOUND_ONLY" v-slot="{ describedby }" class="@max-[24rem]:hidden" :text="pip.open ? 'Exit picture-in-picture' : 'Picture-in-picture'">
+                <button type="button" class="p-1 hover:text-purple-300" aria-label="Picture-in-picture" :aria-describedby="describedby" :aria-pressed="pip.open" @click="pip.toggle">
+                    <PictureInPicture2 class="w-5 h-5" />
+                </button>
+            </PlayerTooltip>
             <PlayerTooltip v-slot="{ describedby }" :text="inTheatre ? 'Exit theatre mode' : 'Theatre mode'" :shortcut="SHORTCUTS.theatre">
                 <button
                     type="button"

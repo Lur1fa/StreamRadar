@@ -275,3 +275,25 @@ test('a stream without the sound alone plays its lowest quality instead', async 
     await expect(page.getByRole('menuitemradio', { name: '90p' })).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('menuitemradio', { name: 'Sound only' })).toHaveCount(0);
 });
+
+test('the picture opens in a window of its own, and sound only closes it', async ({ page }) => {
+    const channel = new FakeChannel();
+    channel.sound = true;
+    await open(page, channel);
+    await expectPlaying(page);
+    const button = page.getByRole('button', { name: 'Picture-in-picture' });
+
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expectPlaying(page);
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expectPlaying(page);
+
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await choose(page, 'Sound only');
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
+    await expect(button).toHaveCount(0);
+    expect(await page.evaluate(() => document.pictureInPictureElement)).toBeNull();
+});

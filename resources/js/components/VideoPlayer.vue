@@ -511,7 +511,7 @@ function setQuality(index: number) {
 
 const menuPanel = ref<HTMLElement | null>(null);
 
-const menuClass = 'absolute bottom-full right-0 mb-2 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10';
+const menuClass = '[&_button]:-outline-offset-2 absolute bottom-full right-0 mb-2 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10';
 /** At most --player-height less the row of buttons. */
 const lowMenuClass = 'max-h-[min(14rem,calc(var(--player-height)-3rem))]';
 /** The same, but a menu with more entries ends in the middle of one, which shows that it goes on. Where not even one fits, it takes all the room. */

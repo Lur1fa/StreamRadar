@@ -1384,6 +1384,18 @@ test('a refusal is shown once the break must be over', function () {
     $this->get('/watch/live/chan/720p60.m3u8')->assertForbidden();
 });
 
+test('a player that starts again hears why a channel it was watching is refused', function () {
+    ptfFetch();
+    $types = app(PlayerTypes::class)->list();
+    $this->tokenForbidden = array_fill_keys($types, 'UNAUTHORIZED_ENTITLEMENTS');
+    $this->playlistFail = array_fill_keys($types, 99);
+    $this->playlistFailStatus = 403;
+    $this->travel(2)->seconds();
+
+    $this->get('/watch/live/chan/720p60.m3u8')->assertForbidden();
+    $this->get('/watch/live/chan/master.m3u8')->assertForbidden()->assertJsonPath('reason', 'UNAUTHORIZED_ENTITLEMENTS');
+});
+
 test('an ad stored without its time counts as over', function () {
     ptfBreakOnEveryType();
     Cache::put('watch:live:chan:ad', ['remaining' => 15, 'ad' => 1, 'ads' => 2], 60);

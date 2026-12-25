@@ -506,6 +506,12 @@ class LivePlaylistService
                 $master = $this->playback->liveMaster($login, refresh: true);
             } catch (ChannelOffline) {
                 return [null, null];
+            } catch (PlaybackForbidden $e) {
+                if (! $this->playerTypes->inCascade($login)) {
+                    // Opened with the spent session, the player would never hear the reason.
+                    $this->playback->forgetMaster($login);
+                }
+                throw $e;
             }
             $from = $master['source'];
             $response = $this->playback->get($this->variantUrl($master['variants'], $variant));

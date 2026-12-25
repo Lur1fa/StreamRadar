@@ -16,7 +16,8 @@ async function open(page: Page) {
     await expectPlaying(page);
 }
 
-const press = (page: Page, action: string) => page.evaluate((name) => (window as unknown as { handlers: Handlers }).handlers[name]?.({}), action);
+const press = (page: Page, action: string, details = {}) =>
+    page.evaluate(([name, given]) => (window as unknown as { handlers: Handlers }).handlers[name]?.(given), [action, details] as const);
 
 test('media keys pause, play and seek, and the system is told what plays', async ({ page }) => {
     await open(page);
@@ -38,4 +39,17 @@ test('media keys pause, play and seek, and the system is told what plays', async
     await expect(page.getByRole('button', { name: 'Go live' })).toBeVisible();
     await expectPlaying(page);
     expect(await currentTime(page)).toBeGreaterThan(before);
+});
+
+test("Chrome's buttons, which ask for a time, rewind the stream too", async ({ page }) => {
+    await open(page);
+
+    await press(page, 'seekto', { seekTime: (await currentTime(page)) - 10 });
+    await expect(page.getByRole('button', { name: 'Go live' })).toBeVisible();
+    await expectPlaying(page);
+
+    const before = await currentTime(page);
+    await press(page, 'seekto', { seekTime: before - 10 });
+    await expect(page.getByText('\u221210 s')).toBeVisible();
+    expect(await currentTime(page)).toBeLessThan(before - 5);
 });

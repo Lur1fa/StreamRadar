@@ -631,6 +631,12 @@ function seekBy(seconds: number) {
     stepHint(seconds);
 }
 
+/** To a second of the video element, whose time is not the stream's while it is live. */
+function seekVideo(time: number) {
+    const seconds = Math.round(time - (video.value?.currentTime ?? 0));
+    if (seconds !== 0) seekBy(seconds);
+}
+
 function onVolumeInput(e: Event) {
     volume.value = Number((e.target as HTMLInputElement).value);
     muted.value = volume.value === 0;
@@ -898,6 +904,7 @@ defineExpose({
     toggleMute,
     seekTo,
     seekBy,
+    seekVideo,
     focus: () => container.value?.focus({ preventScroll: true }),
     announce: () => {
         if (!atLive.value && duration.value > 0) emit('duration', duration.value);

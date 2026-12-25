@@ -21,7 +21,7 @@ export function useMediaKeys(): void {
 
     function clear() {
         media.metadata = null;
-        for (const action of ['play', 'pause', 'seekbackward', 'seekforward'] as const) handle(action, null);
+        for (const action of ['play', 'pause', 'seekbackward', 'seekforward', 'seekto'] as const) handle(action, null);
     }
 
     watchEffect(() => {
@@ -43,6 +43,8 @@ export function useMediaKeys(): void {
             : null);
         handle('seekbackward', step(-1));
         handle('seekforward', step(1));
+        // Chrome's own buttons ask for a time instead of a step.
+        handle('seekto', player.value?.canSeek ? ({ seekTime }) => { if (seekTime !== undefined) player.value?.seekVideo(seekTime); } : null);
     });
 
     onScopeDispose(clear);

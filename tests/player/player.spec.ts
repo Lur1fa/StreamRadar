@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FakeChannel } from './fakeChannel';
-import { choose, currentTime, expectPlaying, rememberSoundOnly } from './playback';
+import { choose, currentTime, expectPlaying, rememberSoundOnly, startSleepTimer } from './playback';
 
 async function open(page: Page, channel: FakeChannel, address = '/') {
     await channel.serve(page);
@@ -351,12 +351,6 @@ test('a narrow player offers picture-in-picture in the quality menu', async ({ p
     await expect.poll(() => page.evaluate(() => document.pictureInPictureElement?.tagName)).toBe('VIDEO');
 });
 
-async function startSleepTimer(page: Page, minutes: string) {
-    await page.getByRole('button', { name: 'Quality' }).click();
-    await page.getByRole('menuitem', { name: 'Sleep timer' }).click();
-    await page.getByRole('menuitemradio', { name: minutes }).click();
-}
-
 test('the sleep timer pauses, unless the viewer wants to keep playing', async ({ page }) => {
     await page.clock.install();
     await open(page, new FakeChannel());
@@ -373,6 +367,7 @@ test('the sleep timer pauses, unless the viewer wants to keep playing', async ({
     await expect(notice).toBeVisible();
     await page.getByRole('button', { name: 'Keep playing' }).click();
     await expect(notice).toHaveCount(0);
+    await expect(page.getByText('Sleep timer off')).toBeVisible();
     await page.clock.fastForward('02:00');
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
 
@@ -442,9 +437,7 @@ test('the miniplayer says that the sleep timer ends and offers to keep playing',
     await page.clock.install();
     await open(page, new FakeChannel(), '/?app=mini');
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: 'Quality' }).click();
-    await page.getByRole('menuitem', { name: 'Sleep timer' }).click();
-    await page.getByRole('menuitemradio', { name: '15 minutes' }).click();
+    await startSleepTimer(page, '15 minutes');
     await page.getByRole('button', { name: 'Leave' }).click();
     const miniplayer = page.getByRole('region', { name: 'Miniplayer' });
     await expect(miniplayer.getByRole('button', { name: 'Pause' })).toBeVisible();
@@ -456,3 +449,26 @@ test('the miniplayer says that the sleep timer ends and offers to keep playing',
     await page.clock.fastForward('02:00');
     await expect(miniplayer.getByRole('button', { name: 'Pause' })).toBeVisible();
 });
+
+for (const [name, fault, reason] of [
+    ['ended', { online: false }, 'Test channel went offline'],
+    ['failed', { playlistStatus: 403 }, 'Playback failed'],
+] as const) {
+    test(`the miniplayer of a stream that has ${name} says nothing about the sleep timer`, async ({ page }) => {
+        test.setTimeout(60_000);
+        await page.clock.install();
+        const channel = new FakeChannel();
+        await open(page, channel, '/?app=mini');
+        await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 15_000 });
+        await startSleepTimer(page, '60 minutes');
+        await page.getByRole('button', { name: 'Leave' }).click();
+        const miniplayer = page.getByRole('region', { name: 'Miniplayer' });
+        await page.clock.fastForward('59:02');
+        await expect(miniplayer.getByText(/^Pausing in \d+ s$/)).toBeVisible();
+
+        Object.assign(channel, fault);
+        await expect(miniplayer.getByText(reason)).toBeVisible({ timeout: 45_000 });
+        // Asked once: the miniplayer closes soon after a stream has ended.
+        expect(await miniplayer.locator('[data-sleep-notice]').count()).toBe(0);
+    });
+}

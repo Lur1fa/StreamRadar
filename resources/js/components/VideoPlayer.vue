@@ -559,7 +559,7 @@ function setSleep(minutes: number | null) {
 }
 
 function keepPlaying() {
-    sleep.choose(null);
+    setSleep(null);
     container.value?.focus({ preventScroll: true });
 }
 

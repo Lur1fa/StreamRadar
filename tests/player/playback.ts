@@ -17,3 +17,9 @@ export async function choose(page: Page, quality: string) {
 /** As if "Sound only" had been chosen before, in this browser. */
 export const rememberSoundOnly = (page: Page) =>
     page.addInitScript(() => localStorage.setItem('sr.player.quality', JSON.stringify({ label: 'Sound only', height: 0, fps: 0 })));
+
+export async function startSleepTimer(page: Page, minutes: string) {
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.getByRole('menuitem', { name: 'Sleep timer' }).click();
+    await page.getByRole('menuitemradio', { name: minutes }).click();
+}

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { FakeClip, FakeRecording } from './fakeVideo';
-import { choose, currentTime, expectPlaying, rememberSoundOnly } from './playback';
+import { choose, currentTime, expectPlaying, rememberSoundOnly, startSleepTimer } from './playback';
 
 async function openChapter(page: Page, title: string) {
     await page.getByRole('button', { name: /^Chapters/ }).click();
@@ -238,9 +238,7 @@ test('the sleep timer leaves a recording alone that has reached its end', async 
     await new FakeRecording().serve(page);
     await page.goto('/?video=0');
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: 'Quality' }).click();
-    await page.getByRole('menuitem', { name: 'Sleep timer' }).click();
-    await page.getByRole('menuitemradio', { name: '15 minutes' }).click();
+    await startSleepTimer(page, '15 minutes');
 
     await page.locator('video').evaluate((video: HTMLVideoElement) => { video.currentTime = video.duration - 1; });
     await expect.poll(() => page.locator('video').evaluate((video: HTMLVideoElement) => video.ended), { timeout: 15_000 }).toBe(true);

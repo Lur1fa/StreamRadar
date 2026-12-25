@@ -121,6 +121,27 @@ test('the way back from a setting stays in sight, and a double click chooses not
     await page.getByRole('menuitem', { name: 'Playback speed' }).dblclick();
     await expect(page.getByRole('menu', { name: 'Playback speed' })).toBeVisible();
     await expect(page.getByRole('menuitemradio', { name: 'Normal' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('menuitem', { name: 'Playback speed, back to all settings' }).dblclick();
+    await expect(page.getByRole('menu', { name: 'Settings' })).toBeVisible();
+    await page.getByRole('menuitem', { name: 'Quality' }).dblclick();
+    await expect(page.getByRole('menu', { name: 'Quality' })).toBeVisible();
+});
+
+test('the settings show what is chosen', async ({ page }) => {
+    const recording = new FakeRecording();
+    recording.qualities = TEN_ENTRIES;
+    await recording.serve(page);
+    await page.goto('/?video=0');
+    await expectPlaying(page);
+    for (const [setting, value, shown] of [['Quality', '360p', '360p'], ['Playback speed', '1.5×', '1.5×'], ['Sleep timer', '30 minutes', '30 min']] as const) {
+        await openSettings(page, setting);
+        await page.getByRole('menuitemradio', { name: value, exact: true }).click();
+        await page.getByRole('button', { name: 'Settings' }).click();
+        await expect(page.getByRole('menuitem', { name: setting })).toHaveText(`${setting}${shown}`);
+        await page.getByRole('menuitem', { name: setting }).click();
+        await expect(page.getByRole('menuitemradio', { checked: true })).toHaveText(value);
+        await page.keyboard.press('Escape');
+    }
 });
 
 test('a long quality menu fits on the screen of a phone in fullscreen', async ({ page }) => {
@@ -353,6 +374,8 @@ test('a player menu is used with the keyboard', async ({ page }) => {
     await expect(page.getByRole('menuitem', { name: 'Quality' })).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(speed).toBeFocused();
+    await page.keyboard.press('Alt+ArrowRight'); // the browser's own
+    await expect(page.getByRole('menu', { name: 'Settings' })).toBeVisible();
     await page.keyboard.press('ArrowRight');
     const item = (name: string) => page.getByRole('menuitemradio', { name, exact: true });
     await expect(item('Normal')).toBeFocused();

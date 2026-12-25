@@ -601,6 +601,11 @@ const submenus = computed(() => [
 const settingsOpen = computed(() => menu.value !== null && menu.value !== 'chapters');
 const submenu = computed(() => submenus.value.find(({ id }) => id === menu.value));
 
+/** One menu takes the place of the other: the second click of a double click would act on what lies there now. */
+function skipSecondClick(e: MouseEvent) {
+    if (e.detail > 1) e.stopPropagation();
+}
+
 async function leaveSubmenu() {
     const from = menu.value;
     await toggleMenu('settings');
@@ -647,6 +652,7 @@ function onMenuKeydown(e: KeyboardEvent) {
         closeMenu();
         return;
     }
+    if (e.altKey || e.ctrlKey || e.metaKey) return; // the browser's own keys
     const item = document.activeElement as HTMLElement | null;
     if (!menuPanel.value?.contains(item)) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -1197,7 +1203,7 @@ onBeforeUnmount(() => {
                         <Settings class="w-5 h-5" />
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'settings'" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-64 @max-[24rem]:max-w-full']" role="menu" aria-label="Settings">
+                <ul v-if="menu === 'settings'" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-64 @max-[24rem]:max-w-full']" role="menu" aria-label="Settings" @click.capture="skipSecondClick">
                     <li v-for="item in submenus" :key="item.id">
                         <button type="button" role="menuitem" aria-haspopup="menu" :data-submenu="item.id" class="flex w-full items-center gap-1 px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800" @click="toggleMenu(item.id)">
                             <span class="flex-1">{{ item.name }}</span>
@@ -1225,7 +1231,7 @@ onBeforeUnmount(() => {
                         </button>
                     </li>
                 </ul>
-                <ul v-if="submenu" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-64 @max-[24rem]:max-w-full @min-[20rem]:scroll-pt-8']" role="menu" :aria-label="submenu.name">
+                <ul v-if="submenu" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-64 @max-[24rem]:max-w-full @min-[20rem]:scroll-pt-8']" role="menu" :aria-label="submenu.name" @click.capture="skipSecondClick">
                     <!-- It stays in sight where there is room for more than itself. -->
                     <li class="@min-[20rem]:sticky top-0 bg-zinc-900">
                         <button type="button" role="menuitem" :aria-label="`${submenu.name}, back to all settings`" class="flex w-full items-center gap-1 px-2 py-1.5 text-left font-semibold whitespace-nowrap hover:bg-zinc-800" @click="leaveSubmenu">
@@ -1233,14 +1239,13 @@ onBeforeUnmount(() => {
                             <span v-if="submenu.keys" aria-hidden="true" class="ml-auto pr-1 font-normal text-zinc-400">{{ submenu.keys }}</span>
                         </button>
                     </li>
-                    <!-- The second click of a double click on the list would choose what lies under it. -->
                     <li v-for="(choice, i) in submenu.choices" :key="i">
                         <button
                             type="button"
                             role="menuitemradio"
                             :aria-checked="choice.chosen"
                             :class="['block w-full py-1.5 pl-7 pr-3 text-left tabular-nums whitespace-nowrap hover:bg-zinc-800', choice.chosen && 'text-purple-400 font-semibold']"
-                            @click="$event.detail < 2 && choice.choose()"
+                            @click="choice.choose"
                         >{{ choice.label }}</button>
                     </li>
                 </ul>

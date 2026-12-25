@@ -255,7 +255,7 @@ test('a clip offers picture-in-picture from the start, also after sound only in 
     await clip.serve(page);
     let answer = () => {};
     const waits = new Promise<void>((resolve) => { answer = resolve; });
-    await page.route('**/clip-file/*', async (route) => { await waits; await route.fallback(); });
+    await page.route('**/watch/clip/*', async (route) => { await waits; await route.fallback(); });
     await page.goto('/?clip');
     await expect(page.getByRole('button', { name: 'Picture-in-picture' })).toBeVisible();
     answer();

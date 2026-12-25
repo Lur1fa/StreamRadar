@@ -1,0 +1,40 @@
+import type { ScheduleSegment } from '@/types';
+
+export interface ScheduleDay<T> {
+    key: string;
+    label: string;
+    items: (T & { time: string })[];
+}
+
+const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+function dayLabel(d: Date, today: Date): string {
+    const near = (days: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);
+    if (dayKey(d) === dayKey(near(-1))) return `Yesterday, ${dayFormat.format(d)}`;
+    if (dayKey(d) === dayKey(today)) return `Today, ${dayFormat.format(d)}`;
+    if (dayKey(d) === dayKey(near(1))) return `Tomorrow, ${dayFormat.format(d)}`;
+    return dayFormat.format(d);
+}
+
+/** Segments sorted by start, grouped by the day they start on in the viewer's local time. */
+export function scheduleDays<T extends ScheduleSegment>(segments: T[], today = new Date()): ScheduleDay<T>[] {
+    const days: ScheduleDay<T>[] = [];
+    for (const segment of segments) {
+        const start = new Date(segment.start_at);
+        // One unreadable time must not keep the whole list from showing.
+        if (Number.isNaN(start.getTime())) continue;
+        const end = segment.end_at ? new Date(segment.end_at) : null;
+        const time = end && !Number.isNaN(end.getTime()) ? `${timeFormat.format(start)} – ${timeFormat.format(end)}` : timeFormat.format(start);
+        const key = dayKey(start);
+        let day = days.find((d) => d.key === key);
+        if (!day) {
+            day = { key, label: dayLabel(start, today), items: [] };
+            days.push(day);
+        }
+        day.items.push({ ...segment, time });
+    }
+    return days;
+}

@@ -50,6 +50,9 @@ class GqlQueries
     /** The most viewed clips of several channels at once. */
     public const USERS_CLIPS = 'query($logins: [String!], $first: Int, $period: ClipsPeriod) { users(logins: $logins) { clips(first: $first, criteria: { period: $period, sort: VIEWS_DESC }) { edges { node { '.self::CLIP_FIELDS.' } } } } }';
 
+    /** The planned streams of several channels at once. */
+    public const USERS_SCHEDULE = 'query($logins: [String!]) { users(logins: $logins) { id login displayName profileImageURL(width: 300) channel { schedule { '.self::SCHEDULE_FIELDS.' } } } }';
+
     public const CATEGORY_CLIPS = 'query($id: ID!, $first: Int, $period: ClipsPeriod) { game(id: $id) { clips(first: $first, criteria: { period: $period }) { pageInfo { hasNextPage } edges { cursor node { '.self::CLIP_FIELDS.' } } } } }';
 
     public const VIDEO = 'query($id: ID!) { video(id: $id) { '.self::VIDEO_FIELDS.' status owner { id login displayName profileImageURL(width: 300) } } }';

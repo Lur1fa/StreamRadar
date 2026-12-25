@@ -159,7 +159,7 @@ test('following pages redirect guests', function (string $url) {
     auth()->logout();
 
     $this->get($url)->assertRedirect('/login');
-})->with(['/following', '/following/videos', '/following/clips', '/following/channels', '/following/categories', '/following/categories/all', '/', '/tracking']);
+})->with(['/following', '/following/videos', '/following/clips', '/following/schedule', '/following/channels', '/following/categories', '/following/categories/all', '/', '/tracking']);
 
 test('flash messages survive the redirects from old urls', function () {
     Http::fake();
@@ -306,6 +306,45 @@ test('clips tab degrades when twitch is unavailable', function () {
     $this->get('/following/clips')->assertOk()
         ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload->where('clips', null)));
     $this->getJson('/following/clips/more?cursor=30')->assertStatus(503);
+});
+
+test('schedule tab defers what this accounts channels have planned', function () {
+    TrackedChannel::factory()->create(['user_login' => 'shroud']);
+    TrackedChannel::factory()->create(['user_login' => 'someoneelse', 'owner_id' => User::factory()->create()->id]);
+    $segment = ['startAt' => now()->addDay()->toIso8601ZuluString(), 'endAt' => null, 'title' => 'Chess', 'isCancelled' => false, 'categories' => []];
+    Http::fake(['gql.twitch.tv/*' => Http::response(['data' => ['users' => [[
+        'id' => '1', 'login' => 'shroud', 'displayName' => 'Shroud', 'profileImageURL' => 'https://static-cdn.jtvnw.net/a-300x300.png',
+        'channel' => ['schedule' => ['interruption' => null, 'segmentList' => ['edges' => [['node' => $segment]]]]],
+    ]]]])]);
+
+    $this->get('/following/schedule')->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('FollowingSchedule')
+            ->where('hasChannels', true)
+            ->missing('schedule')
+            ->loadDeferredProps(function ($reload) {
+                $reload->has('schedule', 1)->where('schedule.0.title', 'Chess')->where('schedule.0.owner.login', 'shroud');
+                expect($reload->toArray()['props']['schedule'][0]['owner']['profile_image_url'])->toStartWith('/relay/img/');
+                assertNoThirdPartyImageUrls($reload->toArray()['props']);
+            }));
+    Http::assertSent(fn ($r) => $r['variables'] === ['logins' => ['shroud']]);
+});
+
+test('schedule tab without channels sends no request', function () {
+    Http::fake();
+
+    $this->get('/following/schedule')->assertOk()
+        ->assertInertia(fn ($page) => $page->where('hasChannels', false)
+            ->loadDeferredProps(fn ($reload) => $reload->where('schedule', [])));
+    Http::assertNothingSent();
+});
+
+test('schedule tab degrades when twitch is unavailable', function () {
+    TrackedChannel::factory()->create(['user_login' => 'shroud']);
+    Http::fake(['gql.twitch.tv/*' => Http::response('boom', 500)]);
+
+    $this->get('/following/schedule')->assertOk()
+        ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload->where('schedule', null)));
 });
 
 test('the Live tab says when an account follows nothing yet', function () {

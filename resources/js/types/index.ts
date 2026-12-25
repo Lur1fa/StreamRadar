@@ -397,6 +397,11 @@ export interface ScheduleSegment {
     category: string | null;
 }
 
+/** A planned stream in a list that mixes channels. */
+export interface ChannelScheduleSegment extends ScheduleSegment {
+    owner: VideoDetail['owner'];
+}
+
 /** The deferred About data of a channel; null when Twitch did not answer. */
 export interface ChannelAboutData {
     description: string | null;

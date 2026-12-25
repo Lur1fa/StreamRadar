@@ -31,6 +31,11 @@ class TwitchGqlService
     /** A planned stream without an end counts as running for this long. */
     private const OPEN_END_HOURS = 3;
 
+    /** How far ahead the schedule of several channels looks, and how many planned streams it keeps: about 7 days of 140 channels that stream daily. */
+    private const SCHEDULE_DAYS = 7;
+
+    private const FOLLOWED_SCHEDULE_LIMIT = 1000;
+
     /** Logins or ids per users query. */
     private const BATCH_SIZE = 100;
 
@@ -44,7 +49,7 @@ class TwitchGqlService
     private const FOLLOWED_LIST_CACHE_SECONDS = 300;
 
     /** What a users query is made for. An empty answer with an error for one of these doesn't mean that there is none. */
-    private const USER_PARTS = ['stream', 'clips'];
+    private const USER_PARTS = ['stream', 'clips', 'channel', 'channel.schedule', 'channel.schedule.segmentList'];
 
     /** Category aliases per query. */
     private const CATEGORY_BATCH_SIZE = 50;
@@ -452,6 +457,42 @@ class TwitchGqlService
                 'category' => $last['game']['name'] ?? null,
             ],
         ];
+    }
+
+    /**
+     * What several channels have planned for the next days in one list, next one first.
+     *
+     * @param  array<string>  $logins
+     * @return list<array{start_at: string, end_at: ?string, title: ?string, category: ?string, owner: array{id: string, login: string, display_name: string, profile_image_url: ?string}}>
+     */
+    public function scheduleByUsers(array $logins): array
+    {
+        $logins = $this->loginSet($logins);
+        if ($logins === []) {
+            return [];
+        }
+
+        $within = fn (array $items, Carbon $end) => $this->upcoming(array_filter($items, fn (array $s) => Carbon::parse($s['start_at'])->lessThan($end)));
+
+        $items = Cache::remember($this->listKey(GqlQueries::USERS_SCHEDULE, ['logins' => $logins]), self::FOLLOWED_LIST_CACHE_SECONDS, function () use ($logins, $within) {
+            $items = $failed = [];
+            foreach ($this->users(GqlQueries::USERS_SCHEDULE, 'logins', $logins, failed: $failed) as $user) {
+                foreach ($this->scheduleItems($user['channel']['schedule'] ?? null) as $item) {
+                    $items[] = $item + ['owner' => $this->user($user)];
+                }
+            }
+
+            if ($items === [] && $failed !== []) {
+                throw new TwitchUnavailable('Twitch could not look up the schedules');
+            }
+
+            // Up to the last moment at which the cached list is read.
+            $end = now()->addDays(self::SCHEDULE_DAYS)->addSeconds(self::FOLLOWED_LIST_CACHE_SECONDS);
+
+            return array_slice($within($items, $end), 0, self::FOLLOWED_SCHEDULE_LIMIT);
+        });
+
+        return $within($items, now()->addDays(self::SCHEDULE_DAYS));
     }
 
     /**

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import EmptyState from '@/components/EmptyState.vue';
 import ScheduleDays from '@/components/ScheduleDays.vue';
 import UnavailableNotice from '@/components/UnavailableNotice.vue';
 import type { ScheduleSegment } from '@/types';
@@ -24,8 +23,6 @@ const emit = defineEmits<{ retry: [] }>();
 
         <UnavailableNotice v-else-if="segments === null" @retry="emit('retry')" />
 
-        <EmptyState v-else-if="!segments.length">{{ name }} has no upcoming streams scheduled.</EmptyState>
-
-        <ScheduleDays v-else :segments="segments" />
+        <ScheduleDays v-else :segments="segments">{{ name }} has no upcoming streams scheduled.</ScheduleDays>
     </section>
 </template>

@@ -42,8 +42,6 @@ function retry() {
 
         <UnavailableNotice v-else-if="schedule === null" @retry="retry" />
 
-        <EmptyState v-else-if="!schedule.length">None of your channels has a stream planned for the next 7 days.</EmptyState>
-
-        <ScheduleDays v-else :segments="schedule" />
+        <ScheduleDays v-else :segments="schedule">None of your channels has a stream planned for the next 7 days.</ScheduleDays>
     </div>
 </template>

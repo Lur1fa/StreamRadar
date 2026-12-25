@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import EmptyState from '@/components/EmptyState.vue';
 import SmartImage from '@/components/SmartImage.vue';
+import { useNow } from '@/composables/useNow';
 import { categoryUrl, channelUrl } from '@/utils';
 import { scheduleDays } from '@/utils/schedule';
 import type { ChannelScheduleSegment, ScheduleSegment } from '@/types';
 
-/** Planned streams grouped by day. Those that carry their channel also show it, for lists that mix channels. */
+/** Planned streams grouped by day, or the slot's text without any. Those that carry their channel also show it, for lists that mix channels. */
 const props = defineProps<{ segments: (ScheduleSegment | ChannelScheduleSegment)[] }>();
 
-const days = computed(() => scheduleDays(props.segments));
+const now = useNow();
+const days = computed(() => scheduleDays(props.segments, new Date(now.value)));
 </script>
 
 <template>
-    <div class="space-y-5">
+    <EmptyState v-if="!days.length"><slot /></EmptyState>
+    <div v-else class="space-y-5">
         <div v-for="day in days" :key="day.key">
             <h3 class="mb-2 text-sm font-semibold text-gray-700 dark:text-zinc-300">{{ day.label }}</h3>
             <ul class="space-y-2">

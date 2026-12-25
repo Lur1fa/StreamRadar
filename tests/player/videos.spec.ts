@@ -175,6 +175,21 @@ test('the settings show what is chosen', async ({ page }) => {
         await expect(page.getByRole('menuitemradio', { checked: true })).toHaveText(value);
         await page.keyboard.press('Escape');
     }
+
+    const stats = page.getByRole('menuitemcheckbox', { name: 'Video stats' });
+    for (const [checked, text] of [['false', 'Off'], ['true', 'On']]) {
+        await page.getByRole('button', { name: 'Settings' }).click();
+        await expect(stats).toHaveAttribute('aria-checked', checked);
+        await expect(stats).toHaveText(`Video stats ${text}`);
+        await stats.click();
+    }
+});
+
+test('the menu of the speed names no keys that are turned off', async ({ page }) => {
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0&keys=off');
+    await openSettings(page, 'Playback speed');
+    await expect(page.getByRole('menuitem', { name: 'Playback speed, back to all settings' })).toHaveAccessibleDescription('');
 });
 
 test('a long quality menu fits on the screen of a phone in fullscreen', async ({ page }) => {
@@ -442,6 +457,7 @@ test('a player menu is used with the keyboard', async ({ page }) => {
     await page.getByRole('slider', { name: 'Volume' }).focus();
     await page.keyboard.press('ArrowLeft');
     await expect(page.getByRole('menu', { name: 'Playback speed' })).toBeVisible();
+    expect(await page.locator('video').evaluate((video: HTMLVideoElement) => video.volume)).toBeCloseTo(volume - 0.05);
     await page.keyboard.press('ArrowRight');
     await page.getByRole('menuitem', { name: 'Playback speed, back to all settings' }).focus();
     await page.keyboard.press('Tab');

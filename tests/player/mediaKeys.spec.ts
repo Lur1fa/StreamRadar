@@ -5,13 +5,13 @@ import { currentTime, expectPlaying } from './playback';
 type Handlers = Record<string, ((details: object) => void) | null>;
 
 /** The browser has no way to press a media key in a test, so the handlers it was given are called instead. */
-async function open(page: Page, rewindable = true) {
+async function open(page: Page, rewindable = true, channel = new FakeChannel()) {
     await page.addInitScript(() => {
         const handlers: Handlers = {};
         (window as unknown as { handlers: Handlers }).handlers = handlers;
         navigator.mediaSession.setActionHandler = (action, handler) => { handlers[action] = handler as Handlers[string]; };
     });
-    await new FakeChannel().serve(page);
+    await channel.serve(page);
     if (!rewindable) await page.route('**/watch/live/test/rewind', (route) => route.fulfill({ json: { video_id: null, uptime: 120 } }));
     await page.goto('/?app');
     await expectPlaying(page);
@@ -51,6 +51,22 @@ test('media keys pause, play and seek, and the system is told what plays', async
     expect(back).toBeLessThan(rewound);
     await press(page, 'seekforward');
     expect(await currentTime(page)).toBeGreaterThan(back + 5);
+});
+
+test('a stream that is paused while it starts again stays paused', async ({ page }) => {
+    const channel = new FakeChannel();
+    await open(page, true, channel);
+
+    channel.playlistStatus = 404;
+    await expect(page.getByText('Loading video')).toHaveCount(1, { timeout: 40_000 });
+    const before = channel.masterRequests;
+    await expect.poll(() => channel.masterRequests, { timeout: 40_000 }).toBeGreaterThan(before);
+    await press(page, 'pause');
+    channel.playlistStatus = 200;
+
+    await expect(page.getByText('Loading video')).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    expect(await page.locator('video').evaluate((video: HTMLVideoElement) => video.paused && video.readyState > 1)).toBe(true);
 });
 
 test('the system offers no jumps in a stream that cannot be rewound', async ({ page }) => {

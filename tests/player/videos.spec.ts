@@ -90,15 +90,16 @@ test('a quality menu with very large text shows at least a whole entry', async (
     expect((await menu.boundingBox())!.height).toBeGreaterThan(entry.height);
 });
 
-test('the settings can be read with very large text in a narrow player', async ({ page }) => {
+test('the menus can be read with very large text in a narrow player', async ({ page }) => {
     const recording = new FakeRecording();
     recording.qualities = TEN_ENTRIES;
     await recording.serve(page);
     await page.goto('/?video=0&width=358');
     await page.addStyleTag({ content: 'html { font-size: 200% }' });
     await expectPlaying(page);
-    for (const name of ['Quality', 'Playback speed', 'Sleep timer']) {
-        await openSettings(page, name);
+    for (const name of ['Chapters', 'Quality', 'Playback speed', 'Sleep timer']) {
+        if (name === 'Chapters') await page.getByRole('button', { name: /^Chapters/ }).click();
+        else await openSettings(page, name);
         await expectInside(page.getByRole('menu', { name }), page.locator('[data-player-container]'));
         await page.keyboard.press('Escape');
     }

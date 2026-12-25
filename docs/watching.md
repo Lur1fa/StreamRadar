@@ -65,7 +65,7 @@ While Twitch records a broadcast, its live stream has a seek bar back to the sta
 
 The **Videos** tab lists a channel's past broadcasts, highlights and uploads. Each opens in the same layout as a live stream, with a read-only chat replay that follows the player.
 
-![A past broadcast: the player halfway through a two-hour recording, with chapter, speed and quality controls. The chat replay is on the right](images/past-broadcast.webp)
+![A past broadcast: the player halfway through a two-hour recording, with chapter and settings controls. The chat replay is on the right](images/past-broadcast.webp)
 
 - A past broadcast opens where you stopped, on any device.
 - Chapters are the broadcast's category changes. **Settings → Player** can also split the seek bar at them.

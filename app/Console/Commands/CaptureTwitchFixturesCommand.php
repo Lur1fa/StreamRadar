@@ -142,11 +142,11 @@ class CaptureTwitchFixturesCommand extends Command
         foreach (['hasanabi', 'caedrel', 'itmejp', 'cohhcarnage', 'shroud', 'lirik'] as $login) {
             $data = $gql->query(GqlQueries::CHANNEL_ABOUT, ['login' => $login]);
             $panels = $data['user']['panels'] ?? [];
-            $segments = $data['user']['channel']['schedule']['segments'] ?? [];
+            $segments = $data['user']['channel']['schedule']['segmentList']['edges'] ?? [];
             $complete = collect($panels)->contains(fn ($p) => ($p['__typename'] ?? null) !== 'DefaultPanel')
                 && collect($panels)->contains(fn ($p) => ! empty($p['title']) && ! empty($p['imageURL']))
                 && ! empty($data['user']['channel']['socialMedias'])
-                && collect($segments)->contains(fn ($s) => ! empty($s['categories']));
+                && collect($segments)->contains(fn ($s) => ! empty($s['node']['categories']));
             if ($complete) {
                 $this->saveGql($out, 'channel_about', $data);
 

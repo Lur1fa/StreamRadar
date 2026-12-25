@@ -28,8 +28,8 @@ class TwitchGqlService
     /** How long a channel's About and schedule data is reused. */
     private const ABOUT_CACHE_SECONDS = 600;
 
-    /** The most upcoming schedule segments returned. */
-    private const SCHEDULE_LIMIT = 20;
+    /** A planned stream without an end counts as running for this long. */
+    private const OPEN_END_HOURS = 3;
 
     /** Logins or ids per users query. */
     private const BATCH_SIZE = 100;
@@ -471,10 +471,7 @@ class TwitchGqlService
         }
 
         // Filtered on every read, so a cached list never shows a segment that has ended since.
-        $now = now();
-        $upcoming = array_values(array_filter($about['schedule'], fn (array $s) => Carbon::parse($s['end_at'] ?? $s['start_at'])->greaterThan($now)));
-        usort($upcoming, fn (array $a, array $b) => strtotime($a['start_at']) <=> strtotime($b['start_at']));
-        $about['schedule'] = array_slice($upcoming, 0, self::SCHEDULE_LIMIT);
+        $about['schedule'] = $this->upcoming($about['schedule']);
 
         return $about;
     }
@@ -506,13 +503,34 @@ class TwitchGqlService
             }
         }
 
-        $schedule = [];
-        foreach ($u['channel']['schedule']['segments'] ?? [] as $segment) {
+        return [
+            'description' => $this->text($u['description'] ?? null),
+            'panels' => $panels,
+            'socials' => $socials,
+            'schedule' => $this->scheduleItems($u['channel']['schedule'] ?? null),
+        ];
+    }
+
+    /**
+     * The planned streams of a channel. Cancelled ones are left out, and so are those that start during a break the channel has announced.
+     *
+     * @return list<array{start_at: string, end_at: ?string, title: ?string, category: ?string}>
+     */
+    private function scheduleItems(?array $schedule): array
+    {
+        $breakStart = $this->time($schedule['interruption']['startAt'] ?? null);
+        $breakEnd = $this->time($schedule['interruption']['endAt'] ?? null);
+        $inBreak = fn (string $start) => $breakStart !== null && $breakEnd !== null
+            && strtotime($start) >= strtotime($breakStart) && strtotime($start) < strtotime($breakEnd);
+
+        $items = [];
+        foreach ($schedule['segmentList']['edges'] ?? [] as $edge) {
+            $segment = $edge['node'] ?? [];
             $start = $this->time($segment['startAt'] ?? null);
-            if ($start === null) {
+            if ($start === null || ! empty($segment['isCancelled']) || $inBreak($start)) {
                 continue;
             }
-            $schedule[] = [
+            $items[] = [
                 'start_at' => $start,
                 'end_at' => $this->time($segment['endAt'] ?? null),
                 'title' => $this->text($segment['title'] ?? null),
@@ -520,12 +538,17 @@ class TwitchGqlService
             ];
         }
 
-        return [
-            'description' => $this->text($u['description'] ?? null),
-            'panels' => $panels,
-            'socials' => $socials,
-            'schedule' => $schedule,
-        ];
+        return $items;
+    }
+
+    /** The planned streams that aren't over, next one first. */
+    private function upcoming(array $items): array
+    {
+        $now = now();
+        $upcoming = array_filter($items, fn (array $s) => ($s['end_at'] !== null ? Carbon::parse($s['end_at']) : Carbon::parse($s['start_at'])->addHours(self::OPEN_END_HOURS))->greaterThan($now));
+        usort($upcoming, fn (array $a, array $b) => strtotime($a['start_at']) <=> strtotime($b['start_at']));
+
+        return $upcoming;
     }
 
     /** Trimmed text, or null when empty. */

@@ -486,7 +486,8 @@ class LivePlaylistService
         $from = $master['source'];
         $response = $this->playback->get($this->variantUrl($master['variants'], $variant));
 
-        if (in_array($response->status(), [403, 404, 410], true)) {
+        // A session that stands in after a failed token isn't replaced: that would ask for another token at once.
+        if (in_array($response->status(), [403, 404, 410], true) && ! $this->playback->standsInForFailure($login)) {
             // The token behind the variant URL has expired or the stream restarted.
             $from = null;
             try {

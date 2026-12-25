@@ -218,6 +218,12 @@ class PlaybackService
         return (Cache::get($this->holdKey($login))['refused'] ?? false) === true;
     }
 
+    /** Whether the cached master stands in because a token or usher request failed. */
+    public function standsInForFailure(string $login): bool
+    {
+        return (Cache::get($this->holdKey($login))['refused'] ?? null) === false;
+    }
+
     /** Why the cached master stands in for the final type, for the log; null if it doesn't. */
     public function whyStandIn(string $login): ?string
     {

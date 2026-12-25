@@ -1311,6 +1311,19 @@ test('the log names the failed token of the last type, not the broken older sess
     Log::shouldHaveReceived('info')->with('Player type site/web could not be fetched (Twitch returned no playback token) on chan; starting again with popout/web')->once();
 });
 
+test('a failed token of the last type asks for no further one while an older session is spent', function () {
+    ptfAdOnOthers();
+    $this->tokenStatus['site/web'] = 500;
+    ptfFetch();
+    $this->playlistFail['frontpage/ios'] = 99;
+    $this->playlistFailStatus = 404;
+    $this->tokenRequests = [];
+
+    $this->travel(31)->seconds();
+    ptfFetch();
+    expect(ptfAsked())->toBe(['site/web']);
+});
+
 test('playlists that stay broken end the break for the viewer', function () {
     $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
     ptfFetch();

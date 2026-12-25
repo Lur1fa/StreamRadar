@@ -985,7 +985,8 @@ class TwitchGqlService
                 if (empty($users[$i])) {
                     $error ??= $e['message'] ?? 'unknown';
                     $failed[] = $chunk[$i];
-                } elseif (in_array($part, self::USER_PARTS, true) && data_get($users[$i], $part) === null) {
+                } elseif (collect(self::USER_PARTS)->contains(fn (string $p) => str_starts_with("{$part}.", "{$p}.") && data_get($users[$i], $p) === null)) {
+                    // The error can name a field further down, whose failure emptied the part.
                     $failed[] = $chunk[$i];
                 }
             }

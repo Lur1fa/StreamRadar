@@ -601,4 +601,5 @@ test('a channel that Twitch could not look up stays as it is while the rest of t
 })->with([
     'its account' => [null, []],
     'its stream' => [['id' => '2', 'login' => 'failed', 'stream' => null], ['stream']],
+    'a part of its stream' => [['id' => '2', 'login' => 'failed', 'stream' => null], ['stream', 'id']],
 ]);

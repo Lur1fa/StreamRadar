@@ -375,10 +375,10 @@ test('clipsByUsers sends nothing without channels or with a bad cursor', functio
     Http::assertNothingSent();
 });
 
-test('clipsByUsers does not take a failed lookup for no clips', function () {
+test('clipsByUsers does not take a failed lookup for no clips', function (array $path) {
     $body = usersClipsBody([900], []);
     $body['data']['users'][0] = ['clips' => null];
-    $body['errors'] = [['message' => 'service timeout', 'path' => ['users', 0, 'clips']]];
+    $body['errors'] = [['message' => 'service timeout', 'path' => ['users', 0, ...$path]]];
     vodFake($body);
 
     expect(fn () => app(TwitchGqlService::class)->clipsByUsers(['anna', 'bert'], 'week', null))->toThrow(TwitchUnavailable::class);
@@ -387,4 +387,4 @@ test('clipsByUsers does not take a failed lookup for no clips', function () {
     $body['data']['users'][1] = usersClipsBody([20])['data']['users'][0];
     vodFake($body);
     expect(app(TwitchGqlService::class)->clipsByUsers(['anna', 'bert'], 'week', null)['items'])->toHaveCount(1);
-});
+})->with([[['clips']], [['clips', 'edges']]]);

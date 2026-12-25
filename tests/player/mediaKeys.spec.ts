@@ -58,9 +58,9 @@ test('a stream that is paused while it starts again stays paused', async ({ page
     await open(page, true, channel);
 
     channel.playlistStatus = 404;
-    await expect(page.getByText('Loading video')).toHaveCount(1, { timeout: 40_000 });
-    const before = channel.masterRequests;
-    await expect.poll(() => channel.masterRequests, { timeout: 40_000 }).toBeGreaterThan(before);
+    // The video is empty for a few seconds before the next start.
+    await page.waitForFunction(() => document.querySelector('video')!.readyState === 0, null, { timeout: 40_000 });
+    expect(await page.locator('video').evaluate((video: HTMLVideoElement) => video.paused)).toBe(true);
     await press(page, 'pause');
     channel.playlistStatus = 200;
 

@@ -445,8 +445,13 @@ function togglePlay() {
 }
 
 function setPlaying(play: boolean) {
-    if (video.value?.paused === play) togglePlay();
-    else wantsPlay = play; // for a player that is just starting again
+    if (video.value?.paused === play) {
+        togglePlay();
+        return;
+    }
+    // A player that is just starting again is paused already, without a `pause` event.
+    wantsPlay = play;
+    if (!play) playing.value = false;
 }
 
 /** A `pause` the media element reports by itself (stream end, detaching during a rebuild) is not the viewer's. */

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AUTO, clipLevel, isQuality, matchLevel, type LevelOption } from './quality.ts';
+import { AUTO, clipLevel, isQuality, matchLevel, readMaster, type LevelOption } from './quality.ts';
 
 const level = (index: number, label: string, height: number, fps: number): LevelOption => ({ index, label, height, fps });
 // Highest bitrate first, with hls.js indexes in another order.
@@ -32,11 +32,25 @@ test('same height: the closest frame rate', () => {
     assert.equal(matchLevel(full, { label: '720p25', height: 720, fps: 25 }), 2);
 });
 
-test('audio only matches itself, and never a video quality', () => {
-    const audio = level(5, 'Audio only', 0, 0);
-    assert.equal(matchLevel([...full, audio], { label: 'Audio only', height: 0, fps: 0 }), 5);
-    assert.equal(matchLevel(full, { label: 'Audio only', height: 0, fps: 0 }), AUTO);
+test('sound only matches itself, and never a video quality', () => {
+    const audio = level(5, 'Sound only', 0, 0);
+    assert.equal(matchLevel([...full, audio], { label: 'Sound only', height: 0, fps: 0 }), 5);
+    assert.equal(matchLevel(full, { label: 'Sound only', height: 0, fps: 0 }), AUTO);
     assert.equal(matchLevel([...full, audio], { label: '144p30', height: 144, fps: 30 }), 0);
+});
+
+test('a master playlist lists its qualities, best first, and the sound alone', () => {
+    const sound = '#EXT-X-STREAM-INF:BANDWIDTH=160000,CODECS="mp4a.40.2",NAME="audio_only"\n/watch/live/x/audio_only.m3u8\n';
+    const picture = '#EXT-X-STREAM-INF:BANDWIDTH=630000,RESOLUTION=640x360,CODECS="avc1.4D401E,mp4a.40.2",FRAME-RATE=30.000,NAME="360p30"\n/watch/live/x/360p30.m3u8\n'
+        + '#EXT-X-STREAM-INF:BANDWIDTH=6000000,RESOLUTION=1920x1080,CODECS="avc1.64002A,mp4a.40.2",FRAME-RATE=60.000,NAME="1080p60"\n/watch/live/x/1080p60.m3u8\n';
+
+    assert.deepEqual(readMaster(`#EXTM3U\n${picture}${sound}`), {
+        qualities: [{ label: '1080p60', height: 1080, fps: 60 }, { label: '360p30', height: 360, fps: 30 }],
+        soundUrl: '/watch/live/x/audio_only.m3u8',
+    });
+    assert.equal(readMaster(`#EXTM3U\n${picture}`).soundUrl, null);
+    assert.deepEqual(readMaster(`#EXTM3U\n${sound}`), { qualities: [], soundUrl: null });
+    assert.deepEqual(readMaster(''), { qualities: [], soundUrl: null });
 });
 
 test('stored data of another shape is not a choice', () => {

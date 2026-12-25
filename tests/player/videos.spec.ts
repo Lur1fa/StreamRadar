@@ -135,6 +135,29 @@ for (const [name, refusal, message] of [
     });
 }
 
+test('sound only goes on in the same place, also in a paused past broadcast', async ({ page }) => {
+    const recording = new FakeRecording();
+    recording.sound = true;
+    await recording.serve(page);
+    await page.goto('/?video=50');
+    await expectPlaying(page);
+
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.getByRole('menuitemradio', { name: 'Sound only' }).click();
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
+    await expectPlaying(page);
+    expect(await currentTime(page)).toBeGreaterThanOrEqual(50);
+    expect(await currentTime(page)).toBeLessThan(70);
+
+    await page.getByRole('button', { name: 'Pause' }).click();
+    const paused = await currentTime(page);
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.getByRole('menuitemradio', { name: '90p' }).click();
+    await expect(page.getByText('Loading video')).toHaveCount(0);
+    await expect.poll(() => currentTime(page)).toBeCloseTo(paused, 0);
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+});
+
 test('a clip goes on in the same place in another quality', async ({ page }) => {
     const clip = new FakeClip();
     await clip.serve(page);

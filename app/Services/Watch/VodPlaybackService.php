@@ -37,7 +37,7 @@ class VodPlaybackService
         }
 
         $token = $this->twitch->videoPlaybackToken($videoId);
-        $master = $token === null ? null : $this->playback->usher('vod/v2/'.rawurlencode($videoId).'.m3u8', $token);
+        $master = $token === null ? null : $this->playback->usher('vod/v2/'.rawurlencode($videoId).'.m3u8', $token, ['allow_audio_only' => 'true']);
         if ($master === null) {
             throw new VideoUnavailable("Video {$videoId} not found");
         }

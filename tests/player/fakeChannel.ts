@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import { init, m3u8, master, playlist, SEGMENT_S, segmentAt } from './fakeVideo';
+import { init, m3u8, master, playlist, SEGMENT_S, segmentAt, soundFile } from './fakeVideo';
 
 const LIVE_SEGMENTS = 8;
 
@@ -9,6 +9,8 @@ export class FakeChannel {
     signedIn = true;
     /** What a quality's playlist answers. */
     playlistStatus = 200;
+    /** Whether it also has the sound alone, live and in its recording. */
+    sound = false;
     /** Whether the video files can be decoded. */
     broken = false;
     /** How many times the player asked for the stream's qualities. */
@@ -35,6 +37,7 @@ export class FakeChannel {
         await page.route('**/watch/live/test/*', (route) => this.live(route));
         await page.route('**/watch/video/1/*', (route) => this.recording(route));
         await page.route('**/video/*', (route) => this.video(route));
+        await page.route('**/sound/*', soundFile);
     }
 
     private live(route: Route) {
@@ -42,8 +45,9 @@ export class FakeChannel {
             case 'master.m3u8':
                 this.masterRequests++;
                 if (!this.signedIn) return this.signInPage(route);
-                return this.online ? master(route) : route.fulfill({ status: 404 });
+                return this.online ? master(route, undefined, undefined, this.sound) : route.fulfill({ status: 404 });
             case '720p30.m3u8':
+            case 'audio_only.m3u8':
                 return this.playlistStatus === 200
                     ? this.livePlaylist(route)
                     : route.fulfill({ status: this.playlistStatus });
@@ -67,8 +71,9 @@ export class FakeChannel {
     private recording(route: Route) {
         switch (new URL(route.request().url()).pathname.split('/').pop()) {
             case 'master.m3u8':
-                return master(route);
+                return master(route, undefined, undefined, this.sound);
             case '720p30.m3u8':
+            case 'audio_only.m3u8':
                 return playlist(route, 0, Array.from({ length: this.segments() }, (_, i) => this.segmentLines(i)).flat());
             default:
                 return route.fulfill({ status: 404 });

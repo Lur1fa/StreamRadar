@@ -1,10 +1,13 @@
 /** The viewer's quality choice, matched to what a stream offers. No imports: tested with Node. */
 
 export const AUTO = -1;
+/** The index of the sound without a picture, which hls.js leaves out of its levels. */
+export const SOUND_ONLY = -2;
+export const SOUND_ONLY_LABEL = 'Sound only';
 
 export interface Quality {
     label: string;
-    /** 0 when unknown (audio only). */
+    /** 0 when unknown (sound only). */
     height: number;
     fps: number;
 }
@@ -26,6 +29,31 @@ export function clipLevel(file: ClipFile, index: number): LevelOption {
     const height = /^\d+$/.test(file.quality) ? Number(file.quality) : 0;
     const fps = Math.round(file.frame_rate);
     return { index, label: height ? `${height}p${fps > 30 ? fps : ''}` : file.quality, height, fps };
+}
+
+/**
+ * What StreamRadar's master playlist lists: the qualities with a picture, best first, and the address of the
+ * sound alone. Null for that also when there is no picture: hls.js then plays the sound like any quality.
+ */
+export function readMaster(text: string): { qualities: Quality[]; soundUrl: string | null } {
+    const qualities: (Quality & { bandwidth: number })[] = [];
+    let soundUrl: string | null = null;
+    for (const [, attributes, url] of text.matchAll(/^#EXT-X-STREAM-INF:(.*)\r?\n([^#\s]\S*)/gm)) {
+        const name = /NAME="([^"]*)"/.exec(attributes)?.[1];
+        if (name === 'audio_only') {
+            soundUrl = url;
+            continue;
+        }
+        const height = Number(/RESOLUTION=\d+x(\d+)/.exec(attributes)?.[1] ?? 0);
+        qualities.push({
+            label: name || `${height}p`,
+            height,
+            fps: Number(/FRAME-RATE=([\d.]+)/.exec(attributes)?.[1] ?? 0),
+            bandwidth: Number(/(?:^|,)BANDWIDTH=(\d+)/.exec(attributes)?.[1] ?? 0),
+        });
+    }
+    qualities.sort((a, b) => b.bandwidth - a.bandwidth);
+    return { qualities: qualities.map(({ bandwidth: _, ...quality }) => quality), soundUrl: qualities.length ? soundUrl : null };
 }
 
 export function isQuality(value: unknown): value is Quality {

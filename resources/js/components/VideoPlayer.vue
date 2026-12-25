@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import type Hls from 'hls.js';
-import { Captions, CaptionsOff, List, Loader2, Maximize, Minimize, Pause, PanelTop, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
+import { Captions, CaptionsOff, Headphones, List, Loader2, Maximize, Minimize, Pause, PanelTop, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils/storage';
 import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
@@ -23,7 +23,7 @@ import { appFetch, SignedOutError } from '@/utils/getJson';
 import { initialWatch, nextStep } from '@/utils/latencyWatch';
 import { clickAction, wheelStep } from '@/utils/playerInput';
 import { startPosition as startPositionOf } from '@/utils/playerSession';
-import { AUTO, clipLevel, isQuality, matchLevel } from '@/utils/quality';
+import { AUTO, clipLevel, isQuality, matchLevel, readMaster, SOUND_ONLY, SOUND_ONLY_LABEL } from '@/utils/quality';
 import type { ClipFile, LevelOption, Quality } from '@/utils/quality';
 import { behindLabel, LIVE_WITHIN, LONG_PAUSE_MS, momentLabel, steady } from '@/utils/rewind';
 import { chapterAt, clock, nextSpeed, spanAt, SPEEDS } from '@/utils/seekBar';
@@ -83,7 +83,6 @@ const { chapters, mutedParts, previews, loadExtras } = useVodExtras(() => record
 const RECORDING_END_S = 4;
 const RESUME_DELAY_MS = 2000;
 const QUALITY_RETURN_MS = 30_000;
-const AUDIO_ONLY = 'Audio only';
 
 const container = ref<HTMLElement | null>(null);
 const video = ref<HTMLVideoElement | null>(null);
@@ -141,7 +140,7 @@ function clearTimers() {
 }
 
 function levelLabel(name: string | undefined, height: number | undefined, index: number): string {
-    if (name === 'audio_only') return AUDIO_ONLY;
+    if (name === 'audio_only') return SOUND_ONLY_LABEL;
     return name || (height ? `${height}p` : `Level ${index + 1}`);
 }
 
@@ -175,6 +174,7 @@ async function start() {
         return;
     }
 
+    let master: ReturnType<typeof readMaster>;
     // A channel that is offline answers 404 (a gone video too); hls.js would only retry forever.
     try {
         const res = await appFetch(url);
@@ -194,6 +194,8 @@ async function start() {
         }
         recovery.noteAnswer(res.status);
         if (!res.ok) throw new Error(`master ${res.status}`);
+        master = readMaster(await res.text());
+        if (!isCurrent()) return;
         if (!props.live) loadExtras();
     } catch (error) {
         if (isCurrent() && !(error instanceof SignedOutError)) recovery.startAgainSoon();
@@ -214,17 +216,26 @@ async function start() {
         const instance = new HlsLib({ enableWorker: true, lowLatencyMode: false, liveSyncDurationCount: 3, startPosition });
         hls.value = instance;
         let returning = false;
+        const wantsSound = wantedQuality?.label === SOUND_ONLY_LABEL;
+        // Next to a picture hls.js never offers the sound alone, so it is loaded as a stream of its own.
+        const soundUrl = wantsSound ? master.soundUrl : null;
+        const soundOption = master.soundUrl ? [{ index: SOUND_ONLY, label: SOUND_ONLY_LABEL, height: 0, fps: 0 }] : [];
 
         instance.on(HlsLib.Events.MANIFEST_PARSED, () => {
-            levels.value = instance.levels
+            if (soundUrl) {
+                levels.value = [...master.qualities.map((quality, index) => ({ ...quality, index })), ...soundOption];
+                selectedLevel.value = SOUND_ONLY;
+                if (wantsPlay) play();
+                return;
+            }
+            const pictures = instance.levels
                 .map((level, index) => ({ index, label: levelLabel(level.name, level.height, index), height: level.height || 0, fps: level.frameRate || 0, bitrate: level.bitrate }))
                 .sort((a, b) => b.bitrate - a.bitrate)
                 .map(({ bitrate: _, ...option }) => option);
             // Set before hls.js loads its first segment, so playback starts in this quality.
-            // A recording has no sound without a picture: its lowest quality comes closest.
-            selectedLevel.value = rewound.value && wantedQuality?.label === AUDIO_ONLY
-                ? (levels.value.at(-1)?.index ?? AUTO)
-                : matchLevel(levels.value, wantedQuality);
+            // Without the sound alone, the lowest quality comes closest.
+            selectedLevel.value = wantsSound ? (pictures.at(-1)?.index ?? AUTO) : matchLevel(pictures, wantedQuality);
+            levels.value = [...pictures, ...soundOption];
             if (selectedLevel.value !== AUTO) instance.loadLevel = selectedLevel.value;
             if (wantsPlay) play();
         });
@@ -251,11 +262,11 @@ async function start() {
         instance.on(HlsLib.Events.ERROR, (_event, data) => {
             if (!isCurrent()) return;
             // On a load error hls.js leaves a chosen quality for Auto: go back to it later, keeping the buffer.
-            if (!data.fatal && !returning && selectedLevel.value !== AUTO && instance.autoLevelEnabled) {
+            if (!data.fatal && !returning && selectedLevel.value >= 0 && instance.autoLevelEnabled) {
                 returning = true;
                 later(() => {
                     returning = false;
-                    if (selectedLevel.value !== AUTO && instance.autoLevelEnabled) instance.loadLevel = selectedLevel.value;
+                    if (selectedLevel.value >= 0 && instance.autoLevelEnabled) instance.loadLevel = selectedLevel.value;
                 }, QUALITY_RETURN_MS);
             }
             if (data.fatal) {
@@ -269,7 +280,7 @@ async function start() {
             }
         });
 
-        instance.loadSource(url);
+        instance.loadSource(soundUrl ?? url);
         instance.attachMedia(el);
     } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
         browserPlays = true;
@@ -468,6 +479,7 @@ async function closeStats() {
 }
 
 function setQuality(index: number) {
+    const otherStream = (index === SOUND_ONLY) !== (selectedLevel.value === SOUND_ONLY);
     selectedLevel.value = index;
     if (props.clip) {
         // For this clip only: streams keep their Auto.
@@ -476,11 +488,12 @@ function setQuality(index: number) {
         playClip(video.value?.currentTime ?? 0);
         return;
     }
-    if (hls.value) hls.value.currentLevel = index;
     const level = levels.value.find((l) => l.index === index);
     wantedQuality = level ? { label: level.label, height: level.height, fps: level.fps } : null;
     writeStored('sr.player.quality', wantedQuality);
     closeMenu();
+    if (otherStream) start();
+    else if (hls.value && index !== SOUND_ONLY) hls.value.currentLevel = index;
 }
 
 const menuPanel = ref<HTMLElement | null>(null);
@@ -827,6 +840,7 @@ const levelMode = computed(() => {
     return selectedLevel.value === AUTO ? (current ? `Auto (${current.label})` : 'Auto') : (current?.label ?? 'Auto');
 });
 
+const soundOnly = computed(() => selectedLevel.value === SOUND_ONLY && !loading.value && !failed.value);
 const waitsForAds = computed(() => adBreak.value !== null && loading.value && !failed.value);
 /** Said once, unlike the seconds in the notice. */
 const loadingStatus = computed(() => (!loading.value || failed.value ? '' : waitsForAds.value ? 'Ad break' : 'Loading video'));
@@ -928,6 +942,10 @@ onBeforeUnmount(() => {
         <p role="status" class="sr-only">{{ loadingStatus }}</p>
         <div v-if="loading && !failed && !waitsForAds" aria-hidden="true" class="absolute inset-0 flex items-center justify-center pointer-events-none">
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
+        </div>
+
+        <div v-if="soundOnly" data-sound-only class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm font-medium text-zinc-300 pointer-events-none">
+            <Headphones class="w-8 h-8" aria-hidden="true" />Sound only
         </div>
 
         <!-- In the lower half, clear of the picture's centre and above the control bar. -->

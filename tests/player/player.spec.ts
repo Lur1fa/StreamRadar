@@ -2,9 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { FakeChannel } from './fakeChannel';
 import { choose, currentTime, expectPlaying, rememberSoundOnly } from './playback';
 
-async function open(page: Page, channel: FakeChannel) {
+async function open(page: Page, channel: FakeChannel, address = '/') {
     await channel.serve(page);
-    await page.goto('/');
+    await page.goto(address);
 }
 
 test('a live stream plays, close to live', async ({ page }) => {
@@ -296,4 +296,14 @@ test('the picture opens in a window of its own, and sound only closes it', async
     await expect(page.locator('[data-sound-only]')).toBeVisible();
     await expect(button).toHaveCount(0);
     expect(await page.evaluate(() => document.pictureInPictureElement)).toBeNull();
+});
+
+test('the window with the picture closes with its player', async ({ page }) => {
+    await open(page, new FakeChannel(), '/?app');
+    await expectPlaying(page);
+    await page.getByRole('button', { name: 'Picture-in-picture' }).click();
+    await expect.poll(() => page.evaluate(() => document.pictureInPictureElement?.tagName)).toBe('VIDEO');
+
+    await page.getByRole('button', { name: 'Leave' }).click();
+    await expect.poll(() => page.evaluate(() => document.pictureInPictureElement)).toBeNull();
 });

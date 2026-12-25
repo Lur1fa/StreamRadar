@@ -1,4 +1,4 @@
-import { onMounted, ref, type Ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
 
 /** The picture in a window of its own, above other windows. Firefox has no way to ask for it, but a button of its own. */
 export function usePictureInPicture(video: Ref<HTMLVideoElement | null>) {
@@ -21,6 +21,9 @@ export function usePictureInPicture(video: Ref<HTMLVideoElement | null>) {
         video.value?.addEventListener('enterpictureinpicture', update);
         video.value?.addEventListener('leavepictureinpicture', update);
     });
+
+    // Otherwise it keeps the last picture of a video that is gone.
+    onBeforeUnmount(close);
 
     return { available, open, toggle, close };
 }

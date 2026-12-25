@@ -1215,7 +1215,7 @@ onBeforeUnmount(() => {
                         >Picture-in-picture</button>
                     </li>
                 </ul>
-                <ul v-if="menu === 'sleep'" ref="menuPanel" :class="[menuClass, lowMenuClass, 'w-36 @max-[24rem]:-right-16']" role="menu" aria-label="Sleep timer">
+                <ul v-if="menu === 'sleep'" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-36 @max-[24rem]:-right-16']" role="menu" aria-label="Sleep timer">
                     <li v-for="minutes in [null, ...SLEEP_MINUTES]" :key="minutes ?? 0">
                         <button
                             type="button"

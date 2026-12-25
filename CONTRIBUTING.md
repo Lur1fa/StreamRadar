@@ -87,8 +87,9 @@ Contributions are published under the [AGPL v3](LICENSE).
 
 For maintainers:
 
-1. Check that the last run of [docker-publish](https://github.com/Lur1fa/StreamRadar/actions/workflows/docker-publish.yml) on `main` passed, and try the `:main` image.
-2. Create a release on GitHub with a new tag such as `2.1.0`, without a "v", and generate the notes. [`.github/release.yml`](.github/release.yml) lists dependency updates separately.
-3. The tag builds the image and publishes it as `:2.1.0` and `:latest`.
+1. In the README, under "What it does", change the release and its link to the new version, and merge that.
+2. Check that the last run of [docker-publish](https://github.com/Lur1fa/StreamRadar/actions/workflows/docker-publish.yml) on `main` passed, and try the `:main` image.
+3. Create a release on GitHub with a new tag such as `2.1.0`, without a "v", and generate the notes. [`.github/release.yml`](.github/release.yml) lists dependency updates separately.
+4. The tag builds the image and publishes it as `:2.1.0` and `:latest`.
 
 To publish an image of a branch, run the workflow by hand. It is tagged with the branch's name, with `/` replaced by `-`.

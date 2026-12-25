@@ -116,6 +116,10 @@ test('the way back from a setting stays in sight, and a double click chooses not
     const back = page.getByRole('menuitem', { name: 'Quality, back to all settings' });
     await expect(page.getByRole('menuitemradio', { name: '360p' })).toBeFocused();
     await expectInside(back, page.getByRole('menu', { name: 'Quality' }));
+    await page.keyboard.press('End');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
+    const [above, focused] = [(await back.boundingBox())!, (await page.locator('[role=menuitemradio]:focus').boundingBox())!];
+    expect(focused.y).toBeGreaterThanOrEqual(above.y + above.height);
     await back.click();
 
     await page.getByRole('menuitem', { name: 'Playback speed' }).dblclick();

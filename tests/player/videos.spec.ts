@@ -73,6 +73,19 @@ test('a quality menu that goes on ends in the middle of an entry', async ({ page
     }
 });
 
+test('a quality menu with very large text shows at least a whole entry', async ({ page }) => {
+    const recording = new FakeRecording();
+    recording.qualities = TEN_ENTRIES;
+    await recording.serve(page);
+    await page.goto('/?video=0&width=320');
+    await page.addStyleTag({ content: 'html { font-size: 200% }' });
+    await expectPlaying(page);
+    await page.getByRole('button', { name: 'Quality' }).click();
+    const menu = page.getByRole('menu', { name: 'Quality' });
+    const entry = (await menu.getByRole('menuitemradio').first().boundingBox())!;
+    expect((await menu.boundingBox())!.height).toBeGreaterThan(entry.height);
+});
+
 test('a long quality menu fits on the screen of a phone in fullscreen', async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 360 });
     const recording = new FakeRecording();
@@ -183,6 +196,14 @@ test('sound only goes on in the same place, also in a paused past broadcast', as
     await choose(page, 'Sound only');
     await expect(page.locator('[data-sound-only]')).toBeVisible();
     expect(await currentTime(page)).toBeLessThan(1);
+
+    await page.getByRole('slider', { name: 'Seek' }).press('End');
+    const end = await page.locator('video').evaluate((video: HTMLVideoElement) => video.duration);
+    await expect.poll(() => currentTime(page)).toBeCloseTo(end, 0);
+    await choose(page, '90p');
+    await expect(page.locator('[data-sound-only]')).toHaveCount(0);
+    await expect(page.getByText('Loading video')).toHaveCount(0);
+    await expect.poll(() => currentTime(page)).toBeGreaterThan(end - 2);
 });
 
 test('sound only is the last quality, with a picture and without', async ({ page }) => {

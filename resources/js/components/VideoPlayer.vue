@@ -163,7 +163,9 @@ async function start() {
     pausedAt.value = null;
     rewind.reset();
     const url = rewound.value ? recordingSrc() : props.src;
-    const startPosition = startPositionOf(atLive.value, lastTime, props.startAt);
+    // A recording that starts at its very end would begin again.
+    const from = duration.value > 1 ? Math.min(lastTime, duration.value - 1) : lastTime;
+    const startPosition = startPositionOf(atLive.value, from, props.startAt);
     // Resuming after a rebuild is not a viewer seek; opening at `startAt` is.
     userSeekAt = 0;
     if (!atLive.value && lastTime <= 0 && startPosition > 0) expectUserSeek();
@@ -503,9 +505,10 @@ function setQuality(index: number) {
 const menuPanel = ref<HTMLElement | null>(null);
 
 const menuClass = 'absolute bottom-full right-0 mb-2 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10';
-/** At most --player-height less the row of buttons. A menu with more entries ends in the middle of one, which shows that it goes on. */
-const highMenuClass = 'max-h-[calc(round(down,var(--player-height)-4.25rem,2rem)+1.25rem)]';
-const lowMenuClass = 'max-h-[min(13.25rem,calc(round(down,var(--player-height)-4.25rem,2rem)+1.25rem))]';
+/** At most --player-height less the row of buttons. */
+const lowMenuClass = 'max-h-[min(14rem,calc(var(--player-height)-3rem))]';
+/** The same, but a menu with more entries ends in the middle of one, which shows that it goes on. Where not even one fits, it takes all the room. */
+const evenMenuClass = 'max-h-[max(min(3.25rem,calc(var(--player-height)-3rem)),calc(round(down,var(--player-height)-4.25rem,2rem)+1.25rem))]';
 
 async function toggleMenu(name: 'quality' | 'chapters' | 'speed') {
     menu.value = menu.value === name ? null : name;
@@ -1106,7 +1109,7 @@ onBeforeUnmount(() => {
                         <Settings class="w-5 h-5" />
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'quality'" ref="menuPanel" :class="[menuClass, highMenuClass, 'min-w-28 @max-[24rem]:-right-16']" role="menu" aria-label="Quality">
+                <ul v-if="menu === 'quality'" ref="menuPanel" :class="[menuClass, evenMenuClass, 'min-w-28 @max-[24rem]:-right-16']" role="menu" aria-label="Quality">
                     <li v-for="option in clip ? levels : [{ index: AUTO, label: 'Auto' }, ...levels]" :key="option.index">
                         <button
                             type="button"

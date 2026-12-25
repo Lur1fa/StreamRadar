@@ -1324,6 +1324,17 @@ test('a failed token of the last type asks for no further one while an older ses
     expect(ptfAsked())->toBe(['site/web']);
 });
 
+test('refused types are not skipped for an older session that showed no ad', function () {
+    Setting::set('twitch_player_types', 'popout/web,site/web');
+    ptfFetch();
+    Setting::set('twitch_player_types', 'frontpage/web,site/web');
+    $this->tokenForbidden = ['frontpage/web' => 'closed', 'site/web' => 'closed'];
+
+    $this->travel(5)->seconds();
+    ptfFetch();
+    expect(app(PlayerTypes::class)->active('chan'))->toBe('frontpage/web');
+});
+
 test('playlists that stay broken end the break for the viewer', function () {
     $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
     ptfFetch();

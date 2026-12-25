@@ -134,6 +134,27 @@ class FollowingController extends Controller
         }
     }
 
+    /** The Schedule tab: what the followed channels have planned for the next days, loaded after the first render. */
+    public function schedule(Request $request, TwitchGqlService $twitch, ImageRelay $images): Response
+    {
+        $logins = $this->followedLogins($request->user());
+
+        return Inertia::render('FollowingSchedule', [
+            'hasChannels' => $logins !== [],
+            'schedule' => Inertia::defer(function () use ($logins, $twitch, $images) {
+                try {
+                    return array_map(function (array $s) use ($images) {
+                        $s['owner']['profile_image_url'] = $images->url($s['owner']['profile_image_url']);
+
+                        return $s;
+                    }, $twitch->scheduleByUsers($logins));
+                } catch (TwitchUnavailable) {
+                    return null;
+                }
+            }),
+        ]);
+    }
+
     /** The Categories tab: followed categories with how many kept streams each has now. */
     public function categories(Request $request, ImageRelay $images): Response
     {

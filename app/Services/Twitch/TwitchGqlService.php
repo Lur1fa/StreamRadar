@@ -31,10 +31,13 @@ class TwitchGqlService
     /** A planned stream without an end counts as running for this long. */
     private const OPEN_END_HOURS = 3;
 
+    /** How far ahead the schedule of several channels looks. */
+    private const SCHEDULE_DAYS = 7;
+
     /** Logins or ids per users query. */
     private const BATCH_SIZE = 100;
 
-    /** Videos and clips of followed channels: how many each channel adds, how many the merged list keeps, and how long it is reused. */
+    /** Videos, clips and planned streams of followed channels: how many videos or clips each channel adds, how many the merged list keeps, and how long it is reused. */
     private const VIDEOS_PER_CHANNEL = 20;
 
     private const CLIPS_PER_CHANNEL = 10;
@@ -452,6 +455,35 @@ class TwitchGqlService
                 'category' => $last['game']['name'] ?? null,
             ],
         ];
+    }
+
+    /**
+     * What several channels have planned for the next days in one list, next one first.
+     *
+     * @param  array<string>  $logins
+     * @return list<array{start_at: string, end_at: ?string, title: ?string, category: ?string, owner: array{id: string, login: string, display_name: string, profile_image_url: ?string}}>
+     */
+    public function scheduleByUsers(array $logins): array
+    {
+        $logins = $this->loginSet($logins);
+        if ($logins === []) {
+            return [];
+        }
+
+        $items = Cache::remember($this->listKey(GqlQueries::USERS_SCHEDULE, ['logins' => $logins]), self::FOLLOWED_LIST_CACHE_SECONDS, function () use ($logins) {
+            $items = [];
+            foreach ($this->users(GqlQueries::USERS_SCHEDULE, 'logins', $logins) as $user) {
+                foreach ($this->scheduleItems($user['channel']['schedule'] ?? null) as $item) {
+                    $items[] = $item + ['owner' => $this->user($user)];
+                }
+            }
+
+            return $items;
+        });
+
+        $end = now()->addDays(self::SCHEDULE_DAYS);
+
+        return array_slice($this->upcoming(array_filter($items, fn (array $s) => Carbon::parse($s['start_at'])->lessThan($end))), 0, self::FOLLOWED_LIST_LIMIT);
     }
 
     /**

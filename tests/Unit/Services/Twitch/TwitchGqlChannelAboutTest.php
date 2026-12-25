@@ -239,3 +239,39 @@ test('cancelled streams and those in an announced break are left out', function 
     expect(array_column(app(TwitchGqlService::class)->channelAbout('hasanabi')['schedule'], 'start_at'))
         ->toBe(['2026-12-22T18:00:00Z', '2026-12-26T18:00:00Z']);
 });
+
+test('scheduleByUsers merges the next 7 days of all channels, next one first', function () {
+    $segment = fn (string $start, ?string $end = null) => ['startAt' => $start, 'endAt' => $end, 'title' => 'x', 'categories' => [['name' => 'Chess']]];
+    $user = fn (string $login, ?array $schedule) => ['id' => $login, 'login' => $login, 'displayName' => ucfirst($login), 'profileImageURL' => null, 'channel' => ['schedule' => $schedule]];
+    fakeAbout(['data' => ['users' => [
+        // Running, soon and just too late.
+        $user('anna', plannedStreams([$segment('2026-12-21T10:00:00Z', '2026-12-21T14:00:00Z'), $segment('2026-12-28T11:59:00Z'), $segment('2026-12-28T12:00:00Z')])),
+        $user('bert', plannedStreams([$segment('2026-12-21T08:00:00Z', '2026-12-21T11:00:00Z'), $segment('2026-12-22T10:00:00Z')])),
+        $user('cleo', null),
+        null,
+    ]]]);
+
+    $service = app(TwitchGqlService::class);
+    $schedule = $service->scheduleByUsers(['Bert', 'anna', 'cleo', 'gone', 'bert']);
+
+    expect(array_map(fn (array $s) => [$s['owner']['login'], $s['start_at']], $schedule))->toBe([
+        ['anna', '2026-12-21T10:00:00Z'],
+        ['bert', '2026-12-22T10:00:00Z'],
+        ['anna', '2026-12-28T11:59:00Z'],
+    ])
+        ->and($schedule[1])->toBe([
+            'start_at' => '2026-12-22T10:00:00Z', 'end_at' => null, 'title' => 'x', 'category' => 'Chess',
+            'owner' => ['id' => 'bert', 'login' => 'bert', 'display_name' => 'Bert', 'profile_image_url' => null],
+        ]);
+    Http::assertSent(fn (Request $r) => $r->data()['variables'] === ['logins' => ['anna', 'bert', 'cleo', 'gone']]);
+
+    $service->scheduleByUsers(['anna', 'bert', 'cleo', 'gone']);
+    Http::assertSentCount(1);
+});
+
+test('scheduleByUsers sends nothing without channels', function () {
+    fakeAbout([]);
+
+    expect(app(TwitchGqlService::class)->scheduleByUsers([]))->toBe([]);
+    Http::assertNothingSent();
+});

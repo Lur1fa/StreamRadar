@@ -53,6 +53,11 @@ class PlaybackService
             return $this->liveMaster($login, refresh: true)['variants'];
         }
 
+        $refusal = Cache::get($this->refusalKey($login));
+        if (is_string($refusal)) {
+            throw new PlaybackForbidden($refusal);
+        }
+
         try {
             return $this->liveMaster($login)['variants'];
         } catch (PlaybackForbidden $e) {
@@ -293,6 +298,7 @@ class PlaybackService
     /** @param  array{variants: list<Variant>, ttl: int}  $master */
     private function storeMaster(string $login, string $source, array $master): void
     {
+        Cache::forget($this->refusalKey($login));
         if ($master['ttl'] > 0) {
             $variants = array_map(fn (Variant $v) => (array) $v, $master['variants']);
             Cache::put($this->masterKey($login), ['source' => $source, 'variants' => $variants], $master['ttl']);
@@ -346,6 +352,20 @@ class PlaybackService
             'variants' => $variants,
             'ttl' => min(self::MAX_CACHE_SECONDS, (int) ($value['expires'] ?? 0) - self::EXPIRY_MARGIN_SECONDS - now()->timestamp),
         ];
+    }
+
+    /**
+     * The cached session is spent for one quality, and Twitch refuses a new one: whoever opens the channel next hears
+     * why. The session stays for qualities that still play.
+     */
+    public function noteRefusal(string $login, PlaybackForbidden $e): void
+    {
+        Cache::put($this->refusalKey($login), $e->getMessage(), self::HOLD_SECONDS);
+    }
+
+    private function refusalKey(string $login): string
+    {
+        return $this->masterKey($login).':refused';
     }
 
     /** The stream has ended: the next request asks Twitch whether the channel is live. */

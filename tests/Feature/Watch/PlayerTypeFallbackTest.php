@@ -1431,6 +1431,15 @@ test('a player that starts again hears why a channel it was watching is refused'
 
     $this->get('/watch/live/chan/720p60.m3u8')->assertForbidden();
     $this->get('/watch/live/chan/master.m3u8')->assertForbidden()->assertJsonPath('reason', 'UNAUTHORIZED_ENTITLEMENTS');
+
+    // Another quality goes on for as long as its playlist answers.
+    $this->playlistFail = [];
+    ptfFetch('1080p60');
+
+    // Once Twitch has given a new session, the channel opens again.
+    $this->tokenForbidden = [];
+    app(PlaybackService::class)->liveVariants('chan', refresh: true);
+    $this->get('/watch/live/chan/master.m3u8')->assertOk();
 });
 
 test('a quality that does not exist moves nobody to another type', function () {

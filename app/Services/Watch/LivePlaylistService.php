@@ -538,8 +538,7 @@ class LivePlaylistService
                 return [null, null];
             } catch (PlaybackForbidden $e) {
                 if (! $this->playerTypes->inCascade($login)) {
-                    // Opened with the spent session, the player would never hear the reason.
-                    $this->playback->forgetMaster($login);
+                    $this->playback->noteRefusal($login, $e);
                 }
                 throw $e;
             }

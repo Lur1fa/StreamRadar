@@ -270,20 +270,20 @@ test('scheduleByUsers merges the next 7 days of all channels, next one first', f
     Http::assertSentCount(1);
 });
 
-test('scheduleByUsers keeps only what it can show in the cache', function () {
+test('scheduleByUsers keeps only what it can show in the cache', function (int $channels, int $kept) {
     $user = fn (int $i) => ['id' => "{$i}", 'login' => "user{$i}", 'displayName' => "User{$i}", 'channel' => ['schedule' => plannedStreams(array_map(
         fn (int $hours) => ['startAt' => now()->addHours($hours)->toIso8601ZuluString(), 'endAt' => null, 'title' => '', 'categories' => []],
         range(1, 30 * 12, 12),
     ))]];
-    fakeAbout(['data' => ['users' => array_map($user, range(1, 100))]]);
+    fakeAbout(['data' => ['users' => array_map($user, range(1, $channels))]]);
     Cache::spy()->shouldReceive('remember')->once()->andReturnUsing(function ($key, $seconds, $load) use (&$cached) {
         return $cached = $load();
     });
 
     app(TwitchGqlService::class)->scheduleByUsers(['anna']);
 
-    expect($cached)->toHaveCount(1000)->and($cached[999]['start_at'])->toBeLessThan('2026-12-28T12:05:00Z');
-});
+    expect($cached)->toHaveCount($kept)->and(end($cached)['start_at'])->toBeLessThan('2026-12-28T12:05:00Z');
+})->with([[10, 140], [100, 1000]]);
 
 test('scheduleByUsers does not take a failed lookup for an empty schedule', function () {
     fakeAbout([
@@ -292,6 +292,14 @@ test('scheduleByUsers does not take a failed lookup for an empty schedule', func
     ]);
 
     expect(fn () => app(TwitchGqlService::class)->scheduleByUsers(['anna']))->toThrow(TwitchUnavailable::class);
+
+    // One channel less doesn't hide the others.
+    $planned = plannedStreams([['startAt' => '2026-12-22T10:00:00Z', 'endAt' => null, 'title' => '', 'categories' => []]]);
+    fakeAbout([
+        'data' => ['users' => [['id' => '1', 'login' => 'anna', 'channel' => ['schedule' => null]], ['id' => '2', 'login' => 'bert', 'channel' => ['schedule' => $planned]]]],
+        'errors' => [['message' => 'service timeout', 'path' => ['users', 0, 'channel', 'schedule']]],
+    ]);
+    expect(app(TwitchGqlService::class)->scheduleByUsers(['anna', 'bert']))->toHaveCount(1);
 });
 
 test('scheduleByUsers sends nothing without channels', function () {

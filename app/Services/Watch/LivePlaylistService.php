@@ -486,8 +486,10 @@ class LivePlaylistService
         $from = $master['source'];
         $response = $this->playback->get($this->variantUrl($master['variants'], $variant));
 
-        // A session that stands in after a failed token isn't replaced: that would ask for another token at once.
-        if (in_array($response->status(), [403, 404, 410], true) && ! $this->playback->standsInForFailure($login)) {
+        // A session that stands in after a failed token isn't replaced: that would ask for another token at once. Once the
+        // channel has started over with its type, it doesn't stand in anymore.
+        $standsIn = $from !== $this->playerTypes->active($login) && $this->playback->standsInForFailure($login);
+        if (in_array($response->status(), [403, 404, 410], true) && ! $standsIn) {
             // The token behind the variant URL has expired or the stream restarted.
             $from = null;
             try {

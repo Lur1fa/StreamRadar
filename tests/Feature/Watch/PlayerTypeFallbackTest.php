@@ -1519,3 +1519,19 @@ test('a quality missing from the new type falls back to the closest lower one', 
     // audio_only maps only to audio.
     $this->get('/watch/live/chan/audio_only.m3u8')->assertNotFound()->assertJson(['error' => 'offline']);
 });
+
+test('the first type is asked for a new session once the channel starts over with it', function () {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    $this->tokenForbidden = array_fill_keys(['frontpage/web', 'popout/ios', 'frontpage/ios'], 'closed');
+    $this->tokenStatus['site/web'] = 500;
+    ptfFetch();
+    $this->adsOn = [];
+    $this->playlistFail['popout/web'] = 1;
+    $this->playlistFailStatus = 404;
+    app(PlayerTypes::class)->startOver('chan', 'could not be fetched');
+    $this->tokenRequests = [];
+
+    $this->travel(5)->seconds();
+    ptfFetch();
+    expect(ptfAsked())->toBe(['popout/web']);
+});

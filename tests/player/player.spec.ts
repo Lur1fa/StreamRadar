@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FakeChannel } from './fakeChannel';
-import { choose, currentTime, expectPlaying, rememberSoundOnly, startSleepTimer } from './playback';
+import { choose, currentTime, expectPlaying, openSettings, rememberSoundOnly, startSleepTimer } from './playback';
 
 async function open(page: Page, channel: FakeChannel, address = '/') {
     await channel.serve(page);
@@ -63,7 +63,7 @@ test('the seek bar of a narrow player can be used while the video stats are open
     await page.goto('/?width=400');
     await expectPlaying(page);
 
-    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.getByRole('button', { name: 'Settings' }).click();
     await page.getByRole('menuitemcheckbox', { name: 'Video stats' }).click();
     await expect(page.getByRole('group', { name: 'Video stats' })).toBeVisible();
 
@@ -271,7 +271,7 @@ test('a stream without the sound alone plays its lowest quality instead', async 
     await open(page, new FakeChannel());
     await expectPlaying(page);
 
-    await page.getByRole('button', { name: 'Quality' }).click();
+    await openSettings(page, 'Quality');
     await expect(page.getByRole('menuitemradio', { name: '90p' })).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('menuitemradio', { name: 'Sound only' })).toHaveCount(0);
 });
@@ -301,7 +301,7 @@ test('the picture opens in a window of its own, and sound only closes it', async
     const waits = new Promise<void>((resolve) => { answer = resolve; });
     await page.route('**/watch/live/test/audio_only.m3u8', async (route) => { await waits; await route.fallback(); });
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Quality' })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Settings' })).toHaveCount(1);
     await expect(button).toHaveCount(0);
     answer();
     await expect(page.locator('[data-sound-only]')).toBeVisible();
@@ -339,13 +339,14 @@ test('the window with the picture closes with its player', async ({ page }) => {
     await expect.poll(() => page.evaluate(() => document.pictureInPictureElement)).toBeNull();
 });
 
-test('a narrow player offers picture-in-picture in the quality menu', async ({ page }) => {
+test('a narrow player offers picture-in-picture in the settings menu', async ({ page }) => {
     await open(page, new FakeChannel(), '/?width=340');
     await expectPlaying(page);
     await expect(page.getByRole('button', { name: 'Picture-in-picture' })).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.getByRole('button', { name: 'Settings' }).click();
     await page.keyboard.press('End');
+    await page.keyboard.press('ArrowUp');
     await expect(page.getByRole('menuitemcheckbox', { name: 'Picture-in-picture' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect.poll(() => page.evaluate(() => document.pictureInPictureElement?.tagName)).toBe('VIDEO');
@@ -359,8 +360,8 @@ test('the sleep timer pauses, unless the viewer wants to keep playing', async ({
     const start = (minutes: string) => startSleepTimer(page, minutes);
 
     await start('15 minutes');
-    await page.getByRole('button', { name: 'Quality' }).click();
-    await expect(page.getByRole('menuitem', { name: 'Sleep timer: 15 min' })).toBeVisible();
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Sleep timer 15 min' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(notice).toHaveCount(0);
     await page.clock.fastForward('14:30');
@@ -420,10 +421,10 @@ test('the sleep timer goes on in the next stream, and forgets a time that passed
 test("the arrow keys go into the sleep timer's menu and back, not through the stream", async ({ page }) => {
     await open(page, new FakeChannel());
     await expectPlaying(page);
-    await page.getByRole('button', { name: 'Quality' }).focus();
+    await page.getByRole('button', { name: 'Settings' }).focus();
     await page.keyboard.press('Enter');
     const item = page.getByRole('menuitem', { name: 'Sleep timer' });
-    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowDown');
     await expect(item).toBeFocused();
 
     await page.keyboard.press('ArrowRight');

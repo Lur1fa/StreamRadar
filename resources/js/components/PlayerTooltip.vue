@@ -41,7 +41,7 @@ function onFocusIn(e: FocusEvent) {
     if ((e.target as HTMLElement).matches?.(':focus-visible')) show();
 }
 
-/** Never prevents the default, so the quality menu and theatre still see Escape. */
+/** Never prevents the default, so an open menu and theatre still see Escape. */
 function onEscape(e: KeyboardEvent) {
     if (e.key === 'Escape') hide();
 }

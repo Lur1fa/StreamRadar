@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue';
 import type Hls from 'hls.js';
-import { Captions, CaptionsOff, Headphones, List, Loader2, Maximize, Minimize, Moon, Pause, PanelTop, PictureInPicture2, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
+import { Captions, CaptionsOff, ChevronLeft, ChevronRight, Headphones, List, Loader2, Maximize, Minimize, Moon, Pause, PanelTop, PictureInPicture2, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils/storage';
 import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
@@ -104,11 +104,9 @@ const duration = ref(0);
 const levels = ref<LevelOption[]>([]);
 const selectedLevel = ref(AUTO);
 const activeLevel = ref(-1); // the level hls is playing (differs from selectedLevel on Auto)
-const menu = ref<'quality' | 'sleep' | 'chapters' | 'speed' | null>(null);
-const menuButton = ref<HTMLButtonElement | null>(null); // the quality button
-const sleepItem = ref<HTMLButtonElement | null>(null); // the way into the sleep timer's menu
+const menu = ref<'chapters' | 'settings' | 'quality' | 'speed' | 'sleep' | null>(null);
+const settingsButton = ref<HTMLButtonElement | null>(null);
 const chaptersButton = ref<HTMLButtonElement | null>(null);
-const speedButton = ref<HTMLButtonElement | null>(null);
 const speed = ref(1);
 const fullscreen = ref(false);
 const hint = ref('');
@@ -490,7 +488,7 @@ function toggleStats() {
 async function closeStats() {
     toggleStats();
     await nextTick();
-    (menuButton.value ?? container.value)?.focus();
+    (settingsButton.value ?? container.value)?.focus();
 }
 
 function setQuality(index: number) {
@@ -513,7 +511,7 @@ function setQuality(index: number) {
 
 const menuPanel = ref<HTMLElement | null>(null);
 
-const menuClass = 'absolute bottom-full right-0 mb-2 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10';
+const menuClass = '[&_button]:-outline-offset-2 absolute bottom-full right-0 mb-2 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10';
 /** At most --player-height less the row of buttons. */
 const lowMenuClass = 'max-h-[min(14rem,calc(var(--player-height)-3rem))]';
 /** The same, but a menu with more entries ends in the middle of one, which shows that it goes on. Where not even one fits, it takes all the room. */
@@ -526,11 +524,9 @@ async function toggleMenu(name: NonNullable<typeof menu.value>) {
     (items.find((item) => item.ariaChecked === 'true') ?? items[0])?.focus();
 }
 
-const buttonOf = { quality: menuButton, sleep: menuButton, chapters: chaptersButton, speed: speedButton };
-
 /** The focused item goes away with its menu: the keyboard goes on at the button, a click leaves the controls. */
 function closeMenu() {
-    const button = menu.value && buttonOf[menu.value].value;
+    const button = menu.value === 'chapters' ? chaptersButton.value : settingsButton.value;
     const keyboard = document.activeElement?.matches(':focus-visible');
     menu.value = null;
     (keyboard ? button : container.value)?.focus({ preventScroll: true });
@@ -563,6 +559,8 @@ function keepPlaying() {
     container.value?.focus({ preventScroll: true });
 }
 
+const speedLabel = (value: number) => (value === 1 ? 'Normal' : `${value}×`);
+
 function setSpeed(value: number) {
     speed.value = value;
     if (video.value) {
@@ -571,6 +569,48 @@ function setSpeed(value: number) {
         video.value.playbackRate = value;
     }
     showHint(`Speed ${value}×`);
+}
+
+/** The settings that are a choice of one, each with a menu of its own. */
+const submenus = computed(() => [
+    {
+        id: 'quality' as const,
+        name: 'Quality',
+        now: levels.value.length ? levelMode.value : '',
+        changed: false, // lasts for all videos, unlike the others
+        choices: (props.clip ? levels.value : [{ index: AUTO, label: 'Auto' }, ...levels.value])
+            .map(({ index, label }) => ({ label, chosen: selectedLevel.value === index, choose: () => setQuality(index) })),
+    },
+    ...(props.live ? [] : [{
+        id: 'speed' as const,
+        name: 'Playback speed',
+        keys: letters.value ? SHORTCUTS.speed : undefined,
+        now: speedLabel(speed.value),
+        changed: speed.value !== 1,
+        choices: SPEEDS.map((value) => ({ label: speedLabel(value), chosen: speed.value === value, choose: () => { closeMenu(); setSpeed(value); } })),
+    }]),
+    {
+        id: 'sleep' as const,
+        name: 'Sleep timer',
+        now: sleep.left === null ? 'Off' : `${Math.ceil(sleep.left / 60)} min`,
+        changed: sleep.left !== null,
+        choices: [null, ...SLEEP_MINUTES]
+            .map((minutes) => ({ label: minutes === null ? 'Off' : `${minutes} minutes`, chosen: sleep.chosen === minutes, choose: () => setSleep(minutes) })),
+    },
+]);
+const settingsOpen = computed(() => menu.value !== null && menu.value !== 'chapters');
+const keysId = `player-keys-${useId()}`;
+const submenu = computed(() => submenus.value.find(({ id }) => id === menu.value));
+
+/** One menu takes the place of the other: the second click of a double click would act on what lies there now. */
+function skipSecondClick(e: MouseEvent) {
+    if (e.detail > 1) e.stopPropagation();
+}
+
+async function leaveSubmenu() {
+    const from = menu.value;
+    await toggleMenu('settings');
+    menuPanel.value?.querySelector<HTMLElement>(`[data-submenu="${from}"]`)?.focus();
 }
 
 function openChapter(start: number) {
@@ -611,13 +651,17 @@ function onMenuKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
         e.preventDefault();
         closeMenu();
-    } else if (menu.value === 'sleep' && e.key === 'ArrowLeft') {
+        return;
+    }
+    if (e.altKey || e.ctrlKey || e.metaKey) return; // the browser's own keys
+    const item = document.activeElement as HTMLElement | null;
+    if (!menuPanel.value?.contains(item)) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        // Also where they lead nowhere: they would seek in the video.
         e.preventDefault();
-        toggleMenu('quality').then(() => sleepItem.value?.focus());
-    } else if (e.key === 'ArrowRight' && sleepItem.value?.matches(':focus')) {
-        e.preventDefault();
-        toggleMenu('sleep');
-    } else if (menuPanel.value?.contains(document.activeElement) && !moveInMenu(e, menuPanel.value) && e.key === 'Tab') {
+        if (e.key === 'ArrowLeft' && submenu.value) leaveSubmenu();
+        if (e.key === 'ArrowRight' && item?.dataset.submenu) item.click();
+    } else if (!moveInMenu(e, menuPanel.value) && e.key === 'Tab') {
         // Focus goes to the button first, so Tab goes on from there.
         closeMenu();
     }
@@ -1094,7 +1138,7 @@ onBeforeUnmount(() => {
                     ><span :class="['h-2 w-2 rounded-full', canGoLive ? 'bg-zinc-500' : 'bg-red-500']" aria-hidden="true"></span>{{ canGoLive ? 'Go live' : 'LIVE' }}</button>
                 </template>
             </div>
-            <div class="flex items-center gap-2 @max-[28rem]:gap-1 @max-[18rem]:gap-0">
+            <div class="relative flex items-center gap-2 @max-[28rem]:gap-1 @max-[18rem]:gap-0">
             <PlayerTooltip v-slot="{ describedby }" :text="playing ? 'Pause' : 'Play'" :shortcut="SHORTCUTS.play">
                 <button type="button" class="p-1 hover:text-purple-300" :aria-label="playing ? 'Pause' : 'Play'" :aria-describedby="describedby" @click="togglePlay">
                     <Pause v-if="playing" class="w-5 h-5" />
@@ -1147,62 +1191,26 @@ onBeforeUnmount(() => {
                     </li>
                 </ul>
             </div>
-            <div v-if="!live" class="relative flex">
-                <PlayerTooltip v-slot="{ describedby }" text="Playback speed" :shortcut="letters ? SHORTCUTS.speed : undefined" :disabled="menu === 'speed'">
-                    <button ref="speedButton" type="button" :class="['min-w-11 p-1 text-sm font-semibold tabular-nums hover:text-purple-300', speed !== 1 && 'text-purple-300']" :aria-label="`Playback speed, ${speed}×`" :aria-describedby="describedby" :aria-expanded="menu === 'speed'" aria-haspopup="menu" @click="toggleMenu('speed')">{{ speed }}×</button>
-                </PlayerTooltip>
-                <ul v-if="menu === 'speed'" ref="menuPanel" :class="[menuClass, lowMenuClass, 'w-28']" role="menu" aria-label="Playback speed">
-                    <li v-for="value in SPEEDS" :key="value">
-                        <button
-                            type="button"
-                            role="menuitemradio"
-                            :aria-checked="value === speed"
-                            :class="['block w-full px-3 py-1.5 text-left tabular-nums hover:bg-zinc-800', value === speed && 'text-purple-400 font-semibold']"
-                            @click="closeMenu(); setSpeed(value)"
-                        >{{ value === 1 ? 'Normal' : `${value}×` }}</button>
-                    </li>
-                </ul>
-            </div>
             <PlayerTooltip v-if="captions.available" v-slot="{ describedby }" :text="captions.shown ? 'Hide captions' : 'Show captions'">
                 <button type="button" data-captions class="p-1 hover:text-purple-300" aria-label="Captions" :aria-describedby="describedby" :aria-pressed="captions.shown" @click="captions.toggle">
                     <Captions v-if="captions.shown" class="w-5 h-5" />
                     <CaptionsOff v-else class="w-5 h-5" />
                 </button>
             </PlayerTooltip>
-            <div class="relative flex">
-                <PlayerTooltip v-slot="{ describedby }" text="Quality" :disabled="menu === 'quality' || menu === 'sleep'">
-                    <button ref="menuButton" type="button" class="p-1 hover:text-purple-300" aria-label="Quality" :aria-describedby="describedby" :aria-expanded="menu === 'quality' || menu === 'sleep'" aria-haspopup="menu" @click="menu === 'sleep' ? closeMenu() : toggleMenu('quality')">
+            <!-- In a narrow player, its menus take their place from the whole row. -->
+            <div class="relative flex @max-[24rem]:static">
+                <PlayerTooltip v-slot="{ describedby }" text="Settings" :disabled="settingsOpen">
+                    <button ref="settingsButton" type="button" class="p-1 hover:text-purple-300" aria-label="Settings" :aria-describedby="describedby" :aria-expanded="settingsOpen" aria-haspopup="menu" @click="settingsOpen ? closeMenu() : toggleMenu('settings')">
                         <Settings class="w-5 h-5" />
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'quality'" ref="menuPanel" :class="[menuClass, evenMenuClass, 'min-w-28 @max-[24rem]:-right-16']" role="menu" aria-label="Quality">
-                    <li v-for="option in clip ? levels : [{ index: AUTO, label: 'Auto' }, ...levels]" :key="option.index">
-                        <button
-                            type="button"
-                            role="menuitemradio"
-                            :aria-checked="selectedLevel === option.index"
-                            :class="['block w-full px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800', selectedLevel === option.index && 'text-purple-400 font-semibold']"
-                            @click="setQuality(option.index)"
-                        >{{ option.label }}</button>
-                    </li>
-                    <li class="relative before:absolute before:inset-x-0 before:top-0 before:border-t before:border-white/10">
-                        <button
-                            type="button"
-                            role="menuitemcheckbox"
-                            :aria-checked="showStats"
-                            :class="['block w-full px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800', showStats && 'text-purple-400 font-semibold']"
-                            @click="toggleStats"
-                        >Video stats</button>
-                    </li>
-                    <li>
-                        <button
-                            ref="sleepItem"
-                            type="button"
-                            role="menuitem"
-                            aria-haspopup="menu"
-                            :class="['block w-full px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800', sleep.left !== null && 'text-purple-400 font-semibold']"
-                            @click="toggleMenu('sleep')"
-                        >Sleep timer<span v-if="sleep.left !== null" class="tabular-nums">: {{ Math.ceil(sleep.left / 60) }} min</span></button>
+                <ul v-if="menu === 'settings'" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-64 @max-[24rem]:max-w-full']" role="menu" aria-label="Settings" @click.capture="skipSecondClick">
+                    <li v-for="item in submenus" :key="item.id">
+                        <button type="button" role="menuitem" aria-haspopup="menu" :data-submenu="item.id" class="flex w-full items-center gap-1 px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800" @click="toggleMenu(item.id)">
+                            <span class="flex-1">{{ item.name }}</span>
+                            <span :class="['min-w-0 truncate tabular-nums', item.changed ? 'text-purple-400 font-semibold' : 'text-zinc-400']">{{ item.now }}</span>
+                            <ChevronRight class="w-4 h-4 shrink-0 text-zinc-400" aria-hidden="true" />
+                        </button>
                     </li>
                     <!-- Where the buttons have no room for it. -->
                     <li v-if="offersPip" class="@min-[24rem]:hidden">
@@ -1210,20 +1218,36 @@ onBeforeUnmount(() => {
                             type="button"
                             role="menuitemcheckbox"
                             :aria-checked="pip.open"
-                            :class="['block w-full px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800', pip.open && 'text-purple-400 font-semibold']"
+                            class="flex w-full items-center justify-between px-3 py-1.5 pr-8 text-left whitespace-nowrap hover:bg-zinc-800"
                             @click="closeMenu(); pip.toggle()"
-                        >Picture-in-picture</button>
+                        >
+                            Picture-in-picture
+                            <span aria-hidden="true" :class="pip.open ? 'text-purple-400 font-semibold' : 'text-zinc-400'">{{ pip.open ? 'On' : 'Off' }}</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" role="menuitemcheckbox" :aria-checked="showStats" class="flex w-full items-center justify-between px-3 py-1.5 pr-8 text-left whitespace-nowrap hover:bg-zinc-800" @click="toggleStats">
+                            Video stats
+                            <span aria-hidden="true" :class="showStats ? 'text-purple-400 font-semibold' : 'text-zinc-400'">{{ showStats ? 'On' : 'Off' }}</span>
+                        </button>
                     </li>
                 </ul>
-                <ul v-if="menu === 'sleep'" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-36 @max-[24rem]:-right-16']" role="menu" aria-label="Sleep timer">
-                    <li v-for="minutes in [null, ...SLEEP_MINUTES]" :key="minutes ?? 0">
+                <ul v-if="submenu" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-64 @max-[24rem]:max-w-full @min-[20rem]:scroll-pt-9']" role="menu" :aria-label="submenu.name" @click.capture="skipSecondClick">
+                    <!-- It stays in sight where there is room for more than itself. -->
+                    <li class="@min-[20rem]:sticky top-0 bg-zinc-900">
+                        <button type="button" role="menuitem" :aria-describedby="submenu.keys && keysId" :aria-label="`${submenu.name}, back to all settings`" class="flex w-full items-center gap-1 px-2 py-1.5 text-left font-semibold whitespace-nowrap hover:bg-zinc-800" @click="leaveSubmenu">
+                            <ChevronLeft class="w-4 h-4 shrink-0" aria-hidden="true" />{{ submenu.name }}
+                            <span v-if="submenu.keys" :id="keysId" aria-hidden="true" class="ml-auto pr-1 font-normal text-zinc-400">{{ submenu.keys }}</span>
+                        </button>
+                    </li>
+                    <li v-for="(choice, i) in submenu.choices" :key="i">
                         <button
                             type="button"
                             role="menuitemradio"
-                            :aria-checked="sleep.chosen === minutes"
-                            :class="['block w-full px-3 py-1.5 text-left tabular-nums hover:bg-zinc-800', sleep.chosen === minutes && 'text-purple-400 font-semibold']"
-                            @click="setSleep(minutes)"
-                        >{{ minutes === null ? 'Off' : `${minutes} minutes` }}</button>
+                            :aria-checked="choice.chosen"
+                            :class="['block w-full py-1.5 pl-7 pr-3 text-left tabular-nums whitespace-nowrap hover:bg-zinc-800', choice.chosen && 'text-purple-400 font-semibold']"
+                            @click="choice.choose"
+                        >{{ choice.label }}</button>
                     </li>
                 </ul>
             </div>

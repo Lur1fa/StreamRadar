@@ -1274,15 +1274,25 @@ test('a break is noticed when the type before the last one is refused too', func
         ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
 });
 
-test('a channel can be opened after a break in which the last two types were refused', function () {
+test('a channel can be opened after a break in which the last two types could not be used', function (Closure $given, array $answers) {
     ptfAdOnOthers();
-    $this->tokenForbidden = ['frontpage/ios' => 'closed', 'site/web' => 'closed'];
+    $this->tokenForbidden['frontpage/ios'] = 'closed';
+    $given->call($this);
     ptfFetch();
     app(PlaybackService::class)->forgetMaster('chan');
 
     $this->travel(10)->minutes();
-    $this->get('/watch/live/chan/master.m3u8')->assertOk();
-});
+    foreach ($answers as $status) {
+        $this->get('/watch/live/chan/master.m3u8')->assertStatus($status);
+    }
+})->with([
+    'both refused' => [function () {
+        $this->tokenForbidden['site/web'] = 'closed';
+    }, [200]],
+    'refused and failed' => [function () {
+        $this->tokenNull['site/web'] = true;
+    }, [503, 200]],
+]);
 
 test('the log names the failed token of the last type, not the broken older session', function () {
     ptfAdOnOthers();

@@ -152,16 +152,12 @@ class PlaybackService
             } catch (PlaybackForbidden $e) {
                 $firstRefusal ??= $e;
                 if ($source === PlayerTypes::FINAL) {
-                    if ($standIn !== null && $this->playerTypes->showedAd($login, $standIn['source'])) {
-                        $this->skipRefused($login, $refused);
-                    }
-
-                    return $this->standIn($login, $standIn, $firstRefusal);
+                    return $this->standIn($login, $standIn, $firstRefusal, $refused);
                 }
                 $refused[$source] = Redactor::message($e->getMessage());
             } catch (TwitchUnavailable $e) {
                 if ($source === PlayerTypes::FINAL || isset($tried[$source])) {
-                    return $this->standIn($login, $standIn, $e);
+                    return $this->standIn($login, $standIn, $e, $refused);
                 }
                 $tried[$source] = true;
                 $this->playerTypes->switchFrom($login, $source, 'could not be fetched ('.Redactor::message($e->getMessage()).')', ad: false);
@@ -186,12 +182,16 @@ class PlaybackService
      * alone for a while, so polls do not ask Twitch for tokens every second.
      *
      * @param  array{source: string, variants: list<Variant>}|null  $standIn
+     * @param  array<string, string>  $refused  refused types (=> reason), skipped if the cached master showed an ad
      * @return array{source: string, variants: list<Variant>}
      */
-    private function standIn(string $login, ?array $standIn, TwitchUnavailable|PlaybackForbidden $e): array
+    private function standIn(string $login, ?array $standIn, TwitchUnavailable|PlaybackForbidden $e, array $refused = []): array
     {
         if ($standIn === null) {
             throw $e;
+        }
+        if ($this->playerTypes->showedAd($login, $standIn['source'])) {
+            $this->skipRefused($login, $refused);
         }
         Cache::put($this->holdKey($login), [
             'refused' => $e instanceof PlaybackForbidden,

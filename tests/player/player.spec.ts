@@ -374,10 +374,40 @@ test('the sleep timer pauses, unless the viewer wants to keep playing', async ({
     await page.clock.fastForward('02:00');
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
 
+    // Nothing to say about a stream the viewer has paused.
+    await start('15 minutes');
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await page.clock.fastForward('14:30');
+    await expect(notice).toHaveCount(0);
+    await page.clock.fastForward('02:00');
+    await expect(notice).toHaveCount(0);
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+
     await start('30 minutes');
-    await page.clock.fastForward('30:01');
-    await expect(page.getByText('Paused by the sleep timer')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    await page.clock.fastForward('29:30');
+    await page.getByRole('button', { name: 'Keep playing' }).focus();
+    await page.clock.fastForward('00:31');
+    await expect(notice).toHaveText('Paused by the sleep timer');
+    await expect(page.locator('[data-player-container]')).toBeFocused();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(notice).toHaveCount(0);
+});
+
+test("the arrow keys go into the sleep timer's menu and back, not through the stream", async ({ page }) => {
+    await open(page, new FakeChannel());
+    await expectPlaying(page);
+    await page.getByRole('button', { name: 'Quality' }).focus();
+    await page.keyboard.press('Enter');
+    const item = page.getByRole('menuitem', { name: 'Sleep timer' });
+    await page.keyboard.press('End');
+    await expect(item).toBeFocused();
+
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('menuitemradio', { name: 'Off' })).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(item).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Go live' })).toHaveCount(0);
 });
 
 test('the miniplayer says that the sleep timer ends and offers to keep playing', async ({ page }) => {

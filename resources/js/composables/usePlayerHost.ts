@@ -47,8 +47,10 @@ export interface PlayerHandle {
     seekTo(seconds: number): void;
     seekBy(seconds: number): void;
     seekVideo(time: number): void;
-    /** The sleep timer's last seconds, else null. */
-    pausesIn: number | null;
+    /** What the sleep timer is about to do or did, else null. */
+    sleepNotice: string | null;
+    /** It can still be stopped with keepPlaying. */
+    pausesSoon: boolean;
     keepPlaying(): void;
     focus(): void;
     /** Emit what a page needs to know when it takes over a running player. */

@@ -106,6 +106,7 @@ const selectedLevel = ref(AUTO);
 const activeLevel = ref(-1); // the level hls is playing (differs from selectedLevel on Auto)
 const menu = ref<'quality' | 'sleep' | 'chapters' | 'speed' | null>(null);
 const menuButton = ref<HTMLButtonElement | null>(null); // the quality button
+const sleepItem = ref<HTMLButtonElement | null>(null); // the way into the sleep timer's menu
 const chaptersButton = ref<HTMLButtonElement | null>(null);
 const speedButton = ref<HTMLButtonElement | null>(null);
 const speed = ref(1);
@@ -461,6 +462,7 @@ function onPause() {
 
 function onPlay() {
     wantsPlay = true;
+    pausedBySleep.value = false;
     const paused = pausedAt.value;
     pausedAt.value = null;
     // The live stream has moved on too far: go on in the recording.
@@ -534,10 +536,19 @@ function closeMenu() {
     (keyboard ? button : container.value)?.focus({ preventScroll: true });
 }
 
+const pausedBySleep = ref(false);
 const sleep = reactive(useSleepTimer(() => {
+    if (!wantsPlay) return;
+    // "Keep playing" goes away.
+    if (document.activeElement?.closest('[data-sleep-notice]')) container.value?.focus({ preventScroll: true });
     setPlaying(false);
-    showHint('Paused by the sleep timer');
+    pausedBySleep.value = true;
 }));
+/** In the last minute, unless the viewer has paused. */
+const pausesSoon = computed(() => sleep.ending && (playing.value || loading.value));
+const sleepNotice = computed(() => (pausesSoon.value ? `Pausing in ${sleep.left} s` : pausedBySleep.value ? 'Paused by the sleep timer' : null));
+/** Said once, unlike the seconds in the notice. */
+const sleepStatus = computed(() => (pausesSoon.value ? 'Pausing in less than a minute, unless you choose Keep playing' : pausedBySleep.value ? 'Paused by the sleep timer' : ''));
 
 function setSleep(minutes: number | null) {
     closeMenu();
@@ -598,6 +609,12 @@ function onMenuKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
         e.preventDefault();
         closeMenu();
+    } else if (menu.value === 'sleep' && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        toggleMenu('quality').then(() => sleepItem.value?.focus());
+    } else if (e.key === 'ArrowRight' && sleepItem.value?.matches(':focus')) {
+        e.preventDefault();
+        toggleMenu('sleep');
     } else if (menuPanel.value?.contains(document.activeElement) && !moveInMenu(e, menuPanel.value) && e.key === 'Tab') {
         // Focus goes to the button first, so Tab goes on from there.
         closeMenu();
@@ -927,7 +944,8 @@ defineExpose({
     seekTo,
     seekBy,
     seekVideo,
-    pausesIn: computed(() => (sleep.ending ? sleep.left : null)),
+    sleepNotice,
+    pausesSoon,
     keepPlaying,
     focus: () => container.value?.focus({ preventScroll: true }),
     announce: () => {
@@ -991,7 +1009,7 @@ onBeforeUnmount(() => {
         ></video>
 
         <p role="status" class="sr-only">{{ loadingStatus }}</p>
-        <p role="status" class="sr-only">{{ sleep.ending ? 'Pausing in less than a minute' : '' }}</p>
+        <p role="status" class="sr-only">{{ sleepStatus }}</p>
         <div v-if="loading && !failed && !waitsForAds" aria-hidden="true" class="absolute inset-0 flex items-center justify-center pointer-events-none">
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
         </div>
@@ -1017,10 +1035,10 @@ onBeforeUnmount(() => {
                 <button type="button" class="ml-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-purple-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" @click="startOver"><RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />Start over</button>
                 <button type="button" class="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" aria-label="Dismiss" @click="showResumed = false"><X class="w-3.5 h-3.5" aria-hidden="true" /></button>
             </div>
-            <div v-if="sleep.ending && !mini && !failed" data-sleep-notice class="flex max-w-full shrink-0 flex-wrap items-center gap-1 rounded-lg pointer-events-auto bg-zinc-900/95 py-1 pl-3 pr-1 text-sm text-white shadow-lg ring-1 ring-white/10">
+            <div v-if="sleepNotice && !mini && !failed" data-sleep-notice class="flex max-w-full shrink-0 flex-wrap items-center gap-1 rounded-lg pointer-events-auto bg-zinc-900/95 py-1 pl-3 pr-1 text-sm text-white shadow-lg ring-1 ring-white/10">
                 <Moon class="w-4 h-4" aria-hidden="true" />
-                <span class="tabular-nums">Pausing in {{ sleep.left }} s</span>
-                <button type="button" class="ml-1 rounded-md px-2 py-1 font-semibold text-purple-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" @click="keepPlaying">Keep playing</button>
+                <span :class="['py-1 tabular-nums', !pausesSoon && 'pr-2']">{{ sleepNotice }}</span>
+                <button v-if="pausesSoon" type="button" class="ml-1 rounded-md px-2 py-1 font-semibold text-purple-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" @click="keepPlaying">Keep playing</button>
             </div>
             <button
                 v-if="startedMuted && !mini && !failed"
@@ -1176,6 +1194,7 @@ onBeforeUnmount(() => {
                     </li>
                     <li>
                         <button
+                            ref="sleepItem"
                             type="button"
                             role="menuitem"
                             aria-haspopup="menu"
@@ -1194,7 +1213,7 @@ onBeforeUnmount(() => {
                         >Picture-in-picture</button>
                     </li>
                 </ul>
-                <ul v-if="menu === 'sleep'" ref="menuPanel" :class="[menuClass, lowMenuClass, 'w-36']" role="menu" aria-label="Sleep timer">
+                <ul v-if="menu === 'sleep'" ref="menuPanel" :class="[menuClass, lowMenuClass, 'w-36 @max-[24rem]:-right-16']" role="menu" aria-label="Sleep timer">
                     <li v-for="minutes in [null, ...SLEEP_MINUTES]" :key="minutes ?? 0">
                         <button
                             type="button"

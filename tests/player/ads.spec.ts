@@ -43,6 +43,24 @@ test('a stream opened during an ad break starts after it', async ({ page }) => {
     await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('the sound alone, opened during a long ad break, starts after it', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(() => localStorage.setItem('sr.player.quality', JSON.stringify({ label: 'Sound only', height: 0, fps: 0 })));
+    const channel = new FakeChannel(0);
+    channel.sound = true;
+    channel.startAds();
+    await channel.serve(page);
+    await page.goto('/');
+    // More starts than the player makes after other failures.
+    await expect.poll(() => channel.masterRequests, { timeout: 60_000 }).toBeGreaterThan(7);
+    await expect(page.getByText('Ad break, back in about')).toBeVisible();
+
+    channel.endAds();
+
+    await expectPlaying(page);
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
+});
+
 /** As browsers do before the first click. */
 async function refuseSound(page: Page) {
     await page.addInitScript(() => {

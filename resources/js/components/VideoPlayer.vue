@@ -270,6 +270,8 @@ async function start() {
                 }, QUALITY_RETURN_MS);
             }
             if (data.fatal) {
+                // A stream without another quality, like the sound alone, fails for as long as an ad break lasts.
+                if (adBreak.value) recovery.forget();
                 recovery.startAgainSoon();
             } else if (data.details === HlsLib.ErrorDetails.INTERNAL_ABORTED) {
                 if (abortsLoop()) restartLoading(instance);

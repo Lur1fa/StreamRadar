@@ -34,12 +34,14 @@ class TwitchGqlService
     /** Logins or ids per users query. */
     private const BATCH_SIZE = 100;
 
-    /** Followed videos: how many each channel adds, how many the merged list keeps, and how long it is reused. */
+    /** Videos and clips of followed channels: how many each channel adds, how many the merged list keeps, and how long it is reused. */
     private const VIDEOS_PER_CHANNEL = 20;
 
-    private const FOLLOWED_VIDEOS_LIMIT = 300;
+    private const CLIPS_PER_CHANNEL = 10;
 
-    private const FOLLOWED_VIDEOS_CACHE_SECONDS = 300;
+    private const FOLLOWED_LIST_LIMIT = 300;
+
+    private const FOLLOWED_LIST_CACHE_SECONDS = 300;
 
     /** Category aliases per query. */
     private const CATEGORY_BATCH_SIZE = 50;
@@ -651,8 +653,7 @@ class TwitchGqlService
     public function videosByUsers(array $logins, ?string $type, ?string $cursor, int $first = 30): array
     {
         $twitchType = $type === null ? null : (self::VIDEO_TYPES[$type] ?? throw new \InvalidArgumentException("Unknown video type {$type}"));
-        $logins = array_values(array_unique(array_map('strtolower', $logins)));
-        sort($logins);
+        $logins = $this->loginSet($logins);
         if ($logins === [] || ! SlicedPage::isValid($cursor)) {
             return ['items' => [], 'cursor' => null];
         }
@@ -669,10 +670,10 @@ class TwitchGqlService
             }
             usort($items, fn (array $a, array $b) => strtotime((string) $b['published_at']) <=> strtotime((string) $a['published_at']));
 
-            return array_slice($items, 0, self::FOLLOWED_VIDEOS_LIMIT);
+            return array_slice($items, 0, self::FOLLOWED_LIST_LIMIT);
         };
 
-        return $this->cachedPage(GqlQueries::USERS_VIDEOS, ['logins' => $logins] + $variables, self::FOLLOWED_VIDEOS_CACHE_SECONDS, $fetch, $cursor, $first);
+        return $this->cachedPage(GqlQueries::USERS_VIDEOS, ['logins' => $logins] + $variables, self::FOLLOWED_LIST_CACHE_SECONDS, $fetch, $cursor, $first);
     }
 
     /**
@@ -684,6 +685,38 @@ class TwitchGqlService
         $variables = ['login' => strtolower($login), 'period' => $this->clipPeriod($period)];
 
         return $this->listPage(GqlQueries::CHANNEL_CLIPS, $variables, fn (array $d) => $d['user']['clips'] ?? null, $this->clipItem(...), $cursor, $first);
+    }
+
+    /**
+     * The most viewed clips of several channels in one list, most viewed first.
+     *
+     * @param  array<string>  $logins
+     * @param  string  $period  day|week|month|all
+     * @return array{items: list<array<string, mixed>>, cursor: ?string}
+     */
+    public function clipsByUsers(array $logins, string $period, ?string $cursor, int $first = 30): array
+    {
+        $variables = ['first' => self::CLIPS_PER_CHANNEL, 'period' => $this->clipPeriod($period)];
+        $logins = $this->loginSet($logins);
+        if ($logins === [] || ! SlicedPage::isValid($cursor)) {
+            return ['items' => [], 'cursor' => null];
+        }
+
+        $fetch = function () use ($logins, $variables) {
+            $items = [];
+            foreach ($this->users(GqlQueries::USERS_CLIPS, 'logins', $logins, $variables) as $user) {
+                foreach ($user['clips']['edges'] ?? [] as $edge) {
+                    if (! empty($edge['node'])) {
+                        $items[] = $this->clipItem($edge['node']);
+                    }
+                }
+            }
+            usort($items, fn (array $a, array $b) => $b['views'] <=> $a['views']);
+
+            return array_slice($items, 0, self::FOLLOWED_LIST_LIMIT);
+        };
+
+        return $this->cachedPage(GqlQueries::USERS_CLIPS, ['logins' => $logins] + $variables, self::FOLLOWED_LIST_CACHE_SECONDS, $fetch, $cursor, $first);
     }
 
     /**
@@ -905,6 +938,20 @@ class TwitchGqlService
             'curator' => $person($c['curator'] ?? null),
             'category' => $c['game']['name'] ?? null,
         ];
+    }
+
+    /**
+     * Lowercased, each once and in a fixed order, so that the same channels share one cached list.
+     *
+     * @param  array<string>  $logins
+     * @return list<string>
+     */
+    private function loginSet(array $logins): array
+    {
+        $logins = array_values(array_unique(array_map('strtolower', $logins)));
+        sort($logins);
+
+        return $logins;
     }
 
     /**

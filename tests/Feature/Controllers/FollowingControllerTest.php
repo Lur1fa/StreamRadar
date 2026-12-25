@@ -159,7 +159,7 @@ test('following pages redirect guests', function (string $url) {
     auth()->logout();
 
     $this->get($url)->assertRedirect('/login');
-})->with(['/following', '/following/videos', '/following/channels', '/following/categories', '/following/categories/all', '/', '/tracking']);
+})->with(['/following', '/following/videos', '/following/clips', '/following/channels', '/following/categories', '/following/categories/all', '/', '/tracking']);
 
 test('flash messages survive the redirects from old urls', function () {
     Http::fake();
@@ -246,6 +246,65 @@ test('videos tab degrades when twitch is unavailable', function () {
     $this->get('/following/videos')->assertOk()
         ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload->where('videos', null)));
     $this->getJson('/following/videos/more?cursor=30')->assertStatus(503);
+});
+
+/** Twitch's answer for the clips of one channel. */
+function usersClipsAnswer(int $count): array
+{
+    $node = json_decode(file_get_contents(base_path('tests/Fixtures/twitch/gql/channel_clips.json')), true)['data']['user']['clips']['edges'][0]['node'];
+
+    return ['data' => ['users' => [['clips' => ['edges' => array_map(fn (int $i) => ['node' => ['id' => (string) $i] + $node], range(1, $count))]]]]];
+}
+
+test('clips tab defers the clips of this accounts channels', function (string $query, string $period, string $sent) {
+    TrackedChannel::factory()->create(['user_login' => 'shroud']);
+    TrackedChannel::factory()->create(['user_login' => 'someoneelse', 'owner_id' => User::factory()->create()->id]);
+    Http::fake(['gql.twitch.tv/*' => Http::response(usersClipsAnswer(3))]);
+
+    $this->get('/following/clips'.$query)->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('FollowingClips')
+            ->where('period', $period)
+            ->where('hasChannels', true)
+            ->missing('clips')
+            ->loadDeferredProps(function ($reload) {
+                $reload->has('clips.items', 3);
+                expect($reload->toArray()['props']['clips']['items'][0]['thumbnail_url'])->toStartWith('/relay/img/');
+                assertNoThirdPartyImageUrls($reload->toArray()['props']);
+            }));
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => $r['variables']['logins'] === ['shroud'] && $r['variables']['period'] === $sent);
+})->with([
+    ['', 'week', 'LAST_WEEK'],
+    ['?period=all', 'all', 'ALL_TIME'],
+    ['?period=bogus', 'week', 'LAST_WEEK'],
+]);
+
+test('clips tab without channels sends no request', function () {
+    Http::fake();
+
+    $this->get('/following/clips')->assertOk()
+        ->assertInertia(fn ($page) => $page->where('hasChannels', false)
+            ->loadDeferredProps(fn ($reload) => $reload->where('clips.items', [])));
+    Http::assertNothingSent();
+});
+
+test('more clips returns the next slice', function () {
+    TrackedChannel::factory()->create(['user_login' => 'shroud']);
+    Http::fake(['gql.twitch.tv/*' => Http::response(usersClipsAnswer(40))]);
+
+    $response = $this->getJson('/following/clips/more?cursor=30&period=day')->assertOk()->assertJsonCount(10, 'items')->assertJsonPath('cursor', null);
+    assertNoThirdPartyImageUrls($response->json());
+});
+
+test('clips tab degrades when twitch is unavailable', function () {
+    TrackedChannel::factory()->create(['user_login' => 'shroud']);
+    Http::fake(['gql.twitch.tv/*' => Http::response('boom', 500)]);
+
+    $this->get('/following/clips')->assertOk()
+        ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload->where('clips', null)));
+    $this->getJson('/following/clips/more?cursor=30')->assertStatus(503);
 });
 
 test('the Live tab says when an account follows nothing yet', function () {

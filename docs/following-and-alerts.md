@@ -29,6 +29,7 @@ The channel appears under **Following → Live** whenever it is live, whatever i
 |-----|---------------|
 | **Live** | Your followed channels that are live, and past broadcasts you can continue watching |
 | **Videos** | Their newest past broadcasts, highlights and uploads |
+| **Clips** | Their most viewed clips of a day, week, month or all time, up to 10 of each channel |
 | **Categories** | Your followed categories with their matching streams. **All categories** lists every stream StreamRadar keeps for you, with sorting, grouping and filtering |
 | **Channels** | The channels you follow |
 

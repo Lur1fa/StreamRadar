@@ -20,7 +20,7 @@ test('history filters by a known type', function () {
 
 test('loading more without a place to start from is refused', function (string $uri) {
     $this->getJson($uri)->assertStatus(422)->assertJsonValidationErrors('cursor');
-})->with(['/browse/more', '/category/chess/more', '/category/chess/clips', '/search/more?section=channels&q=a', '/channel/someone/videos', '/channel/someone/clips', '/following/videos/more']);
+})->with(['/browse/more', '/category/chess/more', '/category/chess/clips', '/search/more?section=channels&q=a', '/channel/someone/videos', '/channel/someone/clips', '/following/videos/more', '/following/clips/more']);
 
 test('a tag longer than Twitch allows is left out', function () {
     $this->mock(TwitchGqlService::class)->shouldReceive('topStreams')->with(['de'], [])->andReturn([]);

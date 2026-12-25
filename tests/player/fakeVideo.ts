@@ -35,8 +35,8 @@ export function m3u8(route: Route, lines: string[]) {
 export function master(route: Route, bandwidth = 400_000, heights = [90], sound = false) {
     const folder = new URL(route.request().url()).pathname.replace(/[^/]*$/, '');
     return m3u8(route, [
-        ...heights.flatMap((height) => [
-            `#EXT-X-STREAM-INF:BANDWIDTH=${bandwidth},CODECS="avc1.42D00B",RESOLUTION=${height * 16 / 9}x${height},FRAME-RATE=30.000`,
+        ...heights.flatMap((height, i) => [
+            `#EXT-X-STREAM-INF:BANDWIDTH=${bandwidth - i},CODECS="avc1.42D00B",RESOLUTION=${height * 16 / 9}x${height},FRAME-RATE=30.000`,
             `${folder}720p30.m3u8?${height}`,
         ]),
         ...(sound ? ['#EXT-X-STREAM-INF:BANDWIDTH=160000,CODECS="mp4a.40.2",NAME="audio_only"', `${folder}audio_only.m3u8`] : []),

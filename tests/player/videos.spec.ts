@@ -174,6 +174,40 @@ test('sound only goes on in the same place, also in a paused past broadcast', as
     await expect(page.getByText('Loading video')).toHaveCount(0);
     await expect.poll(() => currentTime(page)).toBeCloseTo(paused, 0);
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+
+    await page.getByRole('slider', { name: 'Seek' }).press('Home');
+    await expect.poll(() => currentTime(page)).toBe(0);
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.getByRole('menuitemradio', { name: 'Sound only' }).click();
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
+    expect(await currentTime(page)).toBeLessThan(1);
+});
+
+test('sound only is the last quality, with a picture and without', async ({ page }) => {
+    const recording = new FakeRecording();
+    recording.qualities = [360, 90];
+    recording.sound = true;
+    await recording.serve(page);
+    await page.goto('/?video=0');
+    await expectPlaying(page);
+
+    const entries = ['Auto', '360p', '90p', 'Sound only'];
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await expect(page.getByRole('menuitemradio')).toHaveText(entries);
+    await page.getByRole('menuitemradio', { name: 'Sound only' }).click();
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await expect(page.getByRole('menuitemradio')).toHaveText(entries);
+});
+
+test('a stream with nothing but sound says so', async ({ page }) => {
+    const recording = new FakeRecording();
+    recording.qualities = [];
+    recording.sound = true;
+    await recording.serve(page);
+    await page.goto('/?video=0');
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
+    await expectPlaying(page);
 });
 
 test('a clip goes on in the same place in another quality', async ({ page }) => {

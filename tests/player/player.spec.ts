@@ -307,3 +307,15 @@ test('the window with the picture closes with its player', async ({ page }) => {
     await page.getByRole('button', { name: 'Leave' }).click();
     await expect.poll(() => page.evaluate(() => document.pictureInPictureElement)).toBeNull();
 });
+
+test('a narrow player offers picture-in-picture in the quality menu', async ({ page }) => {
+    await open(page, new FakeChannel(), '/?width=340');
+    await expectPlaying(page);
+    await expect(page.getByRole('button', { name: 'Picture-in-picture' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.keyboard.press('End');
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Picture-in-picture' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => document.pictureInPictureElement?.tagName)).toBe('VIDEO');
+});

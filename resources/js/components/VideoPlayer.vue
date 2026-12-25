@@ -688,6 +688,7 @@ useElementHeight(controls, controlsHeight);
 /** How much of the picture the controls cover, in px. */
 const covered = computed(() => (controlsShown.value || controlsFocused.value ? controlsHeight.value : 0));
 const pip = reactive(usePictureInPicture(video));
+const offersPip = computed(() => pip.available && playingLevel.value?.label !== SOUND_ONLY_LABEL);
 const captions = reactive(useCaptions(video, () => (video.value ? covered.value / video.value.offsetHeight : 0)));
 
 /** An unassigned button keeps the browser's own behaviour (the context menu, middle-click scrolling). */
@@ -1147,9 +1148,19 @@ onBeforeUnmount(() => {
                             @click="toggleStats"
                         >Video stats</button>
                     </li>
+                    <!-- Where the buttons have no room for it. -->
+                    <li v-if="offersPip" class="@min-[24rem]:hidden">
+                        <button
+                            type="button"
+                            role="menuitemcheckbox"
+                            :aria-checked="pip.open"
+                            :class="['block w-full px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800', pip.open && 'text-purple-400 font-semibold']"
+                            @click="closeMenu(); pip.toggle()"
+                        >Picture-in-picture</button>
+                    </li>
                 </ul>
             </div>
-            <PlayerTooltip v-if="pip.available && selectedLevel !== SOUND_ONLY" v-slot="{ describedby }" class="@max-[24rem]:hidden" :text="pip.open ? 'Exit picture-in-picture' : 'Picture-in-picture'">
+            <PlayerTooltip v-if="offersPip" v-slot="{ describedby }" class="@max-[24rem]:hidden" :text="pip.open ? 'Exit picture-in-picture' : 'Picture-in-picture'">
                 <button type="button" class="p-1 hover:text-purple-300" aria-label="Picture-in-picture" :aria-describedby="describedby" :aria-pressed="pip.open" @click="pip.toggle">
                     <PictureInPicture2 class="w-5 h-5" />
                 </button>

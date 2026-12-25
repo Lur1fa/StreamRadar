@@ -49,7 +49,7 @@ The keys K, M, F, < and > can be turned off under **Settings → Player**.
 
 The quality menu also has a **Video stats** panel with resolution, bitrate, buffer, latency, dropped frames and source. A captions button appears when the broadcaster sends captions.
 
-**Picture-in-picture** shows the video in a window of its own above other windows. Firefox has its own button for it on the picture, so the player shows none there. It is also missing in very narrow players.
+**Picture-in-picture** shows the video in a window of its own above other windows. Firefox has its own button for it on the picture, so the player shows none there. In very narrow players it is in the quality menu.
 
 ## Rewinding a live stream
 

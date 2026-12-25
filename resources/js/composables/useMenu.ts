@@ -1,7 +1,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
 export function menuItems(panel: HTMLElement | null): HTMLElement[] {
-    return Array.from(panel?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]') ?? []);
+    return Array.from(panel?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]') ?? []).filter((item) => item.checkVisibility());
 }
 
 /** Arrow keys, Home and End in an open menu. Returns whether the key was one of them. */

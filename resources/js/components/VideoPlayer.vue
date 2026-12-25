@@ -1223,7 +1223,7 @@ onBeforeUnmount(() => {
                             <ChevronLeft class="w-4 h-4 shrink-0" aria-hidden="true" />{{ submenu.name }}
                         </button>
                     </li>
-                    <li v-for="choice in submenu.choices" :key="choice.label">
+                    <li v-for="(choice, i) in submenu.choices" :key="i">
                         <button
                             type="button"
                             role="menuitemradio"

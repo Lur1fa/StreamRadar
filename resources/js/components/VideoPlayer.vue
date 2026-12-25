@@ -688,7 +688,7 @@ useElementHeight(controls, controlsHeight);
 const covered = computed(() => (controlsShown.value || controlsFocused.value ? controlsHeight.value : 0));
 const pip = reactive(usePictureInPicture(video, () => showHint('No picture to show yet')));
 /** While it loads, the chosen quality tells whether there will be a picture. */
-const offersPip = computed(() => pip.available && (playingLevel.value ?? wantedQuality.value)?.label !== SOUND_ONLY_LABEL);
+const offersPip = computed(() => pip.available && (!!props.clip || (playingLevel.value ?? wantedQuality.value)?.label !== SOUND_ONLY_LABEL));
 const captions = reactive(useCaptions(video, () => (video.value ? covered.value / video.value.offsetHeight : 0)));
 
 /** An unassigned button keeps the browser's own behaviour (the context menu, middle-click scrolling). */

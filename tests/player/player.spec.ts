@@ -308,7 +308,7 @@ test('the picture opens in a window of its own, and sound only closes it', async
 });
 
 test('the window with the picture closes when the recording has the sound alone and the stream has not', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('sr.player.quality', JSON.stringify({ label: 'Sound only', height: 0, fps: 0 })));
+    await rememberSoundOnly(page);
     const channel = new FakeChannel();
     await open(page, channel);
     await expectPlaying(page);

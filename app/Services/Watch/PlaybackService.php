@@ -152,7 +152,7 @@ class PlaybackService
             } catch (PlaybackForbidden $e) {
                 $firstRefusal ??= $e;
                 if ($source === PlayerTypes::FINAL) {
-                    return $this->standIn($login, $standIn, $firstRefusal, $refused);
+                    return $this->standIn($login, $standIn, $standIn === null ? $firstRefusal : $e, $refused);
                 }
                 $refused[$source] = Redactor::message($e->getMessage());
             } catch (TwitchUnavailable $e) {

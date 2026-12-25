@@ -1187,6 +1187,9 @@ test('the log says why the last type is replaced during a break', function (Clos
     'refused, with an older session' => [function () {
         $this->tokenForbidden['site/web'] = 'closed';
     }, 'was refused (closed)'],
+    'refused, like the type before it' => [function () {
+        $this->tokenForbidden = ['frontpage/ios' => 'other', 'site/web' => 'closed'];
+    }, 'was refused (closed)'],
     'refused, with a broken older session' => [function () {
         $this->tokenForbidden['site/web'] = 'closed';
         $this->playlistFail['frontpage/ios'] = 99;

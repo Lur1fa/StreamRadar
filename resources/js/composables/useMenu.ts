@@ -4,8 +4,9 @@ export function menuItems(panel: HTMLElement | null): HTMLElement[] {
     return Array.from(panel?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]') ?? []).filter((item) => item.getClientRects().length > 0);
 }
 
-/** Arrow keys, Home and End in an open menu. Returns whether the key was one of them. */
+/** Arrow keys, Home and End in an open menu, unless a modifier makes them the browser's. Returns whether the key was one of them. */
 export function moveInMenu(event: KeyboardEvent, panel: HTMLElement | null): boolean {
+    if (event.altKey || event.ctrlKey || event.metaKey) return false;
     const list = menuItems(panel);
     const i = list.indexOf(document.activeElement as HTMLElement);
     const to = { ArrowDown: (i + 1) % list.length, ArrowUp: (Math.max(i, 0) - 1 + list.length) % list.length, Home: 0, End: list.length - 1 }[event.key];

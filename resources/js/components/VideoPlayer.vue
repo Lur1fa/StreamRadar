@@ -491,7 +491,6 @@ async function closeStats() {
 }
 
 function setQuality(index: number) {
-    if (index === SOUND_ONLY) pip.close();
     selectedLevel.value = index;
     if (props.clip) {
         // For this clip only: streams keep their Auto.
@@ -869,6 +868,7 @@ const levelMode = computed(() => {
 });
 
 const soundOnly = computed(() => playingLevel.value?.label === SOUND_ONLY_LABEL && !loading.value && !failed.value);
+watch(soundOnly, (on) => { if (on) pip.close(); });
 const waitsForAds = computed(() => adBreak.value !== null && loading.value && !failed.value);
 /** Said once, unlike the seconds in the notice. */
 const loadingStatus = computed(() => (!loading.value || failed.value ? '' : waitsForAds.value ? 'Ad break' : 'Loading video'));

@@ -295,7 +295,7 @@ test('the picture opens in a window of its own, and sound only closes it', async
     await choose(page, 'Sound only');
     await expect(page.locator('[data-sound-only]')).toBeVisible();
     await expect(button).toHaveCount(0);
-    expect(await page.evaluate(() => document.pictureInPictureElement)).toBeNull();
+    await expect.poll(() => page.evaluate(() => document.pictureInPictureElement)).toBeNull();
 
     let answer = () => {};
     const waits = new Promise<void>((resolve) => { answer = resolve; });
@@ -305,6 +305,20 @@ test('the picture opens in a window of its own, and sound only closes it', async
     await expect(button).toHaveCount(0);
     answer();
     await expect(page.locator('[data-sound-only]')).toBeVisible();
+});
+
+test('the window with the picture closes when the recording has the sound alone and the stream has not', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('sr.player.quality', JSON.stringify({ label: 'Sound only', height: 0, fps: 0 })));
+    const channel = new FakeChannel();
+    await open(page, channel);
+    await expectPlaying(page);
+    await page.getByRole('button', { name: 'Picture-in-picture' }).click();
+    await expect.poll(() => page.evaluate(() => document.pictureInPictureElement?.tagName)).toBe('VIDEO');
+
+    channel.sound = true;
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.pictureInPictureElement)).toBeNull();
 });
 
 test('without a picture, the button for its window says so', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { dateLocale } from './dateLocale.ts';
 import type { ScheduleSegment } from '@/types';
 
 export interface ScheduleDay<T> {
@@ -7,7 +8,7 @@ export interface ScheduleDay<T> {
 }
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
-const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+const dayFormat = new Intl.DateTimeFormat(dateLocale, { weekday: 'long', month: 'long', day: 'numeric' });
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 

@@ -17,6 +17,7 @@ import { useSettingsErrors } from '@/composables/useSettingsErrors';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useChipInput } from '@/composables/useChipInput';
 import { parseJson, requestErrorMessage } from '@/utils';
+import { dateLocale } from '@/utils/dateLocale';
 import { getJson, postJson } from '@/utils/getJson';
 import { errorFor } from '@/utils/errors';
 import { languageName } from '@/utils/languages';
@@ -154,7 +155,7 @@ const nextSyncLabel = computed(() => {
 function formatWhen(iso: string | null | undefined): string {
     if (!iso) return 'Never';
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString(dateLocale, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 const sections = [

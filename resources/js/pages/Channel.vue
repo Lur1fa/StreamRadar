@@ -24,6 +24,7 @@ import { usePrefs } from '@/composables/usePrefs';
 import { formatUptime } from '@/utils/format';
 import { clipPeriods, countLabel, relativeTime, categoryUrl, channelUrl, videoTypes } from '@/utils';
 import { formatTimestamp } from '@/utils/chatFormat';
+import { dateLocale } from '@/utils/dateLocale';
 import { clock } from '@/utils/seekBar';
 import { getJson } from '@/utils/getJson';
 import type { RequestPayload } from '@inertiajs/core';
@@ -142,7 +143,7 @@ const startedLabel = computed(() => {
     const date = new Date(started);
     const time = formatTimestamp(date.getTime(), chatPrefs.value?.timestamp_format ?? 'locale', false);
     const today = date.toDateString() === new Date(now.value).toDateString();
-    return `Started at ${time}${today ? '' : `, ${date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}`}`;
+    return `Started at ${time}${today ? '' : `, ${date.toLocaleDateString(dateLocale, { day: 'numeric', month: 'long' })}`}`;
 });
 
 // Schedule shows once About says there is one (or when it was opened directly).

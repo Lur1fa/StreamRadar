@@ -838,13 +838,15 @@ function stepStream(seconds: number) {
     seekTo(position.value + seconds);
 }
 
+const playingLevel = computed(() => levels.value.find((l) => l.index === (selectedLevel.value === AUTO ? activeLevel.value : selectedLevel.value)));
+
 /** "Auto (720p60)" or the chosen level's label, for the stats panel. */
 const levelMode = computed(() => {
-    const current = levels.value.find((l) => l.index === (selectedLevel.value === AUTO ? activeLevel.value : selectedLevel.value));
-    return selectedLevel.value === AUTO ? (current ? `Auto (${current.label})` : 'Auto') : (current?.label ?? 'Auto');
+    const label = playingLevel.value?.label;
+    return selectedLevel.value === AUTO ? (label ? `Auto (${label})` : 'Auto') : (label ?? 'Auto');
 });
 
-const soundOnly = computed(() => selectedLevel.value === SOUND_ONLY && !loading.value && !failed.value);
+const soundOnly = computed(() => playingLevel.value?.label === SOUND_ONLY_LABEL && !loading.value && !failed.value);
 const waitsForAds = computed(() => adBreak.value !== null && loading.value && !failed.value);
 /** Said once, unlike the seconds in the notice. */
 const loadingStatus = computed(() => (!loading.value || failed.value ? '' : waitsForAds.value ? 'Ad break' : 'Loading video'));

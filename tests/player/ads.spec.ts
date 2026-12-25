@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { FakeChannel } from './fakeChannel';
 import { FakeRecording } from './fakeVideo';
-import { expectPlaying } from './playback';
+import { expectPlaying, rememberSoundOnly } from './playback';
 
 test('a stream goes on by itself after an ad break', async ({ page }) => {
     test.setTimeout(60_000);
@@ -41,6 +41,24 @@ test('a stream opened during an ad break starts after it', async ({ page }) => {
 
     await expectPlaying(page);
     await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('the sound alone, opened during a long ad break, starts after it', async ({ page }) => {
+    test.setTimeout(90_000);
+    await rememberSoundOnly(page);
+    const channel = new FakeChannel(0);
+    channel.sound = true;
+    channel.startAds();
+    await channel.serve(page);
+    await page.goto('/');
+    // More starts than the player makes after other failures.
+    await expect.poll(() => channel.masterRequests, { timeout: 60_000 }).toBeGreaterThan(7);
+    await expect(page.getByText('Ad break, back in about')).toBeVisible();
+
+    channel.endAds();
+
+    await expectPlaying(page);
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
 });
 
 /** As browsers do before the first click. */

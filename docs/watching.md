@@ -43,7 +43,9 @@ Chat is to the right of the player in windows from 1024 pixels width on, and fro
 
 The keys K, M, F, < and > can be turned off under **Settings → Player**.
 
-The quality menu has a **Video stats** panel with resolution, bitrate, buffer, latency, dropped frames and source. A captions button appears when the broadcaster sends captions.
+**Sound only** in the quality menu loads a live stream or past broadcast without its picture. The browser remembers it like any other quality.
+
+The quality menu also has a **Video stats** panel with resolution, bitrate, buffer, latency, dropped frames and source. A captions button appears when the broadcaster sends captions.
 
 ## Rewinding a live stream
 
@@ -94,6 +96,7 @@ All video passes through your server: in from Twitch, and out to each viewer. As
 
 | Quality | Each way, per viewer |
 |---------|----------------------|
+| Sound only | 0.2 Mbit/s |
 | 720p60 | 3.4 Mbit/s |
 | 1080p60 | 8.5 Mbit/s |
 

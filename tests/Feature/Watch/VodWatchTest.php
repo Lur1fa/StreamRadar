@@ -75,7 +75,7 @@ test('the master lists StreamRadar URLs and sets the relay cookie', function () 
         parse_str((string) parse_url($r->url(), PHP_URL_QUERY), $q);
 
         return str_starts_with($r->url(), 'https://usher.ttvnw.net/vod/v2/2958742009.m3u8?')
-            && $q['allow_source'] === 'true' && ! empty($q['sig']) && ! empty($q['token']) && isset($q['p']);
+            && $q['allow_source'] === 'true' && $q['allow_audio_only'] === 'true' && ! empty($q['sig']) && ! empty($q['token']) && isset($q['p']);
     });
 });
 

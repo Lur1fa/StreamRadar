@@ -193,6 +193,7 @@ class CaptureTwitchFixturesCommand extends Command
             'sig' => $token['signature'],
             'token' => $token['value'],
             'allow_source' => 'true',
+            'allow_audio_only' => 'true',
         ])->throw()->body();
         $this->saveText("{$out}/hls/vod_master.m3u8", $master);
         $this->line('hls/vod_master.m3u8');

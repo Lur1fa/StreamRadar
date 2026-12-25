@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FakeChannel } from './fakeChannel';
-import { currentTime, expectPlaying } from './playback';
+import { choose, currentTime, expectPlaying, rememberSoundOnly } from './playback';
 
 async function open(page: Page, channel: FakeChannel) {
     await channel.serve(page);
@@ -203,4 +203,75 @@ test('the page is loaded again when a restart finds that the session has ended',
     channel.playlistStatus = 403;
 
     await page.waitForEvent('load', { timeout: 15_000 });
+});
+
+/** The addresses of the picture and sound files asked for from now on. */
+function files(page: Page): string[] {
+    const asked: string[] = [];
+    page.on('request', (request) => {
+        const path = new URL(request.url()).pathname;
+        if (/^\/(video|sound)\//.test(path)) asked.push(path);
+    });
+    return asked;
+}
+
+test('sound only loads no picture, also while rewound and in the next stream, until a quality is chosen', async ({ page }) => {
+    const channel = new FakeChannel();
+    channel.sound = true;
+    await open(page, channel);
+    await expectPlaying(page);
+
+    await choose(page, 'Sound only');
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
+    const asked = files(page);
+    await expectPlaying(page);
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByRole('button', { name: 'Go live' })).toBeVisible();
+    await expectPlaying(page);
+    await page.reload();
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
+    await expectPlaying(page);
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.filter((path) => path.startsWith('/video/'))).toEqual([]);
+
+    await choose(page, '90p');
+    await expect(page.locator('[data-sound-only]')).toHaveCount(0);
+    await expectPlaying(page);
+    expect(asked.at(-1)).toMatch(/^\/video\//);
+});
+
+test('a quality chosen while the sound loads, or after it failed, brings the picture back', async ({ page }) => {
+    test.setTimeout(60_000);
+    const channel = new FakeChannel();
+    channel.sound = true;
+    await open(page, channel);
+    await expectPlaying(page);
+
+    let answer = () => {};
+    const waits = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/watch/live/test/audio_only.m3u8', async (route) => { await waits; await route.fallback(); });
+    await choose(page, 'Sound only');
+    await expect(page.getByText('Loading video')).toHaveCount(1);
+    await choose(page, 'Auto');
+    answer();
+    await expectPlaying(page);
+    await expect(page.locator('[data-sound-only]')).toHaveCount(0);
+
+    await page.route('**/watch/live/test/audio_only.m3u8', (route) => route.fulfill({ status: 404 }));
+    await choose(page, 'Sound only');
+    await expect(page.getByRole('alert')).toBeVisible({ timeout: 45_000 });
+    await choose(page, 'Auto');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expectPlaying(page);
+});
+
+test('a stream without the sound alone plays its lowest quality instead', async ({ page }) => {
+    await rememberSoundOnly(page);
+    await open(page, new FakeChannel());
+    await expectPlaying(page);
+
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await expect(page.getByRole('menuitemradio', { name: '90p' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('menuitemradio', { name: 'Sound only' })).toHaveCount(0);
 });

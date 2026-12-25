@@ -116,7 +116,7 @@ const saved = readStored<{ volume?: number; muted?: boolean }>('sr.player.volume
 const volume = ref(typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1);
 const muted = ref(saved.muted === true);
 const savedQuality = readStored<unknown>('sr.player.quality', null);
-let wantedQuality: Quality | null = isQuality(savedQuality) ? savedQuality : null; // null is Auto
+const wantedQuality = shallowRef<Quality | null>(isQuality(savedQuality) ? savedQuality : null); // null is Auto
 
 let clipUrls: string[] = []; // by level index
 let loadsSound = false; // the stream of the sound alone, which hls.js can't change to a picture
@@ -220,7 +220,7 @@ async function start() {
         const instance = new HlsLib({ enableWorker: true, lowLatencyMode: false, liveSyncDurationCount: 3, startPosition });
         hls.value = instance;
         let returning = false;
-        const wantsSound = wantedQuality?.label === SOUND_ONLY_LABEL;
+        const wantsSound = wantedQuality.value?.label === SOUND_ONLY_LABEL;
         // Next to a picture hls.js never offers the sound alone, so it is loaded as a stream of its own.
         const soundUrl = wantsSound ? master.soundUrl : null;
         const soundOption = master.soundUrl ? [{ index: SOUND_ONLY, label: SOUND_ONLY_LABEL, height: 0, fps: 0 }] : [];
@@ -238,7 +238,7 @@ async function start() {
                 .map(({ bitrate: _, ...option }) => option);
             // Set before hls.js loads its first segment, so playback starts in this quality.
             // Without the sound alone, the lowest quality comes closest.
-            selectedLevel.value = wantsSound ? (pictures.at(-1)?.index ?? AUTO) : matchLevel(pictures, wantedQuality);
+            selectedLevel.value = wantsSound ? (pictures.at(-1)?.index ?? AUTO) : matchLevel(pictures, wantedQuality.value);
             levels.value = [...pictures, ...soundOption];
             if (selectedLevel.value !== AUTO) instance.loadLevel = selectedLevel.value;
             if (wantsPlay) play();
@@ -319,7 +319,7 @@ async function startClip(isCurrent: () => boolean, position: number) {
     if (!isCurrent()) return;
     clipUrls = files.map((file) => file.url);
     levels.value = files.map(clipLevel);
-    selectedLevel.value = Math.max(0, matchLevel(levels.value, wantedQuality)); // no Auto: the best comes first
+    selectedLevel.value = Math.max(0, matchLevel(levels.value, wantedQuality.value)); // no Auto: the best comes first
     playClip(position);
 }
 
@@ -501,8 +501,8 @@ function setQuality(index: number) {
         return;
     }
     const level = levels.value.find((l) => l.index === index);
-    wantedQuality = level ? { label: level.label, height: level.height, fps: level.fps } : null;
-    writeStored('sr.player.quality', wantedQuality);
+    wantedQuality.value = level ? { label: level.label, height: level.height, fps: level.fps } : null;
+    writeStored('sr.player.quality', wantedQuality.value);
     closeMenu();
     if (failed.value) retry();
     else if ((index === SOUND_ONLY) !== loadsSound) start();
@@ -687,8 +687,9 @@ const controlsHeight = ref(0);
 useElementHeight(controls, controlsHeight);
 /** How much of the picture the controls cover, in px. */
 const covered = computed(() => (controlsShown.value || controlsFocused.value ? controlsHeight.value : 0));
-const pip = reactive(usePictureInPicture(video));
-const offersPip = computed(() => pip.available && playingLevel.value?.label !== SOUND_ONLY_LABEL);
+const pip = reactive(usePictureInPicture(video, () => showHint('No picture to show yet')));
+/** While it loads, the chosen quality tells whether there will be a picture. */
+const offersPip = computed(() => pip.available && (playingLevel.value ?? wantedQuality.value)?.label !== SOUND_ONLY_LABEL);
 const captions = reactive(useCaptions(video, () => (video.value ? covered.value / video.value.offsetHeight : 0)));
 
 /** An unassigned button keeps the browser's own behaviour (the context menu, middle-click scrolling). */

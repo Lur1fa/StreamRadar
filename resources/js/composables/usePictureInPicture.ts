@@ -1,7 +1,10 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
 
-/** The picture in a window of its own, above other windows. Firefox has no way to ask for it, but a button of its own. */
-export function usePictureInPicture(video: Ref<HTMLVideoElement | null>) {
+/**
+ * The picture in a window of its own, above other windows. Firefox has no way to ask for it, but a button of its own.
+ * The browser refuses as long as there is no picture.
+ */
+export function usePictureInPicture(video: Ref<HTMLVideoElement | null>, onRefused: () => void) {
     const available = ref(false);
     const open = ref(false);
 
@@ -13,7 +16,7 @@ export function usePictureInPicture(video: Ref<HTMLVideoElement | null>) {
 
     function toggle() {
         if (open.value) close();
-        else video.value?.requestPictureInPicture().catch(() => {}); // nothing has loaded yet
+        else video.value?.requestPictureInPicture().catch(onRefused);
     }
 
     onMounted(() => {

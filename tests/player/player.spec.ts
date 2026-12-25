@@ -296,6 +296,23 @@ test('the picture opens in a window of its own, and sound only closes it', async
     await expect(page.locator('[data-sound-only]')).toBeVisible();
     await expect(button).toHaveCount(0);
     expect(await page.evaluate(() => document.pictureInPictureElement)).toBeNull();
+
+    let answer = () => {};
+    const waits = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/watch/live/test/audio_only.m3u8', async (route) => { await waits; await route.fallback(); });
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Quality' })).toHaveCount(1);
+    await expect(button).toHaveCount(0);
+    answer();
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
+});
+
+test('without a picture, the button for its window says so', async ({ page }) => {
+    const channel = new FakeChannel();
+    channel.playlistStatus = 503;
+    await open(page, channel);
+    await page.getByRole('button', { name: 'Picture-in-picture' }).click();
+    await expect(page.getByText('No picture to show yet')).toBeVisible();
 });
 
 test('the window with the picture closes with its player', async ({ page }) => {

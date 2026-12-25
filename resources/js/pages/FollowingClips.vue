@@ -31,7 +31,7 @@ const { items, loading, failed, done, loadMore } = usePagedList<ClipItem>(
 const now = useNow();
 
 function setPeriod(period: string) {
-    router.get('/following/clips', period === 'week' ? {} : { period }, { replace: true, preserveScroll: true, preserveState: true });
+    router.get('/following/clips', { period }, { replace: true, preserveScroll: true, preserveState: true });
 }
 
 function retry() {

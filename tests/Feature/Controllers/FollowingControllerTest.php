@@ -295,6 +295,7 @@ test('more clips returns the next slice', function () {
     Http::fake(['gql.twitch.tv/*' => Http::response(usersClipsAnswer(40))]);
 
     $response = $this->getJson('/following/clips/more?cursor=30&period=day')->assertOk()->assertJsonCount(10, 'items')->assertJsonPath('cursor', null);
+    Http::assertSent(fn ($r) => $r['variables']['period'] === 'LAST_DAY');
     assertNoThirdPartyImageUrls($response->json());
 });
 

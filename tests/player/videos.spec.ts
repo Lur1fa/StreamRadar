@@ -90,6 +90,39 @@ test('a quality menu with very large text shows at least a whole entry', async (
     expect((await menu.boundingBox())!.height).toBeGreaterThan(entry.height);
 });
 
+test('the settings can be read with very large text in a narrow player', async ({ page }) => {
+    const recording = new FakeRecording();
+    recording.qualities = TEN_ENTRIES;
+    await recording.serve(page);
+    await page.goto('/?video=0&width=358');
+    await page.addStyleTag({ content: 'html { font-size: 200% }' });
+    await expectPlaying(page);
+    for (const name of ['Quality', 'Playback speed', 'Sleep timer']) {
+        await openSettings(page, name);
+        await expectInside(page.getByRole('menu', { name }), page.locator('[data-player-container]'));
+        await page.keyboard.press('Escape');
+    }
+});
+
+test('the way back from a setting stays in sight, and a double click chooses nothing', async ({ page }) => {
+    const recording = new FakeRecording();
+    recording.qualities = TEN_ENTRIES;
+    await recording.serve(page);
+    await page.goto('/?video=0&width=358');
+    await expectPlaying(page);
+    await choose(page, '360p');
+
+    await openSettings(page, 'Quality');
+    const back = page.getByRole('menuitem', { name: 'Quality, back to all settings' });
+    await expect(page.getByRole('menuitemradio', { name: '360p' })).toBeFocused();
+    await expectInside(back, page.getByRole('menu', { name: 'Quality' }));
+    await back.click();
+
+    await page.getByRole('menuitem', { name: 'Playback speed' }).dblclick();
+    await expect(page.getByRole('menu', { name: 'Playback speed' })).toBeVisible();
+    await expect(page.getByRole('menuitemradio', { name: 'Normal' })).toHaveAttribute('aria-checked', 'true');
+});
+
 test('a long quality menu fits on the screen of a phone in fullscreen', async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 360 });
     const recording = new FakeRecording();

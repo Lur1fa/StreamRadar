@@ -1131,7 +1131,7 @@ onBeforeUnmount(() => {
                     ><span :class="['h-2 w-2 rounded-full', canGoLive ? 'bg-zinc-500' : 'bg-red-500']" aria-hidden="true"></span>{{ canGoLive ? 'Go live' : 'LIVE' }}</button>
                 </template>
             </div>
-            <div class="flex items-center gap-2 @max-[28rem]:gap-1 @max-[18rem]:gap-0">
+            <div class="relative flex items-center gap-2 @max-[28rem]:gap-1 @max-[18rem]:gap-0">
             <PlayerTooltip v-slot="{ describedby }" :text="playing ? 'Pause' : 'Play'" :shortcut="SHORTCUTS.play">
                 <button type="button" class="p-1 hover:text-purple-300" :aria-label="playing ? 'Pause' : 'Play'" :aria-describedby="describedby" @click="togglePlay">
                     <Pause v-if="playing" class="w-5 h-5" />
@@ -1190,13 +1190,14 @@ onBeforeUnmount(() => {
                     <CaptionsOff v-else class="w-5 h-5" />
                 </button>
             </PlayerTooltip>
-            <div class="relative flex">
+            <!-- In a narrow player, its menus take their place from the whole row. -->
+            <div class="relative flex @max-[24rem]:static">
                 <PlayerTooltip v-slot="{ describedby }" text="Settings" :disabled="settingsOpen">
                     <button ref="settingsButton" type="button" class="p-1 hover:text-purple-300" aria-label="Settings" :aria-describedby="describedby" :aria-expanded="settingsOpen" aria-haspopup="menu" @click="settingsOpen ? closeMenu() : toggleMenu('settings')">
                         <Settings class="w-5 h-5" />
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'settings'" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-64 @max-[24rem]:-right-16']" role="menu" aria-label="Settings">
+                <ul v-if="menu === 'settings'" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-64 @max-[24rem]:max-w-full']" role="menu" aria-label="Settings">
                     <li v-for="item in submenus" :key="item.id">
                         <button type="button" role="menuitem" aria-haspopup="menu" :data-submenu="item.id" class="flex w-full items-center gap-1 px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800" @click="toggleMenu(item.id)">
                             <span class="flex-1">{{ item.name }}</span>
@@ -1224,20 +1225,22 @@ onBeforeUnmount(() => {
                         </button>
                     </li>
                 </ul>
-                <ul v-if="submenu" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-64 @max-[24rem]:-right-16']" role="menu" :aria-label="submenu.name">
-                    <li>
+                <ul v-if="submenu" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-64 @max-[24rem]:max-w-full @min-[20rem]:scroll-pt-8']" role="menu" :aria-label="submenu.name">
+                    <!-- It stays in sight where there is room for more than itself. -->
+                    <li class="@min-[20rem]:sticky top-0 bg-zinc-900">
                         <button type="button" role="menuitem" :aria-label="`${submenu.name}, back to all settings`" class="flex w-full items-center gap-1 px-2 py-1.5 text-left font-semibold whitespace-nowrap hover:bg-zinc-800" @click="leaveSubmenu">
                             <ChevronLeft class="w-4 h-4 shrink-0" aria-hidden="true" />{{ submenu.name }}
                             <span v-if="submenu.keys" aria-hidden="true" class="ml-auto pr-1 font-normal text-zinc-400">{{ submenu.keys }}</span>
                         </button>
                     </li>
+                    <!-- The second click of a double click on the list would choose what lies under it. -->
                     <li v-for="(choice, i) in submenu.choices" :key="i">
                         <button
                             type="button"
                             role="menuitemradio"
                             :aria-checked="choice.chosen"
                             :class="['block w-full py-1.5 pl-7 pr-3 text-left tabular-nums whitespace-nowrap hover:bg-zinc-800', choice.chosen && 'text-purple-400 font-semibold']"
-                            @click="choice.choose"
+                            @click="$event.detail < 2 && choice.choose()"
                         >{{ choice.label }}</button>
                     </li>
                 </ul>

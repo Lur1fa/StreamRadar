@@ -26,7 +26,7 @@ import { initialWatch, nextStep } from '@/utils/latencyWatch';
 import { clickAction, wheelStep } from '@/utils/playerInput';
 import { startPosition as startPositionOf } from '@/utils/playerSession';
 import { AUTO, clipLevel, isQuality, matchLevel, readMaster, SOUND_ONLY, SOUND_ONLY_LABEL } from '@/utils/quality';
-import type { ClipFile, LevelOption, Quality } from '@/utils/quality';
+import type { ClipFile, LevelOption, Quality, Sound } from '@/utils/quality';
 import { behindLabel, LIVE_WITHIN, LONG_PAUSE_MS, momentLabel, steady } from '@/utils/rewind';
 import { chapterAt, clock, nextSpeed, spanAt, SPEEDS } from '@/utils/seekBar';
 import type { ClickAction } from '@/types';
@@ -119,7 +119,8 @@ const savedQuality = readStored<unknown>('sr.player.quality', null);
 const wantedQuality = shallowRef<Quality | null>(isQuality(savedQuality) ? savedQuality : null); // null is Auto
 
 let clipUrls: string[] = []; // by level index
-let loadsSound = false; // the stream of the sound alone, which hls.js can't change to a picture
+/** The sound alone, while its stream is loaded: hls.js can't change that to a picture. */
+const loadedSound = shallowRef<Sound | null>(null);
 let browserPlays = false; // a clip's file, or the playlist itself where hls.js can't run (iPhone)
 let timers: number[] = [];
 const scrubAt = ref<number | null>(null); // the seek thumb while it is dragged
@@ -222,11 +223,11 @@ async function start() {
         let returning = false;
         const wantsSound = wantedQuality.value?.label === SOUND_ONLY_LABEL;
         // Next to a picture hls.js never offers the sound alone, so it is loaded as a stream of its own.
-        const soundUrl = wantsSound ? master.soundUrl : null;
-        const soundOption = master.soundUrl ? [{ index: SOUND_ONLY, label: SOUND_ONLY_LABEL, height: 0, fps: 0 }] : [];
+        const sound = wantsSound ? master.sound : null;
+        const soundOption = master.sound ? [{ index: SOUND_ONLY, label: SOUND_ONLY_LABEL, height: 0, fps: 0 }] : [];
 
         instance.on(HlsLib.Events.MANIFEST_PARSED, () => {
-            if (soundUrl) {
+            if (sound) {
                 levels.value = [...master.qualities.map((quality, index) => ({ ...quality, index })), ...soundOption];
                 selectedLevel.value = SOUND_ONLY;
                 if (wantsPlay) play();
@@ -286,8 +287,8 @@ async function start() {
             }
         });
 
-        loadsSound = soundUrl !== null;
-        instance.loadSource(soundUrl ?? url);
+        loadedSound.value = sound;
+        instance.loadSource(sound?.url ?? url);
         instance.attachMedia(el);
     } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
         browserPlays = true;
@@ -505,8 +506,8 @@ function setQuality(index: number) {
     writeStored('sr.player.quality', wantedQuality.value);
     closeMenu();
     if (failed.value) retry();
-    else if ((index === SOUND_ONLY) !== loadsSound) start();
-    else if (hls.value && !loadsSound) hls.value.currentLevel = index;
+    else if ((index === SOUND_ONLY) !== (loadedSound.value !== null)) start();
+    else if (hls.value && !loadedSound.value) hls.value.currentLevel = index;
 }
 
 const menuPanel = ref<HTMLElement | null>(null);
@@ -1101,7 +1102,7 @@ onBeforeUnmount(() => {
                 class="flex shrink-0 items-center gap-2 self-end rounded-lg bg-zinc-900/95 px-3 py-1.5 text-sm @max-[28rem]:text-xs @max-[16rem]:px-2 @max-[16rem]:py-0.5 @max-[16rem]:leading-none font-medium text-white tabular-nums shadow-lg ring-1 ring-white/10 @min-[40rem]:absolute @min-[40rem]:top-3 @min-[40rem]:right-3 beside:[section:has(>[data-chat-expand])_&]:first:mt-11 beside:@min-[40rem]:[section:has(>[data-chat-expand])_&]:mt-11"
             ><Loader2 class="w-4 h-4 animate-spin" aria-hidden="true" />{{ adLabel(adBreak) }}</p>
 
-            <VideoStats v-if="showStats && !mini && !failed" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :latency="latency" @close="closeStats" />
+            <VideoStats v-if="showStats && !mini && !failed" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :sound="loadedSound" :latency="latency" @close="closeStats" />
         </div>
 
         <div v-if="failed" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">

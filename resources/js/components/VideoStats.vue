@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import type Hls from 'hls.js';
 import { X } from 'lucide-vue-next';
+import type { Sound } from '@/utils/quality';
 
 const props = defineProps<{
     video: HTMLVideoElement | null;
@@ -11,6 +12,8 @@ const props = defineProps<{
     recording: boolean;
     source: { playerType: string; platform: string; fallback: boolean } | null;
     levelMode: string;
+    /** The sound alone, if that is what hls.js has loaded: its own playlist names no bitrate and no codecs. */
+    sound: Sound | null;
     /** Seconds behind the broadcaster (useLatency). */
     latency: number | null;
 }>();
@@ -42,10 +45,11 @@ function refresh() {
             : NONE,
     });
     out.push({ label: 'Frame rate', value: level && level.frameRate ? `${level.frameRate} fps` : NONE });
-    const kbps = level?.bitrate ? `${Math.round(level.bitrate / 1000)} kbps` : NONE;
+    const bitrate = props.sound?.bitrate || level?.bitrate;
+    const kbps = bitrate ? `${Math.round(bitrate / 1000)} kbps` : NONE;
     const est = hls && hls.bandwidthEstimate > 0 ? `est. ${Math.round(hls.bandwidthEstimate / 1000)} kbps` : null;
     out.push({ label: 'Bitrate', value: est ? `${kbps}, ${est}` : kbps });
-    const codecs = [level?.videoCodec, level?.audioCodec].filter(Boolean).join(', ');
+    const codecs = props.sound?.codecs || [level?.videoCodec, level?.audioCodec].filter(Boolean).join(', ');
     out.push({ label: 'Codecs', value: codecs || NONE });
     out.push({ label: 'Buffer', value: video ? bufferAhead(video) : NONE });
     if (props.live) {

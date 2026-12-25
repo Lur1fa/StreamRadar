@@ -29,7 +29,7 @@ test('media keys pause, play and seek, and the system is told what plays', async
     expect(await page.evaluate(() => {
         const { title, artist, artwork } = navigator.mediaSession.metadata!;
         return [title, artist, new URL(artwork[0].src).pathname];
-    })).toEqual(['Test stream', 'Test channel', '/picture-300x300.png']);
+    })).toEqual(['Test stream 1', 'Test channel', '/picture-300x300.png']);
 
     await press(page, 'pause');
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();

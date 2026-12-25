@@ -40,11 +40,15 @@ const PlayerPage = defineComponent({
 
         if (query.has('app')) {
             const left = ref(false);
-            const session = { ...asked(), key: 'test', href: '/stream', name: 'Test channel', title: 'Test stream', picture: '/picture-300x300.png' };
+            const stream = ref(1);
+            const session = () => ({ ...asked(), key: `test-${stream.value}`, href: '/stream', name: 'Test channel', title: `Test stream ${stream.value}`, picture: '/picture-300x300.png' });
             return () => h('main', { style: `width: ${width}px` }, [
-                left.value ? null : h(PlayerSlot, { session, theatre: false }),
+                left.value ? null : h(PlayerSlot, { key: stream.value, session: session(), theatre: false }),
                 h(AppPlayer),
-                h('button', { onClick: () => { left.value = true; } }, 'Leave'),
+                left.value
+                    ? h('button', { onClick: () => { left.value = false; } }, 'Return')
+                    : h('button', { onClick: () => { left.value = true; } }, 'Leave'),
+                h('button', { onClick: () => { stream.value++; } }, 'Next stream'),
             ]);
         }
 

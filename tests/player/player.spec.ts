@@ -351,16 +351,18 @@ test('a narrow player offers picture-in-picture in the quality menu', async ({ p
     await expect.poll(() => page.evaluate(() => document.pictureInPictureElement?.tagName)).toBe('VIDEO');
 });
 
+async function startSleepTimer(page: Page, minutes: string) {
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.getByRole('menuitem', { name: 'Sleep timer' }).click();
+    await page.getByRole('menuitemradio', { name: minutes }).click();
+}
+
 test('the sleep timer pauses, unless the viewer wants to keep playing', async ({ page }) => {
     await page.clock.install();
     await open(page, new FakeChannel());
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 15_000 });
     const notice = page.locator('[data-sleep-notice]');
-    const start = async (minutes: string) => {
-        await page.getByRole('button', { name: 'Quality' }).click();
-        await page.getByRole('menuitem', { name: 'Sleep timer' }).click();
-        await page.getByRole('menuitemradio', { name: minutes }).click();
-    };
+    const start = (minutes: string) => startSleepTimer(page, minutes);
 
     await start('15 minutes');
     await page.getByRole('button', { name: 'Quality' }).click();
@@ -392,6 +394,32 @@ test('the sleep timer pauses, unless the viewer wants to keep playing', async ({
     await expect(page.locator('[data-player-container]')).toBeFocused();
     await page.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(notice).toHaveCount(0);
+});
+
+test('the sleep timer goes on in the next stream, and forgets a time that passed without a player', async ({ page }) => {
+    await page.clock.install();
+    await open(page, new FakeChannel(), '/?app');
+    const pause = page.getByRole('button', { name: 'Pause' });
+    await expect(pause).toBeVisible({ timeout: 15_000 });
+
+    await startSleepTimer(page, '15 minutes');
+    await page.clock.fastForward('10:00');
+    await page.getByRole('button', { name: 'Next stream' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.mediaSession.metadata?.title)).toBe('Test stream 2');
+    await expect(pause).toBeVisible({ timeout: 15_000 });
+    await page.clock.fastForward('05:01');
+    await expect(page.locator('[data-sleep-notice]')).toHaveText('Paused by the sleep timer');
+
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await startSleepTimer(page, '15 minutes');
+    await page.getByRole('button', { name: 'Leave' }).click();
+    await expect(page.locator('video')).toHaveCount(0);
+    await page.clock.fastForward('16:00');
+    await page.getByRole('button', { name: 'Return' }).click();
+    await expect(pause).toBeVisible({ timeout: 15_000 });
+    await page.clock.runFor(3000);
+    await expect(pause).toBeVisible();
+    await expect(page.locator('[data-sleep-notice]')).toHaveCount(0);
 });
 
 test("the arrow keys go into the sleep timer's menu and back, not through the stream", async ({ page }) => {

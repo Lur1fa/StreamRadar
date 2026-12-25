@@ -233,6 +233,22 @@ test('a stream with nothing but sound says so', async ({ page }) => {
     await expectPlaying(page);
 });
 
+test('the sleep timer leaves a recording alone that has reached its end', async ({ page }) => {
+    await page.clock.install();
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0');
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.getByRole('menuitem', { name: 'Sleep timer' }).click();
+    await page.getByRole('menuitemradio', { name: '15 minutes' }).click();
+
+    await page.locator('video').evaluate((video: HTMLVideoElement) => { video.currentTime = video.duration - 1; });
+    await expect.poll(() => page.locator('video').evaluate((video: HTMLVideoElement) => video.ended), { timeout: 15_000 }).toBe(true);
+    await page.clock.fastForward('15:01');
+    await page.clock.runFor(2000);
+    await expect(page.locator('[data-sleep-notice]')).toHaveCount(0);
+});
+
 test('a clip goes on in the same place in another quality', async ({ page }) => {
     const clip = new FakeClip();
     await clip.serve(page);

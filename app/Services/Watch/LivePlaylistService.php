@@ -36,6 +36,8 @@ class LivePlaylistService
     /** For how long one request goes on to further player types. The player loads about 18 s ahead. */
     private const SWITCH_BUDGET = 5.0;
 
+    private const SOUND_ONLY = 'audio_only';
+
     public function __construct(
         private PlaybackService $playback,
         private VideoRelay $relay,
@@ -305,8 +307,8 @@ class LivePlaylistService
             }
 
             // Without a type, no playlist was asked for. One that isn't active stands in while every type fails, or
-            // another quality has already switched away from it.
-            if ($from === null || $from === PlayerTypes::FINAL || $from !== $this->playerTypes->active($login)) {
+            // another quality has already switched away from it. An unknown quality says nothing about the type.
+            if ($from === null || $from === PlayerTypes::FINAL || $from !== $this->playerTypes->active($login) || self::rank($variant) === null) {
                 throw $failure;
             }
             $this->playerTypes->switchFrom($login, $from, 'has no usable playlist ('.Redactor::message($failure->getMessage()).')', ad: true);
@@ -369,6 +371,9 @@ class LivePlaylistService
      */
     private function withoutAds(string $login, string $variant, array $tried, float $until, string $why): ?MediaPlaylist
     {
+        if (self::rank($variant) === null) {
+            return null; // No session has it: leave the round to a quality that exists.
+        }
         $entries = array_values(array_diff($this->playerTypes->toRetry($login), $tried));
         /** @var array<string, string> $refused refused types (=> why), skipped once a later type answers */
         $refused = [];
@@ -546,20 +551,15 @@ class LivePlaylistService
             }
         }
 
-        if ($name === 'audio_only') {
+        if ($name === self::SOUND_ONLY) {
             foreach ($variants as $v) {
                 if ($v->resolution === null) {
                     return $v->url;
                 }
             }
-            $wanted = [0, 0];
-        } elseif (preg_match('/^(\d+)p(\d+)?$/', $name, $m) === 1) {
-            $wanted = [(int) $m[1], (int) ($m[2] ?? 30)];
-        } else {
-            throw new ChannelOffline("No variant {$name}");
         }
 
-        // Rank by [height, frame rate], from the name (e.g. 720p60) for the one asked for.
+        $wanted = self::rank($name) ?? throw new ChannelOffline("No variant {$name}");
         $lower = $higher = null;
         foreach ($variants as $v) {
             if ($v->resolution === null || preg_match('/^\d+x(\d+)$/', $v->resolution, $r) !== 1) {
@@ -576,6 +576,21 @@ class LivePlaylistService
         }
 
         return ($lower ?? $higher ?? throw new ChannelOffline("No variant {$name}"))[1]->url;
+    }
+
+    /**
+     * The [height, frame rate] in a quality's name (e.g. 720p60), which the others are compared with. The lowest for
+     * sound only, null for a name that nothing can stand in for.
+     *
+     * @return array{0: int, 1: int}|null
+     */
+    private static function rank(string $name): ?array
+    {
+        if ($name === self::SOUND_ONLY) {
+            return [0, 0];
+        }
+
+        return preg_match('/^(\d+)p(\d+)?$/', $name, $m) === 1 ? [(int) $m[1], (int) ($m[2] ?? 30)] : null;
     }
 
     private function adKey(string $login): string

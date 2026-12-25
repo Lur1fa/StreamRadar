@@ -1396,6 +1396,27 @@ test('a player that starts again hears why a channel it was watching is refused'
     $this->get('/watch/live/chan/master.m3u8')->assertForbidden()->assertJsonPath('reason', 'UNAUTHORIZED_ENTITLEMENTS');
 });
 
+test('a quality that does not exist moves nobody to another type', function () {
+    ptfFetch();
+    Cache::put('watch:live:chan:ad', ['remaining' => 15, 'at' => (float) now()->getTimestamp()], 60);
+
+    $this->get('/watch/live/chan/nope.m3u8')->assertNotFound();
+
+    expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/web');
+});
+
+test('a quality that does not exist leaves a round of new sessions to the others', function () {
+    ptfBreakOnEveryType();
+    $this->tokenForbidden['site/web'] = 'UNAUTHORIZED_ENTITLEMENTS';
+    app(PlaybackService::class)->forgetMaster('chan');
+    $this->get('/watch/live/chan/nope.m3u8');
+    expect(ptfAsked())->toBe(['site/web']);
+
+    $this->newSessionFree['popout/web'] = true;
+    expect(ptfFetch())->toContain('#EXTINF')
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
+});
+
 test('an ad stored without its time counts as over', function () {
     ptfBreakOnEveryType();
     Cache::put('watch:live:chan:ad', ['remaining' => 15, 'ad' => 1, 'ads' => 2], 60);

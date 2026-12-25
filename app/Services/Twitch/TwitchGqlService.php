@@ -43,6 +43,9 @@ class TwitchGqlService
 
     private const FOLLOWED_LIST_CACHE_SECONDS = 300;
 
+    /** What a users query is made for. An empty answer with an error for one of these doesn't mean that there is none. */
+    private const USER_PARTS = ['stream', 'clips'];
+
     /** Category aliases per query. */
     private const CATEGORY_BATCH_SIZE = 50;
 
@@ -703,13 +706,16 @@ class TwitchGqlService
         }
 
         $fetch = function () use ($logins, $variables) {
-            $items = [];
-            foreach ($this->users(GqlQueries::USERS_CLIPS, 'logins', $logins, $variables) as $user) {
+            $items = $failed = [];
+            foreach ($this->users(GqlQueries::USERS_CLIPS, 'logins', $logins, $variables, $failed) as $user) {
                 foreach ($user['clips']['edges'] ?? [] as $edge) {
                     if (! empty($edge['node'])) {
                         $items[] = $this->clipItem($edge['node']);
                     }
                 }
+            }
+            if ($items === [] && $failed !== []) {
+                throw new TwitchUnavailable('Twitch could not look up the clips');
             }
             usort($items, fn (array $a, array $b) => $b['views'] <=> $a['views']);
 
@@ -956,7 +962,7 @@ class TwitchGqlService
 
     /**
      * @param  array<string>  $values
-     * @param  list<string>  $failed  set to the values whose user or stream Twitch could not look up
+     * @param  list<string>  $failed  set to the values whose user, or one of its USER_PARTS, Twitch could not look up
      * @return array<int, array<string, mixed>> raw user nodes, BATCH_SIZE per request
      */
     private function users(string $query, string $variable, array $values, array $variables = [], array &$failed = []): array
@@ -971,14 +977,15 @@ class TwitchGqlService
 
             foreach ($answer['errors'] ?? [] as $e) {
                 // Twitch answers in the order asked, with null for a user it does not know.
-                [$field, $i, $part] = array_pad($e['path'] ?? [], 3, null);
+                [$field, $i] = array_pad($e['path'] ?? [], 2, null);
+                $part = implode('.', array_slice($e['path'] ?? [], 2));
                 if ($field !== 'users' || ! isset($chunk[$i])) {
                     continue;
                 }
                 if (empty($users[$i])) {
                     $error ??= $e['message'] ?? 'unknown';
                     $failed[] = $chunk[$i];
-                } elseif ($part === 'stream' && empty($users[$i]['stream'])) {
+                } elseif (in_array($part, self::USER_PARTS, true) && data_get($users[$i], $part) === null) {
                     $failed[] = $chunk[$i];
                 }
             }

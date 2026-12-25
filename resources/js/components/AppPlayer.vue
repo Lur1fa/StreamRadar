@@ -79,6 +79,10 @@ const buttonClass = 'grid h-10 w-10 shrink-0 place-items-center rounded-lg text-
         </div>
         <template v-if="mini && session">
             <div v-if="!session.live" class="h-1 bg-gray-300 dark:bg-zinc-700" aria-hidden="true"><div class="h-full bg-purple-500" :style="{ width: `${progress}%` }"></div></div>
+            <div v-if="player?.sleepNotice && !player.failed && !wentOffline" data-sleep-notice class="flex flex-wrap items-center justify-between px-3 pt-1.5 text-sm text-gray-900 dark:text-white">
+                <span class="py-1 tabular-nums">{{ player.sleepNotice }}</span>
+                <button v-if="player.pausesSoon" type="button" class="rounded-md px-2 py-1 font-semibold text-purple-700 hover:bg-gray-100 dark:text-purple-300 dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500" @click="player.keepPlaying()">Keep playing</button>
+            </div>
             <div class="flex items-center gap-0.5 p-1.5">
                 <button v-if="!wentOffline" type="button" :class="buttonClass" :aria-label="player?.playing ? 'Pause' : 'Play'" @click="player?.togglePlay()">
                     <Pause v-if="player?.playing" class="h-5 w-5" />

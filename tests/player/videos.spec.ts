@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { FakeClip, FakeRecording } from './fakeVideo';
-import { choose, currentTime, expectPlaying, rememberSoundOnly } from './playback';
+import { choose, currentTime, expectPlaying, rememberSoundOnly, startSleepTimer } from './playback';
 
 async function openChapter(page: Page, title: string) {
     await page.getByRole('button', { name: /^Chapters/ }).click();
@@ -231,6 +231,20 @@ test('a stream with nothing but sound says so', async ({ page }) => {
     await page.goto('/?video=0');
     await expect(page.locator('[data-sound-only]')).toBeVisible();
     await expectPlaying(page);
+});
+
+test('the sleep timer leaves a recording alone that has reached its end', async ({ page }) => {
+    await page.clock.install();
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0');
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 15_000 });
+    await startSleepTimer(page, '15 minutes');
+
+    await page.locator('video').evaluate((video: HTMLVideoElement) => { video.currentTime = video.duration - 1; });
+    await expect.poll(() => page.locator('video').evaluate((video: HTMLVideoElement) => video.ended), { timeout: 15_000 }).toBe(true);
+    await page.clock.fastForward('15:01');
+    await page.clock.runFor(2000);
+    await expect(page.locator('[data-sleep-notice]')).toHaveCount(0);
 });
 
 test('a clip goes on in the same place in another quality', async ({ page }) => {

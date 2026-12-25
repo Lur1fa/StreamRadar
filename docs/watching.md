@@ -47,6 +47,8 @@ The keys K, M, F, < and > can be turned off under **Settings → Player**.
 
 **Sound only** in the quality menu loads a live stream or past broadcast without its picture. The browser remembers it like any other quality.
 
+**Sleep timer** in the same menu pauses the player after 15 to 90 minutes. It goes on when you open another stream, and reloading the page turns it off.
+
 The quality menu also has a **Video stats** panel with resolution, bitrate, buffer, latency, dropped frames and source. A captions button appears when the broadcaster sends captions.
 
 **Picture-in-picture** shows the video in a window of its own above other windows. Firefox has its own button for it on the picture, so the player shows none there. In very narrow players it is in the quality menu.

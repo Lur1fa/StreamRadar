@@ -951,7 +951,7 @@ onBeforeUnmount(() => {
             <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
         </div>
 
-        <div v-if="soundOnly" data-sound-only class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm font-medium text-zinc-300 pointer-events-none">
+        <div v-if="soundOnly" data-sound-only :class="['absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm font-medium text-zinc-300 pointer-events-none', !mini && (hint || mutedPart) && '@max-[36rem]:invisible']">
             <Headphones class="w-8 h-8" aria-hidden="true" />Sound only
         </div>
 

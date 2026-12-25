@@ -12,9 +12,10 @@ const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: '
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
 function dayLabel(d: Date, today: Date): string {
-    const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    const near = (days: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);
+    if (dayKey(d) === dayKey(near(-1))) return `Yesterday, ${dayFormat.format(d)}`;
     if (dayKey(d) === dayKey(today)) return `Today, ${dayFormat.format(d)}`;
-    if (dayKey(d) === dayKey(tomorrow)) return `Tomorrow, ${dayFormat.format(d)}`;
+    if (dayKey(d) === dayKey(near(1))) return `Tomorrow, ${dayFormat.format(d)}`;
     return dayFormat.format(d);
 }
 

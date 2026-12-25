@@ -7,16 +7,17 @@ const today = new Date(2026, 11, 31, 12);
 /** A segment from one local time to another, as the server sends it. */
 const segment = (start: Date, end: Date | null = null) => ({ start_at: start.toISOString(), end_at: end?.toISOString() ?? null, title: null, category: null });
 
-test('groups by local day and names today and tomorrow', () => {
+test('groups by local day and names the days around today', () => {
     const days = scheduleDays(
-        [segment(new Date(2026, 11, 31, 0, 5)), segment(new Date(2026, 11, 31, 23, 55)), segment(new Date(2027, 0, 1, 0, 5)), segment(new Date(2027, 0, 2, 18))],
+        [segment(new Date(2026, 11, 30, 20)), segment(new Date(2026, 11, 31, 0, 5)), segment(new Date(2026, 11, 31, 23, 55)), segment(new Date(2027, 0, 1, 0, 5)), segment(new Date(2027, 0, 2, 18))],
         today,
     );
 
-    assert.deepEqual(days.map((d) => d.items.length), [2, 1, 1]);
-    assert.match(days[0].label, /^Today, /);
-    assert.match(days[1].label, /^Tomorrow, /);
-    assert.doesNotMatch(days[2].label, /^To/);
+    assert.deepEqual(days.map((d) => d.items.length), [1, 2, 1, 1]);
+    assert.match(days[0].label, /^Yesterday, /);
+    assert.match(days[1].label, /^Today, /);
+    assert.match(days[2].label, /^Tomorrow, /);
+    assert.doesNotMatch(days[3].label, /^To/);
 });
 
 test('shows the end only when there is one', () => {

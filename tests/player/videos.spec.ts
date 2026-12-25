@@ -303,6 +303,9 @@ test('a clip that is gone says so', async ({ page }) => {
     await page.goto('/?clip');
 
     await expect(page.getByRole('alert')).toHaveText('This clip is not available');
+    // Nothing is chosen, not even Auto.
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Quality' })).toHaveText('Quality');
 });
 
 test('a player menu is used with the keyboard', async ({ page }) => {
@@ -330,6 +333,9 @@ test('a player menu is used with the keyboard', async ({ page }) => {
 
     await page.keyboard.press('ArrowLeft');
     await expect(speed).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(speed).toBeFocused();
+    await expect(page.getByText('\u221210 s')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(settings).toBeFocused();
     await page.keyboard.press('Enter');
@@ -341,6 +347,12 @@ test('a player menu is used with the keyboard', async ({ page }) => {
 
     await page.keyboard.press('Enter');
     await expect(speed).toContainText('1.25×');
+    await speed.press('Enter');
+    await page.getByRole('slider', { name: 'Volume' }).focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByRole('menu', { name: 'Playback speed' })).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await page.getByRole('menuitem', { name: 'Playback speed, back to all settings' }).focus();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('menu')).toBeHidden();
     await expect(settings).not.toBeFocused();

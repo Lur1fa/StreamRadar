@@ -576,7 +576,7 @@ const submenus = computed(() => [
     {
         id: 'quality' as const,
         name: 'Quality',
-        now: levelMode.value,
+        now: levels.value.length ? levelMode.value : '',
         changed: false,
         choices: (props.clip ? levels.value : [{ index: AUTO, label: 'Auto' }, ...levels.value])
             .map(({ index, label }) => ({ label, chosen: selectedLevel.value === index, choose: () => setQuality(index) })),
@@ -584,6 +584,7 @@ const submenus = computed(() => [
     ...(props.live ? [] : [{
         id: 'speed' as const,
         name: 'Playback speed',
+        keys: letters.value ? SHORTCUTS.speed : undefined,
         now: speedLabel(speed.value),
         changed: speed.value !== 1,
         choices: SPEEDS.map((value) => ({ label: speedLabel(value), chosen: speed.value === value, choose: () => { closeMenu(); setSpeed(value); } })),
@@ -644,13 +645,16 @@ function onMenuKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
         e.preventDefault();
         closeMenu();
-    } else if (submenu.value && e.key === 'ArrowLeft') {
+        return;
+    }
+    const item = document.activeElement as HTMLElement | null;
+    if (!menuPanel.value?.contains(item)) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        // Also where they lead nowhere: they would seek in the video.
         e.preventDefault();
-        leaveSubmenu();
-    } else if (e.key === 'ArrowRight' && document.activeElement?.matches('[data-submenu]')) {
-        e.preventDefault();
-        (document.activeElement as HTMLElement).click();
-    } else if (menuPanel.value?.contains(document.activeElement) && !moveInMenu(e, menuPanel.value) && e.key === 'Tab') {
+        if (e.key === 'ArrowLeft' && submenu.value) leaveSubmenu();
+        if (e.key === 'ArrowRight' && item?.dataset.submenu) item.click();
+    } else if (!moveInMenu(e, menuPanel.value) && e.key === 'Tab') {
         // Focus goes to the button first, so Tab goes on from there.
         closeMenu();
     }
@@ -1206,9 +1210,12 @@ onBeforeUnmount(() => {
                             type="button"
                             role="menuitemcheckbox"
                             :aria-checked="pip.open"
-                            :class="['block w-full px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800', pip.open && 'text-purple-400 font-semibold']"
+                            class="flex w-full items-center justify-between px-3 py-1.5 pr-8 text-left whitespace-nowrap hover:bg-zinc-800"
                             @click="closeMenu(); pip.toggle()"
-                        >Picture-in-picture</button>
+                        >
+                            Picture-in-picture
+                            <span aria-hidden="true" :class="pip.open ? 'text-purple-400 font-semibold' : 'text-zinc-400'">{{ pip.open ? 'On' : 'Off' }}</span>
+                        </button>
                     </li>
                     <li>
                         <button type="button" role="menuitemcheckbox" :aria-checked="showStats" class="flex w-full items-center justify-between px-3 py-1.5 pr-8 text-left whitespace-nowrap hover:bg-zinc-800" @click="toggleStats">
@@ -1221,6 +1228,7 @@ onBeforeUnmount(() => {
                     <li>
                         <button type="button" role="menuitem" :aria-label="`${submenu.name}, back to all settings`" class="flex w-full items-center gap-1 px-2 py-1.5 text-left font-semibold whitespace-nowrap hover:bg-zinc-800" @click="leaveSubmenu">
                             <ChevronLeft class="w-4 h-4 shrink-0" aria-hidden="true" />{{ submenu.name }}
+                            <span v-if="submenu.keys" aria-hidden="true" class="ml-auto pr-1 font-normal text-zinc-400">{{ submenu.keys }}</span>
                         </button>
                     </li>
                     <li v-for="(choice, i) in submenu.choices" :key="i">

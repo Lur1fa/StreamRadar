@@ -779,6 +779,7 @@ function seekTo(seconds: number) {
     startPending = null; // a viewer seek ends the wait for the start position
     el.currentTime = Math.min(duration.value, Math.max(0, seconds));
     syncTime();
+    lastTime = Math.max(0.1, el.currentTime); // 0 would mean that there is no position yet
 }
 
 /** While dragging, only the displayed position follows the thumb; the seek (and its `seeked`) happens once, on release. */

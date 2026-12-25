@@ -229,7 +229,11 @@ final class PlayerTypes
      */
     public function toRetry(string $login): array
     {
-        $left = Cache::pull($this->retryNextKey($login));
+        // The lock gives the rest of a round to one request only.
+        $left = Cache::lock($this->retryNextKey($login).':lock', 5)->get(fn () => Cache::pull($this->retryNextKey($login)));
+        if ($left === false) {
+            return [];
+        }
         if (is_array($left)) {
             return $left;
         }

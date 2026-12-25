@@ -192,6 +192,19 @@ test('types skipped for an ad and the final fallback are offered for a retry eve
         ->and($types->inCascade('a'))->toBeFalse();
 });
 
+test('the rest of a round goes to one request only', function () {
+    $types = app(PlayerTypes::class);
+    $types->skip('a', 'popout/web', ad: true);
+    $types->retryNext('a', ['popout/web']);
+
+    $other = Cache::lock('watch:live:a:retry-next:0:lock', 5);
+    $other->get();
+    expect($types->toRetry('a'))->toBe([]);
+
+    $other->release();
+    expect($types->toRetry('a'))->toBe(['popout/web']);
+});
+
 test('a new session of the final fallback without ads keeps the channel until the break of the other types is over', function () {
     $types = app(PlayerTypes::class);
     foreach (['popout/web', 'frontpage/web', 'popout/ios', 'frontpage/ios'] as $type) {

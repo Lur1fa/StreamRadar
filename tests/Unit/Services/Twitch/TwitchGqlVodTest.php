@@ -331,3 +331,60 @@ test('videosByUsers sends nothing without channels or with a bad cursor', functi
         ->and($service->videosByUsers(['shroud'], null, 'abc'))->toBe(['items' => [], 'cursor' => null]);
     Http::assertNothingSent();
 });
+
+/** What Twitch answers for the clips of several channels, with these views. */
+function usersClipsBody(array ...$viewsPerChannel): array
+{
+    $node = vodFixture('channel_clips')['data']['user']['clips']['edges'][0]['node'];
+    $edge = fn (int $views) => ['node' => ['id' => "clip-{$views}", 'viewCount' => $views] + $node];
+
+    return ['data' => ['users' => array_map(fn (array $views) => ['clips' => ['edges' => array_map($edge, $views)]], $viewsPerChannel)]];
+}
+
+test('clipsByUsers merges the clips of all channels, most viewed first', function () {
+    $body = usersClipsBody([900, 20], [500, 30]);
+    $body['data']['users'][] = ['clips' => null];
+    $body['data']['users'][] = null;
+    vodFake($body);
+
+    $page = app(TwitchGqlService::class)->clipsByUsers(['Shroud', 'gorgc', 'shroud', 'quiet', 'gone'], 'day', null);
+
+    expect(array_column($page['items'], 'views'))->toBe([900, 500, 30, 20])->and($page['cursor'])->toBeNull();
+    Http::assertSent(fn ($r) => $r['variables'] === ['logins' => ['gone', 'gorgc', 'quiet', 'shroud'], 'first' => 10, 'period' => 'LAST_DAY']);
+});
+
+test('clipsByUsers reuses its list for 5 minutes, one per period', function () {
+    vodFake(usersClipsBody([900, 20]));
+    $service = app(TwitchGqlService::class);
+
+    $service->clipsByUsers(['shroud', 'gorgc'], 'week', null);
+    $this->travel(299)->seconds();
+    $service->clipsByUsers(['gorgc', 'shroud'], 'week', null);
+    Http::assertSentCount(1);
+
+    $service->clipsByUsers(['gorgc', 'shroud'], 'month', null);
+    Http::assertSentCount(2);
+});
+
+test('clipsByUsers sends nothing without channels or with a bad cursor', function () {
+    vodFake(usersClipsBody([1]));
+    $service = app(TwitchGqlService::class);
+
+    expect($service->clipsByUsers([], 'week', null))->toBe(['items' => [], 'cursor' => null])
+        ->and($service->clipsByUsers(['shroud'], 'week', 'abc'))->toBe(['items' => [], 'cursor' => null]);
+    Http::assertNothingSent();
+});
+
+test('clipsByUsers does not take a failed lookup for no clips', function (array $path) {
+    $body = usersClipsBody([900], []);
+    $body['data']['users'][0] = ['clips' => null];
+    $body['errors'] = [['message' => 'service timeout', 'path' => ['users', 0, ...$path]]];
+    vodFake($body);
+
+    expect(fn () => app(TwitchGqlService::class)->clipsByUsers(['anna', 'bert'], 'week', null))->toThrow(TwitchUnavailable::class);
+
+    // One channel less doesn't hide the others.
+    $body['data']['users'][1] = usersClipsBody([20])['data']['users'][0];
+    vodFake($body);
+    expect(app(TwitchGqlService::class)->clipsByUsers(['anna', 'bert'], 'week', null)['items'])->toHaveCount(1);
+})->with([[['clips']], [['clips', 'edges']]]);

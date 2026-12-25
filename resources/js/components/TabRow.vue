@@ -7,11 +7,13 @@ defineProps<{
     tabs: readonly { label: string; href: string; active: boolean; count?: number }[];
     /** The tabs share one page: keep what is typed there and the scroll position. */
     samePage?: boolean;
+    /** Tabs without room go on a second row; otherwise the row can be swiped. */
+    wrap?: boolean;
 }>();
 </script>
 
 <template>
-    <nav :aria-label="label" class="flex gap-1 overflow-x-auto border-b border-gray-200 dark:border-zinc-800">
+    <nav :aria-label="label" :class="['flex gap-1 border-b border-gray-200 dark:border-zinc-800', wrap ? 'flex-wrap' : 'overflow-x-auto']">
         <Link
             v-for="tab in tabs"
             :key="tab.href"

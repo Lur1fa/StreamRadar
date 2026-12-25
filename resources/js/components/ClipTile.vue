@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { Eye } from 'lucide-vue-next';
-import { countLabel, channelUrl, formatDuration, relativeTime, sizedImage } from '@/utils';
+import { categoryUrl, countLabel, channelUrl, formatDuration, relativeTime, sizedImage } from '@/utils';
 import type { ClipItem } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
 
-defineProps<{ clip: ClipItem; now?: number; showBroadcaster?: boolean }>();
+defineProps<{ clip: ClipItem; now?: number; showBroadcaster?: boolean; showCategory?: boolean }>();
 </script>
 
 <template>
@@ -27,6 +27,7 @@ defineProps<{ clip: ClipItem; now?: number; showBroadcaster?: boolean }>();
             <span v-if="clip.curator" class="truncate">Clipped by {{ clip.curator.display_name }}</span>
         </p>
     </Link>
-    <Link v-if="showBroadcaster" :href="channelUrl(clip.broadcaster.login)" class="block w-fit max-w-full text-xs leading-6 text-purple-600 dark:text-purple-400 hover:underline truncate">{{ clip.broadcaster.display_name || clip.broadcaster.login }}</Link>
+    <Link v-if="showBroadcaster" :href="channelUrl(clip.broadcaster.login)" :class="['block w-fit max-w-full leading-6 hover:underline truncate', showCategory ? 'text-[13px] text-gray-600 dark:text-zinc-400' : 'text-xs text-purple-600 dark:text-purple-400']">{{ clip.broadcaster.display_name || clip.broadcaster.login }}</Link>
+    <Link v-if="showCategory && clip.category" :href="categoryUrl(clip.category)" class="block w-fit max-w-full text-xs leading-6 font-medium text-purple-700 dark:text-purple-300 hover:underline truncate">{{ clip.category }}</Link>
     </div>
 </template>

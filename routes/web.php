@@ -122,10 +122,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/browse', [BrowseController::class, 'index'])->middleware('throttle:browse')->name('browse.index');
     Route::get('/browse/more', [BrowseController::class, 'more'])->middleware('throttle:browse')->name('browse.more');
 
-    // Following: live channels, their videos, categories and channels
+    // Following: live channels, their videos and clips, categories and channels
     Route::get('/following', [FollowingController::class, 'index'])->middleware('throttle:browse')->name('following.index');
     Route::get('/following/videos', [FollowingController::class, 'videos'])->middleware('throttle:browse')->name('following.videos');
     Route::get('/following/videos/more', [FollowingController::class, 'moreVideos'])->middleware('throttle:browse')->name('following.more-videos');
+    Route::get('/following/clips', [FollowingController::class, 'clips'])->middleware('throttle:browse')->name('following.clips');
+    Route::get('/following/clips/more', [FollowingController::class, 'moreClips'])->middleware('throttle:browse')->name('following.more-clips');
     Route::get('/following/channels', [FollowingController::class, 'channels'])->middleware('throttle:browse')->name('following.channels');
     Route::get('/following/categories', [FollowingController::class, 'categories'])->name('following.categories');
     Route::get('/following/categories/all', [DashboardController::class, 'index'])->name('following.all');

@@ -105,6 +105,35 @@ class FollowingController extends Controller
         }
     }
 
+    /** The Clips tab: the most viewed clips of the followed channels, loaded after the first render. */
+    public function clips(Request $request, TwitchGqlService $twitch, ImageRelay $images): Response
+    {
+        $logins = $this->followedLogins($request->user());
+
+        return Inertia::render('FollowingClips', [
+            'period' => $this->clipPeriod($request),
+            'hasChannels' => $logins !== [],
+            'clips' => Inertia::defer(function () use ($request, $logins, $twitch, $images) {
+                try {
+                    return $this->clipPage($request, $logins, null, $twitch, $images);
+                } catch (TwitchUnavailable) {
+                    return null;
+                }
+            }),
+        ]);
+    }
+
+    public function moreClips(Request $request, TwitchGqlService $twitch, ImageRelay $images): JsonResponse
+    {
+        $cursor = self::cursor($request);
+
+        try {
+            return response()->json($this->clipPage($request, $this->followedLogins($request->user()), $cursor, $twitch, $images));
+        } catch (TwitchUnavailable) {
+            return response()->json(['error' => 'unavailable'], 503);
+        }
+    }
+
     /** The Categories tab: followed categories with how many kept streams each has now. */
     public function categories(Request $request, ImageRelay $images): Response
     {
@@ -158,6 +187,24 @@ class FollowingController extends Controller
         ], $page['items']);
 
         return WatchPosition::withProgress($page, $request->user());
+    }
+
+    private function clipPeriod(Request $request): string
+    {
+        return self::option($request, 'period', array_keys(TwitchGqlService::CLIP_PERIODS), 'week');
+    }
+
+    /**
+     * @param  list<string>  $logins
+     * @return array{items: list<array<string, mixed>>, cursor: ?string}
+     */
+    private function clipPage(Request $request, array $logins, ?string $cursor, TwitchGqlService $twitch, ImageRelay $images): array
+    {
+        // The service caches the list raw; images are relayed after.
+        $page = $twitch->clipsByUsers($logins, $this->clipPeriod($request), $cursor);
+        $page['items'] = array_map(fn (array $c) => [...$c, 'thumbnail_url' => $images->url($c['thumbnail_url'])], $page['items']);
+
+        return $page;
     }
 
     /**

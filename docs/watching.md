@@ -64,7 +64,7 @@ The **Videos** tab lists a channel's past broadcasts, highlights and uploads. Ea
 
 ## Clips
 
-A channel's **Clips** tab lists its most-viewed clips, of the last week by default. Category pages have a **Clips** tab too. A clip has chat replay as long as Twitch still has the past broadcast it came from.
+A channel's **Clips** tab lists its most-viewed clips, of the last week by default. Category pages have a **Clips** tab too, and so do [the Following pages](following-and-alerts.md#the-following-pages). A clip has chat replay as long as Twitch still has the past broadcast it came from.
 
 ## Chat
 

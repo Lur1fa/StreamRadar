@@ -34,12 +34,17 @@ class TwitchGqlService
     /** Logins or ids per users query. */
     private const BATCH_SIZE = 100;
 
-    /** Followed videos: how many each channel adds, how many the merged list keeps, and how long it is reused. */
+    /** Videos and clips of followed channels: how many each channel adds, how many the merged list keeps, and how long it is reused. */
     private const VIDEOS_PER_CHANNEL = 20;
 
-    private const FOLLOWED_VIDEOS_LIMIT = 300;
+    private const CLIPS_PER_CHANNEL = 10;
 
-    private const FOLLOWED_VIDEOS_CACHE_SECONDS = 300;
+    private const FOLLOWED_LIST_LIMIT = 300;
+
+    private const FOLLOWED_LIST_CACHE_SECONDS = 300;
+
+    /** What a users query is made for. An empty answer with an error for one of these doesn't mean that there is none. */
+    private const USER_PARTS = ['stream', 'clips'];
 
     /** Category aliases per query. */
     private const CATEGORY_BATCH_SIZE = 50;
@@ -651,8 +656,7 @@ class TwitchGqlService
     public function videosByUsers(array $logins, ?string $type, ?string $cursor, int $first = 30): array
     {
         $twitchType = $type === null ? null : (self::VIDEO_TYPES[$type] ?? throw new \InvalidArgumentException("Unknown video type {$type}"));
-        $logins = array_values(array_unique(array_map('strtolower', $logins)));
-        sort($logins);
+        $logins = $this->loginSet($logins);
         if ($logins === [] || ! SlicedPage::isValid($cursor)) {
             return ['items' => [], 'cursor' => null];
         }
@@ -669,10 +673,10 @@ class TwitchGqlService
             }
             usort($items, fn (array $a, array $b) => strtotime((string) $b['published_at']) <=> strtotime((string) $a['published_at']));
 
-            return array_slice($items, 0, self::FOLLOWED_VIDEOS_LIMIT);
+            return array_slice($items, 0, self::FOLLOWED_LIST_LIMIT);
         };
 
-        return $this->cachedPage(GqlQueries::USERS_VIDEOS, ['logins' => $logins] + $variables, self::FOLLOWED_VIDEOS_CACHE_SECONDS, $fetch, $cursor, $first);
+        return $this->cachedPage(GqlQueries::USERS_VIDEOS, ['logins' => $logins] + $variables, self::FOLLOWED_LIST_CACHE_SECONDS, $fetch, $cursor, $first);
     }
 
     /**
@@ -684,6 +688,41 @@ class TwitchGqlService
         $variables = ['login' => strtolower($login), 'period' => $this->clipPeriod($period)];
 
         return $this->listPage(GqlQueries::CHANNEL_CLIPS, $variables, fn (array $d) => $d['user']['clips'] ?? null, $this->clipItem(...), $cursor, $first);
+    }
+
+    /**
+     * The most viewed clips of several channels in one list, most viewed first.
+     *
+     * @param  array<string>  $logins
+     * @param  string  $period  day|week|month|all
+     * @return array{items: list<array<string, mixed>>, cursor: ?string}
+     */
+    public function clipsByUsers(array $logins, string $period, ?string $cursor, int $first = 30): array
+    {
+        $variables = ['first' => self::CLIPS_PER_CHANNEL, 'period' => $this->clipPeriod($period)];
+        $logins = $this->loginSet($logins);
+        if ($logins === [] || ! SlicedPage::isValid($cursor)) {
+            return ['items' => [], 'cursor' => null];
+        }
+
+        $fetch = function () use ($logins, $variables) {
+            $items = $failed = [];
+            foreach ($this->users(GqlQueries::USERS_CLIPS, 'logins', $logins, $variables, $failed) as $user) {
+                foreach ($user['clips']['edges'] ?? [] as $edge) {
+                    if (! empty($edge['node'])) {
+                        $items[] = $this->clipItem($edge['node']);
+                    }
+                }
+            }
+            if ($items === [] && $failed !== []) {
+                throw new TwitchUnavailable('Twitch could not look up the clips');
+            }
+            usort($items, fn (array $a, array $b) => $b['views'] <=> $a['views']);
+
+            return array_slice($items, 0, self::FOLLOWED_LIST_LIMIT);
+        };
+
+        return $this->cachedPage(GqlQueries::USERS_CLIPS, ['logins' => $logins] + $variables, self::FOLLOWED_LIST_CACHE_SECONDS, $fetch, $cursor, $first);
     }
 
     /**
@@ -908,8 +947,22 @@ class TwitchGqlService
     }
 
     /**
+     * Lowercased, each once and in a fixed order, so that the same channels share one cached list.
+     *
+     * @param  array<string>  $logins
+     * @return list<string>
+     */
+    private function loginSet(array $logins): array
+    {
+        $logins = array_values(array_unique(array_map('strtolower', $logins)));
+        sort($logins);
+
+        return $logins;
+    }
+
+    /**
      * @param  array<string>  $values
-     * @param  list<string>  $failed  set to the values whose user or stream Twitch could not look up
+     * @param  list<string>  $failed  set to the values whose user, or one of its USER_PARTS, Twitch could not look up
      * @return array<int, array<string, mixed>> raw user nodes, BATCH_SIZE per request
      */
     private function users(string $query, string $variable, array $values, array $variables = [], array &$failed = []): array
@@ -924,14 +977,16 @@ class TwitchGqlService
 
             foreach ($answer['errors'] ?? [] as $e) {
                 // Twitch answers in the order asked, with null for a user it does not know.
-                [$field, $i, $part] = array_pad($e['path'] ?? [], 3, null);
+                [$field, $i] = array_pad($e['path'] ?? [], 2, null);
+                $part = implode('.', array_slice($e['path'] ?? [], 2));
                 if ($field !== 'users' || ! isset($chunk[$i])) {
                     continue;
                 }
                 if (empty($users[$i])) {
                     $error ??= $e['message'] ?? 'unknown';
                     $failed[] = $chunk[$i];
-                } elseif ($part === 'stream' && empty($users[$i]['stream'])) {
+                } elseif (collect(self::USER_PARTS)->contains(fn (string $p) => str_starts_with("{$part}.", "{$p}.") && data_get($users[$i], $p) === null)) {
+                    // The error can name a field further down, whose failure emptied the part.
                     $failed[] = $chunk[$i];
                 }
             }

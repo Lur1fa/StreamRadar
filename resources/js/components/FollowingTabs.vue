@@ -10,11 +10,12 @@ const under = (href: string) => path.value === href || path.value.startsWith(`${
 const tabs = computed(() => [
     { label: 'Live', href: '/following', active: path.value === '/following' },
     { label: 'Videos', href: '/following/videos', active: under('/following/videos') },
+    { label: 'Clips', href: '/following/clips', active: under('/following/clips') },
     { label: 'Categories', href: '/following/categories', active: under('/following/categories') },
     { label: 'Channels', href: '/following/channels', active: under('/following/channels') },
 ]);
 </script>
 
 <template>
-    <TabRow label="Following" :tabs="tabs" />
+    <TabRow wrap label="Following" :tabs="tabs" />
 </template>

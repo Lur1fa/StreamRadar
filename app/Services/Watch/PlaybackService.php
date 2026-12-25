@@ -39,13 +39,35 @@ class PlaybackService
     public function __construct(private TwitchGqlService $twitch, private PlayerTypes $playerTypes) {}
 
     /**
+     * The qualities for a player that opens the channel. It asks for no playlist without them, so a break that nobody
+     * watched to its end must end here too when the final type can't be used.
+     *
      * @return list<Variant>
      *
      * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable
      */
     public function liveVariants(string $login, bool $refresh = false): array
     {
-        return $this->liveMaster($login, $refresh)['variants'];
+        if ($refresh) {
+            // The connection test leaves a running break alone: others may be watching the channel.
+            return $this->liveMaster($login, refresh: true)['variants'];
+        }
+
+        try {
+            return $this->liveMaster($login)['variants'];
+        } catch (PlaybackForbidden $e) {
+            if (! $this->playerTypes->inCascade($login)) {
+                throw $e;
+            }
+            // Without a session nobody waits for the end of the break: start with the first type, as for any channel.
+            $this->playerTypes->startOver($login, 'was refused ('.Redactor::message($e->getMessage()).')');
+
+            return $this->liveMaster($login)['variants'];
+        } catch (TwitchUnavailable $e) {
+            $this->playerTypes->finalFailed($login, 'could not be fetched ('.Redactor::message($e->getMessage()).')');
+
+            throw $e; // One failed token per request, see LivePlaylistService::insteadOfFinal.
+        }
     }
 
     /**
@@ -56,6 +78,8 @@ class PlaybackService
      * A refusal (PlaybackForbidden) moves on too, but the refused type is
      * skipped only once a later type answers: when every type is refused, the
      * channel itself is, and the first refusal is thrown with nothing skipped.
+     * During a break they are skipped even then: a cached master that showed the
+     * ad says that the channel can be watched.
      * When every type fails, or the GraphQL breaker is open (never a type
      * failure), the cached master keeps being served with its own source, as
      * before ad avoidance; with none, the failure is thrown. One request per
@@ -128,12 +152,12 @@ class PlaybackService
             } catch (PlaybackForbidden $e) {
                 $firstRefusal ??= $e;
                 if ($source === PlayerTypes::FINAL) {
-                    return $this->standIn($login, $standIn, $firstRefusal);
+                    return $this->standIn($login, $standIn, $standIn === null ? $firstRefusal : $e, $refused);
                 }
                 $refused[$source] = Redactor::message($e->getMessage());
             } catch (TwitchUnavailable $e) {
                 if ($source === PlayerTypes::FINAL || isset($tried[$source])) {
-                    return $this->standIn($login, $standIn, $e);
+                    return $this->standIn($login, $standIn, $e, $refused);
                 }
                 $tried[$source] = true;
                 $this->playerTypes->switchFrom($login, $source, 'could not be fetched ('.Redactor::message($e->getMessage()).')', ad: false);
@@ -158,14 +182,21 @@ class PlaybackService
      * alone for a while, so polls do not ask Twitch for tokens every second.
      *
      * @param  array{source: string, variants: list<Variant>}|null  $standIn
+     * @param  array<string, string>  $refused  refused types (=> reason), skipped if the cached master showed an ad
      * @return array{source: string, variants: list<Variant>}
      */
-    private function standIn(string $login, ?array $standIn, TwitchUnavailable|PlaybackForbidden $e): array
+    private function standIn(string $login, ?array $standIn, TwitchUnavailable|PlaybackForbidden $e, array $refused = []): array
     {
         if ($standIn === null) {
             throw $e;
         }
-        Cache::put($this->holdKey($login), true, self::HOLD_SECONDS);
+        if ($this->playerTypes->showedAd($login, $standIn['source'])) {
+            $this->skipRefused($login, $refused);
+        }
+        Cache::put($this->holdKey($login), [
+            'refused' => $e instanceof PlaybackForbidden,
+            'why' => ($e instanceof PlaybackForbidden ? 'was refused (' : 'could not be fetched (').Redactor::message($e->getMessage()).')',
+        ], self::HOLD_SECONDS);
 
         return $standIn;
     }
@@ -179,6 +210,24 @@ class PlaybackService
         }
 
         return ['source' => $cached['source'], 'variants' => array_map(fn (array $v) => new Variant(...$v), $cached['variants'])];
+    }
+
+    /** Whether the cached master stands in because the final type was refused, and not because Twitch's API failed. */
+    public function standsInForRefusal(string $login): bool
+    {
+        return (Cache::get($this->holdKey($login))['refused'] ?? false) === true;
+    }
+
+    /** Whether the cached master stands in because a token or usher request failed. */
+    public function standsInForFailure(string $login): bool
+    {
+        return (Cache::get($this->holdKey($login))['refused'] ?? null) === false;
+    }
+
+    /** Why the cached master stands in for the final type, for the log; null if it doesn't. */
+    public function whyStandIn(string $login): ?string
+    {
+        return Cache::get($this->holdKey($login))['why'] ?? null;
     }
 
     private function holdKey(string $login): string
@@ -231,6 +280,7 @@ class PlaybackService
             ->block(self::MASTER_LOCK_WAIT_SECONDS, function () use ($login, $source, $master) {
                 $this->playerTypes->readmit($login, $source);
                 $this->storeMaster($login, $source, $master);
+                Cache::forget($this->holdKey($login));
             });
     }
 

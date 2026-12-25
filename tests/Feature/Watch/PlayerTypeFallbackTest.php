@@ -2,6 +2,8 @@
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Watch\LivePlaylistService;
+use App\Services\Watch\PlaybackForbidden;
 use App\Services\Watch\PlaybackService;
 use App\Services\Watch\PlayerTypes;
 use Carbon\CarbonImmutable;
@@ -53,6 +55,8 @@ beforeEach(function () {
     $this->playlistFail = [];
     $this->playlistFailStatus = 500;
     $this->playlistFailSeconds = 0;
+    // Runs when a media playlist is asked for, with its 'type/platform'.
+    $this->onPlaylist = null;
     // Runs before a media playlist request fails.
     $this->onPlaylistFail = null;
     /** @var array<string, int> added to the upstream media sequence, per 'type/platform' */
@@ -112,6 +116,9 @@ beforeEach(function () {
         '*.playlist.ttvnw.net/*' => function (ClientRequest $r) {
             preg_match('#REDACTED-([a-z-]+)-([a-z]+)-(\d+)\.m3u8$#', $r->url(), $m);
             $entry = "{$m[1]}/{$m[2]}";
+            if ($this->onPlaylist !== null) {
+                ($this->onPlaylist)($entry);
+            }
             if (($this->playlistFail[$entry] ?? 0) > 0) {
                 $this->playlistFail[$entry]--;
                 $this->travel($this->playlistFailSeconds)->seconds();
@@ -733,6 +740,18 @@ function ptfAsked(): array
     return array_map(fn (array $t) => "{$t['player_type']}/{$t['platform']}", test()->tokenRequests);
 }
 
+/** @return list<string> every type but the last */
+function ptfOthers(): array
+{
+    return array_values(array_diff(app(PlayerTypes::class)->list(), [PlayerTypes::FINAL]));
+}
+
+/** Every type but the last shows an ad. */
+function ptfAdOnOthers(): void
+{
+    test()->adsOn = array_fill_keys(ptfOthers(), true);
+}
+
 /** A break on every type that the channel has already met. */
 function ptfBreakOnEveryType(): void
 {
@@ -972,6 +991,411 @@ test('what a round had no time for is asked once', function () {
     expect(ptfAsked())->toEqualCanonicalizing(app(PlayerTypes::class)->list());
 });
 
+test('the last type is replaced by a new session if its playlist fails during a break', function (int $status, int $seconds) {
+    ptfAdOnOthers();
+    $this->playlistFail['site/web'] = 99;
+    $this->playlistFailStatus = $status;
+    $this->playlistFailSeconds = $seconds;
+    ptfFetch();
+    $this->newSessionFree['popout/web'] = true;
+
+    $this->travel(1100)->milliseconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
+})->with(['failed' => [500, 0], 'gone' => [404, 0], 'slow' => [500, 10]]);
+
+test('later types get their turn while the playlist of the last type hangs', function () {
+    ptfAdOnOthers();
+    ptfFetch();
+    $this->playlistFail['site/web'] = 99;
+    $this->playlistFailSeconds = 10;
+    $this->newSessionFree['popout/ios'] = true;
+
+    $this->travel(1100)->milliseconds();
+    $this->tokenSeconds = 1;
+    foreach (range(1, 3) as $_) {
+        ptfFetch();
+        $this->travel(4)->seconds();
+    }
+    expect(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/ios');
+});
+
+test('new sessions are asked for while an older one stands in for the refused last type', function () {
+    ptfAdOnOthers();
+    $this->tokenForbidden['site/web'] = 'UNAUTHORIZED_ENTITLEMENTS';
+    ptfFetch();
+    expect(app(PlaybackService::class)->liveSource('chan'))->toBe('frontpage/ios');
+
+    $this->newSessionFree['popout/web'] = true;
+    $this->travel(1100)->milliseconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
+});
+
+test('viewers wait while the last type is refused during a break', function () {
+    ptfAdOnOthers();
+    $this->tokenForbidden['site/web'] = 'UNAUTHORIZED_ENTITLEMENTS';
+    $this->playlistFail['frontpage/ios'] = 99;
+    $this->playlistFailStatus = 404;
+    $before = ptfFetch();
+
+    foreach (range(1, 4) as $_) {
+        $this->travel(4)->seconds();
+        expect(ptfFetch())->toBe($before)
+            ->and(app(LivePlaylistService::class)->state('chan')['ad_break'])->not->toBeNull();
+    }
+    // Another quality has nothing to show yet, and its player waits as well.
+    foreach (range(1, 2) as $_) {
+        expect(ptfFetch('1080p60'))->not->toContain('#EXTINF');
+    }
+
+    $this->newSessionFree['popout/web'] = true;
+    $this->travel(10)->seconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8);
+});
+
+test('types that failed during a break get another try once it must be over', function () {
+    ptfAdOnOthers();
+    ptfFetch();
+    foreach (array_keys($this->adsOn) as $entry) {
+        app(PlayerTypes::class)->skip('chan', $entry, ad: false);
+    }
+    $this->playlistFail['site/web'] = 99;
+    $this->adsOn = [];
+
+    $this->travel(200)->seconds();
+    $this->get('/watch/live/chan/720p60.m3u8');
+    $this->travel(4)->seconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
+});
+
+test('a break counts without another type that showed it', function (Closure $given) {
+    $given();
+    $this->adsOn['site/web'] = true;
+    ptfFetch();
+    $this->playlistFail['site/web'] = 1;
+    $this->newSessionFree['site/web'] = true;
+
+    $this->travel(11)->seconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8);
+})->with([
+    'the others failed before' => fn () => array_map(fn ($entry) => app(PlayerTypes::class)->skip('chan', $entry, ad: false), ptfOthers()),
+    'the list has only the last type' => fn () => Setting::set('twitch_player_types', 'site/web'),
+]);
+
+test('a channel can be opened after a break that nobody watched to its end', function (Closure $given, array $answers) {
+    ptfAdOnOthers();
+    $given->call($this);
+    ptfFetch();
+    app(PlaybackService::class)->forgetMaster('chan');
+
+    foreach ($answers as $status) {
+        $this->travel(100)->seconds();
+        $this->get('/watch/live/chan/master.m3u8')->assertStatus($status);
+    }
+})->with([
+    'refused' => [function () {
+        $this->tokenForbidden['site/web'] = 'UNAUTHORIZED_ENTITLEMENTS';
+    }, [200]],
+    'failed' => [function () {
+        $this->tokenStatus['site/web'] = 500;
+    }, [503, 503, 200]],
+]);
+
+test('the notice stays while the playlist of the last type hangs', function () {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    ptfFetch();
+    $this->playlistFail['site/web'] = 99;
+    $this->playlistFailSeconds = 10;
+
+    $this->travel(5)->seconds();
+    ptfFetch();
+    $this->travel(15)->seconds();
+    expect(app(LivePlaylistService::class)->state('chan')['ad_break'])->not->toBeNull();
+});
+
+test('the notice drops the time of an ad that is over while nothing can be read', function (string $number, ?int $after) {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    $this->playlistBody['site/web'] = str_replace('DURATION=4.000', 'DURATION=19.000'.$number, ptfUpstream($this->upstream, 'site', 'web', 1, true));
+    ptfFetch();
+    $this->getJson('/watch/live/chan/state')->assertJsonPath('ad_break.remaining', 15);
+    $this->playlistBody = [];
+    $this->playlistFail['site/web'] = 99;
+
+    foreach ([5 => 10, 20 => $after] as $seconds => $remaining) {
+        $this->travelTo(CarbonImmutable::createFromTimestamp(1797364980 + $seconds));
+        ptfFetch();
+        $this->getJson('/watch/live/chan/state')->assertJsonPath('ad_break.remaining', $remaining);
+    }
+})->with([
+    'without a number' => ['', null],
+    'one of several' => [',X-TV-TWITCH-AD-POD-POSITION="0",X-TV-TWITCH-AD-POD-LENGTH="2"', null],
+    'the last one' => [',X-TV-TWITCH-AD-POD-POSITION="1",X-TV-TWITCH-AD-POD-LENGTH="2"', 0],
+]);
+
+test('a failed token of the last type asks for no further one while an older session is broken', function () {
+    ptfAdOnOthers();
+    $this->tokenStatus['site/web'] = 500;
+    $this->playlistFail['frontpage/ios'] = 99;
+    ptfFetch();
+    $this->tokenRequests = [];
+
+    foreach (range(1, 12) as $_) {
+        $this->travel(4)->seconds();
+        ptfFetch();
+    }
+    expect(array_unique(ptfAsked()))->toBe(['site/web']);
+});
+
+test('a refused refresh of the master leaves a running break alone', function () {
+    ptfAdOnOthers();
+    $this->tokenForbidden['site/web'] = 'UNAUTHORIZED_ENTITLEMENTS';
+    ptfFetch();
+
+    expect(fn () => app(PlaybackService::class)->liveVariants('chan', refresh: true))->toThrow(PlaybackForbidden::class)
+        ->and(app(PlayerTypes::class)->inCascade('chan'))->toBeTrue();
+});
+
+test('the log says why the last type is replaced during a break', function (Closure $given, string $why) {
+    ptfAdOnOthers();
+    $given->call($this);
+    ptfFetch();
+    $this->newSessionFree['popout/web'] = true;
+    $this->travel(11)->seconds();
+    Log::spy();
+    ptfFetch();
+
+    Log::shouldHaveReceived('info')->once()->with("Player type site/web {$why} on chan; switching to a new session of popout/web");
+})->with([
+    'an ad' => [function () {
+        $this->adsOn['site/web'] = true;
+    }, 'showed an ad'],
+    'a broken playlist' => [function () {
+        $this->playlistFail['site/web'] = 99;
+    }, 'has no usable playlist (Media playlist answered 500)'],
+    'refused, with an older session' => [function () {
+        $this->tokenForbidden['site/web'] = 'closed';
+    }, 'was refused (closed)'],
+    'refused, like the type before it' => [function () {
+        $this->tokenForbidden = ['frontpage/ios' => 'other', 'site/web' => 'closed'];
+    }, 'was refused (closed)'],
+    'refused, with a broken older session' => [function () {
+        $this->tokenForbidden['site/web'] = 'closed';
+        $this->playlistFail['frontpage/ios'] = 99;
+    }, 'was refused (closed)'],
+    'refused' => [function () {
+        $this->tokenForbidden['site/web'] = 'closed';
+        $this->playlistFail['frontpage/ios'] = 99;
+        $this->playlistFailStatus = 404;
+    }, 'was refused (closed)'],
+]);
+
+test('a new session no longer stands in for the refused last type', function () {
+    ptfAdOnOthers();
+    $this->tokenForbidden['site/web'] = 'closed';
+    ptfFetch();
+    expect(app(PlaybackService::class)->standsInForRefusal('chan'))->toBeTrue();
+
+    $this->newSessionFree['popout/web'] = true;
+    $this->travel(11)->seconds();
+    ptfFetch();
+    expect(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web')
+        ->and(app(PlaybackService::class)->standsInForRefusal('chan'))->toBeFalse();
+});
+
+test('a break is over when the session that stands in for the refused last type has no more ads', function () {
+    ptfAdOnOthers();
+    $this->tokenForbidden['site/web'] = 'closed';
+    foreach (range(1, 2) as $_) {
+        ptfFetch();
+        $this->travel(4)->seconds();
+    }
+    expect(app(PlayerTypes::class)->inCascade('chan'))->toBeTrue();
+
+    $this->adsOn = [];
+    ptfFetch();
+    expect(app(PlayerTypes::class)->inCascade('chan'))->toBeFalse();
+
+    $this->travel(31)->seconds();
+    ptfFetch();
+    expect(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
+});
+
+test('the log says why the channel starts again from the first type', function (Closure $given, string $why) {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    ptfFetch();
+    app(PlaybackService::class)->forgetMaster('chan');
+    $given->call($this);
+    Log::spy();
+    foreach (range(1, 50) as $_) {
+        $this->travel(4)->seconds();
+        $this->get('/watch/live/chan/720p60.m3u8');
+    }
+
+    Log::shouldHaveReceived('info')->with("Player type site/web {$why} on chan; starting again with popout/web")->once();
+})->with([
+    'a broken playlist' => [function () {
+        $this->playlistFail['site/web'] = 99;
+    }, 'has no usable playlist (Media playlist answered 500)'],
+    'refused' => [function () {
+        $this->tokenForbidden['site/web'] = 'closed';
+    }, 'was refused (closed)'],
+    'a failed token' => [function () {
+        $this->tokenNull['site/web'] = true;
+    }, 'could not be fetched (Twitch returned no playback token)'],
+]);
+
+test('a quality with nothing to show waits while another one is numbering chunks', function () {
+    ptfAdOnOthers();
+    ptfFetch();
+    Sleep::fake(syncWithCarbon: true);
+    $lock = Cache::lock('watch:live:chan:numbering:lock', 60);
+    $lock->get();
+    expect(ptfFetch('1080p60'))->not->toContain('#EXTINF');
+});
+
+test('a break is noticed when the type before the last one is refused too', function () {
+    ptfAdOnOthers();
+    $this->tokenForbidden = ['frontpage/ios' => 'closed', 'site/web' => 'closed'];
+    ptfFetch();
+    expect(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/ios');
+
+    $this->newSessionFree['popout/web'] = true;
+    $this->travel(11)->seconds();
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
+});
+
+test('a channel can be opened after a break in which the last two types could not be used', function (Closure $given, array $answers) {
+    ptfAdOnOthers();
+    $this->tokenForbidden['frontpage/ios'] = 'closed';
+    $given->call($this);
+    ptfFetch();
+    app(PlaybackService::class)->forgetMaster('chan');
+
+    $this->travel(10)->minutes();
+    foreach ($answers as $status) {
+        $this->get('/watch/live/chan/master.m3u8')->assertStatus($status);
+    }
+})->with([
+    'both refused' => [function () {
+        $this->tokenForbidden['site/web'] = 'closed';
+    }, [200]],
+    'refused and failed' => [function () {
+        $this->tokenNull['site/web'] = true;
+    }, [503, 200]],
+]);
+
+test('the log names the failed token of the last type, not the broken older session', function () {
+    ptfAdOnOthers();
+    $this->tokenNull['site/web'] = true;
+    $this->playlistFail['frontpage/ios'] = 99;
+    ptfFetch();
+    Log::spy();
+    foreach (range(1, 50) as $_) {
+        $this->travel(4)->seconds();
+        ptfFetch();
+    }
+
+    Log::shouldHaveReceived('info')->with('Player type site/web could not be fetched (Twitch returned no playback token) on chan; starting again with popout/web')->once();
+});
+
+test('a failed token of the last type asks for no further one while an older session is spent', function () {
+    ptfAdOnOthers();
+    $this->tokenStatus['site/web'] = 500;
+    ptfFetch();
+    $this->playlistFail['frontpage/ios'] = 99;
+    $this->playlistFailStatus = 404;
+    $this->tokenRequests = [];
+
+    $this->travel(31)->seconds();
+    ptfFetch();
+    expect(ptfAsked())->toBe(['site/web']);
+});
+
+test('refused types are not skipped for an older session that showed no ad', function () {
+    Setting::set('twitch_player_types', 'popout/web,site/web');
+    ptfFetch();
+    Setting::set('twitch_player_types', 'frontpage/web,site/web');
+    $this->tokenForbidden = ['frontpage/web' => 'closed', 'site/web' => 'closed'];
+
+    $this->travel(5)->seconds();
+    ptfFetch();
+    expect(app(PlayerTypes::class)->active('chan'))->toBe('frontpage/web');
+});
+
+test('playlists that stay broken end the break for the viewer', function () {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    ptfFetch();
+    ptfFetch('1080p60');
+    $this->playlistFail = array_fill_keys(app(PlayerTypes::class)->list(), 999);
+
+    foreach (range(1, 75) as $_) {
+        $this->travel(4)->seconds();
+        ptfFetch();
+        $this->get('/watch/live/chan/1080p60.m3u8');
+        if ($_ > 50) {
+            expect(app(PlayerTypes::class)->inCascade('chan'))->toBeFalse()
+                ->and(app(LivePlaylistService::class)->state('chan')['ad_break'])->toBeNull();
+        }
+    }
+    // The player shows an error with a Retry button.
+    $this->get('/watch/live/chan/480p30.m3u8')->assertStatus(503);
+});
+
+test('no new session is asked for once another quality has found one', function () {
+    ptfBreakOnEveryType();
+    $this->onPlaylist = function (string $entry) {
+        $this->onPlaylist = null;
+        expect($entry)->toBe('site/web');
+        $this->adsOn['popout/web'] = false;
+        $playback = app(PlaybackService::class);
+        $playback->adopt('chan', 'popout/web', $playback->newMaster('chan', 'popout/web'));
+    };
+
+    expect(substr_count(ptfFetch(), '#EXTINF'))->toBe(8)
+        ->and(ptfAsked())->toBe(['popout/web']);
+});
+
+test('a quality with nothing to show keeps the countdown of the others', function () {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    $this->playlistBody['site/web'] = str_replace('DURATION=4.000', 'DURATION=19.000', ptfUpstream($this->upstream, 'site', 'web', 1, true));
+    ptfFetch();
+    $this->playlistBody = [];
+    $this->playlistFail['site/web'] = 99;
+    ptfFetch('1080p60');
+
+    $this->getJson('/watch/live/chan/state')->assertJsonPath('ad_break.remaining', 15);
+});
+
+test('a refusal is shown once the break must be over', function () {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    ptfFetch();
+    $this->tokenForbidden = array_fill_keys(app(PlayerTypes::class)->list(), 'UNAUTHORIZED_ENTITLEMENTS');
+    app(PlaybackService::class)->forgetMaster('chan');
+
+    $this->travel(5)->seconds();
+    ptfFetch();
+    foreach (range(1, 19) as $_) {
+        $this->travel(10)->seconds();
+        $this->get('/watch/live/chan/720p60.m3u8');
+    }
+    $this->get('/watch/live/chan/720p60.m3u8')->assertForbidden();
+});
+
+test('a failed token of the last type during a break asks for no further one', function () {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    ptfFetch();
+    app(PlaybackService::class)->forgetMaster('chan');
+    $this->tokenStatus['site/web'] = 500;
+    $this->tokenRequests = [];
+
+    $this->travel(11)->seconds();
+    ptfFetch();
+    expect(ptfAsked())->toBe(['site/web']);
+});
+
 test('an empty playlist of the last type ends the break', function () {
     ptfBreakOnEveryType();
     foreach (app(PlayerTypes::class)->list() as $entry) {
@@ -1084,4 +1508,20 @@ test('a quality missing from the new type falls back to the closest lower one, a
     ptfFetch('audio_only');
     expect(ptfLastPlaylist())->toBe('frontpage-web-5'); // the lowest
     expect(app(PlayerTypes::class)->active('chan'))->toBe('frontpage/web');
+});
+
+test('the first type is asked for a new session once the channel starts over with it', function () {
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    $this->tokenForbidden = array_fill_keys(['frontpage/web', 'popout/ios', 'frontpage/ios'], 'closed');
+    $this->tokenStatus['site/web'] = 500;
+    ptfFetch();
+    $this->adsOn = [];
+    $this->playlistFail['popout/web'] = 1;
+    $this->playlistFailStatus = 404;
+    app(PlayerTypes::class)->startOver('chan', 'could not be fetched');
+    $this->tokenRequests = [];
+
+    $this->travel(5)->seconds();
+    ptfFetch();
+    expect(ptfAsked())->toBe(['popout/web']);
 });

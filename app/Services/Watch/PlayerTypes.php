@@ -24,10 +24,13 @@ final class PlayerTypes
     public const SKIP_SECONDS = 3600;
 
     /** No ad break is expected to last longer. */
-    private const BREAK_SECONDS = 180;
+    public const BREAK_SECONDS = 180;
 
     /** Seconds between two rounds of asking the types again during a break on every type. */
     private const RETRY_SECONDS = 10;
+
+    /** What a round had no time for is kept longer than a request that first waits for a slow playlist. */
+    private const RETRY_NEXT_SECONDS = 60;
 
     private const GENERATION_KEY = 'watch:player-types:gen';
 
@@ -116,9 +119,11 @@ final class PlayerTypes
 
     /**
      * Skip a type for the channel for an hour. The final fallback is never
-     * passed over, a failure only keeps it out of toRetry. The skip remembers why: one for an ad, or for a broken playlist
-     * during a break, ends with the break (an ad skip below, see endCascade); one for a failure (a token or usher request)
-     * keeps its hour.
+     * passed over, a failure only keeps it out of toRetry. The skip remembers
+     * why: one for an ad, or for a broken playlist during a break, ends with the
+     * break (an ad skip below, see endCascade); one for a failure (a token or
+     * usher request) keeps its hour, unless the final fallback fails until any
+     * break must be over, see startOver.
      * When the channel lands on the final fallback with an ad skip among its
      * skips, a break has cascaded down the list.
      */
@@ -161,7 +166,7 @@ final class PlayerTypes
         return $to;
     }
 
-    /** True when a break has skipped every type down to the final fallback. */
+    /** True during a break that leaves the channel only the final fallback. */
     public function inCascade(string $login): bool
     {
         return Cache::has($this->cascadeKey($login));
@@ -170,12 +175,13 @@ final class PlayerTypes
     /**
      * The final fallback's playlist during a cascade. Without ads it means that the break is over, provided the
      * fallback showed the break before. If it never did, the other types may still be showing theirs, and going back
-     * to them would cascade again and again: they are left alone until any break must be over.
+     * to them would cascade again and again: they are left alone until any break must be over. An ad on the fallback
+     * begins a cascade too, for when the other types were skipped for failures or aren't listed.
      */
     public function finalAnswered(string $login, bool $ad): void
     {
         $since = Cache::get($this->cascadeKey($login));
-        if ($since === null) {
+        if ($since === null && ! ($ad && $this->active($login) === self::FINAL)) {
             return;
         }
 
@@ -187,9 +193,37 @@ final class PlayerTypes
     }
 
     /**
-     * Begin a round: the types to ask for a new session while the final fallback shows a break, itself included; none
-     * if the last round began less than some seconds ago. Twitch decides per session whether it gets the break, so a new one is often free
-     * of it. What the last round had no time for comes first, without a wait.
+     * The final fallback can't be used during a cascade, so it can't tell when the break is over: the cascade ends once
+     * any break must be. Types that failed get another try then too, or this one would hold the channel for their hour.
+     */
+    public function finalFailed(string $login, string $why): void
+    {
+        $since = Cache::get($this->cascadeKey($login));
+        if ($since === self::SKIP_AD) {
+            Cache::put($this->cascadeKey($login), now()->getTimestamp(), self::SKIP_SECONDS);
+        } elseif ($since !== null && now()->getTimestamp() - $since >= self::BREAK_SECONDS) {
+            $this->startOver($login, $why);
+        }
+    }
+
+    /**
+     * Forget every skip of the channel, so that it starts again from the first type.
+     *
+     * @param  string  $why  why the final fallback can't be used, for the log; nothing from Twitch unredacted
+     */
+    public function startOver(string $login, string $why): void
+    {
+        foreach ($this->list() as $entry) {
+            Cache::forget($this->skipKey($login, $entry));
+        }
+        Cache::forget($this->cascadeKey($login));
+        Log::info('Player type '.self::FINAL." {$why} on {$login}; starting again with {$this->active($login)}");
+    }
+
+    /**
+     * Begin a round: the types to ask for a new session while the final fallback shows a break or can't be used, itself
+     * included; none if the last round began less than some seconds ago. Twitch decides per session whether it gets the
+     * break, so a new one is often free of it. What the last round had no time for comes first, without a wait.
      *
      * @return list<string>
      */
@@ -213,7 +247,7 @@ final class PlayerTypes
      */
     public function retryNext(string $login, array $entries): void
     {
-        Cache::put($this->retryNextKey($login), $entries, self::RETRY_SECONDS);
+        Cache::put($this->retryNextKey($login), $entries, self::RETRY_NEXT_SECONDS);
     }
 
     /** A new session of the type is free of the break: the type is used again. */
@@ -239,6 +273,12 @@ final class PlayerTypes
             Cache::forget($this->skipKey($login, $entry));
         }
         Cache::forget($this->cascadeKey($login));
+    }
+
+    /** Whether the type is skipped until the break ends: it showed an ad, or its playlist failed during the break. */
+    public function showedAd(string $login, string $entry): bool
+    {
+        return in_array($entry, $this->adSkips($login), true);
     }
 
     /** @return list<string> the channel's entries whose skip ends with the break */

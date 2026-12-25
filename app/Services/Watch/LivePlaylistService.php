@@ -19,7 +19,8 @@ class LivePlaylistService
 {
     private const STATE_TTL = 60;
 
-    private const AD_TTL = 10;
+    /** Longer than a request that waits for a slow playlist, or the notice would come and go. */
+    private const AD_TTL = 60;
 
     /** Outlives every quality's state, so no quality ever restarts the channel's numbers. */
     private const NUMBERING_TTL = 120;
@@ -92,7 +93,7 @@ class LivePlaylistService
      */
     public function state(string $login): array
     {
-        $ad = Cache::get("watch:live:{$login}:ad");
+        $ad = $this->running($login, Cache::get($this->adKey($login)));
         $source = $this->playback->liveSource($login);
         if ($source !== null) {
             [$playerType, $platform] = PlayerTypes::split($source);
@@ -100,7 +101,7 @@ class LivePlaylistService
         }
 
         return [
-            'ad_break' => is_array($ad) ? $this->adBreakNow($ad) : null,
+            'ad_break' => $ad === null ? null : $this->adBreakNow($ad),
             'source' => $source,
         ];
     }
@@ -124,6 +125,34 @@ class LivePlaylistService
         return $ad;
     }
 
+    /**
+     * The ad break while no playlist can be read: once the last known ad must be over, nothing tells which one runs.
+     * After the last ad of the break, the notice keeps saying that the stream is back soon.
+     *
+     * @param  array{remaining: ?int, ad?: ?int, ads?: ?int, at?: float}|null  $ad
+     * @return array{remaining: ?int, ad?: ?int, ads?: ?int, at?: float}
+     */
+    private function unreadAdBreak(?array $ad): array
+    {
+        $over = ($ad['remaining'] ?? 0) <= $this->now() - ($ad['at'] ?? 0);
+        $last = isset($ad['ad'], $ad['ads']) && $ad['ad'] === $ad['ads'];
+
+        return $ad === null || ($over && ! $last) ? ['remaining' => null, 'at' => $ad['at'] ?? $this->now()] : $ad;
+    }
+
+    /**
+     * A stored ad break, or null if it must be over: while nothing can be read, no playlist says so.
+     *
+     * @return array{remaining: ?int, ad?: ?int, ads?: ?int, at?: float}|null
+     */
+    private function running(string $login, mixed $ad): ?array
+    {
+        $running = is_array($ad)
+            && ($this->playerTypes->inCascade($login) || $this->now() - ($ad['at'] ?? 0) < PlayerTypes::BREAK_SECONDS);
+
+        return $running ? $ad : null;
+    }
+
     private function refreshed(string $login, string $variant): LiveTimeline
     {
         $key = $this->stateKey($login, $variant);
@@ -135,7 +164,7 @@ class LivePlaylistService
         $failedUntil = is_array($entry) && is_numeric($entry['failed_until'] ?? null) ? (float) $entry['failed_until'] : 0.0;
         if ($now < $failedUntil) {
             // Negative cache: the last attempt failed moments ago; do not hammer upstream.
-            if ($timeline->isEmpty()) {
+            if ($timeline->isEmpty() && ! $this->playerTypes->inCascade($login)) {
                 throw new TwitchUnavailable('Upstream recently failed');
             }
 
@@ -154,6 +183,12 @@ class LivePlaylistService
                 'failed_until' => $now + self::FAILURE_BACKOFF,
                 'timeline' => $timeline->toState(),
             ]);
+            if ($this->playerTypes->inCascade($login)) {
+                // The player waits with the notice. After an error it would give up before the break is over.
+                Cache::put($this->adKey($login), $this->unreadAdBreak($timeline->adBreak() ?? Cache::get($this->adKey($login))), self::AD_TTL);
+
+                return $timeline;
+            }
             if ($timeline->isEmpty()) {
                 throw $e;
             }
@@ -163,7 +198,7 @@ class LivePlaylistService
             // Another quality holds the channel: keep what was read until then
             // and leave fetched_at alone, so the next poll tries again.
             $this->putState($login, $key, ['fetched_at' => $fetchedAt, 'timeline' => $timeline->toState()]);
-            if ($timeline->isEmpty()) {
+            if ($timeline->isEmpty() && ! $this->playerTypes->inCascade($login)) {
                 throw new TwitchUnavailable('Live numbering busy');
             }
 
@@ -171,7 +206,7 @@ class LivePlaylistService
         }
 
         $this->putState($login, $key, ['fetched_at' => $now, 'timeline' => $timeline->toState()]);
-        Cache::put("watch:live:{$login}:ad", $timeline->adBreak(), self::AD_TTL);
+        Cache::put($this->adKey($login), $timeline->adBreak(), self::AD_TTL);
 
         return $timeline;
     }
@@ -180,15 +215,28 @@ class LivePlaylistService
      * Bring the timeline up to date. A playlist with an ad is followed at once by the next player type's, so that a
      * break is over before the player has used up what it has loaded.
      *
-     * @throws ChannelOffline|TwitchUnavailable|LockTimeoutException
+     * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable|LockTimeoutException
      */
     private function update(string $login, string $variant, LiveTimeline $timeline, float $switchUntil): void
     {
         // The last request can have moved to a type, during a break, whose playlist it had no time for. It can have been
         // for another quality.
-        [$upstream, $source] = $timeline->adBreak() === null && Cache::get("watch:live:{$login}:ad") === null
-            ? $this->fetch($login, $variant)
-            : $this->fetchUsable($login, $variant, $switchUntil);
+        $inBreak = $this->playerTypes->inCascade($login)
+            || $this->running($login, $timeline->adBreak()) !== null
+            || $this->running($login, Cache::get($this->adKey($login))) !== null;
+        $from = null;
+        try {
+            [$upstream, $source] = $inBreak
+                ? $this->fetchUsable($login, $variant, $switchUntil, $from)
+                : $this->fetch($login, $variant);
+        } catch (PlaybackForbidden|TwitchUnavailable $e) {
+            if (! $this->playerTypes->inCascade($login)) {
+                throw $e;
+            }
+            $this->ingest($login, $timeline, $this->insteadOfFinal($login, $variant, $e, $from, $switchUntil));
+
+            return;
+        }
         $tried = [];
         while ($upstream !== null) {
             if ($upstream->ended) {
@@ -201,9 +249,9 @@ class LivePlaylistService
             if (! $hasAd || $this->now() >= $switchUntil) {
                 return;
             }
-            if ($source === PlayerTypes::FINAL) {
+            if ($this->countsAsFinal($login, $source)) {
                 // The ads stay listed for a while after the break. The first session was an older one, the others are new.
-                $upstream = $timeline->adBreak() === null ? null : $this->withoutAds($login, $variant, array_slice($tried, 1), $switchUntil);
+                $upstream = $timeline->adBreak() === null ? null : $this->withoutAds($login, $variant, array_slice($tried, 1), $switchUntil, $source === PlayerTypes::FINAL ? 'showed an ad' : (string) $this->playback->whyStandIn($login));
                 if ($upstream !== null) {
                     $this->ingest($login, $timeline, $upstream);
                 }
@@ -228,11 +276,12 @@ class LivePlaylistService
      * Like fetch, for the type a channel moves to during a break: one whose playlist fails or lists nothing is passed
      * over like one that shows an ad, or it would hold the channel although a later type can be free of the break.
      *
+     * @param  ?string  $from  as in fetch
      * @return array{0: ?MediaPlaylist, 1: ?string}
      *
      * @throws ChannelOffline|PlaybackForbidden|TwitchUnavailable when no type is left, the time is up, or another request has changed the type
      */
-    private function fetchUsable(string $login, string $variant, float $until): array
+    private function fetchUsable(string $login, string $variant, float $until, ?string &$from = null): array
     {
         while (true) {
             try {
@@ -258,15 +307,57 @@ class LivePlaylistService
     }
 
     /**
+     * Whether the channel is on the final type and a playlist is that type's, or that of an older session which stands in
+     * because the type was refused. One that stands in after a failed token doesn't count: a failed token ends a round,
+     * see withoutAds.
+     */
+    private function countsAsFinal(string $login, ?string $source): bool
+    {
+        return $this->playerTypes->active($login) === PlayerTypes::FINAL
+            && ($source === PlayerTypes::FINAL || ($source !== null && $this->playback->standsInForRefusal($login)));
+    }
+
+    /**
+     * The final type can't be used during a break on every other one: the playlist of a new session that is free of it.
+     * A refusal counts as a failure here, because the player waits after a failure but gives up after a refusal.
+     *
+     * @param  ?string  $from  the type whose playlist failed, null if it was the token
+     *
+     * @throws TwitchUnavailable when no new session is free
+     * @throws LockTimeoutException
+     */
+    private function insteadOfFinal(string $login, string $variant, PlaybackForbidden|TwitchUnavailable $e, ?string $from, float $until): MediaPlaylist
+    {
+        $reason = Redactor::message($e->getMessage());
+        $why = match (true) {
+            $e instanceof PlaybackForbidden => "was refused ({$reason})",
+            $from === PlayerTypes::FINAL => "has no usable playlist ({$reason})",
+            default => $this->playback->whyStandIn($login) ?? "could not be fetched ({$reason})",
+        };
+        // A failed token ends a round, see withoutAds. A slow failure leaves time for one type, or no round would ever begin.
+        $upstream = $e instanceof PlaybackForbidden || $this->countsAsFinal($login, $from)
+            ? $this->withoutAds($login, $variant, [], max($until, $this->now() + 1), $why)
+            : null;
+        if ($upstream === null) {
+            $this->playerTypes->finalFailed($login, $why);
+
+            throw $e instanceof TwitchUnavailable ? $e : new TwitchUnavailable('Refused during an ad break', 0, $e);
+        }
+
+        return $upstream;
+    }
+
+    /**
      * During a break on every type: the playlist of a new session that is free of it, which the channel then goes on
      * with. The session that shows the break is kept until then. Otherwise a break at the start of every new session
      * would begin again each time.
      *
      * @param  list<string>  $tried  types whose new session showed the break in this request
+     * @param  string  $why  why the final type is left, for the log; nothing from Twitch unredacted
      *
      * @throws LockTimeoutException
      */
-    private function withoutAds(string $login, string $variant, array $tried, float $until): ?MediaPlaylist
+    private function withoutAds(string $login, string $variant, array $tried, float $until, string $why): ?MediaPlaylist
     {
         $entries = array_values(array_diff($this->playerTypes->toRetry($login), $tried));
         /** @var array<string, string> $refused refused types (=> why), skipped once a later type answers */
@@ -292,8 +383,8 @@ class LivePlaylistService
             if ($master === null) {
                 break;
             }
-            foreach ($refused as $type => $why) {
-                $this->skipInBreak($login, $type, $why, 'asking the next type');
+            foreach ($refused as $type => $reason) {
+                $this->skipInBreak($login, $type, $reason, 'asking the next type');
             }
             $refused = [];
 
@@ -305,7 +396,7 @@ class LivePlaylistService
             }
             if ($playlist !== null && $playlist->segments !== [] && ! AdDetector::hasAd($playlist)) {
                 $this->playback->adopt($login, $entry, $master);
-                Log::info('Player type '.PlayerTypes::FINAL." showed an ad on {$login}; switching to a new session of {$entry}");
+                Log::info('Player type '.PlayerTypes::FINAL." {$why} on {$login}; switching to a new session of {$entry}");
 
                 return $playlist;
             }
@@ -323,14 +414,15 @@ class LivePlaylistService
     /**
      * Switch the channel's player type when its playlist shows an ad: skip the
      * type the playlist came from, so the next fetch reads the next type's
-     * master. The final fallback is never passed over; it tells when a cascade (a
-     * break that skipped every type) is over. The ad skips are forgotten then,
-     * so the next break starts from the top of the list again, while types
-     * skipped for a failed token or usher request keep their hour. Ad chunks are still removed on ingest.
+     * master. The final fallback is never passed over; it, or a session that
+     * stands in for it, tells when a cascade (a break that skipped every type)
+     * is over. The ad skips are forgotten then, so the next break starts from
+     * the top of the list again, while types skipped for a failed token or usher
+     * request keep their hour. Ad chunks are still removed on ingest.
      */
     private function followAds(string $login, string $source, bool $hasAd): void
     {
-        if ($source === PlayerTypes::FINAL) {
+        if ($this->countsAsFinal($login, $source)) {
             $this->playerTypes->finalAnswered($login, $hasAd);
 
             return;
@@ -380,6 +472,7 @@ class LivePlaylistService
      * @return array{0: ?MediaPlaylist, 1: ?string}
      *
      * @throws ChannelOffline when the channel has no variant of this kind
+     * @throws PlaybackForbidden when every type is refused
      * @throws TwitchUnavailable when the playlist cannot be fetched or read
      */
     private function fetch(string $login, string $variant, ?string &$from = null): array
@@ -393,7 +486,10 @@ class LivePlaylistService
         $from = $master['source'];
         $response = $this->playback->get($this->variantUrl($master['variants'], $variant));
 
-        if (in_array($response->status(), [403, 404, 410], true)) {
+        // A session that stands in after a failed token isn't replaced: that would ask for another token at once. Once the
+        // channel has started over with its type, it doesn't stand in anymore.
+        $standsIn = $from !== $this->playerTypes->active($login) && $this->playback->standsInForFailure($login);
+        if (in_array($response->status(), [403, 404, 410], true) && ! $standsIn) {
             // The token behind the variant URL has expired or the stream restarted.
             $from = null;
             try {
@@ -464,6 +560,11 @@ class LivePlaylistService
         }
 
         return ($lower ?? $higher ?? throw new ChannelOffline("No variant {$name}"))[1]->url;
+    }
+
+    private function adKey(string $login): string
+    {
+        return "watch:live:{$login}:ad";
     }
 
     private function numberingKey(string $login): string

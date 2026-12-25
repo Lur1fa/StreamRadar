@@ -7,6 +7,7 @@ import ModLogPanel from '@/components/ModLogPanel.vue';
 import PlayerSlot from '@/components/PlayerSlot.vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
+import { closePlayer } from '@/composables/usePlayerHost';
 
 /** What the page's address asks for: `?video=50&resumed`, `?clip`, or by default a live channel. */
 function asked() {
@@ -39,7 +40,7 @@ const PlayerPage = defineComponent({
 
         if (query.has('app')) {
             const session = { ...asked(), key: 'test', href: '/', name: 'Test channel', title: 'Test stream', picture: '/picture-300x300.png' };
-            return () => h('main', { style: `width: ${width}px` }, [h(PlayerSlot, { session, theatre: false }), h(AppPlayer)]);
+            return () => h('main', { style: `width: ${width}px` }, [h(PlayerSlot, { session, theatre: false }), h(AppPlayer), h('button', { onClick: closePlayer }, 'Leave')]);
         }
 
         return () => h('main', { style: `width: ${width}px` }, [

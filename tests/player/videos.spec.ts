@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { FakeClip, FakeRecording } from './fakeVideo';
-import { choose, currentTime, expectPlaying } from './playback';
+import { choose, currentTime, expectPlaying, rememberSoundOnly } from './playback';
 
 async function openChapter(page: Page, title: string) {
     await page.getByRole('button', { name: /^Chapters/ }).click();
@@ -247,6 +247,19 @@ test('a clip goes on in the same place in another quality', async ({ page }) => 
     await expect.poll(() => clip.files).toContain('360');
     await expectPlaying(page);
     expect(await currentTime(page)).toBeGreaterThan(2);
+});
+
+test('a clip offers picture-in-picture from the start, also after sound only in a stream', async ({ page }) => {
+    await rememberSoundOnly(page);
+    const clip = new FakeClip();
+    await clip.serve(page);
+    let answer = () => {};
+    const waits = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/watch/clip/*', async (route) => { await waits; await route.fallback(); });
+    await page.goto('/?clip');
+    await expect(page.getByRole('button', { name: 'Picture-in-picture' })).toBeVisible();
+    answer();
+    await expectPlaying(page);
 });
 
 test('a clip whose address has expired gets a new one', async ({ page }) => {

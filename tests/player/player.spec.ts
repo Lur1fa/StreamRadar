@@ -2,9 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { FakeChannel } from './fakeChannel';
 import { choose, currentTime, expectPlaying, rememberSoundOnly } from './playback';
 
-async function open(page: Page, channel: FakeChannel) {
+async function open(page: Page, channel: FakeChannel, address = '/') {
     await channel.serve(page);
-    await page.goto('/');
+    await page.goto(address);
 }
 
 test('a live stream plays, close to live', async ({ page }) => {
@@ -274,4 +274,79 @@ test('a stream without the sound alone plays its lowest quality instead', async 
     await page.getByRole('button', { name: 'Quality' }).click();
     await expect(page.getByRole('menuitemradio', { name: '90p' })).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('menuitemradio', { name: 'Sound only' })).toHaveCount(0);
+});
+
+test('the picture opens in a window of its own, and sound only closes it', async ({ page }) => {
+    const channel = new FakeChannel();
+    channel.sound = true;
+    await open(page, channel);
+    await expectPlaying(page);
+    const button = page.getByRole('button', { name: 'Picture-in-picture' });
+
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expectPlaying(page);
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expectPlaying(page);
+
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await choose(page, 'Sound only');
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
+    await expect(button).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => document.pictureInPictureElement)).toBeNull();
+
+    let answer = () => {};
+    const waits = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/watch/live/test/audio_only.m3u8', async (route) => { await waits; await route.fallback(); });
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Quality' })).toHaveCount(1);
+    await expect(button).toHaveCount(0);
+    answer();
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
+});
+
+test('the window with the picture closes when the recording has the sound alone and the stream has not', async ({ page }) => {
+    await rememberSoundOnly(page);
+    const channel = new FakeChannel();
+    await open(page, channel);
+    await expectPlaying(page);
+    await page.getByRole('button', { name: 'Picture-in-picture' }).click();
+    await expect.poll(() => page.evaluate(() => document.pictureInPictureElement?.tagName)).toBe('VIDEO');
+
+    channel.sound = true;
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.pictureInPictureElement)).toBeNull();
+});
+
+test('without a picture, the button for its window says so', async ({ page }) => {
+    const channel = new FakeChannel();
+    channel.playlistStatus = 503;
+    await open(page, channel);
+    await page.getByRole('button', { name: 'Picture-in-picture' }).click();
+    await expect(page.getByText('No picture to show yet')).toBeVisible();
+});
+
+test('the window with the picture closes with its player', async ({ page }) => {
+    await open(page, new FakeChannel(), '/?app');
+    await expectPlaying(page);
+    await page.getByRole('button', { name: 'Picture-in-picture' }).click();
+    await expect.poll(() => page.evaluate(() => document.pictureInPictureElement?.tagName)).toBe('VIDEO');
+
+    await page.getByRole('button', { name: 'Leave' }).click();
+    await expect.poll(() => page.evaluate(() => document.pictureInPictureElement)).toBeNull();
+});
+
+test('a narrow player offers picture-in-picture in the quality menu', async ({ page }) => {
+    await open(page, new FakeChannel(), '/?width=340');
+    await expectPlaying(page);
+    await expect(page.getByRole('button', { name: 'Picture-in-picture' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Quality' }).click();
+    await page.keyboard.press('End');
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Picture-in-picture' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => document.pictureInPictureElement?.tagName)).toBe('VIDEO');
 });

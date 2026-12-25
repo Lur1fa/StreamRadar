@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import type Hls from 'hls.js';
-import { Captions, CaptionsOff, Headphones, List, Loader2, Maximize, Minimize, Pause, PanelTop, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
+import { Captions, CaptionsOff, Headphones, List, Loader2, Maximize, Minimize, Pause, PanelTop, PictureInPicture2, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
 import { readStored, writeStored } from '@/utils/storage';
 import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
@@ -10,6 +10,7 @@ import VideoStats from '@/components/VideoStats.vue';
 import { menuItems, moveInMenu } from '@/composables/useMenu';
 import { SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
 import { useLatency } from '@/composables/useLatency';
+import { usePictureInPicture } from '@/composables/usePictureInPicture';
 import { usePlayerControls } from '@/composables/usePlayerControls';
 import type { RewindState } from '@/composables/usePlayerHost';
 import { useCaptions } from '@/composables/useCaptions';
@@ -115,7 +116,7 @@ const saved = readStored<{ volume?: number; muted?: boolean }>('sr.player.volume
 const volume = ref(typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1);
 const muted = ref(saved.muted === true);
 const savedQuality = readStored<unknown>('sr.player.quality', null);
-let wantedQuality: Quality | null = isQuality(savedQuality) ? savedQuality : null; // null is Auto
+const wantedQuality = shallowRef<Quality | null>(isQuality(savedQuality) ? savedQuality : null); // null is Auto
 
 let clipUrls: string[] = []; // by level index
 let loadsSound = false; // the stream of the sound alone, which hls.js can't change to a picture
@@ -219,7 +220,7 @@ async function start() {
         const instance = new HlsLib({ enableWorker: true, lowLatencyMode: false, liveSyncDurationCount: 3, startPosition });
         hls.value = instance;
         let returning = false;
-        const wantsSound = wantedQuality?.label === SOUND_ONLY_LABEL;
+        const wantsSound = wantedQuality.value?.label === SOUND_ONLY_LABEL;
         // Next to a picture hls.js never offers the sound alone, so it is loaded as a stream of its own.
         const soundUrl = wantsSound ? master.soundUrl : null;
         const soundOption = master.soundUrl ? [{ index: SOUND_ONLY, label: SOUND_ONLY_LABEL, height: 0, fps: 0 }] : [];
@@ -237,7 +238,7 @@ async function start() {
                 .map(({ bitrate: _, ...option }) => option);
             // Set before hls.js loads its first segment, so playback starts in this quality.
             // Without the sound alone, the lowest quality comes closest.
-            selectedLevel.value = wantsSound ? (pictures.at(-1)?.index ?? AUTO) : matchLevel(pictures, wantedQuality);
+            selectedLevel.value = wantsSound ? (pictures.at(-1)?.index ?? AUTO) : matchLevel(pictures, wantedQuality.value);
             levels.value = [...pictures, ...soundOption];
             if (selectedLevel.value !== AUTO) instance.loadLevel = selectedLevel.value;
             if (wantsPlay) play();
@@ -318,7 +319,7 @@ async function startClip(isCurrent: () => boolean, position: number) {
     if (!isCurrent()) return;
     clipUrls = files.map((file) => file.url);
     levels.value = files.map(clipLevel);
-    selectedLevel.value = Math.max(0, matchLevel(levels.value, wantedQuality)); // no Auto: the best comes first
+    selectedLevel.value = Math.max(0, matchLevel(levels.value, wantedQuality.value)); // no Auto: the best comes first
     playClip(position);
 }
 
@@ -499,8 +500,8 @@ function setQuality(index: number) {
         return;
     }
     const level = levels.value.find((l) => l.index === index);
-    wantedQuality = level ? { label: level.label, height: level.height, fps: level.fps } : null;
-    writeStored('sr.player.quality', wantedQuality);
+    wantedQuality.value = level ? { label: level.label, height: level.height, fps: level.fps } : null;
+    writeStored('sr.player.quality', wantedQuality.value);
     closeMenu();
     if (failed.value) retry();
     else if ((index === SOUND_ONLY) !== loadsSound) start();
@@ -685,6 +686,9 @@ const controlsHeight = ref(0);
 useElementHeight(controls, controlsHeight);
 /** How much of the picture the controls cover, in px. */
 const covered = computed(() => (controlsShown.value || controlsFocused.value ? controlsHeight.value : 0));
+const pip = reactive(usePictureInPicture(video, () => showHint('No picture to show yet')));
+/** While it loads, the chosen quality tells whether there will be a picture. */
+const offersPip = computed(() => pip.available && (!!props.clip || (playingLevel.value ?? wantedQuality.value)?.label !== SOUND_ONLY_LABEL));
 const captions = reactive(useCaptions(video, () => (video.value ? covered.value / video.value.offsetHeight : 0)));
 
 /** An unassigned button keeps the browser's own behaviour (the context menu, middle-click scrolling). */
@@ -864,6 +868,7 @@ const levelMode = computed(() => {
 });
 
 const soundOnly = computed(() => playingLevel.value?.label === SOUND_ONLY_LABEL && !loading.value && !failed.value);
+watch(soundOnly, (on) => { if (on) pip.close(); });
 const waitsForAds = computed(() => adBreak.value !== null && loading.value && !failed.value);
 /** Said once, unlike the seconds in the notice. */
 const loadingStatus = computed(() => (!loading.value || failed.value ? '' : waitsForAds.value ? 'Ad break' : 'Loading video'));
@@ -1144,8 +1149,23 @@ onBeforeUnmount(() => {
                             @click="toggleStats"
                         >Video stats</button>
                     </li>
+                    <!-- Where the buttons have no room for it. -->
+                    <li v-if="offersPip" class="@min-[24rem]:hidden">
+                        <button
+                            type="button"
+                            role="menuitemcheckbox"
+                            :aria-checked="pip.open"
+                            :class="['block w-full px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800', pip.open && 'text-purple-400 font-semibold']"
+                            @click="closeMenu(); pip.toggle()"
+                        >Picture-in-picture</button>
+                    </li>
                 </ul>
             </div>
+            <PlayerTooltip v-if="offersPip" v-slot="{ describedby }" class="@max-[24rem]:hidden" :text="pip.open ? 'Exit picture-in-picture' : 'Picture-in-picture'">
+                <button type="button" class="p-1 hover:text-purple-300" aria-label="Picture-in-picture" :aria-describedby="describedby" :aria-pressed="pip.open" @click="pip.toggle">
+                    <PictureInPicture2 class="w-5 h-5" />
+                </button>
+            </PlayerTooltip>
             <PlayerTooltip v-slot="{ describedby }" :text="inTheatre ? 'Exit theatre mode' : 'Theatre mode'" :shortcut="SHORTCUTS.theatre">
                 <button
                     type="button"

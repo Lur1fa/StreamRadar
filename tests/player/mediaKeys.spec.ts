@@ -20,6 +20,9 @@ async function open(page: Page, rewindable = true) {
 const press = (page: Page, action: string, details = {}) =>
     page.evaluate(([name, given]) => (window as unknown as { handlers: Handlers }).handlers[name]?.(given), [action, details] as const);
 
+const offered = (page: Page) =>
+    page.evaluate(() => Object.entries((window as unknown as { handlers: Handlers }).handlers).filter(([, handler]) => handler).map(([action]) => action));
+
 test('media keys pause, play and seek, and the system is told what plays', async ({ page }) => {
     await open(page);
 
@@ -53,8 +56,15 @@ test('media keys pause, play and seek, and the system is told what plays', async
 test('the system offers no jumps in a stream that cannot be rewound', async ({ page }) => {
     await open(page, false);
 
-    const offered = () => page.evaluate(() => Object.entries((window as unknown as { handlers: Handlers }).handlers).filter(([, handler]) => handler).map(([action]) => action));
-    expect(await offered()).toEqual(['play', 'pause']);
+    expect(await offered(page)).toEqual(['play', 'pause']);
+});
+
+test('the system forgets a player that is gone', async ({ page }) => {
+    await open(page);
+
+    await page.getByRole('button', { name: 'Leave' }).click();
+    await expect.poll(() => offered(page)).toEqual([]);
+    expect(await page.evaluate(() => navigator.mediaSession.metadata)).toBeNull();
 });
 
 test("Chrome's buttons, which ask for a time, rewind the stream too", async ({ page }) => {

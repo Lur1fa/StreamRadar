@@ -49,6 +49,8 @@ The keys K, M, F, < and > can be turned off under **Settings → Player**.
 
 The quality menu also has a **Video stats** panel with resolution, bitrate, buffer, latency, dropped frames and source. A captions button appears when the broadcaster sends captions.
 
+**Picture-in-picture** shows the video in a window of its own above other windows. Firefox has its own button for it on the picture, so the player shows none there. In very narrow players it is in the quality menu.
+
 ## Rewinding a live stream
 
 While Twitch records a broadcast, its live stream has a seek bar back to the start of the recording. Chat then shows the messages of that moment, and **Go live** takes you back. Channels that don't keep past broadcasts can't be rewound.

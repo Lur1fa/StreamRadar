@@ -42,6 +42,9 @@ function retry() {
 
         <UnavailableNotice v-else-if="schedule === null" @retry="retry" />
 
-        <ScheduleDays v-else :segments="schedule">None of your channels has a stream planned for the next 7 days.</ScheduleDays>
+        <template v-else>
+            <ScheduleDays :segments="schedule" heading="h2">None of your channels has a stream planned for the next 7 days.</ScheduleDays>
+            <p class="text-sm text-gray-600 dark:text-zinc-400">Only channels that publish a schedule on Twitch are listed.</p>
+        </template>
     </div>
 </template>

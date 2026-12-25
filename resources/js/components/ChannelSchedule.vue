@@ -23,6 +23,6 @@ const emit = defineEmits<{ retry: [] }>();
 
         <UnavailableNotice v-else-if="segments === null" @retry="emit('retry')" />
 
-        <ScheduleDays v-else :segments="segments">{{ name }} has no upcoming streams scheduled.</ScheduleDays>
+        <ScheduleDays v-else :segments="segments" heading="h3">{{ name }} has no upcoming streams scheduled.</ScheduleDays>
     </section>
 </template>

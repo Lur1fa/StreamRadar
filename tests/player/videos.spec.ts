@@ -77,6 +77,56 @@ test('a settings menu that goes on ends in the middle of an entry', async ({ pag
     }
 });
 
+test('a menu that opens in the middle of its list shows that it goes on', async ({ page }) => {
+    const recording = new FakeRecording();
+    recording.chapters = Array.from({ length: 20 }, (_, i) => ({ start: i * 6, title: `Chapter ${i + 1}` }));
+    await recording.serve(page);
+    await page.goto('/?video=0&width=420');
+    await expectPlaying(page);
+    await openChapter(page, 'Chapter 10');
+    await page.getByRole('button', { name: /^Chapters/ }).click();
+    await expectCutEntry(page, 'Chapters');
+
+    await page.goto('/?video=0&width=320');
+    await expectPlaying(page);
+    for (const speed of ['1.25×', '1.5×', '1.75×']) {
+        await openSettings(page, 'Playback speed');
+        await page.getByRole('menuitemradio', { name: speed }).click();
+        await openSettings(page, 'Playback speed');
+        await expectCutEntry(page, 'Playback speed');
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+    }
+});
+
+/** An entry is cut within its text: one that is cut at its edge looks whole. */
+async function expectCutEntry(page: Page, menu: string) {
+    const cuts = await page.getByRole('menu', { name: menu }).evaluate((el) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return [...el.querySelectorAll('[role="menuitemradio"]')].map((entry) => entry.getBoundingClientRect())
+            .map((box) => (Math.min(box.bottom, bottom) - Math.max(box.top, top)) / box.height);
+    });
+    expect(cuts.some((part) => part > 0.35 && part < 0.75), `${menu}, parts in sight: ${cuts.map((part) => part.toFixed(2))}`).toBe(true);
+}
+
+test.describe('on a touch screen', () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+    test('a tap on a button counts after a menu was open for a while', async ({ page }) => {
+        await new FakeRecording().serve(page);
+        await page.goto('/?video=0');
+        await expectPlaying(page);
+        await page.locator('video').tap({ position: { x: 40, y: 40 } });
+        await page.getByRole('button', { name: 'Settings' }).tap();
+        await page.waitForTimeout(4000); // longer than the controls stay after a tap
+
+        await page.getByRole('button', { name: 'Pause' }).tap();
+
+        await expect(page.getByRole('menu')).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    });
+});
+
 test('a quality menu with very large text shows at least a whole entry', async ({ page }) => {
     const recording = new FakeRecording();
     recording.qualities = TEN_ENTRIES;
@@ -90,16 +140,19 @@ test('a quality menu with very large text shows at least a whole entry', async (
     expect((await menu.boundingBox())!.height).toBeGreaterThan(entry.height);
 });
 
-test('the settings can be read with very large text in a narrow player', async ({ page }) => {
+test('the menus can be read with very large text in a narrow player', async ({ page }) => {
     const recording = new FakeRecording();
     recording.qualities = TEN_ENTRIES;
     await recording.serve(page);
     await page.goto('/?video=0&width=358');
     await page.addStyleTag({ content: 'html { font-size: 200% }' });
     await expectPlaying(page);
-    for (const name of ['Quality', 'Playback speed', 'Sleep timer']) {
-        await openSettings(page, name);
-        await expectInside(page.getByRole('menu', { name }), page.locator('[data-player-container]'));
+    for (const name of ['Chapters', 'Quality', 'Playback speed', 'Sleep timer']) {
+        if (name === 'Chapters') await page.getByRole('button', { name: /^Chapters/ }).click();
+        else await openSettings(page, name);
+        const menu = page.getByRole('menu', { name });
+        await expectInside(menu, page.locator('[data-player-container]'));
+        expect((await menu.boundingBox())!.width, name).toBeGreaterThan(200);
         await page.keyboard.press('Escape');
     }
 });
@@ -131,6 +184,43 @@ test('the way back from a setting stays in sight, and a double click chooses not
     await expect(page.getByRole('menu', { name: 'Quality' })).toBeVisible();
 });
 
+test('a click beside an open menu, or a double click in it, leaves the video alone', async ({ page }) => {
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0');
+    await expectPlaying(page);
+    const pause = page.getByRole('button', { name: 'Pause' });
+    const menu = page.getByRole('menu');
+    const picture = page.locator('video');
+    const beside = { position: { x: 40, y: 40 } };
+
+    for (const button of [page.getByRole('button', { name: /^Chapters/ }), page.getByRole('button', { name: 'Settings' })]) {
+        await button.click();
+        await expect(menu).toBeVisible();
+        await picture.click(beside);
+        await expect(menu).toHaveCount(0);
+        await expect(pause).toBeVisible();
+        await button.click();
+        await picture.dblclick(beside);
+        await expect(menu).toHaveCount(0);
+        await expect(pause).toBeVisible();
+    }
+    await openSettings(page, 'Playback speed');
+    await page.getByRole('menuitemradio', { name: '1.5×' }).dblclick();
+    await expect(menu).toHaveCount(0);
+    await expect(pause).toBeVisible();
+
+    // The right button does nothing in the player, so the browser's own menu opens.
+    await page.evaluate(() => document.addEventListener('contextmenu', (e) => { document.title = String(e.defaultPrevented); }));
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await picture.click({ ...beside, button: 'right' });
+    await expect(menu).toHaveCount(0);
+    expect(await page.title()).toBe('false');
+
+    await page.waitForTimeout(500); // longer than a double click
+    await picture.click(beside);
+    await expect(pause).toHaveCount(0);
+});
+
 test('the settings show what is chosen', async ({ page }) => {
     const recording = new FakeRecording();
     recording.qualities = TEN_ENTRIES;
@@ -146,6 +236,21 @@ test('the settings show what is chosen', async ({ page }) => {
         await expect(page.getByRole('menuitemradio', { checked: true })).toHaveText(value);
         await page.keyboard.press('Escape');
     }
+
+    const stats = page.getByRole('menuitemcheckbox', { name: 'Video stats' });
+    for (const [checked, text] of [['false', 'Off'], ['true', 'On']]) {
+        await page.getByRole('button', { name: 'Settings' }).click();
+        await expect(stats).toHaveAttribute('aria-checked', checked);
+        await expect(stats).toHaveText(`Video stats ${text}`);
+        await stats.click();
+    }
+});
+
+test('the menu of the speed names no keys that are turned off', async ({ page }) => {
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0&keys=off');
+    await openSettings(page, 'Playback speed');
+    await expect(page.getByRole('menuitem', { name: 'Playback speed, back to all settings' })).toHaveAccessibleDescription('');
 });
 
 test('a long quality menu fits on the screen of a phone in fullscreen', async ({ page }) => {
@@ -413,6 +518,7 @@ test('a player menu is used with the keyboard', async ({ page }) => {
     await page.getByRole('slider', { name: 'Volume' }).focus();
     await page.keyboard.press('ArrowLeft');
     await expect(page.getByRole('menu', { name: 'Playback speed' })).toBeVisible();
+    expect(await page.locator('video').evaluate((video: HTMLVideoElement) => video.volume)).toBeCloseTo(volume - 0.05);
     await page.keyboard.press('ArrowRight');
     await page.getByRole('menuitem', { name: 'Playback speed, back to all settings' }).focus();
     await page.keyboard.press('Tab');

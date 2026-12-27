@@ -40,9 +40,9 @@ export function usePlayerControls() {
     }
 
     /** For every press in the player. A tap on controls that show keeps them for longer. */
-    function onPointerDown(e: PointerEvent) {
+    function onPointerDown(e: PointerEvent, shown: boolean) {
         touch = e.pointerType === 'touch';
-        if (touch && tapped.value) show();
+        if (touch && shown) show();
     }
 
     /** For a click on the picture: true when it was a tap that only shows the controls. */

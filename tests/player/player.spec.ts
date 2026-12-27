@@ -266,6 +266,40 @@ test('a quality chosen while the sound loads, or after it failed, brings the pic
     await expectPlaying(page);
 });
 
+test('sound only goes on after its playlist failed once', async ({ page }) => {
+    await page.clock.install();
+    const channel = new FakeChannel();
+    channel.sound = true;
+    await rememberSoundOnly(page);
+    await open(page, channel);
+    const sound = page.locator('[data-sound-only]');
+    await expect(sound).toBeVisible({ timeout: 15_000 });
+    const starts = channel.masterRequests;
+
+    channel.playlistStatus = 503;
+    await page.waitForResponse((response) => response.status() === 503);
+    channel.playlistStatus = 200;
+    await page.waitForResponse((response) => response.url().endsWith('audio_only.m3u8') && response.ok());
+    await page.clock.fastForward('00:31'); // when a chosen picture would come back
+    const asked = files(page);
+    await expect.poll(() => asked.length, { timeout: 15_000 }).toBeGreaterThan(1);
+    await expect(sound).toBeVisible();
+    expect(channel.masterRequests).toBe(starts);
+});
+
+test('a quality chosen after a failure starts the stream again as often as Retry does', async ({ page }) => {
+    test.setTimeout(60_000);
+    let requests = 0;
+    await page.route('**/watch/live/test/master.m3u8', (route) => { requests++; return route.fulfill({ status: 503 }); });
+    await page.goto('/');
+    await expect(page.getByRole('alert')).toHaveText(/Twitch is not answering right now/, { timeout: 30_000 });
+
+    const before = requests;
+    await choose(page, 'Auto');
+    await expect.poll(() => requests, { timeout: 10_000 }).toBeGreaterThan(before + 1);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test('a stream without the sound alone plays its lowest quality instead', async ({ page }) => {
     await rememberSoundOnly(page);
     await open(page, new FakeChannel());

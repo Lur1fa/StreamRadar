@@ -61,6 +61,7 @@ export class FakeRecording {
     qualities = [90];
     /** Whether it also has the sound alone. */
     sound = false;
+    chapters = [{ start: 0, title: 'Warm-up' }, { start: 80, title: 'Final' }];
     /** The parts that Twitch muted. */
     muted: { start: number; end: number }[] = [];
     /** What the player gets instead of the recording. */
@@ -83,7 +84,7 @@ export class FakeRecording {
             case 'audio_only.m3u8':
                 return playlist(route, 0, Array.from({ length: FakeRecording.SEGMENTS }, (_, i) => [`#EXTINF:${SEGMENT_S}.000,`, `/video/${i}.m4s`]).flat(), true);
             case 'extras':
-                return route.fulfill({ json: { chapters: [{ start: 0, title: 'Warm-up' }, { start: 80, title: 'Final' }], muted: this.muted, previews: null } });
+                return route.fulfill({ json: { chapters: this.chapters, muted: this.muted, previews: null } });
             default:
                 return route.fulfill({ status: 404 });
         }

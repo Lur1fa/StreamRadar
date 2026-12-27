@@ -74,7 +74,12 @@ const rewound = ref(false);
 const atLive = computed(() => props.live && !rewound.value);
 const rewind = useRewind(() => props.src.replace(/master\.m3u8$/, 'rewind'), {
     rewound: () => rewound.value,
-    onFound: () => loadExtras(true),
+    onFound: () => {
+        const paused = pausedAt.value;
+        // Paused before anything told how long the stream is: work out where that was.
+        if (paused?.length === 0) pausedAt.value = { ...paused, length: Math.max(0, streamLength.value - (Date.now() - paused.time) / 1000) };
+        loadExtras(true);
+    },
 });
 const { videoId: recordingId, length: streamLength } = rewind;
 
@@ -161,7 +166,7 @@ async function start() {
 
     const el = video.value;
     if (!el) return;
-    pausedAt.value = null;
+    if (wantsPlay || !atLive.value) pausedAt.value = null;
     rewind.reset();
     const url = rewound.value ? recordingSrc() : props.src;
     // A recording that starts at its very end would begin again.
@@ -433,20 +438,20 @@ function onPlaying() {
 }
 
 function togglePlay() {
-    const el = video.value;
-    if (!el) return;
-    if (el.paused) {
-        wantsPlay = true;
-        play();
-    } else {
-        wantsPlay = false;
-        el.pause();
-    }
+    // While the stream is starting again the element is paused, although the viewer has not paused it.
+    if (video.value) setPlaying(video.value.paused && !playing.value);
 }
 
-function setPlaying(play: boolean) {
-    if (video.value?.paused === play) togglePlay();
-    else wantsPlay = play; // for a player that is just starting again
+function setPlaying(wanted: boolean) {
+    wantsPlay = wanted;
+    if (wanted) {
+        if (video.value?.paused) play();
+    } else {
+        // An empty video sends no `pause` event, or one that onPause leaves out.
+        if (video.value?.paused) playing.value = false;
+        notePause();
+        video.value?.pause();
+    }
 }
 
 /** A `pause` the media element reports by itself (stream end, detaching during a rebuild) is not the viewer's. */
@@ -455,7 +460,12 @@ function onPause() {
     const el = video.value;
     if (!el || el.ended || el.readyState === 0) return;
     wantsPlay = false;
-    if (atLive.value) pausedAt.value = { time: Date.now(), length: streamLength.value };
+    notePause();
+}
+
+/** Where a paused live stream stands: what follows is behind live. */
+function notePause() {
+    if (atLive.value) pausedAt.value ??= { time: Date.now(), length: streamLength.value };
 }
 
 function onPlay() {
@@ -511,11 +521,13 @@ function setQuality(index: number) {
 
 const menuPanel = ref<HTMLElement | null>(null);
 
-const menuClass = '[&_button]:-outline-offset-2 absolute bottom-full right-0 mb-2 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10';
-/** At most --player-height less the row of buttons. */
-const lowMenuClass = 'max-h-[min(14rem,calc(var(--player-height)-3rem))]';
-/** The same, but a menu with more entries ends in the middle of one, which shows that it goes on. Where not even one fits, it takes all the room. */
-const evenMenuClass = 'max-h-[max(min(3.25rem,calc(var(--player-height)-3rem)),calc(round(down,var(--player-height)-4.25rem,2rem)+1.25rem))]';
+/**
+ * At most --player-height less the row of buttons. A menu with more entries ends in the middle of one, which shows that
+ * it goes on. Where not even one fits, it takes all the room. Browsers without round() only get the limit.
+ */
+const menuHeightClass = 'max-h-[calc(var(--player-height)-3rem)] supports-[height:round(down,1px,1px)]:max-h-[max(min(3.25rem,calc(var(--player-height)-3rem)),calc(round(down,var(--player-height)-4.25rem,2rem)+1.25rem))]';
+/** In a narrow player, where the element around its button is `static`, a menu takes its place from the whole row. */
+const menuClass = `[&_button]:-outline-offset-2 absolute bottom-full right-0 @max-[24rem]:max-w-full mb-2 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 ${menuHeightClass}`;
 
 async function toggleMenu(name: NonNullable<typeof menu.value>) {
     menu.value = menu.value === name ? null : name;
@@ -667,10 +679,35 @@ function onMenuKeydown(e: KeyboardEvent) {
     }
 }
 
+/** A press beside the open menu closes it, like the app's other menus. */
+function onMenuPress(e: MouseEvent) {
+    const inMenu = [menuPanel, chaptersButton, settingsButton].some((el) => el.value?.contains(e.target as Node));
+    if (!inMenu) menu.value = null;
+}
+
+function stopMenuEvents() {
+    document.removeEventListener('keydown', onMenuKeydown, true);
+    document.removeEventListener('mousedown', onMenuPress);
+}
+
 watch(menu, (open) => {
-    if (open) document.addEventListener('keydown', onMenuKeydown, true);
-    else document.removeEventListener('keydown', onMenuKeydown, true);
+    stopMenuEvents();
+    if (!open) return;
+    document.addEventListener('keydown', onMenuKeydown, true);
+    document.addEventListener('mousedown', onMenuPress);
 });
+
+/** Presses this soon after another can belong to the same double click. */
+const DOUBLE_CLICK_MS = 500;
+let lastPress = 0;
+let menuPress = false;
+
+/** Whether a press is for the menu: it is open, or the press belongs to a double click that has just closed it. */
+function notePress(e: PointerEvent) {
+    menuPress = menu.value !== null || (menuPress && e.timeStamp - lastPress < DOUBLE_CLICK_MS);
+    lastPress = e.timeStamp;
+    onPointerDown(e, controlsShown.value);
+}
 
 function applyVolume() {
     if (video.value) {
@@ -777,6 +814,7 @@ function onMouse(e: MouseEvent, button: number) {
     const action = mouseAction(button);
     if (action === 'none') return;
     e.preventDefault();
+    if (menuPress) return;
     if (action === 'play') togglePlay();
     else if (action === 'mute') toggleMute();
     else if (action === 'theatre') emit('theatre');
@@ -1024,14 +1062,14 @@ onBeforeUnmount(() => {
     clearTimeout(resumedTimer);
     clearTimeout(mutedNoticeTimer);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
-    document.removeEventListener('keydown', onMenuKeydown, true);
+    stopMenuEvents();
     destroyHls();
 });
 </script>
 
 <template>
     <div ref="container" data-player-container tabindex="-1" :class="['@container relative bg-black overflow-hidden aspect-video group/player select-none outline-none', !mini && 'rounded-xl', !mini && inside && !controlsShown && 'cursor-none']"
-        @pointerdown.passive="onPointerDown" @pointermove.passive="onPointerMove" @pointerleave="onPointerLeave">
+        @pointerdown.passive="notePress" @pointermove.passive="onPointerMove" @pointerleave="onPointerLeave">
         <video
             ref="video"
             class="w-full h-full"
@@ -1169,14 +1207,14 @@ onBeforeUnmount(() => {
 
             <span class="ml-auto"></span>
 
-            <div v-if="chapters.length" class="relative flex min-w-7">
+            <div v-if="chapters.length" class="relative flex min-w-7 @max-[24rem]:static">
                 <PlayerTooltip v-slot="{ describedby }" class="max-w-full" text="Chapters" :disabled="menu === 'chapters'">
                     <button ref="chaptersButton" type="button" class="flex min-w-0 items-center gap-1.5 p-1 text-sm hover:text-purple-300" :aria-label="chapter ? `Chapters, now ${chapter.title}` : 'Chapters'" :aria-describedby="describedby" :aria-expanded="menu === 'chapters'" aria-haspopup="menu" @click="toggleMenu('chapters')">
                         <List class="w-5 h-5 shrink-0" />
                         <span v-if="chapter" class="max-w-40 truncate @max-[40rem]:hidden">{{ chapter.title }}</span>
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'chapters'" ref="menuPanel" :class="[menuClass, lowMenuClass, 'w-60 @max-[40rem]:-right-20']" role="menu" aria-label="Chapters">
+                <ul v-if="menu === 'chapters'" ref="menuPanel" :class="[menuClass, 'w-60 @min-[20rem]:scroll-pb-4 @min-[24rem]:@max-[40rem]:-right-20']" role="menu" aria-label="Chapters">
                     <li v-for="item in chapters" :key="item.start">
                         <button
                             type="button"
@@ -1197,14 +1235,13 @@ onBeforeUnmount(() => {
                     <CaptionsOff v-else class="w-5 h-5" />
                 </button>
             </PlayerTooltip>
-            <!-- In a narrow player, its menus take their place from the whole row. -->
             <div class="relative flex @max-[24rem]:static">
                 <PlayerTooltip v-slot="{ describedby }" text="Settings" :disabled="settingsOpen">
                     <button ref="settingsButton" type="button" class="p-1 hover:text-purple-300" aria-label="Settings" :aria-describedby="describedby" :aria-expanded="settingsOpen" aria-haspopup="menu" @click="settingsOpen ? closeMenu() : toggleMenu('settings')">
                         <Settings class="w-5 h-5" />
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'settings'" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-64 @max-[24rem]:max-w-full']" role="menu" aria-label="Settings" @click.capture="skipSecondClick">
+                <ul v-if="menu === 'settings'" ref="menuPanel" :class="[menuClass, 'w-64']" role="menu" aria-label="Settings" @click.capture="skipSecondClick">
                     <li v-for="item in submenus" :key="item.id">
                         <button type="button" role="menuitem" aria-haspopup="menu" :data-submenu="item.id" class="flex w-full items-center gap-1 px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800" @click="toggleMenu(item.id)">
                             <span class="flex-1">{{ item.name }}</span>
@@ -1232,7 +1269,7 @@ onBeforeUnmount(() => {
                         </button>
                     </li>
                 </ul>
-                <ul v-if="submenu" ref="menuPanel" :class="[menuClass, evenMenuClass, 'w-64 @max-[24rem]:max-w-full @min-[20rem]:scroll-pt-9']" role="menu" :aria-label="submenu.name" @click.capture="skipSecondClick">
+                <ul v-if="submenu" ref="menuPanel" :class="[menuClass, 'w-64 @min-[20rem]:scroll-pt-9 @min-[20rem]:scroll-pb-4']" role="menu" :aria-label="submenu.name" @click.capture="skipSecondClick">
                     <!-- It stays in sight where there is room for more than itself. -->
                     <li class="@min-[20rem]:sticky top-0 bg-zinc-900">
                         <button type="button" role="menuitem" :aria-describedby="submenu.keys && keysId" :aria-label="`${submenu.name}, back to all settings`" class="flex w-full items-center gap-1 px-2 py-1.5 text-left font-semibold whitespace-nowrap hover:bg-zinc-800" @click="leaveSubmenu">

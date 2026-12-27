@@ -1262,10 +1262,7 @@ test('a quality opened during a break lists what the closest other one does, and
     foreach (['1080p60', '360p30', '480p30', 'audio_only'] as $variant) {
         $before[$variant] = ptfFetch($variant);
     }
-    // Every session lists nothing but ads.
-    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
-    $this->upstream = ['from' => 8, 'useq' => 508];
-    $this->travel(2)->seconds();
+    ptfOnlyAds();
     ptfFetch('480p30');
 
     $opened = ptfFetch('720p60');
@@ -1323,9 +1320,7 @@ test('a quality opened during a break lists nothing of one that is behind or has
 
 test('sound only opened during a break waits, because the others would show a picture', function () {
     ptfFetch();
-    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
-    $this->upstream = ['from' => 8, 'useq' => 508];
-    $this->travel(2)->seconds();
+    ptfOnlyAds();
     ptfFetch();
 
     expect(ptfFetch('audio_only'))->not->toContain('#EXTINF');

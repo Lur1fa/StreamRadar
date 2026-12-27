@@ -77,6 +77,7 @@ One container runs nginx, PHP-FPM, the scheduler, the Reverb WebSocket server an
 
 - One change per pull request, from a branch of `main`.
 - Start the title with `fix:`, `feat:`, `docs:`, `refactor:`, `test:` or `chore:`.
+- Maintainers label `feat:` with `enhancement` and `fix:` with `bug`. The release notes are grouped by these labels.
 - Add a test when you fix a bug or add behaviour, and update `docs/` when something documented changes.
 - A new setting keeps today's behaviour as its default.
 - Add before and after pictures for changes to the interface.
@@ -89,7 +90,7 @@ For maintainers:
 
 1. In the README, under "What it does", change the release and its link to the new version, and merge that.
 2. Check that the last run of [docker-publish](https://github.com/Lur1fa/StreamRadar/actions/workflows/docker-publish.yml) on `main` passed, and try the `:main` image.
-3. Create a release on GitHub with a new tag such as `2.1.0` and generate the notes. [`.github/release.yml`](.github/release.yml) lists dependency updates separately.
+3. Create a release on GitHub with a new tag such as `2.1.0` and generate the notes. [`.github/release.yml`](.github/release.yml) groups them by label.
 4. The tag builds the image and publishes it as `:2.1.0` and `:latest`.
 
 To publish an image of a branch, run the workflow by hand. It is tagged with the branch's name, with `/` replaced by `-`.

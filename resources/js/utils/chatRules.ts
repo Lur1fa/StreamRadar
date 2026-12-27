@@ -66,3 +66,9 @@ export function makeHighlighter(prefs: ChatPrefs): (m: { login: string; text: st
         return phrases.find((p) => p.re.test(m.text))?.color ?? null;
     };
 }
+
+/** How a highlighted message looks. The color is a rule's, whose alpha is left out, or a CSS variable. */
+export function highlightStyle(color: string) {
+    const opaque = color.replace(/^(#.{6}).*/, '$1');
+    return { borderLeft: `3px solid ${opaque}`, backgroundColor: `color-mix(in srgb, ${opaque} 20%, transparent)` };
+}

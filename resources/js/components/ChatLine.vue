@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { tokenize } from '@/utils/chat';
+import { highlightStyle } from '@/utils/chatRules';
 import { effectStyle, FX } from '@/utils/emoteEffects';
 import { formatTimestamp, nameParts } from '@/utils/chatFormat';
 import { paintStyle } from '@/utils/paint';
@@ -87,11 +88,6 @@ const time = computed(() => {
 });
 const deletedStyle = computed(() => (props.deleted ? (chat.value?.deleted_style ?? 'delete') : null));
 const revealed = ref(false);
-const highlightStyle = computed(() => {
-    // A rule's color can have an alpha value, which is left out.
-    const highlight = props.highlight?.replace(/^(#.{6}).*/, '$1');
-    return highlight ? { borderLeft: `3px solid ${highlight}`, backgroundColor: `color-mix(in srgb, ${highlight} 20%, transparent)` } : undefined;
-});
 
 /** /me text: colored italic (as Twitch), italic only, or like any other message. */
 const meStyle = computed(() => (props.message.action ? (chat.value?.me_style ?? 'colored') : null));
@@ -102,7 +98,7 @@ const meStyle = computed(() => (props.message.action ? (chat.value?.me_style ?? 
         data-chat-line
         :data-alt="alt ? '' : undefined"
         :class="['px-2 break-words text-gray-800 dark:text-zinc-200', deletedStyle === 'dimmed' ? 'opacity-50' : '', deletedStyle === 'strikethrough' ? 'line-through' : '']"
-        :style="highlightStyle"
+        :style="highlight ? highlightStyle(highlight) : undefined"
     >
         <div v-if="message.reply" class="text-xs text-gray-500 dark:text-zinc-400 truncate">
             Replying to @{{ message.reply.login }}: {{ message.reply.text }}

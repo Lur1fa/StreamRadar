@@ -13,7 +13,8 @@ async function openSettings(page: Page) {
 
 async function save(page: Page) {
     await page.getByRole('button', { name: 'Save settings' }).click();
-    await expect(page.getByRole('button', { name: 'Save settings' })).toBeHidden();
+    // The button reads "Saving…" until the answer is there.
+    await expect(page.getByRole('button', { name: /^(Save settings|Saving…)$/ })).toBeHidden();
 }
 
 /** Following, Clips as if Twitch did not answer the first time, with a button to ask again. */

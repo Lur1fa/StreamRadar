@@ -3,6 +3,7 @@
  * refs or lifecycle hooks) live in composables/.
  */
 
+import { dateLocale } from './dateLocale.ts';
 import { atLeastViewers } from './format.ts';
 import { HttpError } from './getJson.ts';
 import { phraseText } from './titleMatch.ts';
@@ -79,12 +80,13 @@ export function timeLeft(seconds: number): string {
 
 /**
  * "Just now", "5m ago", "3h ago", then a date formatted with `olderFormat`.
+ * `olderFormat` is for a date with words; without one the date is all numbers.
  * Pass `useNow().value` as `now` so the label refreshes on its own.
  */
 export function relativeTime(
     iso: string | null | undefined,
     now: number = Date.now(),
-    olderFormat: Intl.DateTimeFormatOptions = {},
+    olderFormat?: Intl.DateTimeFormatOptions,
     empty = 'Never',
 ): string {
     if (!iso) return empty;
@@ -94,12 +96,12 @@ export function relativeTime(
     if (minutes < 60) return `${minutes}m ago`;
     const hours = Math.floor(minutes / 60);
     if (hours < 24) return `${hours}h ago`;
-    return date.toLocaleDateString(undefined, olderFormat);
+    return date.toLocaleDateString(olderFormat && dateLocale, olderFormat);
 }
 
-/** A timestamp in the viewer's locale (date and time unless `options` narrow it); `empty` when there is none. */
+/** A timestamp: date and time in numbers, or a date with words in the format of `options`; `empty` when there is none. */
 export function formatDate(iso: string | null | undefined, options?: Intl.DateTimeFormatOptions, empty = ''): string {
-    return iso ? new Date(iso).toLocaleString(undefined, options) : empty;
+    return iso ? new Date(iso).toLocaleString(options && dateLocale, options) : empty;
 }
 
 // ── JSON ────────────────────────────────────────────────────────────────

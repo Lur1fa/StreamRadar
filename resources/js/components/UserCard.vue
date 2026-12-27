@@ -8,6 +8,7 @@ import { usePrefs } from '@/composables/usePrefs';
 import type { CardBadges, CardMessage } from '@/composables/useUserCard';
 import { channelUrl, formatDuration } from '@/utils';
 import { formatTimestamp } from '@/utils/chatFormat';
+import { dateLocale } from '@/utils/dateLocale';
 import { appFetch, SignedOutError } from '@/utils/getJson';
 import { describe, type ModEntry } from '@/utils/userHistory';
 import type { ChatUser } from '@/types';
@@ -32,7 +33,7 @@ const state = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading');
 const closeButton = ref<HTMLButtonElement | null>(null);
 let disposed = false;
 
-const created = computed(() => (user.value?.created_at ? new Date(user.value.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : null));
+const created = computed(() => (user.value?.created_at ? new Date(user.value.created_at).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short', year: 'numeric' }) : null));
 const time = (ts: number) => (ts ? formatTimestamp(ts, chat.value?.timestamp_format ?? 'locale', false) : '');
 
 async function load() {

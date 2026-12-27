@@ -133,6 +133,14 @@ DNS_RESOLVER=127.0.0.1
 
 This is the address of gluetun's own DNS server. Images, video and live chat otherwise keep the DNS server that was set when StreamRadar started. If that was before the VPN was ready, they fail until a restart.
 
+If another container in that network uses port 8080, only the one that starts first gets it: either chat or the other app doesn't work. Give StreamRadar's chat server any other free port:
+
+```dotenv
+REVERB_SERVER_PORT=8081
+```
+
+StreamRadar also needs ports 80 and 9000 there, and these can't be changed.
+
 Then run `docker compose up -d`. A restart alone doesn't read `.env` again.
 
 ## Updating

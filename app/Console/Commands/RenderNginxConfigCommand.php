@@ -8,7 +8,7 @@ class RenderNginxConfigCommand extends Command
 {
     protected $signature = 'relay:render-nginx {template} {output} {--resolver=} {--resolv-conf=/etc/resolv.conf}';
 
-    protected $description = 'Render the nginx site template with the relay secret, resolver, user agent and APP_URL host';
+    protected $description = 'Render the nginx site template with the relay secret, resolver, user agent, APP_URL host and chat port';
 
     public function handle(): int
     {
@@ -35,12 +35,20 @@ class RenderNginxConfigCommand extends Command
             return self::FAILURE;
         }
 
+        $reverbPort = (int) config('reverb.servers.reverb.port');
+        if ($reverbPort < 1 || $reverbPort > 65535) {
+            $this->error('REVERB_SERVER_PORT must be a port number from 1 to 65535.');
+
+            return self::FAILURE;
+        }
+
         $userAgent = addcslashes((string) config('relay.user_agent'), '"\\');
 
         $rendered = strtr((string) file_get_contents($template), [
             '__RELAY_SECRET__' => (string) config('relay.secret'),
             '__RESOLVER__' => $resolver,
             '__USER_AGENT__' => $userAgent,
+            '__REVERB_PORT__' => (string) $reverbPort,
             '__APP_HOST__' => preg_quote((string) (parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost')),
         ]);
 

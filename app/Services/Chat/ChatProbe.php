@@ -60,7 +60,11 @@ class ChatProbe
         $loop->run();
 
         if (! $seen) {
-            throw new RuntimeException($error ? 'Chat connection failed' : 'No chat message within the time limit');
+            throw new RuntimeException(match (true) {
+                $error !== null => 'connect failed: '.WebSocketConnector::reason($error),
+                $conn === null => 'No connection within the time limit',
+                default => 'No chat message within the time limit',
+            });
         }
     }
 }

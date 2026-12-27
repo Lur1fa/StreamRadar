@@ -87,7 +87,7 @@ const types = Object.keys(typeConfig);
         <div class="flex items-center gap-3">
             <label for="history-retention" class="text-xs text-gray-500 dark:text-zinc-400">Keep history:</label>
             <select id="history-retention" v-model="retention.history_retention_days"
-                class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-300 outline-none focus:ring-2 focus:ring-purple-500">
+                class="field">
                 <option :value="0">Forever</option>
                 <option :value="7">7 days</option>
                 <option :value="30">30 days</option>
@@ -95,8 +95,8 @@ const types = Object.keys(typeConfig);
                 <option :value="365">1 year</option>
             </select>
             <button v-if="events.total > 0" @click="clearHistory"
-                class="px-3 py-1.5 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors flex items-center gap-1.5">
-                <Trash2 class="w-4 h-4" /> Clear all
+                class="btn btn-text text-error">
+                <Trash2 class="h-5 w-5" /> Clear all
             </button>
         </div>
     </div>
@@ -105,22 +105,22 @@ const types = Object.keys(typeConfig);
         <div class="relative flex-1">
             <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input :value="searchInput" @input="onSearch" autocomplete="off" type="text" placeholder="Search history…" aria-label="Search history"
-                class="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 focus:ring-2 focus:ring-purple-500 outline-none" />
+                class="field w-full pl-9" />
         </div>
         <div class="flex gap-1 flex-wrap">
             <button type="button" :aria-pressed="!filters.type" @click="filterByType(null)"
-                :class="['px-3 py-1.5 text-xs font-medium rounded-lg transition-colors', !filters.type ? 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 ring-1 ring-inset ring-current' : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']">
+                :class="['chip state-layer', !filters.type ? 'chip-on' : '']">
                 All
             </button>
             <button v-for="t in types" :key="t" type="button" :aria-pressed="filters.type === t" @click="filterByType(t)"
-                :class="['px-3 py-1.5 text-xs font-medium rounded-lg transition-colors', filters.type === t ? 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 ring-1 ring-inset ring-current' : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800']">
+                :class="['chip state-layer', filters.type === t ? 'chip-on' : '']">
                 {{ typeConfig[t]?.label || t }}
             </button>
         </div>
     </div>
 
     <EmptyState v-if="events.data.length === 0 && (filters.type || filters.search)" :icon="Clock" title="No events match your search">
-        <template #action><button type="button" class="px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="clearSearch">Show all events</button></template>
+        <template #action><button type="button" class="btn btn-filled" @click="clearSearch">Show all events</button></template>
     </EmptyState>
     <EmptyState v-else-if="events.data.length === 0" :icon="Clock" title="No events yet">Events will appear here after syncing streams.</EmptyState>
 
@@ -175,8 +175,7 @@ const types = Object.keys(typeConfig);
         <template v-for="link in events.links" :key="link.label">
             <component :is="link.url ? 'a' : 'span'" :href="link.url || undefined" :aria-current="link.active ? 'page' : undefined"
                 @click.prevent="link.url && router.get(link.url, {}, { preserveState: true })"
-                :class="['px-3 py-1 text-sm rounded-lg transition-colors cursor-pointer',
-                    link.active ? 'bg-purple-600 text-white' : link.url ? 'text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800' : 'text-gray-300 dark:text-zinc-700 cursor-default']"
+                :class="['btn', link.active ? 'btn-filled' : 'btn-text', !link.url && 'opacity-50 cursor-default']"
                 v-html="link.label" />
         </template>
     </div>

@@ -57,7 +57,7 @@ function retry() {
             <select
                 :value="type"
                 aria-label="Video type"
-                class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none"
+                class="field"
                 @change="setType(($event.target as HTMLSelectElement).value)"
             >
                 <option value="all">All videos</option>

@@ -63,8 +63,8 @@ const sortedCategories = computed(() => {
         <!-- h-7: as tall as the title, so the tabs sit where they do on Live and Channels -->
         <div class="flex h-7 items-center justify-between gap-3">
             <h1 class="text-lg font-semibold text-gray-900 dark:text-white">Following</h1>
-            <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors" @click="showDialog = true">
-                <Plus class="w-4 h-4" /> Follow a category
+            <button type="button" class="btn btn-filled" @click="showDialog = true">
+                <Plus class="h-5 w-5" /> Follow a category
             </button>
         </div>
 
@@ -73,7 +73,7 @@ const sortedCategories = computed(() => {
         <div v-if="categories.length > 1" class="flex justify-end">
             <label class="inline-flex items-center gap-2 text-sm text-gray-600 dark:text-zinc-400">
                 Sort by
-                <select v-model="sort" class="px-3 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none">
+                <select v-model="sort" class="field">
                     <option v-for="o in sortOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
                 </select>
             </label>

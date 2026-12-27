@@ -88,8 +88,8 @@ async function remove(u: AuthUser) {
                 <span class="text-xs text-gray-500 dark:text-zinc-400">{{ users.length }}</span>
             </div>
             <button @click="showForm ? closeForm(unsavedUser, closeNew) : (showForm = true)"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
-                <Plus v-if="!showForm" class="w-4 h-4" /><X v-else class="w-4 h-4" />
+                class="btn btn-filled">
+                <Plus v-if="!showForm" class="h-5 w-5" /><X v-else class="h-5 w-5" />
                 {{ showForm ? 'Cancel' : 'New user' }}
             </button>
         </div>
@@ -98,35 +98,35 @@ async function remove(u: AuthUser) {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label for="user-name" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Name</label>
-                    <input id="user-name" :aria-invalid="!!errors.name" aria-describedby="user-name-error" v-model="form.name" type="text" required class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                    <input id="user-name" :aria-invalid="!!errors.name" aria-describedby="user-name-error" v-model="form.name" type="text" required class="field w-full" />
                     <FieldError id="user-name-error" :message="errors.name" />
                 </div>
                 <div>
                     <label for="user-email" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">E-mail</label>
-                    <input id="user-email" :aria-invalid="!!errors.email" aria-describedby="user-email-error" v-model="form.email" type="email" required autocomplete="off" class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                    <input id="user-email" :aria-invalid="!!errors.email" aria-describedby="user-email-error" v-model="form.email" type="email" required autocomplete="off" class="field w-full" />
                     <FieldError id="user-email-error" :message="errors.email" />
                 </div>
                 <div>
                     <label for="user-role" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Role</label>
-                    <select id="user-role" v-model="form.role" class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500">
+                    <select id="user-role" v-model="form.role" class="field w-full">
                         <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
                     </select>
                 </div>
                 <div>
                     <label for="user-password" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Initial password ({{ sso.passwordOptional ? 'optional, ' : '' }}min. {{ passwordMinLength }})</label>
-                    <input id="user-password" :aria-invalid="!!errors.password" aria-describedby="user-password-error" v-model="form.password" type="password" :required="!sso.passwordOptional" autocomplete="new-password" class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                    <input id="user-password" :aria-invalid="!!errors.password" aria-describedby="user-password-error" v-model="form.password" type="password" :required="!sso.passwordOptional" autocomplete="new-password" class="field w-full" />
                     <FieldError id="user-password-error" :message="errors.password" />
                     <p v-if="sso.passwordOptional && !errors.password" class="text-xs text-gray-500 dark:text-zinc-400 mt-1">Leave empty for an account that can only sign in with SSO. Use the same e-mail as at the provider.</p>
                 </div>
             </div>
             <p class="text-xs text-gray-500 dark:text-zinc-400">Every account has its own followed categories and channels, alerts, block list and history. An <strong>admin</strong> can also change the app settings (Twitch connection, background sync, mail server) and manage users.</p>
-            <button type="submit" :disabled="form.processing" class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">Create user</button>
+            <button type="submit" :disabled="form.processing" class="btn btn-filled">Create user</button>
         </form>
 
         <div v-if="sso.enabled" class="mb-6 bg-white dark:bg-zinc-900 rounded-xl px-5 py-4 shadow-sm dark:shadow-none">
             <label class="flex items-start gap-3 cursor-pointer">
                 <input type="checkbox" v-model="ssoForm.auto_provision"
-                    class="mt-0.5 rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" />
+                    class="check mt-0.5" />
                 <span>
                     <span class="block text-sm font-medium text-gray-900 dark:text-white">Create accounts automatically on first SSO sign-in</span>
                     <span class="block text-xs text-gray-500 dark:text-zinc-400 mt-0.5">
@@ -139,7 +139,7 @@ async function remove(u: AuthUser) {
         <div class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none divide-y divide-gray-100 dark:divide-zinc-800">
             <div v-for="u in users" :key="u.id" class="px-5 py-4">
                 <div class="flex flex-wrap items-center gap-3">
-                    <div class="min-w-0 flex-1">
+                    <div class="min-w-0 grow basis-full sm:basis-0">
                         <div class="flex items-center gap-2">
                             <span class="font-medium text-gray-900 dark:text-white truncate">{{ u.name }}</span>
                             <span v-if="u.id === me?.id" class="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-300">you</span>
@@ -151,26 +151,26 @@ async function remove(u: AuthUser) {
                     </div>
 
                     <select :value="u.role" @change="setRole(u, $event.target as HTMLSelectElement)" :disabled="u.id === me?.id" :aria-label="`Role of ${u.name}`"
-                        class="px-2 py-1 text-xs rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50">
+                        class="field">
                         <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
                     </select>
 
-                    <button v-if="u.has_password" @click="editPassword(resettingId === u.id ? null : u.id)" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800" v-tooltip="'Set new password'" :aria-label="`Set a new password for ${u.name}`" :aria-expanded="resettingId === u.id">
-                        <KeyRound class="w-4 h-4" />
+                    <button v-if="u.has_password" @click="editPassword(resettingId === u.id ? null : u.id)" class="icon-btn" v-tooltip="'Set new password'" :aria-label="`Set a new password for ${u.name}`" :aria-expanded="resettingId === u.id">
+                        <KeyRound class="h-5 w-5" />
                     </button>
-                    <button @click="toggleDisabled(u)" :disabled="u.id === me?.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-amber-600 dark:hover:text-amber-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30" v-tooltip="u.disabled ? 'Enable account' : 'Disable account'" :aria-label="`${u.disabled ? 'Enable' : 'Disable'} ${u.name}`">
-                        <ShieldCheck v-if="u.disabled" class="w-4 h-4" /><Ban v-else class="w-4 h-4" />
+                    <button @click="toggleDisabled(u)" :disabled="u.id === me?.id" class="icon-btn" v-tooltip="u.disabled ? 'Enable account' : 'Disable account'" :aria-label="`${u.disabled ? 'Enable' : 'Disable'} ${u.name}`">
+                        <ShieldCheck v-if="u.disabled" class="h-5 w-5" /><Ban v-else class="h-5 w-5" />
                     </button>
-                    <button @click="remove(u)" :disabled="u.id === me?.id" class="p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30" v-tooltip="'Delete'" :aria-label="`Delete ${u.name}`">
-                        <Trash2 class="w-4 h-4" />
+                    <button @click="remove(u)" :disabled="u.id === me?.id" class="icon-btn" v-tooltip="'Delete'" :aria-label="`Delete ${u.name}`">
+                        <Trash2 class="h-5 w-5" />
                     </button>
                 </div>
 
                 <form v-if="resettingId === u.id" @submit.prevent="submitReset(u)" class="mt-3 flex flex-wrap items-center gap-2">
                     <input v-model="resetForm.password" :aria-invalid="!!resetForm.errors.password" :aria-describedby="`reset-password-error-${u.id}`" :aria-label="`New password for ${u.name}`" type="password" autocomplete="new-password" :placeholder="`New password (min. ${passwordMinLength})`" required
-                        class="flex-1 min-w-[12rem] px-3 py-1.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <button type="submit" :disabled="resetForm.processing" class="px-3 py-1.5 text-xs font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50">Set password</button>
-                    <button type="button" @click="editPassword(null)" class="px-3 py-1.5 text-xs text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg">Cancel</button>
+                        class="field flex-1 min-w-[12rem]" />
+                    <button type="submit" :disabled="resetForm.processing" class="btn btn-filled">Set password</button>
+                    <button type="button" @click="editPassword(null)" class="btn btn-text">Cancel</button>
                     <FieldError :id="`reset-password-error-${u.id}`" class="w-full" :message="resetForm.errors.password" />
                 </form>
             </div>

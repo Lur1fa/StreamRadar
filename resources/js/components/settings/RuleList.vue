@@ -84,7 +84,7 @@ function error(index: number, item: Item): string | undefined {
 const uid = useId();
 defineExpose({ add });
 
-const inputClass = 'px-2 py-1 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500';
+const inputClass = 'field';
 const checkClass = 'inline-flex items-center gap-1 text-xs text-gray-600 dark:text-zinc-400';
 </script>
 
@@ -94,8 +94,8 @@ const checkClass = 'inline-flex items-center gap-1 text-xs text-gray-600 dark:te
             <span class="text-sm font-medium text-gray-900 dark:text-white flex-1">{{ label }}</span>
             <slot name="add" :add="add">
                 <input v-model="draft" :aria-invalid="!!invalid" :aria-describedby="`${uid}-list`" type="text" :placeholder="placeholder" :aria-label="`New ${label.toLowerCase()} entry`" :class="[inputClass, 'w-48']" @keydown.enter.prevent="add()" />
-                <button type="button" class="inline-flex items-center gap-1 px-2.5 py-1 text-sm rounded-lg bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700" @click="add()">
-                    <Plus class="w-3.5 h-3.5" />Add
+                <button type="button" class="btn btn-tonal" @click="add()">
+                    <Plus class="h-5 w-5" />Add
                 </button>
             </slot>
         </div>
@@ -110,18 +110,18 @@ const checkClass = 'inline-flex items-center gap-1 text-xs text-gray-600 dark:te
                         :aria-label="`${label}: entry ${i + 1}`"
                         :aria-invalid="!!error(i, item)"
                         :aria-describedby="`${uid}-${i}`"
-                        :class="[inputClass, 'flex-1 min-w-40 bg-white dark:bg-zinc-900', field === 'pattern' && item.regex ? 'font-mono' : '']"
+                        :class="[inputClass, 'flex-1 min-w-40', field === 'pattern' && item.regex ? 'font-mono' : '']"
                         @change="setText(i, $event)"
                     />
                     <template v-if="field === 'pattern'">
-                        <label :class="checkClass"><input type="checkbox" :checked="item.regex" @change="update(i, { regex: !item.regex })" />Regex</label>
-                        <label :class="checkClass"><input type="checkbox" :checked="item.case" @change="update(i, { case: !item.case })" />Case</label>
-                        <label :class="checkClass"><input type="checkbox" :checked="item.whole_word" @change="update(i, { whole_word: !item.whole_word })" />Whole word</label>
+                        <label :class="checkClass"><input type="checkbox" class="check" :checked="item.regex" @change="update(i, { regex: !item.regex })" />Regex</label>
+                        <label :class="checkClass"><input type="checkbox" class="check" :checked="item.case" @change="update(i, { case: !item.case })" />Case</label>
+                        <label :class="checkClass"><input type="checkbox" class="check" :checked="item.whole_word" @change="update(i, { whole_word: !item.whole_word })" />Whole word</label>
                     </template>
-                    <label v-if="toggle" :class="checkClass"><input type="checkbox" :checked="item.enabled" @change="update(i, { enabled: !item.enabled })" />On</label>
+                    <label v-if="toggle" :class="checkClass"><input type="checkbox" class="check" :checked="item.enabled" @change="update(i, { enabled: !item.enabled })" />On</label>
                     <ColorField v-if="color" opaque :model-value="item.color" @update:model-value="update(i, { color: $event })" />
-                    <button type="button" class="p-1 rounded text-gray-500 hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400" :aria-label="`Delete ${item[field]}`" @click="remove(i)">
-                        <Trash2 class="w-4 h-4" />
+                    <button type="button" class="icon-btn" :aria-label="`Delete ${item[field]}`" @click="remove(i)">
+                        <Trash2 class="h-5 w-5" />
                     </button>
                 </div>
                 <FieldError :id="`${uid}-${i}`" :message="error(i, item)" />

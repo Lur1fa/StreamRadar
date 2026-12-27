@@ -1,4 +1,4 @@
-import { expect, test, type Cookie, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './signIn';
 
 const html = (page: Page) => page.locator('html');
@@ -31,14 +31,7 @@ async function leave(page: Page) {
     await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Leave' }).click();
 }
 
-// The server allows 30 sign-ins a minute, which the whole run shares, so these tests share a session.
-let cookies: Cookie[] = [];
-
-test.beforeEach(async ({ page }) => {
-    await page.context().addCookies(cookies);
-    await page.goto('/following');
-    if (new URL(page.url()).pathname === '/login') await signIn(page);
-});
+test.beforeEach(({ page }) => signIn(page));
 
 // The account is shared by every test.
 test.afterEach(async ({ page }) => {
@@ -47,7 +40,6 @@ test.afterEach(async ({ page }) => {
         await radio(page, 'Violet').check({ force: true });
         await save(page);
     }
-    cookies = await page.context().cookies();
 });
 
 test('a chosen color shows at once', async ({ page }) => {

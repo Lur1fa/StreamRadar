@@ -58,24 +58,24 @@ function submit() {
                 <div>
                     <label for="account-current-password" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Current password</label>
                     <input id="account-current-password" :aria-invalid="!!errors.current_password" aria-describedby="account-current-password-error" v-model="form.current_password" type="password" autocomplete="current-password" required
-                        class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                        class="field w-full" />
                     <FieldError id="account-current-password-error" :message="errors.current_password" />
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label for="account-password" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">New password</label>
                         <input id="account-password" :aria-invalid="!!errors.password" aria-describedby="account-password-error" v-model="form.password" type="password" autocomplete="new-password" required
-                            class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                            class="field w-full" />
                     </div>
                     <div>
                         <label for="account-password-confirmation" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Confirm new password</label>
                         <input id="account-password-confirmation" v-model="form.password_confirmation" type="password" autocomplete="new-password" required
-                            class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                            class="field w-full" />
                     </div>
                 </div>
                 <FieldError id="account-password-error" :message="errors.password" />
                 <button type="submit" :disabled="form.processing"
-                    class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">
+                    class="btn btn-filled">
                     Update password
                 </button>
             </form>

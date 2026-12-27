@@ -5,6 +5,7 @@ import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import ColorField from '@/components/settings/ColorField.vue';
 import RuleList from '@/components/settings/RuleList.vue';
 import { ref } from 'vue';
+import { filled } from '@/utils/slider';
 import type { ChatPrefs } from '@/types';
 
 /** The Chat card of Settings. Changes go into the page's form and are stored with the save bar. */
@@ -33,8 +34,8 @@ function readBadges(): [string, string][] {
     }
 }
 
-const selectClass = 'px-2 py-1 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500';
-const rangeClass = 'w-36';
+const selectClass = 'field';
+const rangeClass = 'slider w-36';
 const valueClass = 'w-20 whitespace-nowrap text-right text-sm tabular-nums text-gray-600 dark:text-zinc-400';
 const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400';
 </script>
@@ -50,7 +51,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
         <div class="divide-y divide-gray-100 dark:divide-zinc-800">
             <h3 :class="subheadClass">Text and lines</h3>
             <SettingRow label="Font size" description="How large chat text is." for="chat-font-size" :error="err('font_size')">
-                <input id="chat-font-size" :aria-invalid="!!err('font_size')" aria-describedby="chat-font-size-error" type="range" min="10" max="24" step="1" :value="chat.font_size" :class="rangeClass" @input="set('font_size', num($event))" />
+                <input id="chat-font-size" :aria-invalid="!!err('font_size')" aria-describedby="chat-font-size-error" type="range" min="10" max="24" step="1" :value="chat.font_size" :class="rangeClass" :style="filled(chat.font_size, 10, 24)" @input="set('font_size', num($event))" />
                 <span :class="valueClass">{{ chat.font_size }} px</span>
             </SettingRow>
             <SettingRow label="Line spacing" description="Space between chat lines." for="chat-line-spacing">
@@ -113,11 +114,11 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
 
             <h3 :class="subheadClass">Emotes</h3>
             <SettingRow label="Emote spacing" description="Space around emotes. Below zero, emotes overlap and lines stay shorter." for="chat-emote-spacing" :error="err('emote_spacing')">
-                <input id="chat-emote-spacing" :aria-invalid="!!err('emote_spacing')" aria-describedby="chat-emote-spacing-error" type="range" min="-0.5" max="0.5" step="0.125" :value="chat.emote_spacing" :class="rangeClass" @input="set('emote_spacing', num($event))" />
+                <input id="chat-emote-spacing" :aria-invalid="!!err('emote_spacing')" aria-describedby="chat-emote-spacing-error" type="range" min="-0.5" max="0.5" step="0.125" :value="chat.emote_spacing" :class="rangeClass" :style="filled(chat.emote_spacing, -0.5, 0.5)" @input="set('emote_spacing', num($event))" />
                 <span :class="valueClass">{{ chat.emote_spacing }} rem</span>
             </SettingRow>
             <SettingRow label="Emote size" description="How large emotes are, as a multiple of their normal size." for="chat-emote-scale" :error="err('emote_scale')">
-                <input id="chat-emote-scale" :aria-invalid="!!err('emote_scale')" aria-describedby="chat-emote-scale-error" type="range" min="0.5" max="3" step="0.25" :value="chat.emote_scale" :class="rangeClass" @input="set('emote_scale', num($event))" />
+                <input id="chat-emote-scale" :aria-invalid="!!err('emote_scale')" aria-describedby="chat-emote-scale-error" type="range" min="0.5" max="3" step="0.25" :value="chat.emote_scale" :class="rangeClass" :style="filled(chat.emote_scale, 0.5, 3)" @input="set('emote_scale', num($event))" />
                 <span :class="valueClass">{{ chat.emote_scale }}×</span>
             </SettingRow>
             <SettingRow label="Emote effects" description="Stack zero-width emotes on the emote before them, and apply FrankerFaceZ effects such as ffzSpin." for="chat-emote-effects">
@@ -259,9 +260,9 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                         <option value="" disabled>{{ knownBadges.length ? 'Pick a badge' : 'Open a chat to pick its badges' }}</option>
                         <option v-for="[key] in knownBadges" :key="key" :value="key">{{ key }}</option>
                     </select>
-                    <button type="button" class="px-2.5 py-1 text-sm rounded-lg bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 disabled:opacity-50" :disabled="!pickedBadge" @click="add(pickedBadge); pickedBadge = ''">Add badge</button>
+                    <button type="button" class="btn btn-tonal" :disabled="!pickedBadge" @click="add(pickedBadge); pickedBadge = ''">Add badge</button>
                     <input v-model="manualBadge" type="text" placeholder="set/version" aria-label="Badge, typed as set/version" :class="[selectClass, 'w-32']" @keydown.enter.prevent="add(manualBadge); manualBadge = ''" />
-                    <button type="button" class="px-2.5 py-1 text-sm rounded-lg bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700" @click="add(manualBadge); manualBadge = ''">Add manually</button>
+                    <button type="button" class="btn btn-tonal" @click="add(manualBadge); manualBadge = ''">Add manually</button>
                 </template>
             </RuleList>
             <RuleList

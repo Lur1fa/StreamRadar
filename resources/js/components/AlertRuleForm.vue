@@ -164,7 +164,7 @@ function submit() {
             </RuleRow>
             <RuleRow v-else label="Presets" :icon="Bookmark">
                 <div class="flex flex-wrap items-center gap-1.5">
-                    <button v-for="p in presets" :key="p.id" type="button" :class="[pillButton, 'max-w-full']" :aria-label="`Add preset ${p.name}`" @click="usePreset(p)"><Plus class="h-3 w-3 shrink-0" /><span class="truncate">{{ p.name }}</span></button>
+                    <button v-for="p in presets" :key="p.id" type="button" :class="[pillButton, 'max-w-full']" :aria-label="`Add preset ${p.name}`" @click="usePreset(p)"><Plus class="h-5 w-5 shrink-0" /><span class="truncate">{{ p.name }}</span></button>
                     <span v-if="!presets?.length" :class="[note, 'sm:pt-1.5']">No presets yet. Fill in a rule, then choose Save as preset.</span>
                     <span role="status" class="text-xs">
                         <span v-if="canUndo" class="ml-1 inline-flex items-center gap-2">
@@ -289,7 +289,7 @@ function submit() {
             <FieldError v-for="message in otherErrors" :key="message" class="w-full" :message="message" />
             <button type="submit" :disabled="form.processing" :class="primaryButton">{{ { create: 'Create alert', edit: 'Save', preset: 'Save preset' }[variant] }}</button>
             <button type="button" :class="softButton" @click="emit('cancel')">Cancel</button>
-            <button v-if="!isPreset" type="button" :class="[softButton, 'inline-flex items-center gap-1.5 sm:ml-auto']" @click="emit('savePreset', { ...form, ...tidied() })"><Bookmark class="h-4 w-4" />Save as preset</button>
+            <button v-if="!isPreset" type="button" :class="[softButton, 'sm:ml-auto']" @click="emit('savePreset', { ...form, ...tidied() })"><Bookmark class="h-5 w-5" />Save as preset</button>
         </div>
     </form>
 </template>

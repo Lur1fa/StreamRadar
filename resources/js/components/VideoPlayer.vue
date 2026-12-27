@@ -74,7 +74,12 @@ const rewound = ref(false);
 const atLive = computed(() => props.live && !rewound.value);
 const rewind = useRewind(() => props.src.replace(/master\.m3u8$/, 'rewind'), {
     rewound: () => rewound.value,
-    onFound: () => loadExtras(true),
+    onFound: () => {
+        const paused = pausedAt.value;
+        // Paused before anything told how long the stream is: work out where that was.
+        if (paused?.length === 0) pausedAt.value = { ...paused, length: Math.max(0, streamLength.value - (Date.now() - paused.time) / 1000) };
+        loadExtras(true);
+    },
 });
 const { videoId: recordingId, length: streamLength } = rewind;
 
@@ -807,7 +812,7 @@ const captions = reactive(useCaptions(video, () => (video.value ? covered.value 
 
 /** An unassigned button keeps the browser's own behaviour (the context menu, middle-click scrolling). */
 function onMouse(e: MouseEvent, button: number) {
-    if (button === 0 && !menuPress && !props.mini && takesTap(controlsShown.value)) return;
+    if (button === 0 && !props.mini && takesTap(controlsShown.value)) return;
     const action = mouseAction(button);
     if (action === 'none') return;
     e.preventDefault();

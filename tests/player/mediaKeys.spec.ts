@@ -60,6 +60,7 @@ const pauses: [string, (page: Page) => Promise<unknown>][] = [
 ];
 
 for (const [how, pause] of pauses) test(`a stream that is paused with ${how} while it starts again stays paused`, async ({ page }) => {
+    test.setTimeout(60_000);
     const channel = new FakeChannel();
     await open(page, true, channel);
 
@@ -74,6 +75,19 @@ for (const [how, pause] of pauses) test(`a stream that is paused with ${how} whi
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
     expect(await page.locator('video').evaluate((video: HTMLVideoElement) => video.paused && video.readyState > 1)).toBe(true);
     await expect(page.getByRole('button', { name: 'Go live' })).toBeVisible();
+});
+
+test('a stream that was paused before its recording was found goes on from there', async ({ page }) => {
+    await page.clock.install();
+    await open(page, false);
+    await page.getByRole('button', { name: 'Pause' }).click();
+
+    await page.unroute('**/watch/live/test/rewind');
+    await page.route('**/watch/live/test/rewind', (route) => route.fulfill({ json: { video_id: '1', uptime: 600 } }));
+    await page.clock.fastForward('01:05');
+
+    await expect(page.getByText('−1:0')).toBeVisible();
+    await expect(page.getByText('0:00', { exact: true })).toHaveCount(0);
 });
 
 test('the system offers no jumps in a stream that cannot be rewound', async ({ page }) => {

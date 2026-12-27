@@ -77,7 +77,7 @@ test('a settings menu that goes on ends in the middle of an entry', async ({ pag
     }
 });
 
-test('a chapters menu that opens in the middle of its list shows that it goes on', async ({ page }) => {
+test('a menu that opens in the middle of its list shows that it goes on', async ({ page }) => {
     const recording = new FakeRecording();
     recording.chapters = Array.from({ length: 20 }, (_, i) => ({ start: i * 6, title: `Chapter ${i + 1}` }));
     await recording.serve(page);
@@ -85,15 +85,29 @@ test('a chapters menu that opens in the middle of its list shows that it goes on
     await expectPlaying(page);
     await openChapter(page, 'Chapter 10');
     await page.getByRole('button', { name: /^Chapters/ }).click();
+    await expectCutEntry(page, 'Chapters');
 
-    // Cut within its text, or an entry at the edge looks whole.
-    const cuts = await page.getByRole('menu', { name: 'Chapters' }).evaluate((el) => {
+    await page.goto('/?video=0&width=320');
+    await expectPlaying(page);
+    for (const speed of ['1.25×', '1.5×', '1.75×']) {
+        await openSettings(page, 'Playback speed');
+        await page.getByRole('menuitemradio', { name: speed }).click();
+        await openSettings(page, 'Playback speed');
+        await expectCutEntry(page, 'Playback speed');
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+    }
+});
+
+/** An entry is cut within its text: one that is cut at its edge looks whole. */
+async function expectCutEntry(page: Page, menu: string) {
+    const cuts = await page.getByRole('menu', { name: menu }).evaluate((el) => {
         const { top, bottom } = el.getBoundingClientRect();
-        return [...el.querySelectorAll('button')].map((button) => button.getBoundingClientRect())
+        return [...el.querySelectorAll('[role="menuitemradio"]')].map((entry) => entry.getBoundingClientRect())
             .map((box) => (Math.min(box.bottom, bottom) - Math.max(box.top, top)) / box.height);
     });
-    expect(cuts.some((part) => part > 0.35 && part < 0.75), `parts in sight: ${cuts.map((part) => part.toFixed(2))}`).toBe(true);
-});
+    expect(cuts.some((part) => part > 0.35 && part < 0.75), `${menu}, parts in sight: ${cuts.map((part) => part.toFixed(2))}`).toBe(true);
+}
 
 test.describe('on a touch screen', () => {
     test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });

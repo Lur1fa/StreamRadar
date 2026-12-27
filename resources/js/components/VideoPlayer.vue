@@ -1271,7 +1271,7 @@ onBeforeUnmount(() => {
                         </button>
                     </li>
                 </ul>
-                <ul v-if="submenu" ref="menuPanel" :class="[menuClass, 'w-64 @min-[20rem]:scroll-pt-9']" role="menu" :aria-label="submenu.name" @click.capture="skipSecondClick">
+                <ul v-if="submenu" ref="menuPanel" :class="[menuClass, 'w-64 @min-[20rem]:scroll-pt-9 @min-[20rem]:scroll-pb-4']" role="menu" :aria-label="submenu.name" @click.capture="skipSecondClick">
                     <!-- It stays in sight where there is room for more than itself. -->
                     <li class="@min-[20rem]:sticky top-0 bg-zinc-900">
                         <button type="button" role="menuitem" :aria-describedby="submenu.keys && keysId" :aria-label="`${submenu.name}, back to all settings`" class="flex w-full items-center gap-1 px-2 py-1.5 text-left font-semibold whitespace-nowrap hover:bg-zinc-800" @click="leaveSubmenu">

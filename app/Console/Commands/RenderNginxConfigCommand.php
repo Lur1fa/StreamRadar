@@ -40,7 +40,7 @@ class RenderNginxConfigCommand extends Command
 
         $reverbPort = (string) config('reverb.servers.reverb.port');
         $validPort = filter_var($reverbPort, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]);
-        if ($validPort === false || in_array($validPort, self::USED_PORTS, true)) {
+        if ((string) $validPort !== $reverbPort || in_array($validPort, self::USED_PORTS, true)) {
             $this->error('REVERB_SERVER_PORT must be a port number from 1 to 65535, but not 80 or 9000, which nginx and PHP use.');
 
             return self::FAILURE;

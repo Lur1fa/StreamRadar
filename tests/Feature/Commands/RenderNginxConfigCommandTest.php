@@ -193,7 +193,7 @@ test('refuses a REVERB_SERVER_PORT that the chat server cannot use', function (s
         ->assertExitCode(1);
 
     expect(file_exists($dir.'/out.conf'))->toBeFalse();
-})->with(['chat', '8081; evil', '0', '70000', '80', '9000']);
+})->with(['chat', '8081; evil', '+8081', '0', '70000', '80', '9000']);
 
 test('the WebSocket only accepts pages of this site', function (string $origin, string $host, bool $refused) {
     config(['app.url' => 'https://radar.example.test:8443']);

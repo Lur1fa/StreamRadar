@@ -73,6 +73,8 @@ export const navBarHeight = ref(0);
 export const saveBarHeight = ref(0);
 /** Both, which the miniplayer and messages sit above. */
 export const bottomBar = computed(() => navBarHeight.value + saveBarHeight.value);
+/** The lower edge for what floats above the bars, or above the home indicator of a phone, as a CSS length. */
+export const floatBottom = computed(() => (bottomBar.value ? `${bottomBar.value}px` : 'env(safe-area-inset-bottom, 0px)'));
 
 let host: HTMLDivElement | null = null;
 let dock: HTMLElement | null = null;

@@ -139,7 +139,7 @@ If another container in that network uses port 8080, only the one that starts fi
 REVERB_SERVER_PORT=8081
 ```
 
-StreamRadar also needs ports 80 and 9000 there, and these can't be changed.
+StreamRadar also needs port 80 there, and that can't be changed.
 
 Then run `docker compose up -d`. A restart alone doesn't read `.env` again.
 

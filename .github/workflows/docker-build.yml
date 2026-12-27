@@ -38,10 +38,12 @@ jobs:
         run: |
           docker run --rm --entrypoint php streamradar:ci -v
 
-      - name: Check that PHP-FPM only listens inside the container
+      - name: Check that PHP-FPM listens on no network port
         run: |
-          docker run --rm --entrypoint php-fpm streamradar:ci -tt 2>&1 \
-            | grep -E 'listen = 127\.0\.0\.1:9000$'
+          config=$(docker run --rm --entrypoint php-fpm streamradar:ci -tt 2>&1) || { echo "$config"; exit 1; }
+          listen=$(echo "$config" | sed -n 's/.*[[:space:]]listen = //p')
+          echo "PHP-FPM listens on: $listen"
+          test "$listen" = /run/php-fpm.sock
 
       - name: Check that a new install starts with an empty database folder
         run: |

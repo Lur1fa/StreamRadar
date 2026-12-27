@@ -103,8 +103,8 @@ test('highlights can be switched off', () => {
 });
 
 test('a highlight takes colors with and without alpha and variables', () => {
-    const look = (color: string) => ({ borderLeft: `3px solid ${color}`, backgroundColor: `color-mix(in srgb, ${color} 20%, transparent)` });
-    assert.deepEqual(highlightStyle('#ff0000'), look('#ff0000'));
-    assert.deepEqual(highlightStyle('#ff000080'), look('#ff0000'));
-    assert.deepEqual(highlightStyle('var(--old-purple-500)'), look('var(--old-purple-500)'));
+    const look = (color: string, share: number) => ({ borderLeft: `3px solid ${color}`, backgroundColor: `color-mix(in srgb, ${color} ${share}%, transparent)` });
+    assert.deepEqual(highlightStyle('#ff0000'), look('#ff0000', 20));
+    assert.deepEqual(highlightStyle('#ff000080'), look('#ff0000', 20));
+    assert.deepEqual(highlightStyle('var(--old-purple-500)'), look('var(--old-purple-500)', 15));
 });

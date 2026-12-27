@@ -67,8 +67,12 @@ export function makeHighlighter(prefs: ChatPrefs): (m: { login: string; text: st
     };
 }
 
-/** How a highlighted message looks. The color is a rule's, whose alpha is left out, or a CSS variable. */
+/**
+ * How a highlighted message looks. The color is a rule's, whose alpha is left out, or the variable
+ * of the open card's mark, which is paler so that small text on it can be read in every color.
+ */
 export function highlightStyle(color: string) {
     const opaque = color.replace(/^(#.{6}).*/, '$1');
-    return { borderLeft: `3px solid ${opaque}`, backgroundColor: `color-mix(in srgb, ${opaque} 20%, transparent)` };
+    const share = color.startsWith('#') ? 20 : 15;
+    return { borderLeft: `3px solid ${opaque}`, backgroundColor: `color-mix(in srgb, ${opaque} ${share}%, transparent)` };
 }

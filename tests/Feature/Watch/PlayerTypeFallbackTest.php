@@ -1282,6 +1282,45 @@ test('a quality opened during a break lists what the closest other one does, and
     ptfExpectContinuous([ptfNumbers($opened), ptfNumbers($after), ptfNumbers(ptfFetch('480p30'))]);
 });
 
+/** Every session lists nothing but ads, for viewers who have watched until now. */
+function ptfOnlyAds(): void
+{
+    test()->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    test()->upstream = ['from' => 8, 'useq' => 508];
+    test()->travel(2)->seconds();
+}
+
+test('a quality opened during a break lists what another one does, also when nothing can be read', function (Closure $given) {
+    ptfFetch('480p30');
+    ptfOnlyAds();
+    $listed = ptfFetch('480p30');
+    $given();
+
+    expect($listed)->toContain('#EXTINF')->and(ptfFetch('720p60'))->toBe($listed);
+})->with([
+    'the playlist of the last type fails' => [fn () => test()->playlistFail = ['site/web' => 99]],
+    'another quality is numbering chunks' => [function () {
+        Sleep::fake(syncWithCarbon: true);
+        Cache::lock('watch:live:chan:numbering:lock', 60)->get();
+    }],
+]);
+
+test('a quality opened during a break lists nothing of one that is behind or has no picture', function (array $watched, string $left, string $opened) {
+    ptfFetch($left);
+    $this->upstream = ['from' => 4, 'useq' => 504];
+    $this->travel(8)->seconds();
+    foreach ($watched as $variant) {
+        ptfFetch($variant);
+    }
+    ptfOnlyAds();
+    $listed = ptfFetch($watched[0]);
+
+    expect($listed)->toContain('#EXTINF')->and(ptfFetch($opened))->toBe($listed);
+})->with([
+    'the closest one was left before the break' => [['1080p60'], '480p30', '720p60'],
+    'the closest one is the sound alone' => [['720p60', 'audio_only'], 'audio_only', '160p30'],
+]);
+
 test('sound only opened during a break waits, because the others would show a picture', function () {
     ptfFetch();
     $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
@@ -1419,6 +1458,21 @@ test('a refusal is shown once the break must be over', function () {
         $this->get('/watch/live/chan/720p60.m3u8');
     }
     $this->get('/watch/live/chan/720p60.m3u8')->assertForbidden();
+});
+
+test('a refusal during a break does not outlast it for a player that starts again', function () {
+    $types = app(PlayerTypes::class)->list();
+    ptfFetch();
+    ptfOnlyAds();
+    ptfFetch();
+    $this->tokenForbidden = array_fill_keys($types, 'UNAUTHORIZED_ENTITLEMENTS');
+    $this->playlistFail = array_fill_keys($types, 99);
+    $this->playlistFailStatus = 403;
+    $this->travel(2)->seconds();
+    ptfFetch();
+
+    $this->tokenForbidden = [];
+    $this->get('/watch/live/chan/master.m3u8')->assertOk();
 });
 
 test('a player that starts again hears why a channel it was watching is refused', function () {

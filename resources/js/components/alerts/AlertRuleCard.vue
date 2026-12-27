@@ -21,7 +21,7 @@ const lost = computed(() => typeof props.rule.lost_category === 'string');
 const { open, root, button, panel, toggle, pick, onButtonKey, onPanelKey } = useMenu();
 
 const strong = 'font-medium text-gray-800 dark:text-zinc-200';
-const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 dark:text-zinc-300 hover:bg-gray-100 focus:bg-gray-100 dark:hover:bg-zinc-800 dark:focus:bg-zinc-800 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500 dark:focus-visible:ring-purple-400';
+const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 dark:text-zinc-300 hover:bg-gray-100 focus:bg-gray-100 dark:hover:bg-zinc-800 dark:focus:bg-zinc-800 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500';
 </script>
 
 <template>

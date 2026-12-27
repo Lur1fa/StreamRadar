@@ -471,7 +471,7 @@ const tokenButton = 'inline-flex items-center gap-1 px-2 py-0.5 text-xs font-med
             class="absolute z-30 left-0 top-full mt-1 w-full max-w-sm max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-zinc-900 shadow-lg ring-1 ring-black/5 dark:ring-white/10 py-1">
             <div v-if="replacing" class="px-3 pt-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400">Replace “{{ replacingLabel }}” with</div>
             <button v-for="f in fieldList" :key="f.key" type="button" role="menuitem" @click="choose(f.key)"
-                class="w-full flex items-start gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-zinc-800 focus:bg-gray-50 dark:focus:bg-zinc-800 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500 dark:focus-visible:ring-purple-400">
+                class="w-full flex items-start gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-zinc-800 focus:bg-gray-50 dark:focus:bg-zinc-800 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500">
                 <span class="flex-1 min-w-0">
                     <span class="block text-sm font-medium text-gray-900 dark:text-white">{{ f.label }}</span>
                     <span class="block text-xs text-gray-500 dark:text-zinc-400 truncate">{{ f.description }}<template v-if="f.sample">, e.g. {{ f.sample }}</template></span>
@@ -479,7 +479,7 @@ const tokenButton = 'inline-flex items-center gap-1 px-2 py-0.5 text-xs font-med
                 <Check v-if="used.has(f.key)" class="w-4 h-4 mt-0.5 shrink-0 text-purple-600 dark:text-purple-400" />
             </button>
             <button v-if="replacing" type="button" role="menuitem" @click="removeReplacing"
-                class="w-full flex items-center gap-2 px-3 py-2 mt-1 border-t border-gray-100 dark:border-zinc-800 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 focus:bg-red-50 dark:focus:bg-red-500/10 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500 dark:focus-visible:ring-purple-400">
+                class="w-full flex items-center gap-2 px-3 py-2 mt-1 border-t border-gray-100 dark:border-zinc-800 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 focus:bg-red-50 dark:focus:bg-red-500/10 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500">
                 <Trash2 class="w-3.5 h-3.5" /> Remove token
             </button>
         </div>

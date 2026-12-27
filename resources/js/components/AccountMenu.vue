@@ -26,7 +26,7 @@ let offNavigate: (() => void) | undefined;
 onMounted(() => { offNavigate = router.on('navigate', () => close()); });
 onBeforeUnmount(() => offNavigate?.());
 
-const itemClass = 'flex w-full items-center gap-2.5 px-3 py-2 text-sm text-left text-gray-700 hover:bg-gray-100 focus:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500 dark:focus-visible:ring-purple-400 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus:bg-zinc-800';
+const itemClass = 'flex w-full items-center gap-2.5 px-3 py-2 text-sm text-left text-gray-700 hover:bg-gray-100 focus:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus:bg-zinc-800';
 </script>
 
 <template>
@@ -38,7 +38,7 @@ const itemClass = 'flex w-full items-center gap-2.5 px-3 py-2 text-sm text-left 
             :aria-expanded="open"
             aria-controls="account-menu"
             aria-label="Account menu"
-            class="flex h-8 w-8 items-center justify-center rounded-full bg-purple-600 text-sm font-semibold text-white hover:bg-purple-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 dark:focus-visible:ring-purple-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900"
+            class="flex h-8 w-8 items-center justify-center rounded-full bg-purple-600 text-sm font-semibold text-white hover:bg-purple-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900"
             @click="toggle"
             @keydown="onButtonKey"
         >

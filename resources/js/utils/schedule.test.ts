@@ -9,7 +9,7 @@ const segment = (start: Date, end: Date | null = null) => ({ start_at: start.toI
 
 test('groups by local day and names the days around today', () => {
     const days = scheduleDays(
-        [segment(new Date(2026, 11, 30, 20)), segment(new Date(2026, 11, 31, 0, 5)), segment(new Date(2026, 11, 31, 23, 55)), segment(new Date(2027, 0, 1, 0, 5)), segment(new Date(2027, 0, 2, 18))],
+        [segment(new Date(2026, 11, 30, 20), new Date(2026, 11, 31, 14)), segment(new Date(2026, 11, 31, 0, 5), new Date(2026, 11, 31, 13)), segment(new Date(2026, 11, 31, 23, 55)), segment(new Date(2027, 0, 1, 0, 5)), segment(new Date(2027, 0, 2, 18))],
         today,
     );
 
@@ -33,4 +33,10 @@ test('skips a time it cannot read', () => {
 
     assert.equal(days.length, 1);
     assert.doesNotMatch(days[0].items[0].time, /–/);
+});
+
+test('leaves out what is over, without an end 3 hours after the start', () => {
+    const planned = [segment(new Date(2026, 11, 31, 10), new Date(2026, 11, 31, 12)), segment(new Date(2026, 11, 31, 9)), segment(new Date(2026, 11, 31, 9, 1))];
+
+    assert.deepEqual(scheduleDays(planned, today).flatMap((d) => d.items.map((s) => s.start_at)), [planned[2].start_at]);
 });

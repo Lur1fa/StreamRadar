@@ -19,7 +19,7 @@ Below the player are the channel's title, category and **Follow** button, and th
 
 - **Home**: recent broadcasts, popular clips of the week and the About section
 - **About**: description, panels and social links
-- **Schedule**: upcoming streams in your local time, only for channels that publish one
+- **Schedule**: planned streams in your local time, only for channels that publish one
 - **Videos** and **Clips**
 
 About and Home load after the player, so a slow answer from Twitch doesn't hold up the stream.

@@ -41,6 +41,12 @@ docker compose exec streamradar php artisan auth:setup-token
 docker compose exec streamradar php artisan user:password you@example.com
 ```
 
+**`502 Bad Gateway` instead of a page.** The web server can't reach PHP. If it lasts, run `docker compose restart streamradar`. The reason is in a file of its own:
+
+```bash
+docker compose exec streamradar tail /var/log/nginx/error.log
+```
+
 ## Streams don't load or play
 
 Test the connection to Twitch, in the app under **Settings → Admin settings → Twitch connection** or with:

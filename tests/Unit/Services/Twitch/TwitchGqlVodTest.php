@@ -353,6 +353,16 @@ test('clipsByUsers merges the clips of all channels, most viewed first', functio
     Http::assertSent(fn ($r) => $r['variables'] === ['logins' => ['gone', 'gorgc', 'quiet', 'shroud'], 'first' => 10, 'period' => 'LAST_DAY']);
 });
 
+test('clipsByUsers reads what Twitch answers', function () {
+    vodFake(vodFixture('users_clips'));
+
+    $items = app(TwitchGqlService::class)->clipsByUsers(['shroud', 'gorgc'], 'week', null)['items'];
+
+    expect(array_column($items, 'views'))->toBe([2148, 1659, 1062, 378, 359, 209])
+        ->and(vodKeys($items[0]))->toBe(CLIP_ITEM_KEYS)
+        ->and($items[3]['category'])->toBe('World of Warcraft');
+});
+
 test('clipsByUsers reuses its list for 5 minutes, one per period', function () {
     vodFake(usersClipsBody([900, 20]));
     $service = app(TwitchGqlService::class);

@@ -1,0 +1,148 @@
+{
+    "data": {
+        "users": [
+            {
+                "clips": {
+                    "edges": [
+                        {
+                            "node": {
+                                "id": "3532591985",
+                                "slug": "DelightfulModernSandstormPogChamp-naCORUnyW-uWir2s",
+                                "title": "out of context shroud for 1000",
+                                "viewCount": 378,
+                                "durationSeconds": 9,
+                                "createdAt": "2026-12-19T00:01:50Z",
+                                "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/9fea3863-c350-4bfa-965d-cd16f1982c58/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                                "broadcaster": {
+                                    "login": "shroud",
+                                    "displayName": "shroud"
+                                },
+                                "curator": {
+                                    "login": "omegatooyew",
+                                    "displayName": "OmegaTooYew"
+                                },
+                                "game": {
+                                    "name": "World of Warcraft"
+                                }
+                            }
+                        },
+                        {
+                            "node": {
+                                "id": "2339427720",
+                                "slug": "SuspiciousCrackyParrotTBCheesePull-13Sg92fkX8UbdNjr",
+                                "title": "pfffttt so sad",
+                                "viewCount": 359,
+                                "durationSeconds": 60,
+                                "createdAt": "2026-12-19T07:21:14Z",
+                                "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/54aad865-3c72-4249-a101-6a2fe7e42b8a/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                                "broadcaster": {
+                                    "login": "shroud",
+                                    "displayName": "shroud"
+                                },
+                                "curator": {
+                                    "login": "xer0daimu",
+                                    "displayName": "xer0Daimu"
+                                },
+                                "game": {
+                                    "name": "Lost Ark"
+                                }
+                            }
+                        },
+                        {
+                            "node": {
+                                "id": "3376221634",
+                                "slug": "RelievedRelentlessDragonfruitBatChest-yeRYyBYtjcRxauHS",
+                                "title": "Lost ARK update",
+                                "viewCount": 209,
+                                "durationSeconds": 60,
+                                "createdAt": "2026-12-19T09:43:33Z",
+                                "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/6b44c19d-de0d-42b1-a845-f028b7d488f5/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                                "broadcaster": {
+                                    "login": "shroud",
+                                    "displayName": "shroud"
+                                },
+                                "curator": {
+                                    "login": "sabrettt",
+                                    "displayName": "Sabrettt"
+                                },
+                                "game": {
+                                    "name": "Lost Ark"
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "clips": {
+                    "edges": [
+                        {
+                            "node": {
+                                "id": "3742188801",
+                                "slug": "TenderLovelyStingrayBCouch-a570dK9AqjrLke-P",
+                                "title": "Try to reaper his own summons!!!",
+                                "viewCount": 2148,
+                                "durationSeconds": 13,
+                                "createdAt": "2026-12-20T23:35:27Z",
+                                "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/d7928159-6b72-4b1e-86b9-59986a06b612/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                                "broadcaster": {
+                                    "login": "gorgc",
+                                    "displayName": "Gorgc"
+                                },
+                                "curator": {
+                                    "login": "purekillersss",
+                                    "displayName": "Purekillersss"
+                                },
+                                "game": {
+                                    "name": "Dota 2"
+                                }
+                            }
+                        },
+                        {
+                            "node": {
+                                "id": "3381985984",
+                                "slug": "LaconicFurryBibimbapItsBoshyTime--Qm07v5HB6WL2MtT",
+                                "title": "STREAMER TOUR WARMUP - PLAYING AGAINST GPK OR COOMAN STACK",
+                                "viewCount": 1659,
+                                "durationSeconds": 60,
+                                "createdAt": "2026-12-20T18:13:00Z",
+                                "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/66a2e84d-cae1-4bac-aedb-8575f3a52000/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                                "broadcaster": {
+                                    "login": "gorgc",
+                                    "displayName": "Gorgc"
+                                },
+                                "curator": {
+                                    "login": "gorgc",
+                                    "displayName": "Gorgc"
+                                },
+                                "game": {
+                                    "name": "Dota 2"
+                                }
+                            }
+                        },
+                        {
+                            "node": {
+                                "id": "3725794203",
+                                "slug": "NastyHedonisticPeafowlTBCheesePull-XRIS0hN15nSijElo",
+                                "title": "Collapse team vs Gorgc team - Streamer tournament - Seeding match",
+                                "viewCount": 1062,
+                                "durationSeconds": 60,
+                                "createdAt": "2026-12-19T15:07:19Z",
+                                "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/f7962784-0ccd-4964-9ab8-eee9f3e43c08/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+                                "broadcaster": {
+                                    "login": "gorgc",
+                                    "displayName": "Gorgc"
+                                },
+                                "curator": {
+                                    "login": "gorgc",
+                                    "displayName": "Gorgc"
+                                },
+                                "game": null
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+}

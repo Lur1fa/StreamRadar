@@ -34,6 +34,11 @@ test('host names are looked up at DNS_RESOLVER, again after each failure', funct
         ->and($perAttempt[1])->toBeGreaterThan($perAttempt[0]);
 });
 
+test('the log gets the reason of a failure in one line', function () {
+    expect(WebSocketConnector::reason(new DomainException("HTTP/1.1 403 Forbidden\r\nServer: x\r\n\r\n<html>")))->toBe('HTTP/1.1 403 Forbidden')
+        ->and(WebSocketConnector::reason(new RuntimeException))->toBe('RuntimeException');
+});
+
 test('no WebSocket goes around the DNS_RESOLVER setting', function () {
     $direct = array_filter(
         [...glob(app_path('Services/Chat/*.php')), app_path('Console/Commands/ChatRelayCommand.php')],

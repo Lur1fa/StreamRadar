@@ -112,7 +112,7 @@ class ChatRelayCommand extends Command
                     $reconcile();
                 },
                 function (Throwable $e) use ($scheduleReconnect) {
-                    $this->warn('connect failed: '.$e::class);
+                    $this->warn('connect failed: '.WebSocketConnector::reason($e));
                     $scheduleReconnect();
                 },
             );

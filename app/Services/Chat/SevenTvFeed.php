@@ -184,7 +184,7 @@ class SevenTvFeed
 
                 $this->want($this->wanted);
             },
-            fn (Throwable $e) => $this->retry('7TV connect failed: '.$e::class),
+            fn (Throwable $e) => $this->retry('7TV connect failed: '.WebSocketConnector::reason($e)),
         );
     }
 

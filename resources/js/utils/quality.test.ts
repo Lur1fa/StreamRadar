@@ -46,11 +46,11 @@ test('a master playlist lists its qualities, best first, and the sound alone', (
 
     assert.deepEqual(readMaster(`#EXTM3U\n${picture}${sound}`), {
         qualities: [{ label: '1080p60', height: 1080, fps: 60 }, { label: '360p30', height: 360, fps: 30 }],
-        soundUrl: '/watch/live/x/audio_only.m3u8',
+        sound: { url: '/watch/live/x/audio_only.m3u8', bitrate: 160_000, codecs: 'mp4a.40.2' },
     });
-    assert.equal(readMaster(`#EXTM3U\n${picture}`).soundUrl, null);
-    assert.deepEqual(readMaster(`#EXTM3U\n${sound}`), { qualities: [], soundUrl: null });
-    assert.deepEqual(readMaster(''), { qualities: [], soundUrl: null });
+    assert.equal(readMaster(`#EXTM3U\n${picture}`).sound, null);
+    assert.deepEqual(readMaster(`#EXTM3U\n${sound}`), { qualities: [], sound: null });
+    assert.deepEqual(readMaster(''), { qualities: [], sound: null });
 });
 
 test('stored data of another shape is not a choice', () => {

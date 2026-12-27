@@ -70,6 +70,26 @@ test('the seek bar of a narrow player can be used while the video stats are open
     await page.locator('[data-seek-bar]').click({ trial: true, position: { x: 5, y: 5 }, timeout: 3_000 });
 });
 
+test('the video stats name the bitrate and codec of the sound alone, and then of the picture', async ({ page }) => {
+    await rememberSoundOnly(page);
+    await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
+    const channel = new FakeChannel();
+    channel.sound = true;
+    await open(page, channel);
+    await expect(page.locator('[data-sound-only]')).toBeVisible();
+    const stats = page.getByRole('group', { name: 'Video stats' });
+    await expect(stats).toContainText(/Bitrate\s*160 kbps/);
+    await expect(stats).toContainText(/Codecs\s*mp4a\.40\.2/);
+
+    channel.masterStatus = 503;
+    await choose(page, '90p');
+    await expect(stats).toContainText(/Bitrate\s*–/);
+    await expect(stats).toContainText(/Codecs\s*–/);
+    channel.masterStatus = 200;
+    await expect(stats).toContainText(/Bitrate\s*400 kbps/);
+    await expect(stats).toContainText(/Codecs\s*avc1/);
+});
+
 test('a click on the picture pauses, also beside an open box', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('sr.videoStats', 'true'));
     await new FakeChannel().serve(page);

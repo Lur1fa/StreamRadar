@@ -17,6 +17,14 @@ export interface LevelOption extends Quality {
     index: number;
 }
 
+/** The sound without a picture, as the master playlist lists it. */
+export interface Sound {
+    url: string;
+    /** In bit/s; 0 when unknown. */
+    bitrate: number;
+    codecs: string;
+}
+
 /** An MP4 file of a clip, as /watch/clip lists them. */
 export interface ClipFile {
     /** The height as text, or a name. */
@@ -32,16 +40,17 @@ export function clipLevel(file: ClipFile, index: number): LevelOption {
 }
 
 /**
- * What StreamRadar's master playlist lists: the qualities with a picture, best first, and the address of the
+ * What StreamRadar's master playlist lists: the qualities with a picture, best first, and the
  * sound alone. Null for that also when there is no picture: hls.js then plays the sound like any quality.
  */
-export function readMaster(text: string): { qualities: Quality[]; soundUrl: string | null } {
+export function readMaster(text: string): { qualities: Quality[]; sound: Sound | null } {
     const qualities: (Quality & { bandwidth: number })[] = [];
-    let soundUrl: string | null = null;
+    let sound: Sound | null = null;
     for (const [, attributes, url] of text.matchAll(/^#EXT-X-STREAM-INF:(.*)\r?\n([^#\s]\S*)/gm)) {
         const name = /NAME="([^"]*)"/.exec(attributes)?.[1];
+        const bandwidth = Number(/(?:^|,)BANDWIDTH=(\d+)/.exec(attributes)?.[1] ?? 0);
         if (name === 'audio_only') {
-            soundUrl = url;
+            sound = { url, bitrate: bandwidth, codecs: /CODECS="([^"]*)"/.exec(attributes)?.[1] ?? '' };
             continue;
         }
         const height = Number(/RESOLUTION=\d+x(\d+)/.exec(attributes)?.[1] ?? 0);
@@ -49,11 +58,11 @@ export function readMaster(text: string): { qualities: Quality[]; soundUrl: stri
             label: name || `${height}p`,
             height,
             fps: Number(/FRAME-RATE=([\d.]+)/.exec(attributes)?.[1] ?? 0),
-            bandwidth: Number(/(?:^|,)BANDWIDTH=(\d+)/.exec(attributes)?.[1] ?? 0),
+            bandwidth,
         });
     }
     qualities.sort((a, b) => b.bandwidth - a.bandwidth);
-    return { qualities: qualities.map(({ bandwidth: _, ...quality }) => quality), soundUrl: qualities.length ? soundUrl : null };
+    return { qualities: qualities.map(({ bandwidth: _, ...quality }) => quality), sound: qualities.length ? sound : null };
 }
 
 export function isQuality(value: unknown): value is Quality {

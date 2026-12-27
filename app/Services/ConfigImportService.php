@@ -379,7 +379,7 @@ class ConfigImportService
         $color = $settings['color_scheme'] ?? null;
         if ($color !== null && ! in_array($color, Setting::COLOR_SCHEMES, true)) {
             unset($settings['color_scheme']);
-            $this->warnings[] = 'Ignored a color this version does not offer.';
+            $this->warnings[] = "Ignored the color \"{$color}\", which this version does not offer.";
         }
 
         return $settings;

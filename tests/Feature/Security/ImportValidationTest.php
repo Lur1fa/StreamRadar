@@ -83,7 +83,7 @@ test('a color that is not offered is left out of an import, and the person is to
     setAccountSetting('color_scheme', 'teal');
 
     $this->post('/settings/import', ['file' => importFile(['settings' => ['color_scheme' => 'pink', 'theme' => 'light']])])
-        ->assertRedirect()->assertSessionHas('success', fn (string $message) => str_contains($message, 'Ignored a color this version does not offer.'));
+        ->assertRedirect()->assertSessionHas('success', fn (string $message) => str_contains($message, 'Ignored the color "pink", which this version does not offer.'));
 
     expect(getAccountSetting('color_scheme'))->toBe('teal')
         ->and(getAccountSetting('theme'))->toBe('light');

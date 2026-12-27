@@ -130,6 +130,8 @@ server {
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
         proxy_set_header Host $host;
+        # Reverb doesn't use cookies.
+        proxy_set_header Cookie "";
         proxy_read_timeout 3600s;
         if ($ws_foreign_origin) { return 403; }
     }

@@ -223,6 +223,25 @@ final class LiveTimeline
         $this->ad = null;
     }
 
+    /**
+     * List what another quality of the channel lists, and go on after its last chunk. Only for chunks that need no init
+     * segment (one is listed for the whole playlist) and have the channel's numbers, and not once the stream is over.
+     */
+    public function continueFrom(self $other): void
+    {
+        $last = $other->segments[array_key_last($other->segments)] ?? null;
+        if ($last === null || ! isset($last['cc']) || $other->nextSeq <= $this->nextSeq
+            || $this->map !== null || $other->map !== null || $this->ended || $other->ended) {
+            return;
+        }
+        $this->segments = $other->segments;
+        $this->nextSeq = $other->nextSeq;
+        $this->discSeq = $other->discSeq;
+        $this->lastPdt = $other->lastPdt;
+        $this->target = max($this->target, $other->target);
+        $this->pendingDisc = true;
+    }
+
     /** Hand a numbering nobody has used yet (new, or expired) our last chunk to carry on from. */
     private function seed(LiveNumbering $numbering): void
     {

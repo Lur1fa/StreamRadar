@@ -140,7 +140,7 @@ final class PlayerTypes
         Cache::put($this->skipKey($login, $entry), $ad ? self::SKIP_AD : self::SKIP_FAILURE, self::SKIP_SECONDS);
 
         if ($this->active($login) === self::FINAL && $this->adSkips($login) !== []) {
-            Cache::put($this->cascadeKey($login), now()->getTimestamp(), self::SKIP_SECONDS);
+            $this->putCascade($login, showedAd: $this->cascade($login)['ad'] ?? false);
         }
     }
 
@@ -180,14 +180,14 @@ final class PlayerTypes
      */
     public function finalAnswered(string $login, bool $ad): void
     {
-        $since = Cache::get($this->cascadeKey($login));
-        if ($since === null && ! ($ad && $this->active($login) === self::FINAL)) {
+        $cascade = $this->cascade($login);
+        if ($cascade === null && ! ($ad && $this->active($login) === self::FINAL)) {
             return;
         }
 
         if ($ad) {
-            Cache::put($this->cascadeKey($login), self::SKIP_AD, self::SKIP_SECONDS);
-        } elseif ($since === self::SKIP_AD || now()->getTimestamp() - $since >= self::BREAK_SECONDS) {
+            $this->putCascade($login, showedAd: true);
+        } elseif ($cascade['ad'] || $this->mustBeOver($cascade)) {
             $this->endCascade($login);
         }
     }
@@ -198,12 +198,39 @@ final class PlayerTypes
      */
     public function finalFailed(string $login, string $why): void
     {
-        $since = Cache::get($this->cascadeKey($login));
-        if ($since === self::SKIP_AD) {
-            Cache::put($this->cascadeKey($login), now()->getTimestamp(), self::SKIP_SECONDS);
-        } elseif ($since !== null && now()->getTimestamp() - $since >= self::BREAK_SECONDS) {
+        $cascade = $this->cascade($login);
+        if ($cascade !== null && $this->mustBeOver($cascade)) {
             $this->startOver($login, $why);
         }
+    }
+
+    /**
+     * The channel's cascade: whether the final fallback showed the break itself, and when the break was last noticed.
+     *
+     * @return array{ad: bool, since: int}|null
+     */
+    private function cascade(string $login): ?array
+    {
+        $cascade = Cache::get($this->cascadeKey($login));
+
+        return match (true) {
+            is_array($cascade) => $cascade,
+            // As stored by versions up to 2.1.2, which kept only one of the two. It expires within an hour.
+            $cascade === self::SKIP_AD => ['ad' => true, 'since' => 0],
+            is_int($cascade) => ['ad' => false, 'since' => $cascade],
+            default => null,
+        };
+    }
+
+    private function putCascade(string $login, bool $showedAd): void
+    {
+        Cache::put($this->cascadeKey($login), ['ad' => $showedAd, 'since' => now()->getTimestamp()], self::SKIP_SECONDS);
+    }
+
+    /** @param  array{ad: bool, since: int}  $cascade */
+    private function mustBeOver(array $cascade): bool
+    {
+        return now()->getTimestamp() - $cascade['since'] >= self::BREAK_SECONDS;
     }
 
     /**
@@ -229,7 +256,11 @@ final class PlayerTypes
      */
     public function toRetry(string $login): array
     {
-        $left = Cache::pull($this->retryNextKey($login));
+        // The lock gives the rest of a round to one request only.
+        $left = Cache::lock($this->retryNextKey($login).':lock', 5)->get(fn () => Cache::pull($this->retryNextKey($login)));
+        if ($left === false) {
+            return [];
+        }
         if (is_array($left)) {
             return $left;
         }
@@ -258,7 +289,7 @@ final class PlayerTypes
             Cache::forget($this->cascadeKey($login));
         } elseif ($this->inCascade($login)) {
             // This session never showed the break, see finalAnswered.
-            Cache::put($this->cascadeKey($login), now()->getTimestamp(), self::SKIP_SECONDS);
+            $this->putCascade($login, showedAd: false);
         }
     }
 

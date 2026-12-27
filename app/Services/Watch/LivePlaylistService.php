@@ -36,6 +36,8 @@ class LivePlaylistService
     /** For how long one request goes on to further player types. The player loads about 18 s ahead. */
     private const SWITCH_BUDGET = 5.0;
 
+    private const SOUND_ONLY = 'audio_only';
+
     public function __construct(
         private PlaybackService $playback,
         private VideoRelay $relay,
@@ -116,7 +118,7 @@ class LivePlaylistService
      */
     private function adBreakNow(array $ad): array
     {
-        $since = (int) ($this->now() - ($ad['at'] ?? $this->now()));
+        $since = (int) $this->adAge($ad);
         unset($ad['at']);
         if (($ad['remaining'] ?? 0) > 0) {
             $ad['remaining'] = max(isset($ad['ad']) ? 0 : 1, $ad['remaining'] - $since);
@@ -134,10 +136,10 @@ class LivePlaylistService
      */
     private function unreadAdBreak(?array $ad): array
     {
-        $over = ($ad['remaining'] ?? 0) <= $this->now() - ($ad['at'] ?? 0);
+        $over = $ad === null || ($ad['remaining'] ?? 0) <= $this->adAge($ad);
         $last = isset($ad['ad'], $ad['ads']) && $ad['ad'] === $ad['ads'];
 
-        return $ad === null || ($over && ! $last) ? ['remaining' => null, 'at' => $ad['at'] ?? $this->now()] : $ad;
+        return $over && ! $last ? ['remaining' => null, 'at' => $ad['at'] ?? $this->now()] : $ad;
     }
 
     /**
@@ -148,9 +150,44 @@ class LivePlaylistService
     private function running(string $login, mixed $ad): ?array
     {
         $running = is_array($ad)
-            && ($this->playerTypes->inCascade($login) || $this->now() - ($ad['at'] ?? 0) < PlayerTypes::BREAK_SECONDS);
+            && ($this->playerTypes->inCascade($login) || $this->adAge($ad) < PlayerTypes::BREAK_SECONDS);
 
         return $running ? $ad : null;
+    }
+
+    /**
+     * Seconds since the ad break was read. One stored without its time is old.
+     *
+     * @param  array{at?: float}  $ad
+     */
+    private function adAge(array $ad): float
+    {
+        return $this->now() - ($ad['at'] ?? 0);
+    }
+
+    private function inBreak(string $login, LiveTimeline $timeline): bool
+    {
+        return $this->playerTypes->inCascade($login)
+            || $this->running($login, $timeline->adBreak()) !== null
+            || $this->running($login, Cache::get($this->adKey($login))) !== null;
+    }
+
+    /**
+     * A quality that nobody watched before a break has nothing to list: it lists what the closest other one that is up
+     * to date does. One that nobody watches anymore is behind, and the timeline prefers what is further along. On an
+     * empty playlist the player goes to another quality by itself.
+     */
+    private function fillInBreak(string $login, string $variant, LiveTimeline $timeline): void
+    {
+        $wanted = self::rank($variant);
+        if (! $timeline->isEmpty() || $wanted === null || $variant === self::SOUND_ONLY || ! $this->inBreak($login, $timeline)) {
+            return;
+        }
+        $others = array_filter($this->playback->cachedQualities($login), fn (string $name) => $name !== self::SOUND_ONLY && self::rank($name) !== null);
+        usort($others, fn (string $a, string $b) => abs(self::rank($a)[0] - $wanted[0]) <=> abs(self::rank($b)[0] - $wanted[0]));
+        foreach ($others as $other) {
+            $timeline->continueFrom(LiveTimeline::fromState(Cache::get($this->stateKey($login, $other))['timeline'] ?? null));
+        }
     }
 
     private function refreshed(string $login, string $variant): LiveTimeline
@@ -178,6 +215,7 @@ class LivePlaylistService
             $this->update($login, $variant, $timeline, $now + self::SWITCH_BUDGET);
         } catch (TwitchUnavailable $e) {
             // Fail open: keep playing what we have; the player retries.
+            $this->fillInBreak($login, $variant, $timeline);
             $this->putState($login, $key, [
                 'fetched_at' => $fetchedAt,
                 'failed_until' => $now + self::FAILURE_BACKOFF,
@@ -197,6 +235,7 @@ class LivePlaylistService
         } catch (LockTimeoutException) {
             // Another quality holds the channel: keep what was read until then
             // and leave fetched_at alone, so the next poll tries again.
+            $this->fillInBreak($login, $variant, $timeline);
             $this->putState($login, $key, ['fetched_at' => $fetchedAt, 'timeline' => $timeline->toState()]);
             if ($timeline->isEmpty() && ! $this->playerTypes->inCascade($login)) {
                 throw new TwitchUnavailable('Live numbering busy');
@@ -205,6 +244,7 @@ class LivePlaylistService
             return $timeline;
         }
 
+        $this->fillInBreak($login, $variant, $timeline);
         $this->putState($login, $key, ['fetched_at' => $now, 'timeline' => $timeline->toState()]);
         Cache::put($this->adKey($login), $timeline->adBreak(), self::AD_TTL);
 
@@ -221,9 +261,7 @@ class LivePlaylistService
     {
         // The last request can have moved to a type, during a break, whose playlist it had no time for. It can have been
         // for another quality.
-        $inBreak = $this->playerTypes->inCascade($login)
-            || $this->running($login, $timeline->adBreak()) !== null
-            || $this->running($login, Cache::get($this->adKey($login))) !== null;
+        $inBreak = $this->inBreak($login, $timeline);
         $from = null;
         try {
             [$upstream, $source] = $inBreak
@@ -295,8 +333,8 @@ class LivePlaylistService
             }
 
             // Without a type, no playlist was asked for. One that isn't active stands in while every type fails, or
-            // another quality has already switched away from it.
-            if ($from === null || $from === PlayerTypes::FINAL || $from !== $this->playerTypes->active($login)) {
+            // another quality has already switched away from it. An unknown quality says nothing about the type.
+            if ($from === null || $from === PlayerTypes::FINAL || $from !== $this->playerTypes->active($login) || ! $this->exists($login, $variant)) {
                 throw $failure;
             }
             $this->playerTypes->switchFrom($login, $from, 'has no usable playlist ('.Redactor::message($failure->getMessage()).')', ad: true);
@@ -359,6 +397,9 @@ class LivePlaylistService
      */
     private function withoutAds(string $login, string $variant, array $tried, float $until, string $why): ?MediaPlaylist
     {
+        if (! $this->exists($login, $variant)) {
+            return null; // No session has it: leave the round to a quality that exists.
+        }
         $entries = array_values(array_diff($this->playerTypes->toRetry($login), $tried));
         /** @var array<string, string> $refused refused types (=> why), skipped once a later type answers */
         $refused = [];
@@ -496,6 +537,11 @@ class LivePlaylistService
                 $master = $this->playback->liveMaster($login, refresh: true);
             } catch (ChannelOffline) {
                 return [null, null];
+            } catch (PlaybackForbidden $e) {
+                if (! $this->playerTypes->inCascade($login)) {
+                    $this->playback->noteRefusal($login, $e);
+                }
+                throw $e;
             }
             $from = $master['source'];
             $response = $this->playback->get($this->variantUrl($master['variants'], $variant));
@@ -530,20 +576,15 @@ class LivePlaylistService
             }
         }
 
-        if ($name === 'audio_only') {
+        if ($name === self::SOUND_ONLY) {
             foreach ($variants as $v) {
                 if ($v->resolution === null) {
                     return $v->url;
                 }
             }
-            $wanted = [0, 0];
-        } elseif (preg_match('/^(\d+)p(\d+)?$/', $name, $m) === 1) {
-            $wanted = [(int) $m[1], (int) ($m[2] ?? 30)];
-        } else {
-            throw new ChannelOffline("No variant {$name}");
         }
 
-        // Rank by [height, frame rate], from the name (e.g. 720p60) for the one asked for.
+        $wanted = self::rank($name) ?? throw new ChannelOffline("No variant {$name}");
         $lower = $higher = null;
         foreach ($variants as $v) {
             if ($v->resolution === null || preg_match('/^\d+x(\d+)$/', $v->resolution, $r) !== 1) {
@@ -560,6 +601,27 @@ class LivePlaylistService
         }
 
         return ($lower ?? $higher ?? throw new ChannelOffline("No variant {$name}"))[1]->url;
+    }
+
+    /**
+     * The [height, frame rate] in a quality's name (e.g. 720p60), which the others are compared with. The lowest for
+     * sound only, null for a name that nothing can stand in for.
+     *
+     * @return array{0: int, 1: int}|null
+     */
+    private static function rank(string $name): ?array
+    {
+        if ($name === self::SOUND_ONLY) {
+            return [0, 0];
+        }
+
+        return preg_match('/^(\d+)p(\d+)?$/', $name, $m) === 1 ? [(int) $m[1], (int) ($m[2] ?? 30)] : null;
+    }
+
+    /** Whether a quality of this name is listed, or another one can stand in for it. */
+    private function exists(string $login, string $name): bool
+    {
+        return self::rank($name) !== null || in_array($name, $this->playback->cachedQualities($login), true);
     }
 
     private function adKey(string $login): string

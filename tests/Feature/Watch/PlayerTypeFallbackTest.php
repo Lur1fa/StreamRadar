@@ -51,6 +51,8 @@ beforeEach(function () {
     $this->usherStatusFor = [];
     /** @var array<string, list<string>> variants usher leaves out, per 'type/platform' */
     $this->usherOmit = [];
+    // Twitch's name for the 720p60 quality.
+    $this->variantName = '720p60';
     /** @var array<string, int> media playlist requests to fail, per 'type/platform' */
     $this->playlistFail = [];
     $this->playlistFailStatus = 500;
@@ -111,7 +113,7 @@ beforeEach(function () {
                 $master = preg_replace('#^\#EXT-X-STREAM-INF:[^\n]*STABLE-VARIANT-ID="'.$name.'"[^\n]*\n[^\n]*\n?#m', '', $master);
             }
 
-            return Http::response($master);
+            return Http::response(str_replace('STABLE-VARIANT-ID="720p60"', 'STABLE-VARIANT-ID="'.$this->variantName.'"', $master));
         },
         '*.playlist.ttvnw.net/*' => function (ClientRequest $r) {
             preg_match('#REDACTED-([a-z-]+)-([a-z]+)-(\d+)\.m3u8$#', $r->url(), $m);
@@ -1044,9 +1046,9 @@ test('viewers wait while the last type is refused during a break', function () {
         expect(ptfFetch())->toBe($before)
             ->and(app(LivePlaylistService::class)->state('chan')['ad_break'])->not->toBeNull();
     }
-    // Another quality has nothing to show yet, and its player waits as well.
+    // Sound only has nothing to show yet, and its player waits as well.
     foreach (range(1, 2) as $_) {
-        expect(ptfFetch('1080p60'))->not->toContain('#EXTINF');
+        expect(ptfFetch('audio_only'))->not->toContain('#EXTINF');
     }
 
     $this->newSessionFree['popout/web'] = true;
@@ -1252,7 +1254,76 @@ test('a quality with nothing to show waits while another one is numbering chunks
     Sleep::fake(syncWithCarbon: true);
     $lock = Cache::lock('watch:live:chan:numbering:lock', 60);
     $lock->get();
-    expect(ptfFetch('1080p60'))->not->toContain('#EXTINF');
+    expect(ptfFetch('audio_only'))->not->toContain('#EXTINF');
+});
+
+test('a quality opened during a break lists what the closest other one does, and goes on after it', function () {
+    $before = [];
+    foreach (['1080p60', '360p30', '480p30', 'audio_only'] as $variant) {
+        $before[$variant] = ptfFetch($variant);
+    }
+    ptfOnlyAds();
+    ptfFetch('480p30');
+
+    $opened = ptfFetch('720p60');
+    expect($opened)->toBe($before['480p30'])
+        ->and(app(LivePlaylistService::class)->state('chan')['ad_break'])->not->toBeNull();
+
+    $this->adsOn = [];
+    $this->upstream = ['from' => 14, 'useq' => 514];
+    $this->travel(12)->seconds();
+    $after = ptfFetch('720p60');
+    expect($after)->toContain('v4-c-7.ts', 'v2-c-14.ts')
+        ->and(substr_count($after, '#EXTINF'))->toBe(15)
+        ->and(substr_count($after, '#EXT-X-DISCONTINUITY'."\n"))->toBe(1);
+    ptfExpectContinuous([ptfNumbers($opened), ptfNumbers($after), ptfNumbers(ptfFetch('480p30'))]);
+});
+
+/** Every session lists nothing but ads, for viewers who have watched until now. */
+function ptfOnlyAds(): void
+{
+    test()->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    test()->upstream = ['from' => 8, 'useq' => 508];
+    test()->travel(2)->seconds();
+}
+
+test('a quality opened during a break lists what another one does, also when nothing can be read', function (Closure $given) {
+    ptfFetch('480p30');
+    ptfOnlyAds();
+    $listed = ptfFetch('480p30');
+    $given();
+
+    expect($listed)->toContain('#EXTINF')->and(ptfFetch('720p60'))->toBe($listed);
+})->with([
+    'the playlist of the last type fails' => [fn () => test()->playlistFail = ['site/web' => 99]],
+    'another quality is numbering chunks' => [function () {
+        Sleep::fake(syncWithCarbon: true);
+        Cache::lock('watch:live:chan:numbering:lock', 60)->get();
+    }],
+]);
+
+test('a quality opened during a break lists nothing of one that is behind or has no picture', function (array $watched, string $left, string $opened) {
+    ptfFetch($left);
+    $this->upstream = ['from' => 4, 'useq' => 504];
+    $this->travel(8)->seconds();
+    foreach ($watched as $variant) {
+        ptfFetch($variant);
+    }
+    ptfOnlyAds();
+    $listed = ptfFetch($watched[0]);
+
+    expect($listed)->toContain('#EXTINF')->and(ptfFetch($opened))->toBe($listed);
+})->with([
+    'the closest one was left before the break' => [['1080p60'], '480p30', '720p60'],
+    'the closest one is the sound alone' => [['720p60', 'audio_only'], 'audio_only', '160p30'],
+]);
+
+test('sound only opened during a break waits, because the others would show a picture', function () {
+    ptfFetch();
+    ptfOnlyAds();
+    ptfFetch();
+
+    expect(ptfFetch('audio_only'))->not->toContain('#EXTINF');
 });
 
 test('a break is noticed when the type before the last one is refused too', function () {
@@ -1382,6 +1453,82 @@ test('a refusal is shown once the break must be over', function () {
         $this->get('/watch/live/chan/720p60.m3u8');
     }
     $this->get('/watch/live/chan/720p60.m3u8')->assertForbidden();
+});
+
+test('a refusal during a break does not outlast it for a player that starts again', function () {
+    $types = app(PlayerTypes::class)->list();
+    ptfFetch();
+    ptfOnlyAds();
+    ptfFetch();
+    $this->tokenForbidden = array_fill_keys($types, 'UNAUTHORIZED_ENTITLEMENTS');
+    $this->playlistFail = array_fill_keys($types, 99);
+    $this->playlistFailStatus = 403;
+    $this->travel(2)->seconds();
+    ptfFetch();
+
+    $this->tokenForbidden = [];
+    $this->get('/watch/live/chan/master.m3u8')->assertOk();
+});
+
+test('a player that starts again hears why a channel it was watching is refused', function () {
+    ptfFetch();
+    $types = app(PlayerTypes::class)->list();
+    $this->tokenForbidden = array_fill_keys($types, 'UNAUTHORIZED_ENTITLEMENTS');
+    $this->playlistFail = array_fill_keys($types, 99);
+    $this->playlistFailStatus = 403;
+    $this->travel(2)->seconds();
+
+    $this->get('/watch/live/chan/720p60.m3u8')->assertForbidden();
+    $this->get('/watch/live/chan/master.m3u8')->assertForbidden()->assertJsonPath('reason', 'UNAUTHORIZED_ENTITLEMENTS');
+
+    // Another quality goes on for as long as its playlist answers.
+    $this->playlistFail = [];
+    ptfFetch('1080p60');
+
+    // Once Twitch has given a new session, the channel opens again.
+    $this->tokenForbidden = [];
+    app(PlaybackService::class)->liveVariants('chan', refresh: true);
+    $this->get('/watch/live/chan/master.m3u8')->assertOk();
+});
+
+test('a quality that does not exist moves nobody to another type', function () {
+    ptfFetch();
+    Cache::put('watch:live:chan:ad', ['remaining' => 15, 'at' => (float) now()->getTimestamp()], 60);
+
+    $this->get('/watch/live/chan/nope.m3u8')->assertNotFound();
+
+    expect(app(PlayerTypes::class)->active('chan'))->toBe('popout/web');
+});
+
+test('a quality that does not exist leaves a round of new sessions to the others', function () {
+    ptfBreakOnEveryType();
+    $this->tokenForbidden['site/web'] = 'UNAUTHORIZED_ENTITLEMENTS';
+    app(PlaybackService::class)->forgetMaster('chan');
+    $this->get('/watch/live/chan/nope.m3u8');
+    expect(ptfAsked())->toBe(['site/web']);
+
+    $this->newSessionFree['popout/web'] = true;
+    expect(ptfFetch())->toContain('#EXTINF')
+        ->and(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web');
+});
+
+test('a quality with an unusual name gets a new session during a break too', function () {
+    $this->variantName = 'chunked';
+    ptfFetch('chunked');
+    $this->adsOn = array_fill_keys(app(PlayerTypes::class)->list(), true);
+    $this->newSessionFree['popout/web'] = true;
+    $this->travel(2)->seconds();
+    ptfFetch('chunked');
+
+    expect(app(PlaybackService::class)->liveSource('chan'))->toBe('popout/web')
+        ->and(app(PlayerTypes::class)->inCascade('chan'))->toBeFalse();
+});
+
+test('an ad stored without its time counts as over', function () {
+    ptfBreakOnEveryType();
+    Cache::put('watch:live:chan:ad', ['remaining' => 15, 'ad' => 1, 'ads' => 2], 60);
+
+    $this->getJson('/watch/live/chan/state')->assertJsonPath('ad_break.remaining', 0);
 });
 
 test('a failed token of the last type during a break asks for no further one', function () {

@@ -607,3 +607,40 @@ test('the init segment keeps one listing time across reloads and gets a new one 
 
     expect($mapAt($t))->toBe(now()->timestamp);
 });
+
+test('a timeline goes on from the one of another quality without a gap or a repeated chunk', function () {
+    $numbering = LiveNumbering::fromState(null);
+    $watched = ltTimeline();
+    $watched->ingest(ltPlaylist(ltChunks('live', 0, 5)), new AdDetector, $numbering);
+    $opened = ltTimeline();
+    $opened->continueFrom($watched);
+    expect(ltRendered($opened))->toBe(ltRendered($watched));
+
+    $opened->ingest(ltPlaylist(ltChunks('live', 3, 4), 103), new AdDetector, $numbering);
+    expect(substr_count(ltRendered($opened), '#EXTINF'))->toBe(7)
+        ->and(substr_count(ltRendered($opened), "#EXT-X-DISCONTINUITY\n"))->toBe(1);
+});
+
+test('a timeline takes nothing over that it could not go on from', function (Closure $watched) {
+    $opened = ltTimeline();
+    $opened->continueFrom($watched());
+    expect($opened->isEmpty())->toBeTrue();
+})->with([
+    'chunks that need an init segment' => [fn () => ltListed(['map' => 'https://video.example/init.mp4'])],
+    'a stream that is over' => [fn () => ltListed(['ended' => true])],
+    'chunks without the numbers of the channel' => [function () {
+        $timeline = ltTimeline();
+        $timeline->ingest(ltPlaylist(ltChunks('live', 0, 5), pdt: false), new AdDetector);
+
+        return $timeline;
+    }],
+]);
+
+/** @param array<string, mixed> $state what differs from a timeline that lists five chunks */
+function ltListed(array $state): LiveTimeline
+{
+    $timeline = ltTimeline();
+    $timeline->ingest(ltPlaylist(ltChunks('live', 0, 5)), new AdDetector, LiveNumbering::fromState(null));
+
+    return LiveTimeline::fromState([...$timeline->toState(), ...$state]);
+}

@@ -77,10 +77,30 @@ for (const [how, pause] of pauses) test(`a stream that is paused with ${how} whi
     await expect(page.getByRole('button', { name: 'Go live' })).toBeVisible();
 });
 
+test('a stream that is paused just before its first picture is behind live after that', async ({ page }) => {
+    test.setTimeout(60_000);
+    const channel = new FakeChannel();
+    await open(page, true, channel);
+    channel.playlistStatus = 404;
+    await page.waitForFunction(() => document.querySelector('video')!.readyState === 0, null, { timeout: 40_000 });
+
+    let release = () => {};
+    const released = new Promise<void>((resolve) => { release = resolve; });
+    await page.route('**/video/*', async (route) => { await released; await route.fallback(); });
+    channel.playlistStatus = 200;
+    await page.waitForFunction(() => !document.querySelector('video')!.paused, null, { timeout: 20_000 });
+    await press(page, 'pause');
+    release();
+
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Go live' })).toBeVisible();
+});
+
 test('a stream that was paused before its recording was found goes on from there', async ({ page }) => {
     await page.clock.install();
     await open(page, false);
     await page.getByRole('button', { name: 'Pause' }).click();
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 
     await page.unroute('**/watch/live/test/rewind');
     await page.route('**/watch/live/test/rewind', (route) => route.fulfill({ json: { video_id: '1', uptime: 600 } }));

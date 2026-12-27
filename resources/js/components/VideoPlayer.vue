@@ -447,11 +447,9 @@ function setPlaying(wanted: boolean) {
     if (wanted) {
         if (video.value?.paused) play();
     } else {
-        if (video.value?.paused) {
-            // It sends no `pause` event.
-            playing.value = false;
-            notePause();
-        }
+        // An empty video sends no `pause` event, or one that onPause leaves out.
+        if (video.value?.paused) playing.value = false;
+        notePause();
         video.value?.pause();
     }
 }

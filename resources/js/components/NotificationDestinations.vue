@@ -206,7 +206,7 @@ function savedSecrets(d: NotificationDestination): string {
 }
 
 const label = 'block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1';
-const input = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-400';
+const input = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-500';
 const hint = 'text-[11px] text-gray-500 dark:text-zinc-400 mt-1';
 const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors';
 </script>

@@ -76,8 +76,8 @@ const actions = computed<Action[]>(() => [
             label: 'Follow',
             tooltip: 'Follow channel',
             run: () => followChannel(props.login),
-            iconClass: 'hover:text-green-500',
-            labelledClass: `${neutral} hover:text-green-600 dark:hover:text-green-400`,
+            iconClass: 'hover:text-green-600 dark:hover:text-green-500',
+            labelledClass: `${neutral} hover:text-green-700 dark:hover:text-green-400`,
         }, {
             key: 'block',
             icon: ShieldBan,

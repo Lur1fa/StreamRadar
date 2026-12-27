@@ -5,6 +5,7 @@ namespace App\Services\Twitch;
 use App\Services\Chat\ChatProbe;
 use App\Services\Watch\MediaPlaylist;
 use App\Services\Watch\PlaybackService;
+use App\Support\Redactor;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
@@ -78,7 +79,7 @@ class TwitchHealthCheck
         } catch (TwitchUnavailable $e) {
             return ['check' => $name, 'ok' => false, 'detail' => $failure];
         } catch (Throwable $e) {
-            Log::info('Twitch check failed', ['check' => $name, 'exception' => $e::class]);
+            Log::info('Twitch check failed', ['check' => $name, 'exception' => $e::class, 'error' => Redactor::message($e->getMessage())]);
 
             return ['check' => $name, 'ok' => false, 'detail' => $failure];
         }

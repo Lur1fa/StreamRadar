@@ -2,7 +2,6 @@
 
 namespace App\Services\Chat;
 
-use Ratchet\Client\Connector;
 use Ratchet\Client\WebSocket;
 use React\EventLoop\Loop;
 use RuntimeException;
@@ -26,7 +25,7 @@ class ChatProbe
             $loop->stop();
         });
 
-        (new Connector($loop))(self::URL, [], ['User-Agent' => config('relay.user_agent')])->then(
+        WebSocketConnector::make($loop)(self::URL, [], ['User-Agent' => config('relay.user_agent')])->then(
             function (WebSocket $ws) use ($relay, $login, $loop, $timer, &$seen, &$conn) {
                 $conn = $ws;
                 $ws->on('message', function ($frame) use ($ws, $loop, $timer, &$seen) {
@@ -61,7 +60,11 @@ class ChatProbe
         $loop->run();
 
         if (! $seen) {
-            throw new RuntimeException($error ? 'Chat connection failed' : 'No chat message within the time limit');
+            throw new RuntimeException(match (true) {
+                $error !== null => 'connect failed: '.WebSocketConnector::reason($error),
+                $conn === null => 'No connection within the time limit',
+                default => 'No chat message within the time limit',
+            });
         }
     }
 }

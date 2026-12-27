@@ -5,6 +5,7 @@ use App\Services\Twitch\TwitchHealthCheck;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 uses(RefreshDatabase::class);
 
@@ -104,12 +105,14 @@ test('the chat check probes the live channel found by the playlist check', funct
     expect(app(TwitchHealthCheck::class)->run()[4])->toBe(['check' => 'chat', 'ok' => true, 'detail' => 'OK']);
 });
 
-test('a silent chat fails only the chat check with a fixed detail', function () {
+test('a silent chat fails only the chat check with a fixed detail, and the log says why', function () {
     fakeHealthyTwitch();
-    $this->chatProbe->shouldReceive('probe')->andThrow(new RuntimeException('wss://secret'));
+    Log::spy();
+    $this->chatProbe->shouldReceive('probe')->andThrow(new RuntimeException('no answer'));
 
     $checks = app(TwitchHealthCheck::class)->run();
 
     expect(array_column($checks, 'ok'))->toBe([true, true, true, true, false])
         ->and($checks[4]['detail'])->toBe('Chat connection failed');
+    Log::shouldHaveReceived('info')->with('Twitch check failed', ['check' => 'chat', 'exception' => RuntimeException::class, 'error' => 'no answer']);
 });

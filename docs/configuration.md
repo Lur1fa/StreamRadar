@@ -74,6 +74,14 @@ Explained in [Single sign-on](accounts-and-security.md#single-sign-on).
 
 The mail server is set in the app, under **Settings → Admin settings → Mail server**.
 
+## Sharing the network of another container
+
+Explained in [Behind a VPN container](installation.md#behind-a-vpn-container).
+
+| Variable | Default | What it does |
+|----------|---------|--------------|
+| `DNS_RESOLVER` | the one in `/etc/resolv.conf` at the start | IP address of the DNS server for images, video and live chat |
+
 ## Database and log
 
 | Variable | Default | What it does |

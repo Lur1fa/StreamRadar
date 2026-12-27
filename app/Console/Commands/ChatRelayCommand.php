@@ -7,8 +7,8 @@ use App\Services\Chat\ChatProbe;
 use App\Services\Chat\ChatRelay;
 use App\Services\Chat\SevenTvCosmetics;
 use App\Services\Chat\SevenTvFeed;
+use App\Services\Chat\WebSocketConnector;
 use Illuminate\Console\Command;
-use Ratchet\Client\Connector;
 use Ratchet\Client\WebSocket;
 use React\EventLoop\Loop;
 use Throwable;
@@ -27,7 +27,7 @@ class ChatRelayCommand extends Command
     public function handle(ChatRelay $relay, ChatDemand $demand, SevenTvFeed $sevenTv, SevenTvCosmetics $cosmetics): int
     {
         $loop = Loop::get();
-        $connector = new Connector($loop);
+        $connector = WebSocketConnector::make($loop);
         /** @var WebSocket|null $conn */
         $conn = null;
         $lastFrameAt = microtime(true);
@@ -112,7 +112,7 @@ class ChatRelayCommand extends Command
                     $reconcile();
                 },
                 function (Throwable $e) use ($scheduleReconnect) {
-                    $this->warn('connect failed: '.$e::class);
+                    $this->warn('connect failed: '.WebSocketConnector::reason($e));
                     $scheduleReconnect();
                 },
             );

@@ -55,6 +55,38 @@ test('takes the first nameserver from resolv.conf and brackets IPv6', function (
     expect(file_get_contents($dir.'/out.conf'))->toContain('resolver [fd00::1]');
 });
 
+test('DNS_RESOLVER wins over resolv.conf', function (string $value, string $expected) {
+    $dir = nginxRenderDir();
+    file_put_contents($dir.'/resolv.conf', "nameserver 1.1.1.1\n");
+    $_ENV['DNS_RESOLVER'] = $value;
+    config(['relay' => require config_path('relay.php')]);
+    unset($_ENV['DNS_RESOLVER']);
+
+    $this->artisan('relay:render-nginx', [
+        'template' => $dir.'/site.template',
+        'output' => $dir.'/out.conf',
+        '--resolv-conf' => $dir.'/resolv.conf',
+    ])->assertSuccessful();
+
+    expect(file_get_contents($dir.'/out.conf'))->toContain("resolver {$expected} ipv6=off;");
+})->with([
+    'IPv4' => ['127.0.0.1', '127.0.0.1'],
+    'IPv6' => ['fd00::1', '[fd00::1]'],
+    'IPv6 in brackets' => ['[fd00::1]', '[fd00::1]'],
+    'empty' => ['', '1.1.1.1'],
+]);
+
+test('refuses a DNS_RESOLVER that is not an IP address', function (string $value) {
+    $dir = nginxRenderDir();
+    config(['relay.dns_resolver' => $value]);
+
+    $this->artisan('relay:render-nginx', ['template' => $dir.'/site.template', 'output' => $dir.'/out.conf'])
+        ->expectsOutputToContain('DNS_RESOLVER')
+        ->assertExitCode(1);
+
+    expect(file_exists($dir.'/out.conf'))->toBeFalse();
+})->with(['gluetun', '127.0.0.1; include /etc/passwd']);
+
 test('fails without a resolver or nameserver', function () {
     $dir = nginxRenderDir();
     file_put_contents($dir.'/resolv.conf', "search x\n");

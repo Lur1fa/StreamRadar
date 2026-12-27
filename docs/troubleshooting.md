@@ -27,6 +27,8 @@ docker compose up -d
 
 **It redirects to another address, or signing in doesn't hold.** `APP_URL` starts with `https://`, so the app only works through that address. Open it there, or correct `APP_URL`.
 
+**It can't be reached since the VPN container restarted.** StreamRadar has lost the shared network. Run `docker compose restart streamradar`.
+
 **There is no setup token in the log, or it has expired.** Print a new one. This only works while there is no account:
 
 ```bash
@@ -56,6 +58,8 @@ It checks five steps in order, and the first one that fails tells you where to l
 | `chat` | The WebSocket connection to Twitch chat fails |
 
 **A single channel doesn't play.** Subscriber-only and deleted videos can't be played.
+
+**Nothing plays and images are missing, but the test passes or fails only at `chat`.** The test doesn't always use the DNS server that video and images use. In the network of a VPN container, set `DNS_RESOLVER`, or check that a DNS server answers at its address, see [Behind a VPN container](installation.md#behind-a-vpn-container).
 
 **The picture freezes for a while.** That is probably an ad break, see [Ads](watching.md#ads).
 

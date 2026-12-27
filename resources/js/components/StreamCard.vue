@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { Eye, Clock, Pin } from 'lucide-vue-next';
+import { Eye, Clock, Pin } from '@/icons';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import StreamActions from '@/components/StreamActions.vue';
 import SmartImage from '@/components/SmartImage.vue';

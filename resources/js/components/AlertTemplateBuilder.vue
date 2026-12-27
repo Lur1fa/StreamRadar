@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useId, watch } from 'vue';
-import { ChevronDown, Plus, RotateCcw, Trash2 } from 'lucide-vue-next';
+import { ChevronDown, Plus, RotateCcw, Trash2 } from '@/icons';
 import FieldError from '@/components/FieldError.vue';
 import TokenField from '@/components/TokenField.vue';
 import type { AlertAttachment, AlertClickAction, AlertNotificationTemplate, AlertTemplateBlock, AlertTemplateFields } from '@/types';

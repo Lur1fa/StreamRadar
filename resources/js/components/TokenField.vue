@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Braces, Check, Plus, Trash2 } from 'lucide-vue-next';
+import { Braces, Check, Plus, Trash2 } from '@/icons';
 import type { AlertTemplateBlock, AlertTemplateField, AlertTemplateFields } from '@/types';
 import { blocksToText, mergeBlocks, textToBlocks, tokenName, unknownTokens } from '@/utils/alertTemplate';
+import { symbolPath } from '@/utils/symbol';
+import closeSvg from '../../images/material-symbols/close.svg?raw';
 
 /**
  * Text with tokens: literal text and field chips side by side, edited in
@@ -51,7 +53,7 @@ const CHIP = 'tf-chip inline-flex items-center gap-1 align-middle mx-0.5 my-px p
     + 'border-purple-200 bg-purple-50 text-purple-700 hover:border-purple-300 dark:border-purple-500/30 dark:bg-purple-500/10 dark:text-purple-300';
 const CHIP_ACTIVE = ['ring-2', 'ring-purple-500'];
 const GRIP = '<svg aria-hidden="true" width="10" height="14" viewBox="0 0 10 14" class="shrink-0 opacity-50 cursor-grab"><g fill="currentColor"><circle cx="3" cy="3" r="1.1"/><circle cx="7" cy="3" r="1.1"/><circle cx="3" cy="7" r="1.1"/><circle cx="7" cy="7" r="1.1"/><circle cx="3" cy="11" r="1.1"/><circle cx="7" cy="11" r="1.1"/></g></svg>';
-const CROSS = '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+const CROSS = `<svg aria-hidden="true" width="12" height="12" viewBox="0 -960 960 960" fill="currentColor"><path d="${symbolPath(closeSvg)}"/></svg>`;
 
 function chip(field: AlertTemplateField): HTMLSpanElement {
     const el = document.createElement('span');

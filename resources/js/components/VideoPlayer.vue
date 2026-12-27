@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue';
 import type Hls from 'hls.js';
-import { Captions, CaptionsOff, ChevronLeft, ChevronRight, Headphones, List, Loader2, Maximize, Minimize, Moon, Pause, PanelTop, PictureInPicture2, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
+import { Captions, CaptionsOff, ChevronLeft, ChevronRight, Headphones, List, Loader2, Maximize, Minimize, Moon, Pause, PanelTop, PictureInPicture2, Play, RotateCcw, Settings, Volume2, VolumeX, X } from '@/icons';
 import { readStored, writeStored } from '@/utils/storage';
 import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';

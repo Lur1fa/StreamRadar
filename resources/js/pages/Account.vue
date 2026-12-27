@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
-import { UserCircle, KeyRound } from 'lucide-vue-next';
+import { UserCircle, KeyRound } from '@/icons';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FieldError from '@/components/FieldError.vue';
 import { usePageErrors } from '@/composables/usePageErrors';

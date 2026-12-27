@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MessageSquare } from 'lucide-vue-next';
+import { MessageSquare } from '@/icons';
 import SettingRow from '@/components/settings/SettingRow.vue';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import ColorField from '@/components/settings/ColorField.vue';

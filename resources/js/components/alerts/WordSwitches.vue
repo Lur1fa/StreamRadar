@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CaseSensitive, WholeWord } from 'lucide-vue-next';
+import { CaseSensitive, WholeWord } from '@/icons';
 import { chipButton } from '@/components/alerts/styles';
 import { phraseText } from '@/utils/titleMatch';
 import type { TitlePhrase } from '@/types';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { BellOff, BellRing } from 'lucide-vue-next';
+import { BellOff, BellRing } from '@/icons';
 import { field } from '@/components/alerts/styles';
 import { quoteAll } from '@/utils/alertRules';
 import { phraseText, titleContains } from '@/utils/titleMatch';

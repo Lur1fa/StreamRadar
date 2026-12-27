@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
-import { AlertTriangle } from 'lucide-vue-next';
+import { AlertTriangle } from '@/icons';
 import DialogFrame from '@/components/DialogFrame.vue';
 import { useQuestion } from '@/composables/useConfirm';
 

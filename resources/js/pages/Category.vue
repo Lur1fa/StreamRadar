@@ -2,7 +2,7 @@
 import { computed, nextTick, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import type { RequestPayload } from '@inertiajs/core';
-import { Eye, Users, ExternalLink, SlidersHorizontal, Pause, Video } from 'lucide-vue-next';
+import { Eye, Users, ExternalLink, SlidersHorizontal, Pause, Video } from '@/icons';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowButton from '@/components/FollowButton.vue';

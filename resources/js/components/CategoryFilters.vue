@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
-import { RefreshCw, X } from 'lucide-vue-next';
+import { RefreshCw, X } from '@/icons';
 import FieldError from '@/components/FieldError.vue';
 import KeywordField from '@/components/KeywordField.vue';
 import LanguageSelect from '@/components/LanguageSelect.vue';

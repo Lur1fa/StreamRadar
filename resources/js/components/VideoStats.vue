@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import type Hls from 'hls.js';
-import { X } from 'lucide-vue-next';
+import { X } from '@/icons';
 import type { Sound } from '@/utils/quality';
 
 const props = defineProps<{

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ShieldBan, Type, Tag, Trash2, Plus } from 'lucide-vue-next';
+import { ShieldBan, Type, Tag, Trash2, Plus } from '@/icons';
 import WordSwitches from '@/components/alerts/WordSwitches.vue';
 import TabRow from '@/components/TabRow.vue';
 import EmptyState from '@/components/EmptyState.vue';

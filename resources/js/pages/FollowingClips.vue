@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { Users } from 'lucide-vue-next';
+import { Users } from '@/icons';
 import ClipTile from '@/components/ClipTile.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MonitorPlay } from 'lucide-vue-next';
+import { MonitorPlay } from '@/icons';
 import SettingRow from '@/components/settings/SettingRow.vue';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import type { ClickAction, PlayerPrefs } from '@/types';

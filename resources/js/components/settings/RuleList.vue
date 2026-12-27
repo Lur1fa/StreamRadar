@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue';
-import { Plus, Trash2 } from 'lucide-vue-next';
+import { Plus, Trash2 } from '@/icons';
 import FieldError from '@/components/FieldError.vue';
 import ColorField from '@/components/settings/ColorField.vue';
 import { errorFor } from '@/utils/errors';

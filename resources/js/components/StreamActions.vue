@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
-import { ExternalLink, ShieldBan, UserMinus, UserPlus, Pin, PinOff } from 'lucide-vue-next';
+import { ExternalLink, ShieldBan, UserMinus, UserPlus, Pin, PinOff } from '@/icons';
 import { followChannel, unfollowChannel } from '@/composables/useFollow';
 import { channelUrl } from '@/utils';
 

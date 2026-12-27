@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { X } from 'lucide-vue-next';
+import { X } from '@/icons';
 import SmartImage from '@/components/SmartImage.vue';
 import { useSevenTvAvatar } from '@/composables/useSevenTvAvatar';
 import { usePrefs } from '@/composables/usePrefs';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch, type Ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { Eye, Clock, ExternalLink, Users } from 'lucide-vue-next';
+import { Eye, Clock, ExternalLink, Users } from '@/icons';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';

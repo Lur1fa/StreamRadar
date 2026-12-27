@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { ArrowDown, ArrowUp, Pause } from 'lucide-vue-next';
+import { ArrowDown, ArrowUp, Pause } from '@/icons';
 
 /** Shown over a chat that stopped following new messages; a click resumes it. */
 const props = defineProps<{ unread: number; reverse: boolean }>();

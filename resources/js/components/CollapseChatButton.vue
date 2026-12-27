@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronsLeft, ChevronsRight } from 'lucide-vue-next';
+import { ChevronsLeft, ChevronsRight } from '@/icons';
 
 defineProps<{
     /** The chat is collapsed: the button shows it again. */

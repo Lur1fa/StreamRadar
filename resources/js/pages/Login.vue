@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { LogIn, KeyRound, ShieldAlert } from 'lucide-vue-next';
+import { LogIn, KeyRound, ShieldAlert } from '@/icons';
 import { computed, ref } from 'vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import { usePageErrors } from '@/composables/usePageErrors';

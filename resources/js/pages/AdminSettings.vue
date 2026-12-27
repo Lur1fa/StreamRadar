@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, nextTick } from 'vue';
 import { Head, useForm, router, Link } from '@inertiajs/vue3';
-import { Key, RefreshCw, Check, ChevronDown, Mail, X, Lock, Download, Upload } from 'lucide-vue-next';
+import { Key, RefreshCw, Check, ChevronDown, Mail, X, Lock, Download, Upload } from '@/icons';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FieldError from '@/components/FieldError.vue';
 import SecretHint from '@/components/SecretHint.vue';

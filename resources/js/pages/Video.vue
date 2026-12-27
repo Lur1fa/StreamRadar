@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { Eye, Clock, ExternalLink } from 'lucide-vue-next';
+import { Eye, Clock, ExternalLink } from '@/icons';
 import AppLayout from '@/layouts/AppLayout.vue';
 import PlayerSlot from '@/components/PlayerSlot.vue';
 import ReplayChatPanel from '@/components/ReplayChatPanel.vue';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import { ref, computed, watch } from 'vue';
-import { Video, ChevronDown, ChevronsDownUp, ChevronsUpDown } from 'lucide-vue-next';
+import { Video, ChevronDown, ChevronsDownUp, ChevronsUpDown } from '@/icons';
 import EmptyState from '@/components/EmptyState.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import StreamFilterBar from '@/components/StreamFilterBar.vue';

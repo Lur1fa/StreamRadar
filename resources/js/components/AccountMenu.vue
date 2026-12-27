@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted } from 'vue';
-import { Bell, ShieldBan, Clock, Settings, Users, UserCircle, LogOut, Sun, Moon, Monitor } from 'lucide-vue-next';
+import { Bell, ShieldBan, Clock, Settings, Users, UserCircle, LogOut, Sun, Moon, Monitor } from '@/icons';
 import { useAuth } from '@/composables/useAuth';
 import { useMenu } from '@/composables/useMenu';
 import { useTheme } from '@/composables/useTheme';

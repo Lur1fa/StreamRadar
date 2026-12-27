@@ -336,7 +336,7 @@ const sections = [
                 <h2 class="text-lg font-bold text-gray-900 dark:text-white">Backup</h2>
             </div>
             <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Export or import the installation settings and your own account's settings, followed categories, channels, block list, alerts and alert destinations. Other accounts' data is not included. Secrets are never exported, so an imported destination may need its token or URL again.</p>
-            <div class="flex gap-3">
+            <div class="flex flex-wrap gap-3">
                 <button @click="exportConfig"
                     class="btn btn-tonal">
                     <Download class="h-5 w-5" /> Export

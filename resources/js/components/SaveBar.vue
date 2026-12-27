@@ -10,7 +10,7 @@ withDefaults(defineProps<{
     /** What the server refused, per field. */
     errors?: { key: string; label: string; message: string }[];
 }>(), { errors: () => [] });
-const emit = defineEmits<{ save: []; /** Go to the first field with an error. */ showError: [] }>();
+const emit = defineEmits<{ save: []; /** Back to what is saved. */ discard: []; /** Go to the first field with an error. */ showError: [] }>();
 
 const bar = ref<HTMLElement | null>(null);
 // The miniplayer moves up while the bar shows.
@@ -35,19 +35,16 @@ onBeforeUnmount(() => setScrollRoom(0));
         leave-from-class="translate-y-0 opacity-100"
         leave-to-class="translate-y-full opacity-0"
     >
-        <div v-if="show" ref="bar" class="fixed bottom-0 left-0 right-0 z-30 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md py-3 px-4" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px))">
+        <div v-if="show" ref="bar" class="fixed bottom-0 left-0 right-0 z-30 border-t border-outline-variant bg-surface-container py-3 px-4" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px))">
             <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-end gap-3">
-                <div v-if="errors.length" role="alert" class="flex-1 min-w-0 text-sm text-red-600 dark:text-red-400">
+                <div v-if="errors.length" role="alert" class="min-w-0 grow basis-full text-sm text-error sm:basis-0">
                     <button type="button" @click="emit('showError')" class="font-medium hover:underline">Not saved: {{ errors.length === 1 ? 'one field needs attention' : `${errors.length} fields need attention` }}</button>
                     <ul class="text-xs mt-0.5">
                         <li v-for="e in errors" :key="e.key" class="truncate"><span class="font-medium">{{ e.label }}:</span> {{ e.message }}</li>
                     </ul>
                 </div>
-                <button type="button" :disabled="saving"
-                    class="px-6 py-2.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors shadow-lg"
-                    @click="emit('save')">
-                    {{ saving ? 'Saving…' : 'Save settings' }}
-                </button>
+                <button type="button" :disabled="saving" class="btn btn-text" @click="emit('discard')">Discard</button>
+                <button type="button" :disabled="saving" class="btn btn-filled" @click="emit('save')">{{ saving ? 'Saving…' : 'Save settings' }}</button>
             </div>
         </div>
     </Transition>

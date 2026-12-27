@@ -1,0 +1,40 @@
+import { expect, test } from '@playwright/test';
+import { signIn } from './signIn';
+
+test.beforeEach(({ page }) => signIn(page));
+
+test('a switch has its size and the Space key turns it', async ({ page }) => {
+    await page.goto('/settings');
+    const control = page.getByRole('switch').first();
+    expect(await control.boundingBox()).toMatchObject({ width: 52, height: 32 });
+    const before = await control.getAttribute('aria-checked');
+    await control.focus();
+    await page.keyboard.press('Space');
+    await expect(control).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
+    await page.getByRole('button', { name: 'Discard' }).click();
+    await expect(control).toHaveAttribute('aria-checked', before!);
+});
+
+test('Discard restores what was saved and empties what was half typed', async ({ page }) => {
+    await page.goto('/settings');
+    const viewers = page.getByLabel('Min viewers', { exact: true });
+    const keyword = page.locator('#setting-keywords');
+    const before = await viewers.inputValue();
+    const discard = page.getByRole('button', { name: 'Discard' });
+    await expect(discard).toBeHidden();
+
+    await viewers.fill('123');
+    await keyword.fill('half');
+    await discard.click();
+
+    await expect(viewers).toHaveValue(before);
+    await expect(keyword).toHaveValue('');
+    await expect(discard).toBeHidden();
+});
+
+test('in high contrast a switch that is on differs from one that is off', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/settings');
+    const background = (checked: boolean) => page.getByRole('switch', { checked }).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await background(true)).not.toBe(await background(false));
+});

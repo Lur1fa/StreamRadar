@@ -346,5 +346,5 @@ const sections = [
         </div>
     </SettingsLayout>
 
-    <SaveBar :show="form.isDirty || errorList.length > 0" :saving="form.processing" :errors="errorList" @save="saveSettings" @show-error="scrollToFirstError" />
+    <SaveBar :show="form.isDirty || errorList.length > 0" :saving="form.processing" :errors="errorList" @save="saveSettings" @discard="form.resetAndClearErrors()" @show-error="scrollToFirstError" />
 </template>

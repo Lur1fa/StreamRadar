@@ -39,7 +39,7 @@ function pick(e: Event) {
             spellcheck="false"
             :maxlength="opaque ? 7 : 9"
             :disabled="disabled"
-            class="w-28 px-2 py-1 font-mono text-xs rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500"
+            class="field w-28 font-mono"
             @change="commitText"
             @keydown.enter.prevent="commitText"
         />
@@ -48,7 +48,7 @@ function pick(e: Event) {
             :value="modelValue.slice(0, 7)"
             :disabled="disabled"
             aria-label="Pick a color"
-            class="h-7 w-7 p-0.5 rounded-lg bg-gray-50 dark:bg-zinc-800 cursor-pointer disabled:cursor-not-allowed"
+            class="h-10 w-10 cursor-pointer rounded-lg border border-outline bg-transparent p-1 disabled:cursor-not-allowed"
             @change="pick"
         />
     </div>

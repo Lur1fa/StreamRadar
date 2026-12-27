@@ -182,5 +182,5 @@ async function remove(u: AuthUser) {
     </div>
 
 
-    <SaveBar :show="ssoForm.isDirty" :saving="ssoForm.processing" @save="ssoForm.put('/users/sso', { preserveScroll: true })" />
+    <SaveBar :show="ssoForm.isDirty" :saving="ssoForm.processing" @save="ssoForm.put('/users/sso', { preserveScroll: true })" @discard="ssoForm.resetAndClearErrors()" />
 </template>

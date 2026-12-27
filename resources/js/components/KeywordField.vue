@@ -29,6 +29,6 @@ defineExpose({ add: () => field.value?.add() ?? true });
             placeholder="any title"
             @update:model-value="emit('update:modelValue', $event.map((p) => (p.whole_word || p.case || p.regex ? p : p.text)))"
         />
-        <p class="mt-1 text-xs text-gray-500 dark:text-zinc-400"><b class="font-semibold">ab</b> finds whole words only, <b class="font-semibold">Aa</b> makes capitals count, /…/ is a regular expression.</p>
+        <p class="mt-1 text-xs text-on-surface-variant"><b class="font-semibold">ab</b> finds whole words only, <b class="font-semibold">Aa</b> makes capitals count, /…/ is a regular expression.</p>
     </div>
 </template>

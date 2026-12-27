@@ -23,12 +23,18 @@ test('Discard restores what was saved and empties what was half typed', async ({
     const discard = page.getByRole('button', { name: 'Discard' });
     await expect(discard).toBeHidden();
 
+    const phrase = page.getByRole('textbox', { name: /^New .* entry$/ }).first();
     await viewers.fill('123');
-    await keyword.fill('half');
+    await phrase.fill('half');
+    await keyword.fill('/(/');
+    await keyword.press('Enter');
+    await expect(page.getByText('is not a valid regular expression')).toBeVisible();
     await discard.click();
 
     await expect(viewers).toHaveValue(before);
     await expect(keyword).toHaveValue('');
+    await expect(phrase).toHaveValue('');
+    await expect(page.getByText('is not a valid regular expression')).toBeHidden();
     await expect(discard).toBeHidden();
 });
 
@@ -39,7 +45,7 @@ test('in high contrast a switch that is on differs from one that is off', async 
     expect(await background(true)).not.toBe(await background(false));
 });
 
-for (const path of ['/following/categories', '/alerts', '/blacklist', '/history', '/users', '/account', '/settings', '/settings/admin']) {
+for (const path of ['/following', '/following/categories', '/alerts', '/blacklist', '/history', '/users', '/account', '/settings', '/settings/admin']) {
     test(`${path} fits into 320 px and its controls are tall enough to press`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 800 });
         await page.goto(path);
@@ -74,4 +80,28 @@ test('a saved password leaves its field, and a removed one is removed only once'
     await save.click();
     await expect(save).toBeHidden();
     await expect(page.getByText('Will be removed on save')).toBeHidden();
+});
+
+test('what is typed while the settings are being saved stays, and stays unsaved', async ({ page }) => {
+    await page.route('**/settings', async (route) => {
+        if (route.request().method() !== 'GET') await new Promise((done) => setTimeout(done, 700));
+        await route.continue();
+    });
+    for (const [path, first, second] of [['/settings', 'Min viewers', 'Min average viewers TwitchTracker'], ['/settings/admin', 'SMTP host', 'SMTP username']]) {
+        await page.goto(path);
+        const [saved, late] = [page.getByLabel(first, { exact: true }), page.getByLabel(second, { exact: true })];
+        const before = [await saved.inputValue(), await late.inputValue()];
+
+        await saved.fill('12');
+        await page.getByRole('button', { name: 'Save settings' }).click();
+        await late.fill('34');
+        await expect(page.getByText('Settings saved.')).toBeVisible();
+
+        await expect(saved).toHaveValue('12');
+        await expect(late).toHaveValue('34');
+        await saved.fill(before[0]);
+        await late.fill(before[1]);
+        await page.getByRole('button', { name: 'Save settings' }).click();
+        await expect(page.getByRole('button', { name: /^Sav/ })).toBeHidden();
+    }
 });

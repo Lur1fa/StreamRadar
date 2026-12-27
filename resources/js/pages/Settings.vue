@@ -17,6 +17,7 @@ import { useSettingsErrors } from '@/composables/useSettingsErrors';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useChipInput } from '@/composables/useChipInput';
 import { COLOR_SCHEMES, previewColorScheme, savedColorScheme } from '@/composables/useColorScheme';
+import { changedSince } from '@/utils/savedForm';
 import { parseJson, requestErrorMessage } from '@/utils';
 import { dateLocale } from '@/utils/dateLocale';
 import { getJson, postJson } from '@/utils/getJson';
@@ -108,16 +109,27 @@ const { errorList, scrollToFirstError } = useSettingsErrors(() => form.errors, F
 function saveSettings() {
     addLang();
     if (keywordField.value?.add() === false) return;
+    const sent = JSON.parse(JSON.stringify(form.data()));
     form.put('/settings', {
         preserveScroll: true,
+        // What changed while this was being saved stays unsaved.
+        onSuccess: () => {
+            const changed = changedSince(sent, form.data());
+            form.defaults(stored());
+            form.reset();
+            Object.assign(form, changed);
+        },
         onError: () => { scrollToFirstError(); },
     });
 }
 
+/** Changes with Discard, so that lists with a half typed entry or its error start fresh. */
+const discarded = ref(0);
 function discard() {
     form.resetAndClearErrors();
     langInput.value = '';
     kwInput.value = '';
+    discarded.value++;
 }
 
 // Background sync status
@@ -275,7 +287,7 @@ onMounted(loadSyncStatus);
                 </div>
                 <div>
                     <label for="setting-keywords" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Keywords</label>
-                    <KeywordField ref="keywordField" id="setting-keywords" data-field="global_keywords" v-model="form.global_keywords" v-model:draft="kwInput" :error="errorFor(form.errors, 'global_keywords')" />
+                    <KeywordField :key="`keywords-${discarded}`" ref="keywordField" id="setting-keywords" data-field="global_keywords" v-model="form.global_keywords" v-model:draft="kwInput" :error="errorFor(form.errors, 'global_keywords')" />
                 </div>
             </div>
             <div class="mt-6 pt-5 border-t border-gray-100 dark:border-zinc-800">
@@ -331,7 +343,7 @@ onMounted(loadSyncStatus);
         </div>
 
         <!-- Chat: the account's chat options -->
-        <ChatSettings :chat="form.chat" :errors="(form.errors as Record<string, string>)" @change="changePrefs('chat', $event)" />
+        <ChatSettings :key="`chat-${discarded}`" :chat="form.chat" :errors="(form.errors as Record<string, string>)" @change="changePrefs('chat', $event)" />
 
         <!-- Player: the account's player options -->
         <PlayerSettings :player="form.player" :errors="(form.errors as Record<string, string>)" @change="changePrefs('player', $event)" />

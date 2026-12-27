@@ -10,6 +10,7 @@ import SettingsLayout from '@/components/settings/SettingsLayout.vue';
 import { confirmed } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useSettingsErrors } from '@/composables/useSettingsErrors';
+import { changedSince } from '@/utils/savedForm';
 import { describeBackup } from '@/utils/backup';
 import { requestErrorMessage } from '@/utils';
 import { getJson, postJson } from '@/utils/getJson';
@@ -48,9 +49,10 @@ const form = useForm(stored());
 useLeaveGuard(computed(() => form.isDirty));
 
 /** Show the stored values again, after a save or an import changed them. */
-function reloadForm() {
+function reloadForm(keep: Partial<ReturnType<typeof stored>> = {}) {
     form.defaults(stored());
     form.reset();
+    Object.assign(form, keep);
 }
 
 // Secrets are never sent to the browser. The server only tells us whether a
@@ -72,10 +74,11 @@ const FIELD_LABELS: Record<string, string> = {
 const { errorList, scrollToFirstError } = useSettingsErrors(() => form.errors, FIELD_LABELS);
 
 function saveSettings() {
+    const sent = JSON.parse(JSON.stringify(form.data()));
     form.put('/settings', {
         preserveScroll: true,
         // The secrets are saved: neither send them again nor bring them back with Discard.
-        onSuccess: reloadForm,
+        onSuccess: () => reloadForm(changedSince(sent, form.data())),
         onError: () => { scrollToFirstError(); },
     });
 }

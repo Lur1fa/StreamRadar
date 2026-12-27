@@ -15,3 +15,15 @@ for (const [width, font, height] of [[320, 16, 56], [1280, 16, 56], [390, 24, nu
         }
     });
 }
+
+test('a key with a modifier stays with the browser while a menu is open', async ({ page }) => {
+    await signIn(page);
+    await page.getByRole('button', { name: 'Account menu' }).press('Enter');
+    const entries = page.getByRole('menuitem');
+    await expect(entries.first()).toBeFocused();
+
+    await page.keyboard.press('Control+End');
+    await expect(entries.first()).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(entries.last()).toBeFocused();
+});

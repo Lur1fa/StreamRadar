@@ -136,7 +136,9 @@ test('the menus can be read with very large text in a narrow player', async ({ p
     for (const name of ['Chapters', 'Quality', 'Playback speed', 'Sleep timer']) {
         if (name === 'Chapters') await page.getByRole('button', { name: /^Chapters/ }).click();
         else await openSettings(page, name);
-        await expectInside(page.getByRole('menu', { name }), page.locator('[data-player-container]'));
+        const menu = page.getByRole('menu', { name });
+        await expectInside(menu, page.locator('[data-player-container]'));
+        expect((await menu.boundingBox())!.width, name).toBeGreaterThan(200);
         await page.keyboard.press('Escape');
     }
 });

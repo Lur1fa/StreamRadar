@@ -11,7 +11,10 @@ permissions: {}
 
 jobs:
   label:
-    if: github.event.action == 'opened' || github.event.changes.title
+    # Dependabot sets its own labels.
+    if: >-
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      (github.event.action == 'opened' || github.event.changes.title)
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -24,7 +27,8 @@ jobs:
           OLD_TITLE: ${{ github.event.changes.title.from }}
         run: |
           label_for() {
-            if [[ "$1" =~ ^feat(\([^\)]*\))?!?: ]]; then echo enhancement
+            if [[ "$1" =~ ^[a-z]+\(deps(-dev)?\)!?: ]]; then echo dependencies
+            elif [[ "$1" =~ ^feat(\([^\)]*\))?!?: ]]; then echo enhancement
             elif [[ "$1" =~ ^fix(\([^\)]*\))?!?: ]]; then echo bug
             fi
           }

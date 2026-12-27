@@ -1,0 +1,40 @@
+name: label
+
+# Labels a pull request by the prefix of its title. .github/release.yml groups the release notes by
+# these labels. pull_request_target, because pull_request may not set labels on one from a fork. It runs
+# with write access, so it must never check out or run anything from the pull request.
+on:
+  pull_request_target:
+    types: [opened, edited]
+
+permissions: {}
+
+jobs:
+  label:
+    if: github.event.action == 'opened' || github.event.changes.title
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Set the label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABELS: repos/${{ github.repository }}/issues/${{ github.event.number }}/labels
+          TITLE: ${{ github.event.pull_request.title }}
+          OLD_TITLE: ${{ github.event.changes.title.from }}
+        run: |
+          label_for() {
+            if [[ "$1" =~ ^feat(\([^\)]*\))?!?: ]]; then echo enhancement
+            elif [[ "$1" =~ ^fix(\([^\)]*\))?!?: ]]; then echo bug
+            fi
+          }
+
+          new=$(label_for "$TITLE")
+          old=$(label_for "$OLD_TITLE")
+
+          if [[ -n "$old" && "$old" != "$new" ]]; then
+            gh api --silent -X DELETE "$LABELS/$old" || echo "::notice::The label $old was already gone."
+          fi
+          if [[ -n "$new" ]]; then
+            gh api --silent "$LABELS" -f "labels[]=$new"
+          fi

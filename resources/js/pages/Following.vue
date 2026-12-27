@@ -154,7 +154,7 @@ const firstSteps = [
                     <div class="flex-1 min-w-0">
                         <Link :href="channelUrl(channel.login)" class="text-sm font-medium text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 truncate">{{ channel.display_name }}</Link>
                         <p class="text-xs text-gray-600 dark:text-zinc-400">
-                            <span v-if="channel.is_live" class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-red-700 text-white">Live</span>
+                            <span v-if="channel.is_live" class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-red-600 text-white">Live</span>
                             <span v-else>Offline</span>
                         </p>
                     </div>

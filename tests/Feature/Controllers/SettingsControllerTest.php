@@ -418,6 +418,17 @@ test('only the offered colors are saved', function () {
     $this->from('/settings')->put('/settings', ['color_scheme' => 'pink'])->assertSessionHasErrors('color_scheme');
 });
 
+// A color that one of these files lacks would show violet, or be refused when it is saved.
+test('the server, the settings page and the styles have the same colors', function (string $file, string $pattern) {
+    preg_match_all($pattern, file_get_contents(resource_path($file)), $found);
+
+    expect($found[1])->toBe(Setting::COLOR_SCHEMES);
+})->with([
+    ['js/composables/useColorScheme.ts', "/value: '(\w+)'/"],
+    ['css/schemes.css', "/^\[data-color='(\w+)'\] \{/m"],
+    ['css/old-colors.css', "/^\[data-color='(\w+)'\] \{/m"],
+]);
+
 test('the color belongs to one account and signed-out pages are violet', function () {
     setAccountSetting('color_scheme', 'blue');
 

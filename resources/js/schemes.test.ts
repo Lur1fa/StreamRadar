@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { contrast } from './utils/readableColor.ts';
+import { contrast, DARK_BACKGROUND, LIGHT_BACKGROUND, readableColor, TEXT_CONTRAST } from './utils/readableColor.ts';
 
 type Roles = Record<string, string>;
 
@@ -55,3 +55,13 @@ for (const { name, roles } of schemes) {
         }
     });
 }
+
+// readableColor.ts knows one background for light and one for dark, for the chat of every color.
+test('a chat name made readable can be read in every color', () => {
+    for (const { name, roles } of schemes) {
+        const background = name.endsWith('dark') ? DARK_BACKGROUND : LIGHT_BACKGROUND;
+        for (const color of ['#ffffff', '#000000', '#0000ff', '#ff0000', '#00ff7f', '#808080']) {
+            assert.ok(contrast(readableColor(color, background), roles['surface-container-low']) >= TEXT_CONTRAST, `${color} in ${name}`);
+        }
+    }
+});

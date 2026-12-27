@@ -21,9 +21,16 @@ class RenderNginxConfigCommand extends Command
             return self::FAILURE;
         }
 
+        $configured = (string) config('relay.dns_resolver');
+        if ($configured !== '' && filter_var($configured, FILTER_VALIDATE_IP) === false) {
+            $this->error('DNS_RESOLVER must be an IP address.');
+
+            return self::FAILURE;
+        }
+
         $resolver = $this->resolver();
         if ($resolver === null) {
-            $this->error('No resolver: pass --resolver or provide a nameserver in the resolv.conf.');
+            $this->error('No resolver: set DNS_RESOLVER or provide a nameserver in the resolv.conf.');
 
             return self::FAILURE;
         }
@@ -57,6 +64,11 @@ class RenderNginxConfigCommand extends Command
             return $explicit;
         }
 
+        $configured = (string) config('relay.dns_resolver');
+        if ($configured !== '') {
+            return $this->bracketed($configured);
+        }
+
         $file = (string) $this->option('resolv-conf');
         if (! is_readable($file)) {
             return null;
@@ -64,10 +76,15 @@ class RenderNginxConfigCommand extends Command
 
         foreach (file($file, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
             if (preg_match('/^\s*nameserver\s+(\S+)/', $line, $m)) {
-                return str_contains($m[1], ':') ? "[{$m[1]}]" : $m[1];
+                return $this->bracketed($m[1]);
             }
         }
 
         return null;
+    }
+
+    private function bracketed(string $ip): string
+    {
+        return str_contains($ip, ':') ? "[{$ip}]" : $ip;
     }
 }

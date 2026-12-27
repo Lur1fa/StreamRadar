@@ -57,6 +57,8 @@ It checks five steps in order, and the first one that fails tells you where to l
 
 **A single channel doesn't play.** Subscriber-only and deleted videos can't be played.
 
+**It works again after a restart of StreamRadar.** If it uses the network of a VPN container, set `DNS_RESOLVER`, see [Behind a VPN container](installation.md#behind-a-vpn-container).
+
 **The picture freezes for a while.** That is probably an ad break, see [Ads](watching.md#ads).
 
 ## Chat stays empty

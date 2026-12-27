@@ -18,5 +18,8 @@ return [
     // VOD chunk and clip URLs outlive a viewing session, so they expire after 6 hours.
     'vod_ttl' => 21600,
 
+    // DNS server for nginx and the chat relay, which otherwise keep the one they find when they start.
+    'dns_resolver' => trim((string) env('DNS_RESOLVER'), ' []'),
+
     'php_fallback' => env('RELAY_PHP_FALLBACK', env('APP_ENV') !== 'production'),
 ];

@@ -3,7 +3,6 @@
 namespace App\Services\Chat;
 
 use Closure;
-use Ratchet\Client\Connector;
 use Ratchet\Client\WebSocket;
 use React\EventLoop\LoopInterface;
 use Throwable;
@@ -154,7 +153,7 @@ class SevenTvFeed
     private function connect(): void
     {
         $this->connecting = true;
-        (new Connector($this->loop))(self::URL, [], ['User-Agent' => config('relay.user_agent')])->then(
+        WebSocketConnector::make($this->loop)(self::URL, [], ['User-Agent' => config('relay.user_agent')])->then(
             function (WebSocket $ws) {
                 $this->connecting = false;
                 $this->conn = $ws;

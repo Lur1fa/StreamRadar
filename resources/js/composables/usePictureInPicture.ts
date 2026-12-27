@@ -1,7 +1,7 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
 
 /**
- * The picture in a window of its own, above other windows. Firefox has no way to ask for it, but a button of its own.
+ * The picture in a window of its own, above other windows. Firefox lets a page ask for it from version 153 on.
  * The browser refuses as long as there is no picture.
  */
 export function usePictureInPicture(video: Ref<HTMLVideoElement | null>, onRefused: () => void) {

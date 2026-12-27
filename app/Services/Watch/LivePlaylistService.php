@@ -173,7 +173,8 @@ class LivePlaylistService
     }
 
     /**
-     * A quality that nobody watched before a break has nothing to list: it lists what the closest other one does. On an
+     * A quality that nobody watched before a break has nothing to list: it lists what the closest other one that is up
+     * to date does. One that nobody watches anymore is behind, and the timeline prefers what is further along. On an
      * empty playlist the player goes to another quality by itself.
      */
     private function fillInBreak(string $login, string $variant, LiveTimeline $timeline): void

@@ -215,7 +215,7 @@ final class PlayerTypes
 
         return match (true) {
             is_array($cascade) => $cascade,
-            // As stored by versions that kept only one of the two.
+            // As stored by versions up to 2.1.2, which kept only one of the two. It expires within an hour.
             $cascade === self::SKIP_AD => ['ad' => true, 'since' => 0],
             is_int($cascade) => ['ad' => false, 'since' => $cascade],
             default => null,

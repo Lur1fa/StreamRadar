@@ -2,6 +2,7 @@
 
 [![Image build](https://github.com/Lur1fa/StreamRadar/actions/workflows/docker-publish.yml/badge.svg?branch=main)](https://github.com/Lur1fa/StreamRadar/actions/workflows/docker-publish.yml)
 [![Latest release](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fgithub.com%2FLur1fa%2FStreamRadar%2Freleases.atom&query=%2F%2F%2A%5Bname%28%29%3D%27entry%27%5D%5B1%5D%2F%2A%5Bname%28%29%3D%27title%27%5D&label=release&color=blue)](https://github.com/Lur1fa/StreamRadar/releases/latest)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 > [!NOTE]
 > StreamRadar is built with heavy use of AI. That includes the code, the tests and the documentation. Every change has to pass the automatic tests and my review before it is merged.

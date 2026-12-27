@@ -73,6 +73,7 @@ for (const [how, pause] of pauses) test(`a stream that is paused with ${how} whi
     await expect(page.getByText('Loading video')).toHaveCount(0, { timeout: 20_000 });
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
     expect(await page.locator('video').evaluate((video: HTMLVideoElement) => video.paused && video.readyState > 1)).toBe(true);
+    await expect(page.getByRole('button', { name: 'Go live' })).toBeVisible();
 });
 
 test('the system offers no jumps in a stream that cannot be rewound', async ({ page }) => {

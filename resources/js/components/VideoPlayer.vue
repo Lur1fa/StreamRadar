@@ -161,7 +161,7 @@ async function start() {
 
     const el = video.value;
     if (!el) return;
-    pausedAt.value = null;
+    if (wantsPlay || !atLive.value) pausedAt.value = null;
     rewind.reset();
     const url = rewound.value ? recordingSrc() : props.src;
     // A recording that starts at its very end would begin again.
@@ -442,7 +442,11 @@ function setPlaying(wanted: boolean) {
     if (wanted) {
         if (video.value?.paused) play();
     } else {
-        playing.value = false; // an element that is paused already sends no `pause` event
+        if (video.value?.paused) {
+            // It sends no `pause` event.
+            playing.value = false;
+            notePause();
+        }
         video.value?.pause();
     }
 }
@@ -453,7 +457,12 @@ function onPause() {
     const el = video.value;
     if (!el || el.ended || el.readyState === 0) return;
     wantsPlay = false;
-    if (atLive.value) pausedAt.value = { time: Date.now(), length: streamLength.value };
+    notePause();
+}
+
+/** Where a paused live stream stands: what follows is behind live. */
+function notePause() {
+    if (atLive.value) pausedAt.value ??= { time: Date.now(), length: streamLength.value };
 }
 
 function onPlay() {

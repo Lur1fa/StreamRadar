@@ -32,8 +32,11 @@ jobs:
           new=$(label_for "$TITLE")
           old=$(label_for "$OLD_TITLE")
 
-          if [[ -n "$old" && "$old" != "$new" ]]; then
-            gh api --silent -X DELETE "$LABELS/$old" || echo "::notice::The label $old was already gone."
+          if [[ "$old" == "$new" ]]; then exit; fi
+
+          if [[ -n "$old" ]]; then
+            # A 404 means that someone has already removed it.
+            error=$(gh api --silent -X DELETE "$LABELS/$old" 2>&1) || [[ "$error" == *"(HTTP 404)"* ]] || { echo "$error"; exit 1; }
           fi
           if [[ -n "$new" ]]; then
             gh api --silent "$LABELS" -f "labels[]=$new"

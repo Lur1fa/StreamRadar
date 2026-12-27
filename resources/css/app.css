@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import './schemes.css';
+@import './old-colors.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -14,23 +16,56 @@
 @theme {
     --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-    --color-primary-50: oklch(0.97 0.014 270);
-    --color-primary-100: oklch(0.93 0.029 270);
-    --color-primary-200: oklch(0.87 0.058 270);
-    --color-primary-300: oklch(0.78 0.098 270);
-    --color-primary-400: oklch(0.68 0.148 270);
-    --color-primary-500: oklch(0.58 0.19 270);
-    --color-primary-600: oklch(0.50 0.19 270);
-    --color-primary-700: oklch(0.44 0.17 270);
-    --color-primary-800: oklch(0.37 0.14 270);
-    --color-primary-900: oklch(0.31 0.11 270);
-    --color-primary-950: oklch(0.22 0.08 270);
-    --color-twitch: oklch(0.62 0.21 290);
-    --color-field-line: #8a8f98;
 }
 
+/* The roles of schemes.css as colors: bg-surface, text-on-surface and so on. */
+@theme inline {
+    --color-primary: var(--md-primary);
+    --color-on-primary: var(--md-on-primary);
+    --color-primary-container: var(--md-primary-container);
+    --color-on-primary-container: var(--md-on-primary-container);
+    --color-secondary: var(--md-secondary);
+    --color-on-secondary: var(--md-on-secondary);
+    --color-secondary-container: var(--md-secondary-container);
+    --color-on-secondary-container: var(--md-on-secondary-container);
+    --color-tertiary: var(--md-tertiary);
+    --color-on-tertiary: var(--md-on-tertiary);
+    --color-tertiary-container: var(--md-tertiary-container);
+    --color-on-tertiary-container: var(--md-on-tertiary-container);
+    --color-error: var(--md-error);
+    --color-on-error: var(--md-on-error);
+    --color-error-container: var(--md-error-container);
+    --color-on-error-container: var(--md-on-error-container);
+    --color-surface: var(--md-surface);
+    --color-on-surface: var(--md-on-surface);
+    --color-on-surface-variant: var(--md-on-surface-variant);
+    --color-surface-container-lowest: var(--md-surface-container-lowest);
+    --color-surface-container-low: var(--md-surface-container-low);
+    --color-surface-container: var(--md-surface-container);
+    --color-surface-container-high: var(--md-surface-container-high);
+    --color-surface-container-highest: var(--md-surface-container-highest);
+    --color-surface-dim: var(--md-surface-dim);
+    --color-surface-bright: var(--md-surface-bright);
+    --color-outline: var(--md-outline);
+    --color-outline-variant: var(--md-outline-variant);
+    --color-inverse-surface: var(--md-inverse-surface);
+    --color-inverse-on-surface: var(--md-inverse-on-surface);
+    --color-inverse-primary: var(--md-inverse-primary);
+    --color-live: var(--md-live);
+    --color-on-live: var(--md-on-live);
+    --color-ok: var(--md-ok);
+    --color-warn: var(--md-warn);
+    --color-field-line: var(--md-outline);
+}
+
+/* Native controls and scrollbars take the chosen color and the app's light or dark, not the system's. */
+:root {
+    color-scheme: light;
+    accent-color: var(--md-primary);
+}
 .dark {
-    --color-field-line: #71717b;
+    color-scheme: dark;
+    accent-color: var(--md-primary);
 }
 
 /* Soft purple accent: selected tabs, filters and sort buttons, and tag badges. */
@@ -80,20 +115,20 @@ textarea {
 /* A thin outline (3:1) makes them look like fields. In a layer, so `focus:ring-2` and `shadow-none` win. */
 @layer base {
     :is(input:not([type]), input:is([type='text'], [type='number'], [type='email'], [type='password'], [type='search'], [type='url']), select, textarea) {
-        box-shadow: inset 0 0 0 1px var(--color-field-line);
+        box-shadow: inset 0 0 0 1px var(--md-outline);
     }
 }
 
 /* Floating-vue tooltip theme */
 .v-popper--theme-tooltip .v-popper__inner {
-    background: #18181b;
-    color: #fafafa;
+    background: var(--md-inverse-surface);
+    color: var(--md-inverse-on-surface);
     font-size: 12px;
     padding: 4px 8px;
     border-radius: 6px;
 }
 .v-popper--theme-tooltip .v-popper__arrow-outer {
-    border-color: #18181b;
+    border-color: var(--md-inverse-surface);
 }
 [data-tooltips-dismissed] .v-popper--theme-tooltip {
     visibility: hidden !important;

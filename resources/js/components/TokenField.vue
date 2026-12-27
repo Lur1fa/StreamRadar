@@ -49,7 +49,7 @@ const isEmpty = computed(() => props.modelValue.length === 0);
 
 const CHIP = 'tf-chip inline-flex items-center gap-1 align-middle mx-0.5 my-px pl-1 pr-1 py-px rounded-md border text-xs font-medium leading-5 cursor-pointer select-none whitespace-nowrap '
     + 'border-purple-200 bg-purple-50 text-purple-700 hover:border-purple-300 dark:border-purple-500/30 dark:bg-purple-500/10 dark:text-purple-300';
-const CHIP_ACTIVE = ['ring-2', 'ring-purple-400', 'dark:ring-purple-500'];
+const CHIP_ACTIVE = ['ring-2', 'ring-purple-500'];
 const GRIP = '<svg aria-hidden="true" width="10" height="14" viewBox="0 0 10 14" class="shrink-0 opacity-50 cursor-grab"><g fill="currentColor"><circle cx="3" cy="3" r="1.1"/><circle cx="7" cy="3" r="1.1"/><circle cx="3" cy="7" r="1.1"/><circle cx="7" cy="7" r="1.1"/><circle cx="3" cy="11" r="1.1"/><circle cx="7" cy="11" r="1.1"/></g></svg>';
 const CROSS = '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 
@@ -60,7 +60,7 @@ function chip(field: AlertTemplateField): HTMLSpanElement {
     el.dataset.field = field;
     el.className = CHIP;
     el.title = `{${tokenName(field)}} · tap to change, drag to move`;
-    el.innerHTML = `${GRIP}<span data-label></span><button type="button" data-remove tabindex="-1" class="ml-0.5 rounded opacity-60 hover:opacity-100 hover:text-red-600">${CROSS}</button>`;
+    el.innerHTML = `${GRIP}<span data-label></span><button type="button" data-remove tabindex="-1" class="ml-0.5 rounded opacity-60 hover:opacity-100 hover:text-red-600 dark:hover:text-red-400">${CROSS}</button>`;
     el.querySelector('[data-label]')!.textContent = props.fields[field]?.label ?? field;
     el.querySelector('[data-remove]')!.setAttribute('aria-label', `Remove ${props.fields[field]?.label ?? field}`);
     return el;

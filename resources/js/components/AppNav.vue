@@ -55,8 +55,8 @@ const inputClass = 'w-full pl-9 pr-3 py-1.5 text-sm rounded-full bg-zinc-100 tex
         <!-- 3.5rem high with the border, which the player and chat count on. With a very large browser font it wraps on a phone, and then scrolls away to leave room. -->
         <div class="flex min-h-[calc(3.5rem-1px)] flex-wrap items-center gap-1 px-1 py-1 min-[340px]:px-2 min-[380px]:gap-2 min-[380px]:px-3 sm:gap-4 sm:px-6 lg:px-8">
             <Link href="/following" class="flex shrink-0 items-center gap-2 hover:opacity-80 transition-opacity" aria-label="StreamRadar, Following">
-                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-purple-500 to-indigo-600">
-                    <Radar class="h-4.5 w-4.5 text-white" :stroke-width="2" />
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-on-primary">
+                    <Radar class="h-4.5 w-4.5" :stroke-width="2" />
                 </span>
                 <span class="hidden text-lg font-bold text-zinc-900 dark:text-white lg:block">StreamRadar</span>
             </Link>

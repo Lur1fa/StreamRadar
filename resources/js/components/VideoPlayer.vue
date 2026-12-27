@@ -1211,7 +1211,7 @@ onBeforeUnmount(() => {
                         <span v-if="chapter" class="max-w-40 truncate @max-[40rem]:hidden">{{ chapter.title }}</span>
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'chapters'" ref="menuPanel" :class="[menuClass, 'w-60 @min-[24rem]:@max-[40rem]:-right-20']" role="menu" aria-label="Chapters">
+                <ul v-if="menu === 'chapters'" ref="menuPanel" :class="[menuClass, 'w-60 @min-[20rem]:scroll-pb-4 @min-[24rem]:@max-[40rem]:-right-20']" role="menu" aria-label="Chapters">
                     <li v-for="item in chapters" :key="item.start">
                         <button
                             type="button"

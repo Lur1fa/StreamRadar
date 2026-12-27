@@ -77,6 +77,24 @@ test('a settings menu that goes on ends in the middle of an entry', async ({ pag
     }
 });
 
+test('a chapters menu that opens in the middle of its list shows that it goes on', async ({ page }) => {
+    const recording = new FakeRecording();
+    recording.chapters = Array.from({ length: 20 }, (_, i) => ({ start: i * 6, title: `Chapter ${i + 1}` }));
+    await recording.serve(page);
+    await page.goto('/?video=0&width=420');
+    await expectPlaying(page);
+    await openChapter(page, 'Chapter 10');
+    await page.getByRole('button', { name: /^Chapters/ }).click();
+
+    // Cut within its text, or an entry at the edge looks whole.
+    const cuts = await page.getByRole('menu', { name: 'Chapters' }).evaluate((el) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return [...el.querySelectorAll('button')].map((button) => button.getBoundingClientRect())
+            .map((box) => (Math.min(box.bottom, bottom) - Math.max(box.top, top)) / box.height);
+    });
+    expect(cuts.some((part) => part > 0.35 && part < 0.75), `parts in sight: ${cuts.map((part) => part.toFixed(2))}`).toBe(true);
+});
+
 test.describe('on a touch screen', () => {
     test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 

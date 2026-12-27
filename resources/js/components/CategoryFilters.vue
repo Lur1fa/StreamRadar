@@ -160,7 +160,7 @@ const filterSourceOptions = computed(() => [
         <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-xs text-gray-500 dark:text-zinc-400">Tags:</span>
             <span v-for="tag in editForm.tags" :key="tag" class="inline-flex max-w-full items-center gap-0.5 px-2 py-0.5 text-[10px] bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 rounded-full"><span class="min-w-0 break-words">{{ tag }}</span> <button type="button" :aria-label="`Remove ${tag}`" @click="removeTag(tag)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button></span>
-            <input aria-label="Add tag" :aria-invalid="!!err('tags')" :aria-describedby="`${uid}-tags-error`" v-model="tagInput" @keydown.enter.prevent="addTag" autocomplete="off" placeholder="add tag" class="w-20 px-2 py-0.5 text-xs rounded bg-transparent text-gray-600 dark:text-zinc-400 outline-none placeholder:text-gray-500 dark:placeholder:text-zinc-400 ring-1 ring-gray-200 dark:ring-zinc-700 focus:ring-2 focus:ring-purple-500" />
+            <input aria-label="Add tag" :aria-invalid="!!err('tags')" :aria-describedby="`${uid}-tags-error`" v-model="tagInput" @keydown.enter.prevent="addTag" autocomplete="off" placeholder="add tag" class="w-20 px-2 py-0.5 text-xs rounded bg-transparent text-gray-600 dark:text-zinc-400 outline-none placeholder:text-gray-500 dark:placeholder:text-zinc-400 focus:ring-2 focus:ring-purple-500" />
             <FieldError :id="`${uid}-tags-error`" :message="err('tags')" />
         </div>
 

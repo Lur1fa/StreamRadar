@@ -49,7 +49,7 @@ test.afterEach(async ({ page }) => {
     cookies = await page.context().cookies();
 });
 
-test('a chosen color shows at once and stays only when saved', async ({ page }) => {
+test('a chosen color shows at once', async ({ page }) => {
     await openSettings(page);
     await expect(radio(page, 'Violet')).toBeChecked();
 
@@ -57,28 +57,30 @@ test('a chosen color shows at once and stays only when saved', async ({ page }) 
     await expect(html(page)).toHaveAttribute('data-color', 'teal');
     await page.getByText('Violet', { exact: true }).click();
     await expect(html(page)).toHaveAttribute('data-color', 'violet');
+});
 
-    for (const away of [
-        () => page.getByRole('link', { name: 'Browse' }).first().click(),
-        () => page.goBack(),
-        () => page.getByRole('link', { name: 'Admin settings' }).click(),
-    ]) {
+for (const [way, away] of [
+    ['with a link', (page) => page.getByRole('link', { name: 'Browse' }).first().click()],
+    ['with Back', (page) => page.goBack()],
+    ['for Admin settings', (page) => page.getByRole('link', { name: 'Admin settings' }).click()],
+    ['by signing out', async (page) => {
+        await openMenu(page);
+        await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    }],
+] as [string, (page: Page) => Promise<unknown>][]) {
+    test(`a chosen color that was not saved goes when leaving ${way}`, async ({ page }) => {
+        await openSettings(page);
         await page.getByText('Teal', { exact: true }).click();
-        await away();
+        await away(page);
         await expect(html(page)).toHaveAttribute('data-color', 'teal');
         await leave(page);
         await expect(html(page)).toHaveAttribute('data-color', 'violet');
-        await openSettings(page);
-    }
-
-    await page.getByText('Teal', { exact: true }).click();
-    await openMenu(page);
-    await page.getByRole('menuitem', { name: 'Sign out' }).click();
-    await leave(page);
-    await expect(page.getByLabel('E-mail')).toBeVisible();
-    await expect(html(page)).toHaveAttribute('data-color', 'violet');
-    await signIn(page);
-});
+        if (way === 'by signing out') {
+            await expect(page.getByLabel('E-mail')).toBeVisible();
+            await signIn(page);
+        }
+    });
+}
 
 test('a saved color stays after leaving, a reload and signing in again, and signed out is violet', async ({ page }) => {
     await page.goto('/following');

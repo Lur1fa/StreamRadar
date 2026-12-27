@@ -8,7 +8,7 @@ import type { TitlePhrase } from '@/types';
 defineProps<{ phrase: TitlePhrase }>();
 const emit = defineEmits<{ toggle: [option: 'whole_word' | 'case'] }>();
 
-const switchClass = (on: boolean) => [chipButton, on ? 'bg-white dark:bg-zinc-900 shadow-sm' : 'opacity-50 hover:opacity-100'];
+const switchClass = (on: boolean) => [chipButton, on ? 'bg-surface text-on-surface' : 'opacity-70 hover:opacity-100'];
 </script>
 
 <template>

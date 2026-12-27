@@ -22,6 +22,12 @@ function block(selector: string): Roles {
     return found.roles;
 }
 
+/** `surface` with a veil of `color` over it, as the state layer draws it. */
+function veiled(surface: string, color: string, share: number) {
+    const channel = (hex: string, i: number) => parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16);
+    return `#${[0, 1, 2].map((i) => Math.round(channel(color, i) * share + channel(surface, i) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
+}
+
 const ownRoles = (selector: string) => Object.keys(block(selector)).filter((role) => !SHARED.includes(role)).sort();
 
 // A role that a color leaves out would be violet's, which the contrast checks can't tell apart.
@@ -49,6 +55,10 @@ for (const { name, roles } of schemes) {
                 assert.ok(contrast(roles[text], roles[surface]) >= 4.5, `${text} on ${surface}`);
             }
             assert.ok(contrast(roles.outline, roles[surface]) >= 3, `outline on ${surface}`);
+            // Under the pointer or with the focus: `--veil` of btn-text and menu-item.
+            for (const text of ['on-surface', 'primary', 'error']) {
+                assert.ok(contrast(roles[text], veiled(roles[surface], roles[text], 0.05)) >= 4.5, `${text} on ${surface} with a veil`);
+            }
         }
         for (const fill of ['primary', 'secondary', 'tertiary', 'error', 'primary-container', 'secondary-container', 'tertiary-container', 'error-container', 'live']) {
             assert.ok(contrast(roles[`on-${fill}`], roles[fill]) >= 4.5, fill);

@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 import { CheckCircle, AlertCircle, X } from '@/icons';
-import { bottomBar, miniHeight } from '@/composables/usePlayerHost';
+import { floatBottom, miniHeight } from '@/composables/usePlayerHost';
 import type { Flash } from '@/types';
 
 const props = defineProps<{ flash: Flash }>();
@@ -50,13 +50,13 @@ watch(() => props.flash, present, { immediate: true, deep: true });
         leave-to-class="translate-y-2 opacity-0"
     >
         <!-- Above the save bar and the miniplayer. -->
-        <div v-if="visible" :role="type === 'success' ? 'status' : 'alert'" class="fixed right-6 z-50 max-w-sm" :style="{ bottom: `${bottomBar + (miniHeight ? miniHeight + 32 : 24)}px` }">
+        <div v-if="visible" :role="type === 'success' ? 'status' : 'alert'" class="fixed right-6 z-50 max-w-sm" :style="{ bottom: `calc(${miniHeight ? miniHeight + 32 : 24}px + ${floatBottom})` }">
             <!-- An error looks like one: it stays, and what was asked for didn't happen. -->
             <div :class="['flex min-h-12 items-center gap-2 rounded-xl py-1 pr-1 pl-4 text-sm font-medium shadow-3', type === 'success' ? 'bg-inverse-surface text-inverse-on-surface' : 'bg-error-container text-on-error-container']">
                 <CheckCircle v-if="type === 'success'" class="h-5 w-5 shrink-0" />
                 <AlertCircle v-else class="h-5 w-5 shrink-0" />
                 <span class="py-2">{{ message }}</span>
-                <button v-if="undo" type="button" class="btn px-3 text-inverse-primary focus-visible:outline-current" @click="runUndo">Undo</button>
+                <button v-if="undo" type="button" class="btn px-3 text-inverse-primary after:hidden focus-visible:outline-current" @click="runUndo">Undo</button>
                 <button type="button" aria-label="Close message" class="icon-btn ml-auto text-current focus-visible:-outline-offset-2 focus-visible:outline-current" @click="visible = false">
                     <X class="h-5 w-5" />
                 </button>

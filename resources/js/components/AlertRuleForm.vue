@@ -255,9 +255,8 @@ function submit() {
             <RuleRow label="Send to" :icon="Send" :included="included('send_to')" @update:included="include('send_to', $event)">
                 <div class="space-y-2">
                     <div class="flex flex-wrap gap-2">
-                        <label v-for="c in channels" :key="c.flag" :class="['inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors border has-focus-visible:ring-2 has-focus-visible:ring-purple-500',
-                            form[c.flag] ? c.on : `${fieldBg} dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 border-gray-500 dark:border-zinc-500`]">
-                            <input v-model="form[c.flag]" type="checkbox" class="sr-only" /><Check v-if="form[c.flag]" class="h-3.5 w-3.5" aria-hidden="true" />{{ c.label }}
+                        <label v-for="c in channels" :key="c.flag" :class="['chip cursor-pointer', form[c.flag] && c.on]">
+                            <input v-model="form[c.flag]" type="checkbox" class="sr-only" /><Check v-if="form[c.flag]" class="h-4 w-4" aria-hidden="true" />{{ c.label }}
                         </label>
                     </div>
                     <p v-if="nowhere" role="status" class="flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-400">

@@ -315,6 +315,12 @@ summary {
         background-color: Highlight !important;
         color: HighlightText !important;
     }
+    /* Their background alone separates them from the page, and is gone here. */
+    header:has([aria-label='Account menu']),
+    nav[aria-label='Main'].fixed {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+    }
     [role='switch'] {
         border: 1px solid ButtonText;
     }

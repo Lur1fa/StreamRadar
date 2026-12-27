@@ -28,7 +28,7 @@ jobs:
           OLD_TITLE: ${{ github.event.changes.title.from }}
         run: |
           label_for() {
-            if [[ "$1" =~ ^[a-z]+\(deps(-dev)?\)!?: ]]; then echo dependencies
+            if [[ "$1" =~ ^chore\(deps(-dev)?\)!?: ]]; then echo dependencies
             elif [[ "$1" =~ ^feat(\([^\)]*\))?!?: ]]; then echo enhancement
             elif [[ "$1" =~ ^fix(\([^\)]*\))?!?: ]]; then echo bug
             fi

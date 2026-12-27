@@ -77,7 +77,7 @@ One container runs nginx, PHP-FPM, the scheduler, the Reverb WebSocket server an
 
 - One change per pull request, from a branch of `main`.
 - Use common prefixes like `fix:`, `feat:`, `docs:`, `refactor:`, `test:` or `chore:`.
-- Label `feat:` with `enhancement` and `fix:` with `bug`. The release notes are grouped by these labels.
+- A workflow labels `feat:` with `enhancement`, `fix:` with `bug` and `chore(deps):` with `dependencies`. The release notes are grouped by these labels. Label pull requests from forks by hand.
 - Add a test when you fix a bug or add behaviour, and update `docs/` when something documented changes.
 - A new setting keeps today's behaviour as its default.
 - Add before and after pictures for changes to the interface.

@@ -1,0 +1,50 @@
+name: label
+
+# Labels a pull request by the prefix of its title. .github/release.yml groups the release notes by
+# these labels. One from a fork is labelled by hand: GitHub gives it no write access here, and blocks
+# pull_request_target, which would.
+on:
+  pull_request:
+    types: [opened, edited]
+
+permissions: {}
+
+jobs:
+  label:
+    # Dependabot sets its own labels.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      (github.event.action == 'opened' || github.event.changes.title)
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Set the label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABELS: repos/${{ github.repository }}/issues/${{ github.event.number }}/labels
+          TITLE: ${{ github.event.pull_request.title }}
+          OLD_TITLE: ${{ github.event.changes.title.from }}
+        run: |
+          label_for() {
+            if [[ "$1" =~ ^chore\(deps(-dev)?\)!?: ]]; then echo dependencies
+            elif [[ "$1" =~ ^feat(\([^\)]*\))?!?: ]]; then echo enhancement
+            elif [[ "$1" =~ ^fix(\([^\)]*\))?!?: ]]; then echo bug
+            fi
+          }
+
+          new=$(label_for "$TITLE")
+          old=$(label_for "$OLD_TITLE")
+
+          if [[ "$old" == "$new" ]]; then exit; fi
+
+          if [[ -n "$old" ]]; then
+            # A 404 means that someone has already removed it.
+            error=$(gh api --silent -X DELETE "$LABELS/$old" 2>&1) \
+              || [[ "$error" == *"(HTTP 404)"* ]] \
+              || { echo "$error"; exit 1; }
+          fi
+          if [[ -n "$new" ]]; then
+            gh api --silent "$LABELS" -f "labels[]=$new"
+          fi

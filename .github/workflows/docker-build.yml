@@ -40,8 +40,8 @@ jobs:
 
       - name: Check that PHP-FPM listens on no network port
         run: |
-          docker run --rm --entrypoint php-fpm streamradar:ci -tt 2>&1 \
-            | grep -E 'listen = /run/php-fpm\.sock$'
+          test "$(docker run --rm --entrypoint php-fpm streamradar:ci -tt 2>&1 \
+            | sed -n 's/.*[[:space:]]listen = //p')" = /run/php-fpm.sock
 
       - name: Check that a new install starts with an empty database folder
         run: |

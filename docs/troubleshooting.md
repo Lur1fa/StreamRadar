@@ -41,7 +41,7 @@ docker compose exec streamradar php artisan auth:setup-token
 docker compose exec streamradar php artisan user:password you@example.com
 ```
 
-**`502 Bad Gateway` instead of a page.** The web server can't reach PHP. If it lasts, run `docker compose restart streamradar`. The reason is in a file of its own:
+**`502 Bad Gateway` instead of a page.** The web server can't reach PHP, or your reverse proxy can't reach StreamRadar. If it lasts, run `docker compose restart streamradar`. If PHP is the cause, the reason is in a file of its own:
 
 ```bash
 docker compose exec streamradar tail /var/log/nginx/error.log

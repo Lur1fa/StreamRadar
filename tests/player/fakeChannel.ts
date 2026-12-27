@@ -7,6 +7,8 @@ const LIVE_SEGMENTS = 8;
 export class FakeChannel {
     online = true;
     signedIn = true;
+    /** What the list of qualities answers. */
+    masterStatus = 200;
     /** What a quality's playlist answers. */
     playlistStatus = 200;
     /** Whether it also has the sound alone, live and in its recording. */
@@ -45,6 +47,7 @@ export class FakeChannel {
             case 'master.m3u8':
                 this.masterRequests++;
                 if (!this.signedIn) return this.signInPage(route);
+                if (this.masterStatus !== 200) return route.fulfill({ status: this.masterStatus });
                 return this.online ? master(route, undefined, undefined, this.sound) : route.fulfill({ status: 404 });
             case '720p30.m3u8':
             case 'audio_only.m3u8':

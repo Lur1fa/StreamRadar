@@ -45,11 +45,12 @@ function refresh() {
             : NONE,
     });
     out.push({ label: 'Frame rate', value: level && level.frameRate ? `${level.frameRate} fps` : NONE });
-    const bitrate = props.sound?.bitrate || level?.bitrate;
+    const sound = hls ? props.sound : null; // it stays set until the next stream has loaded
+    const bitrate = sound?.bitrate || level?.bitrate;
     const kbps = bitrate ? `${Math.round(bitrate / 1000)} kbps` : NONE;
     const est = hls && hls.bandwidthEstimate > 0 ? `est. ${Math.round(hls.bandwidthEstimate / 1000)} kbps` : null;
     out.push({ label: 'Bitrate', value: est ? `${kbps}, ${est}` : kbps });
-    const codecs = props.sound?.codecs || [level?.videoCodec, level?.audioCodec].filter(Boolean).join(', ');
+    const codecs = sound?.codecs || [level?.videoCodec, level?.audioCodec].filter(Boolean).join(', ');
     out.push({ label: 'Codecs', value: codecs || NONE });
     out.push({ label: 'Buffer', value: video ? bufferAhead(video) : NONE });
     if (props.live) {

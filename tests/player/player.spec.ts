@@ -81,7 +81,11 @@ test('the video stats name the bitrate and codec of the sound alone, and then of
     await expect(stats).toContainText(/Bitrate\s*160 kbps/);
     await expect(stats).toContainText(/Codecs\s*mp4a\.40\.2/);
 
+    channel.masterStatus = 503;
     await choose(page, '90p');
+    await expect(stats).toContainText(/Bitrate\s*–/);
+    await expect(stats).toContainText(/Codecs\s*–/);
+    channel.masterStatus = 200;
     await expect(stats).toContainText(/Bitrate\s*400 kbps/);
     await expect(stats).toContainText(/Codecs\s*avc1/);
 });

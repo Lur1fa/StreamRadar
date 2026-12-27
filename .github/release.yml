@@ -1,7 +1,12 @@
-# Keeps dependency updates apart from the other changes in GitHub's generated release notes.
+# Groups GitHub's generated release notes by the pull requests' labels.
 changelog:
   categories:
-    - title: Changes
+    - title: Features
+      labels: [enhancement]
+    - title: Bug fixes
+      labels: [bug]
+    # Everything without one of these labels, such as docs and tests.
+    - title: Chores
       labels: ["*"]
       exclude:
         labels: [dependencies]

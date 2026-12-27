@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { closeForm } from '@/composables/useConfirm';
 import { useElementHeight } from '@/composables/useElementHeight';
 import { navBarHeight, saveBarHeight } from '@/composables/usePlayerHost';
 
 /** Slides in at the bottom while a page has settings that are not saved. */
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
     show: boolean;
     saving: boolean;
     /** What the server refused, per field. */
@@ -20,9 +21,30 @@ useElementHeight(bar, saveBarHeight);
 watch(saveBarHeight, (height) => {
     if (height) document.activeElement?.scrollIntoView({ block: 'nearest' });
 }, { flush: 'post' });
+
+/** The control that was used last. The bar goes with its buttons, so the focus goes back there. */
+let lastUsed: HTMLElement | null = null;
+const remember = ({ target }: FocusEvent) => {
+    if (target instanceof HTMLElement && !target.closest('[role="dialog"]') && !bar.value?.contains(target)) lastUsed = target;
+};
+onMounted(() => document.addEventListener('focusin', remember));
+onBeforeUnmount(() => document.removeEventListener('focusin', remember));
+
+const status = ref('');
+watch(() => props.show, (show) => { if (show) status.value = ''; });
+
+const discard = () => closeForm(true, async () => {
+    emit('discard');
+    await nextTick();
+    // Lists start fresh with Discard, so the control may be a new one with the same id.
+    const back = lastUsed?.isConnected ? lastUsed : document.getElementById(lastUsed?.id ?? '');
+    (back ?? document.querySelector('main'))?.focus({ preventScroll: true });
+    status.value = 'Changes discarded.';
+});
 </script>
 
 <template>
+    <p role="status" class="sr-only">{{ status }}</p>
     <div aria-hidden="true" :style="{ height: `${saveBarHeight}px` }"></div>
     <Transition
         enter-active-class="transition ease-out duration-200"
@@ -41,7 +63,7 @@ watch(saveBarHeight, (height) => {
                         <li v-for="e in errors" :key="e.key" class="truncate"><span class="font-medium">{{ e.label }}:</span> {{ e.message }}</li>
                     </ul>
                 </div>
-                <button type="button" :disabled="saving" class="btn btn-text" @click="emit('discard')">Discard</button>
+                <button type="button" :disabled="saving" class="btn btn-text" @click="discard">Discard</button>
                 <button type="button" :disabled="saving" class="btn btn-filled" @click="emit('save')">{{ saving ? 'Saving…' : 'Save settings' }}</button>
             </div>
         </div>

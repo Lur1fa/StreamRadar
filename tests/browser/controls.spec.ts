@@ -12,7 +12,11 @@ test('a switch has its size and the Space key turns it', async ({ page }) => {
     await page.keyboard.press('Space');
     await expect(control).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
     await page.getByRole('button', { name: 'Discard' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
     await expect(control).toHaveAttribute('aria-checked', before!);
+    // The bar is gone with its button: the focus goes back, and the change is announced.
+    await expect(control).toBeFocused();
+    await expect(page.getByRole('status').filter({ hasText: 'Changes discarded.' })).toBeAttached();
 });
 
 test('Discard restores what was saved and empties what was half typed', async ({ page }) => {
@@ -20,7 +24,7 @@ test('Discard restores what was saved and empties what was half typed', async ({
     const viewers = page.getByLabel('Min viewers', { exact: true });
     const keyword = page.locator('#setting-keywords');
     const before = await viewers.inputValue();
-    const discard = page.getByRole('button', { name: 'Discard' });
+    const discard = page.getByRole('main').locator('..').getByRole('button', { name: 'Discard' });
     await expect(discard).toBeHidden();
 
     const phrase = page.getByRole('textbox', { name: /^New .* entry$/ }).first();
@@ -30,6 +34,10 @@ test('Discard restores what was saved and empties what was half typed', async ({
     await keyword.press('Enter');
     await expect(page.getByText('is not a valid regular expression')).toBeVisible();
     await discard.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Keep editing' }).click();
+    await expect(viewers).toHaveValue('123');
+    await discard.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
 
     await expect(viewers).toHaveValue(before);
     await expect(keyword).toHaveValue('');

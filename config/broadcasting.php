@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\ChatPort;
 use App\Support\DerivedSecret;
 
 return [
@@ -17,7 +18,7 @@ return [
             'app_id' => env('REVERB_APP_ID', DerivedSecret::fromAppKey('reverb-app-id', 12)),
             'options' => [
                 'host' => '127.0.0.1',
-                'port' => (int) (env('REVERB_SERVER_PORT') ?: 8080),
+                'port' => ChatPort::fromEnv(),
                 'scheme' => 'http',
                 'useTLS' => false,
                 // Reverb is on loopback: fail fast so a hung server cannot stall the chat worker.

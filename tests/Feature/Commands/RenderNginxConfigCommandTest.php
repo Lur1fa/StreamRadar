@@ -166,7 +166,7 @@ test('proxies only the Reverb WebSocket path, never the publish API', function (
         ->and($template)->not->toContain('location /apps');
 });
 
-test('REVERB_SERVER_PORT moves the chat server, its publisher and nginx', function (string $value, int $port) {
+test('REVERB_SERVER_PORT moves the chat server, its publisher and nginx', function (string $value, string $port) {
     $out = nginxRenderDir().'/out.conf';
     $_ENV['REVERB_SERVER_PORT'] = $value;
     config(['reverb' => require config_path('reverb.php'), 'broadcasting' => require config_path('broadcasting.php')]);
@@ -180,11 +180,11 @@ test('REVERB_SERVER_PORT moves the chat server, its publisher and nginx', functi
         // An option on the command line would win over the setting.
         ->and(file_get_contents(base_path('docker/supervisord.conf')))->toMatch('/reverb:start --host=127\.0\.0\.1$/m');
 })->with([
-    'another port' => ['8081', 8081],
-    'empty' => ['', 8080],
+    'another port' => ['8081', '8081'],
+    'empty' => ['', '8080'],
 ]);
 
-test('refuses a REVERB_SERVER_PORT that is not a port', function (int $port) {
+test('refuses a REVERB_SERVER_PORT that the chat server cannot use', function (string $port) {
     $dir = nginxRenderDir();
     config(['reverb.servers.reverb.port' => $port]);
 
@@ -193,7 +193,7 @@ test('refuses a REVERB_SERVER_PORT that is not a port', function (int $port) {
         ->assertExitCode(1);
 
     expect(file_exists($dir.'/out.conf'))->toBeFalse();
-})->with(['text' => (int) 'chat', 'too high' => 70000]);
+})->with(['chat', '8081; evil', '0', '70000', '80', '9000']);
 
 test('the WebSocket only accepts pages of this site', function (string $origin, string $host, bool $refused) {
     config(['app.url' => 'https://radar.example.test:8443']);

@@ -199,7 +199,7 @@ class ChatRelay
                     // Reverb briefly down or a bad payload: drop this batch, keep the worker alive.
                     // Rate-limited: a Reverb outage would otherwise log on every 0.25 s flush.
                     if ($this->lastWarnAt === null || $now - $this->lastWarnAt >= self::WARN_INTERVAL) {
-                        Log::warning('Chat broadcast failed', ['exception' => $e::class, 'suppressed' => $this->suppressedWarnings]);
+                        Log::warning('Chat broadcast failed', ['exception' => $e::class, 'error' => WebSocketConnector::reason($e), 'suppressed' => $this->suppressedWarnings]);
                         $this->lastWarnAt = $now;
                         $this->suppressedWarnings = 0;
                     } else {

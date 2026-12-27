@@ -162,9 +162,38 @@ test('every relay location verifies upstream certificates, with up to three inte
 test('proxies only the Reverb WebSocket path, never the publish API', function () {
     $template = file_get_contents(base_path('docker/nginx.conf.template'));
 
-    expect($template)->toMatch('#location /app/ \{[^}]*proxy_pass http://127\.0\.0\.1:8080;[^}]*proxy_http_version 1\.1;[^}]*Upgrade \$http_upgrade;[^}]*"upgrade";[^}]*proxy_read_timeout 3600s;#s')
+    expect($template)->toMatch('#location /app/ \{[^}]*proxy_pass http://127\.0\.0\.1:__REVERB_PORT__;[^}]*proxy_http_version 1\.1;[^}]*Upgrade \$http_upgrade;[^}]*"upgrade";[^}]*proxy_set_header Cookie "";[^}]*proxy_read_timeout 3600s;#s')
         ->and($template)->not->toContain('location /apps');
 });
+
+test('REVERB_SERVER_PORT moves the chat server, its publisher and nginx', function (string $value, string $port) {
+    $out = nginxRenderDir().'/out.conf';
+    $_ENV['REVERB_SERVER_PORT'] = $value;
+    config(['reverb' => require config_path('reverb.php'), 'broadcasting' => require config_path('broadcasting.php')]);
+    unset($_ENV['REVERB_SERVER_PORT']);
+
+    $this->artisan('relay:render-nginx', ['template' => base_path('docker/nginx.conf.template'), 'output' => $out, '--resolver' => '127.0.0.11'])->assertSuccessful();
+
+    expect(file_get_contents($out))->toContain("proxy_pass http://127.0.0.1:{$port};")
+        ->and(config('reverb.servers.reverb.port'))->toBe($port)
+        ->and(config('broadcasting.connections.reverb.options.port'))->toBe($port)
+        // An option on the command line would win over the setting.
+        ->and(file_get_contents(base_path('docker/supervisord.conf')))->toMatch('/reverb:start --host=127\.0\.0\.1$/m');
+})->with([
+    'another port' => ['8081', '8081'],
+    'empty' => ['', '8080'],
+]);
+
+test('refuses a REVERB_SERVER_PORT that the chat server cannot use', function (string $port) {
+    $dir = nginxRenderDir();
+    config(['reverb.servers.reverb.port' => $port]);
+
+    $this->artisan('relay:render-nginx', ['template' => $dir.'/site.template', 'output' => $dir.'/out.conf', '--resolver' => '127.0.0.11'])
+        ->expectsOutputToContain('REVERB_SERVER_PORT')
+        ->assertExitCode(1);
+
+    expect(file_exists($dir.'/out.conf'))->toBeFalse();
+})->with(['chat', '8081; evil', '+8081', '0', '70000', '80', '9000']);
 
 test('the WebSocket only accepts pages of this site', function (string $origin, string $host, bool $refused) {
     config(['app.url' => 'https://radar.example.test:8443']);

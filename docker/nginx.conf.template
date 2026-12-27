@@ -125,11 +125,13 @@ server {
 
     # Reverb WebSocket. Its HTTP publish API (/apps/) stays on 127.0.0.1.
     location /app/ {
-        proxy_pass http://127.0.0.1:8080;
+        proxy_pass http://127.0.0.1:__REVERB_PORT__;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
         proxy_set_header Host $host;
+        # Reverb doesn't use cookies.
+        proxy_set_header Cookie "";
         proxy_read_timeout 3600s;
         if ($ws_foreign_origin) { return 403; }
     }

@@ -81,6 +81,7 @@ Explained in [Behind a VPN container](installation.md#behind-a-vpn-container).
 | Variable | Default | What it does |
 |----------|---------|--------------|
 | `DNS_RESOLVER` | the one in `/etc/resolv.conf` at the start | IP address of the DNS server for images, video and live chat |
+| `REVERB_SERVER_PORT` | `8080` | Port of the chat server inside that network. Not the port you open in the browser, that is `APP_PORT` |
 
 ## Database and log
 

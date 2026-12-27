@@ -20,7 +20,9 @@ parameters:
         # Only used in config files.
         -
             identifier: larastan.noEnvCallsOutsideOfConfig
-            path: app/Support/DerivedSecret.php
+            paths:
+                - app/Support/ChatPort.php
+                - app/Support/DerivedSecret.php
         # Checked before, or part of the table right above.
         - identifier: match.unhandled
         # `$a?->b ?? $c` says that $a can be null.

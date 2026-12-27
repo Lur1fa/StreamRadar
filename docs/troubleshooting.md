@@ -66,6 +66,7 @@ It checks five steps in order, and the first one that fails tells you where to l
 ## Chat stays empty
 
 - Behind a reverse proxy, the WebSocket on `/app/` must be passed through, see [Behind a TLS reverse proxy](installation.md#behind-a-tls-reverse-proxy).
+- In the network of a VPN container, another app may use port 8080, see [Behind a VPN container](installation.md#behind-a-vpn-container).
 - Remove `BROADCAST_CONNECTION=log` from `.env` if it is there.
 
 ## Alerts don't arrive

@@ -192,7 +192,7 @@ test('a failing broadcast logs at most once per 30 s and counts the rest', funct
     }
 
     expect($logged)->toHaveCount(2)
-        ->and($logged[0])->toBe(['exception' => RuntimeException::class, 'suppressed' => 0])
+        ->and($logged[0])->toBe(['exception' => RuntimeException::class, 'error' => 'down', 'suppressed' => 0])
         ->and($logged[1]['suppressed'])->toBe(2);
 });
 

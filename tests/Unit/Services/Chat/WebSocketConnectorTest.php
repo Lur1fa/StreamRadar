@@ -42,7 +42,7 @@ test('the log gets the reason of a failure in one line', function () {
 test('no WebSocket goes around the DNS_RESOLVER setting', function () {
     $direct = array_filter(
         [...glob(app_path('Services/Chat/*.php')), app_path('Console/Commands/ChatRelayCommand.php')],
-        fn (string $file) => str_contains(file_get_contents($file), 'use Ratchet\Client\Connector;'),
+        fn (string $file) => preg_match('/Ratchet\\\\Client\\\\connect(or)?\b/i', file_get_contents($file)) === 1,
     );
 
     expect(array_map('basename', array_values($direct)))->toBe(['WebSocketConnector.php']);

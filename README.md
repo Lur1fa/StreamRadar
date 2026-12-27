@@ -49,6 +49,8 @@ By default only the machine itself can open the app. For other devices, HTTPS an
 
 ## What it does
 
+This page and the documentation describe `main`, which may be ahead of the latest release. For that release, see [the documentation of 2.1.2](https://github.com/Lur1fa/StreamRadar/tree/2.1.2#readme).
+
 ### Follow categories and channels
 
 StreamRadar checks the categories and channels you follow every five minutes and lists their live streams. Filter them by language, viewers, title keywords and tags, and block what you never want to see. For the channels you follow, there are also lists of their newest videos, top clips and planned streams.

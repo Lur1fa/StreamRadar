@@ -123,7 +123,9 @@ If nothing else on that host name uses plain HTTP, on any port, `HSTS_MAX_AGE=31
 
 StreamRadar can use the network of a VPN container such as [gluetun](https://github.com/qdm12/gluetun), so that Twitch sees the VPN's address. All video then goes through the VPN too.
 
-In `docker-compose.yml`, add `network_mode: "service:gluetun"` to the `streamradar` service and move its `ports` to the `gluetun` service. A reverse proxy in the same Docker network then reaches StreamRadar under the name `gluetun`. In `.env`, add:
+In `docker-compose.yml`, add `network_mode: "service:gluetun"` to the `streamradar` service and move its `ports` to the `gluetun` service. A reverse proxy in the same Docker network then reaches StreamRadar under the name `gluetun`. Containers that share a network aren't separated from each other, so only put ones there that you trust.
+
+In `.env`, add:
 
 ```dotenv
 DNS_RESOLVER=127.0.0.1

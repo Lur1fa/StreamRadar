@@ -18,7 +18,8 @@ if [ -z "$APP_KEY" ] && ! grep -q "^APP_KEY=." /app/.env 2>/dev/null; then
     exit 1
 fi
 
-# Render the nginx site config (relay secret and DNS resolver are only known now)
+# Render the nginx site config: the relay secret, DNS server and chat port are only known now.
+# Stops the start if DNS_RESOLVER or REVERB_SERVER_PORT can't work.
 php /app/artisan relay:render-nginx /app/docker/nginx.conf.template /etc/nginx/sites-available/default
 
 # Refuse to start with debug output in production; the app also enforces this at runtime.

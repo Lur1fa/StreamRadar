@@ -3,12 +3,14 @@
 namespace App\Http\Middleware;
 
 use App\Models\Setting;
+use App\Models\User;
 use App\Models\UserSetting;
 use App\Support\GitVersion;
 use App\Support\LanguageFlags;
 use App\Support\Preferences;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -51,17 +53,27 @@ class HandleInertiaRequests extends Middleware
                     'repository' => self::REPOSITORY_URL,
                 ];
             }] : []),
-            // Display preferences every page reads (Settings → Display).
-            'display' => $user ? fn () => [
+            // Display preferences every page reads (Settings → Display). Partial reloads get them too: what the
+            // browser would keep instead can be older than the account, on a page restored by Back.
+            'display' => Inertia::always($user ? fn () => [
                 'language' => UserSetting::get($user, 'language_display', Setting::DEFAULTS['language_display']) === 'flag' ? 'flag' : 'code',
                 'flags' => (object) LanguageFlags::resolve(UserSetting::get($user, 'language_flags')),
-            ] : null,
+                'color' => self::colorScheme($user),
+            ] : null),
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
                 'undo' => $request->session()->get('undo'),
             ],
         ];
+    }
+
+    /** app.blade.php writes this into the page, so anything else that is stored counts as the default. */
+    private static function colorScheme(User $user): string
+    {
+        $color = UserSetting::get($user, 'color_scheme');
+
+        return in_array($color, Setting::COLOR_SCHEMES, true) ? $color : Setting::DEFAULTS['color_scheme'];
     }
 
     /**

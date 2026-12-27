@@ -5,6 +5,7 @@ import AppNav from '@/components/AppNav.vue';
 import AppPlayer from '@/components/AppPlayer.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import FlashMessage from '@/components/FlashMessage.vue';
+import { useColorScheme } from '@/composables/useColorScheme';
 import { useKeepFocus } from '@/composables/useKeepFocus';
 import { miniHeight } from '@/composables/usePlayerHost';
 import { theatreLayout } from '@/composables/useTheatre';
@@ -13,6 +14,7 @@ import type { PageProps } from '@/types';
 
 const main = ref<HTMLElement | null>(null);
 useKeepFocus(main);
+useColorScheme();
 
 const page = usePage<PageProps>();
 const flash = computed(() => page.props.flash);

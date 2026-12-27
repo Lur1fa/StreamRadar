@@ -72,6 +72,37 @@ test('a valid import is applied', function () {
         ->and(AlertRule::where('name', 'Good')->exists())->toBeTrue();
 });
 
+test('a backup restores the color', function () {
+    $this->post('/settings/import', ['file' => importFile(['settings' => ['color_scheme' => 'coral']])])
+        ->assertRedirect()->assertSessionHas('success');
+
+    expect(getAccountSetting('color_scheme'))->toBe('coral');
+});
+
+test('a color that is not offered is left out of an import, and the person is told', function () {
+    setAccountSetting('color_scheme', 'teal');
+
+    $this->post('/settings/import', ['file' => importFile(['settings' => ['color_scheme' => 'pink', 'theme' => 'light']])])
+        ->assertRedirect()->assertSessionHas('success', fn (string $message) => str_contains($message, 'Ignored a color this version does not offer.'));
+
+    expect(getAccountSetting('color_scheme'))->toBe('teal')
+        ->and(getAccountSetting('theme'))->toBe('light');
+});
+
+test('a backup without a color keeps the chosen one', function () {
+    setAccountSetting('color_scheme', 'blue');
+
+    $this->post('/settings/import', ['file' => importFile(['settings' => ['theme' => 'light']])])->assertSessionHas('success');
+
+    expect(getAccountSetting('color_scheme'))->toBe('blue');
+});
+
+test('an exported backup contains the color', function () {
+    setAccountSetting('color_scheme', 'coral');
+
+    $this->get('/settings/export')->assertOk()->assertJsonPath('settings.color_scheme', 'coral');
+});
+
 test('languages and blocked channels nothing on Twitch can match are left out, and the person is told', function () {
     $this->post('/settings/import', ['file' => importFile([
         'categories' => [

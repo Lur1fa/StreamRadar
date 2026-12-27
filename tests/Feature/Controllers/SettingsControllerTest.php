@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AlertRule;
 use App\Models\BlacklistRule;
 use App\Models\Category;
@@ -12,6 +13,7 @@ use App\Services\Twitch\TwitchHealthCheck;
 use App\Services\Watch\PlayerTypes;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 test('GET /settings returns 200 with settings', function () {
     $this->get('/settings')
@@ -400,6 +402,57 @@ test('the language display is an account setting every page receives', function 
 
 test('the language display only takes code or flag', function () {
     $this->from('/settings')->put('/settings', ['language_display' => 'emoji'])->assertSessionHasErrors('language_display');
+});
+
+test('the color is an account setting that is in the page from the start', function () {
+    $this->get('/following')->assertSee('data-color="violet"', false);
+
+    $this->put('/settings', ['color_scheme' => 'teal'])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(getAccountSetting('color_scheme'))->toBe('teal');
+    $this->get('/following')->assertSee('data-color="teal"', false)
+        ->assertInertia(fn ($page) => $page->where('display.color', 'teal'));
+});
+
+test('only the offered colors are saved', function () {
+    $this->from('/settings')->put('/settings', ['color_scheme' => 'pink'])->assertSessionHasErrors('color_scheme');
+});
+
+test('the color belongs to one account and signed-out pages are violet', function () {
+    setAccountSetting('color_scheme', 'blue');
+
+    $this->actingAs(regularUser())->get('/following')->assertSee('data-color="violet"', false);
+
+    auth()->logout();
+    $this->get('/login')->assertSee('data-color="violet"', false);
+});
+
+test('a stored color that is not offered shows violet', function (string $stored) {
+    setAccountSetting('color_scheme', $stored);
+
+    $this->get('/following')->assertSee('data-color="violet"', false)
+        ->assertInertia(fn ($page) => $page->where('display.color', 'violet'));
+})->with(['pink', '"><script>alert(1)</script>', '']);
+
+test('error pages show the color of the signed-in account', function (string $url, int $status) {
+    setAccountSetting('color_scheme', 'coral');
+    config(['app.debug' => false]);
+    Route::middleware('web')->get('/boom', fn () => throw new RuntimeException('boom'));
+    Route::middleware('web')->get('/forbidden', fn () => abort(403));
+
+    $this->get($url)->assertStatus($status)->assertSee('data-color="coral"', false)
+        ->assertInertia(fn ($page) => $page->component('Error')->where('display.color', 'coral'));
+})->with([['/nope', 404], ['/forbidden', 403], ['/boom', 500]]);
+
+test('a partial reload carries the color too', function () {
+    setAccountSetting('color_scheme', 'teal');
+
+    $this->get('/following/clips', [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'FollowingClips',
+        'X-Inertia-Partial-Data' => 'clips',
+    ])->assertOk()->assertJsonPath('props.display.color', 'teal')->assertJsonMissingPath('props.auth');
 });
 
 test('flag choices are saved and shared', function () {

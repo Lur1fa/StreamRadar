@@ -13,6 +13,7 @@ use App\Support\Preferences;
 use App\Support\SettingValue;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
@@ -83,6 +84,7 @@ class UpdateSettingsRequest extends FormRequest
             'global_languages' => ['nullable', 'json', 'max:2000', new TwitchLanguageList],
             'global_keywords' => ['nullable', 'json', 'max:60000', new TitleWordList],
             'theme' => ['nullable', 'in:light,dark,system'],
+            'color_scheme' => ['nullable', Rule::in(Setting::COLOR_SCHEMES)],
             'history_retention_days' => ['nullable', 'integer', 'in:0,7,30,90,365'],
             'language_display' => ['nullable', 'in:code,flag'],
             'language_flags' => ['nullable', 'json', 'max:500', function (string $attribute, mixed $value, Closure $fail) {

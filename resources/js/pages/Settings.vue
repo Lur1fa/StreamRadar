@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { Radio, RefreshCw, Filter, MessageSquare, MonitorPlay, X, Plus, Bell, Eye } from '@/icons';
+import { Radio, RefreshCw, Filter, MessageSquare, MonitorPlay, X, Plus, Bell, Palette } from '@/icons';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import LanguageSelect from '@/components/LanguageSelect.vue';
 import KeywordField from '@/components/KeywordField.vue';
@@ -16,6 +16,7 @@ import SettingsLayout from '@/components/settings/SettingsLayout.vue';
 import { useSettingsErrors } from '@/composables/useSettingsErrors';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useChipInput } from '@/composables/useChipInput';
+import { COLOR_SCHEMES, previewColorScheme, savedColorScheme } from '@/composables/useColorScheme';
 import { parseJson, requestErrorMessage } from '@/utils';
 import { dateLocale } from '@/utils/dateLocale';
 import { getJson, postJson } from '@/utils/getJson';
@@ -49,6 +50,7 @@ const stored = () => ({
     global_min_avg_viewers: value('global_min_avg_viewers'),
     global_languages: parseJson<string[]>(value('global_languages'), []),
     global_keywords: parseJson<TitleWord[]>(value('global_keywords'), []),
+    color_scheme: savedColorScheme.value,
     language_display: value('language_display') === 'flag' ? 'flag' : 'code',
     // Chosen flags, default ones left out.
     language_flags: parseJson<Record<string, string>>(value('language_flags'), {}),
@@ -62,6 +64,10 @@ const JSON_KEYS = ['global_languages', 'global_keywords', 'language_flags'];
 
 form.transform((data) => Object.fromEntries(Object.entries(data)
     .map(([key, entry]) => [key, JSON_KEYS.includes(key) ? JSON.stringify(entry) : entry])) as any);
+
+// The chosen color shows at once; leaving the page brings the saved one back.
+watch(() => form.color_scheme, previewColorScheme, { immediate: true });
+onBeforeUnmount(() => previewColorScheme());
 
 function chooseFlag(language: string, country: string) {
     const next = { ...form.language_flags };
@@ -95,7 +101,7 @@ function changePrefs<K extends keyof Prefs>(kind: K, patch: Partial<Prefs[K]>) {
 const FIELD_LABELS: Record<string, string> = {
     global_min_viewers: 'Min viewers', global_min_avg_viewers: 'Min average viewers',
     global_languages: 'Languages', global_keywords: 'Keywords',
-    language_display: 'Language display', language_flags: 'Flags',
+    color_scheme: 'Color', language_display: 'Language display', language_flags: 'Flags',
 };
 const { errorList, scrollToFirstError } = useSettingsErrors(() => form.errors, FIELD_LABELS);
 
@@ -161,7 +167,7 @@ function formatWhen(iso: string | null | undefined): string {
 const sections = [
     { id: 'streams', label: 'Your streams', icon: Radio },
     { id: 'filters', label: 'Filters', icon: Filter },
-    { id: 'display', label: 'Display', icon: Eye },
+    { id: 'display', label: 'Display', icon: Palette },
     { id: 'chat', label: 'Chat', icon: MessageSquare },
     { id: 'player', label: 'Player', icon: MonitorPlay },
     { id: 'notifications', label: 'Notifications', icon: Bell },
@@ -274,10 +280,23 @@ onMounted(loadSyncStatus);
         <!-- Display -->
         <div id="section-display" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
             <div class="flex items-center gap-2 mb-1">
-                <Eye class="w-5 h-5 text-purple-500" />
+                <Palette class="w-5 h-5 text-purple-500" />
                 <h2 class="text-lg font-bold text-gray-900 dark:text-white">Display</h2>
             </div>
-            <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">How stream cards and filter menus look for you.</p>
+            <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">How StreamRadar looks for you.</p>
+            <fieldset class="mb-5">
+                <legend class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-2">Color</legend>
+                <div class="flex flex-wrap gap-1">
+                    <label v-for="color in COLOR_SCHEMES" :key="color.value"
+                        class="flex w-14 flex-col items-center gap-1 py-1.5 text-xs text-gray-700 dark:text-zinc-300 rounded-lg cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-500 forced-colors:has-[:focus-visible]:ring-0">
+                        <input v-model="form.color_scheme" type="radio" name="color_scheme" :value="color.value" data-field="color_scheme" class="peer sr-only" />
+                        <!-- The clipped background leaves a gap inside the outline of the chosen color. -->
+                        <span class="size-12 rounded-[24px] border-4 border-transparent bg-clip-padding outline-2 outline-transparent forced-color-adjust-none transition-[border-radius] motion-reduce:transition-none peer-checked:rounded-2xl peer-checked:outline-primary forced-colors:peer-checked:outline-[HighlightText]"
+                            :style="{ backgroundColor: color.swatch }"></span>
+                        {{ color.label }}
+                    </label>
+                </div>
+            </fieldset>
             <fieldset>
                 <legend class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-2">Show a stream's language as</legend>
                 <div class="flex flex-wrap gap-2">

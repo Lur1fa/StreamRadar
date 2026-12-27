@@ -159,6 +159,14 @@ test('every relay location verifies upstream certificates, with up to three inte
         ->and(substr_count($template, 'proxy_ssl_verify_depth'))->toBe(1);
 });
 
+test('nginx reaches PHP-FPM through a socket that only its user can open', function () {
+    $pool = parse_ini_file(base_path('docker/php-fpm-pool.conf'), true, INI_SCANNER_RAW)['www'];
+
+    expect($pool['listen'])->toStartWith('/run/')
+        ->and($pool['listen.mode'])->toBe('0600')
+        ->and(file_get_contents(base_path('docker/nginx.conf.template')))->toContain("fastcgi_pass unix:{$pool['listen']};");
+});
+
 test('proxies only the Reverb WebSocket path, never the publish API', function () {
     $template = file_get_contents(base_path('docker/nginx.conf.template'));
 
@@ -193,7 +201,7 @@ test('refuses a REVERB_SERVER_PORT that the chat server cannot use', function (s
         ->assertExitCode(1);
 
     expect(file_exists($dir.'/out.conf'))->toBeFalse();
-})->with(['chat', '8081; evil', '+8081', '0', '70000', '80', '9000']);
+})->with(['chat', '8081; evil', '+8081', '0', '70000', '80']);
 
 test('the WebSocket only accepts pages of this site', function (string $origin, string $host, bool $refused) {
     config(['app.url' => 'https://radar.example.test:8443']);

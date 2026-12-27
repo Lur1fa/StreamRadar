@@ -10,8 +10,8 @@ class RenderNginxConfigCommand extends Command
 
     protected $description = 'Render the nginx site template with the relay secret, resolver, user agent, APP_URL host and chat port';
 
-    /** nginx and PHP-FPM. On port 80, nginx would pass chat connections to itself, without end. */
-    private const USED_PORTS = [80, 9000];
+    /** nginx's own port. It would pass chat connections to itself, without end. */
+    private const NGINX_PORT = 80;
 
     public function handle(): int
     {
@@ -40,8 +40,8 @@ class RenderNginxConfigCommand extends Command
 
         $reverbPort = (string) config('reverb.servers.reverb.port');
         $validPort = filter_var($reverbPort, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]);
-        if ((string) $validPort !== $reverbPort || in_array($validPort, self::USED_PORTS, true)) {
-            $this->error('REVERB_SERVER_PORT must be a port number from 1 to 65535, but not 80 or 9000, which nginx and PHP use.');
+        if ((string) $validPort !== $reverbPort || $validPort === self::NGINX_PORT) {
+            $this->error('REVERB_SERVER_PORT must be a port number from 1 to 65535, but not 80, which nginx uses.');
 
             return self::FAILURE;
         }

@@ -198,9 +198,11 @@ test('a click beside an open menu, or a double click in it, leaves the video alo
         await expect(menu).toBeVisible();
         await picture.click(beside);
         await expect(menu).toHaveCount(0);
+        await expect(pause).toBeVisible();
         await button.click();
         await picture.dblclick(beside);
         await expect(menu).toHaveCount(0);
+        await expect(pause).toBeVisible();
     }
     await openSettings(page, 'Playback speed');
     await page.getByRole('menuitemradio', { name: '1.5×' }).dblclick();

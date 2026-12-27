@@ -1,5 +1,6 @@
 import '../css/app.css';
 import 'floating-vue/dist/style.css';
+import '@fontsource-variable/google-sans-flex/rond.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';

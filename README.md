@@ -49,7 +49,7 @@ By default only the machine itself can open the app. For other devices, HTTPS an
 
 ## What it does
 
-This page and the documentation describe `main`, which may be ahead of the latest release. For that release, see [the documentation of 2.1.2](https://github.com/Lur1fa/StreamRadar/tree/2.1.2#readme).
+This page and the documentation describe `main`, which may be ahead of the latest release. For that release, see [the documentation of 2.2.0](https://github.com/Lur1fa/StreamRadar/tree/2.2.0#readme).
 
 ### Follow categories and channels
 

@@ -47,7 +47,7 @@ const stored = () => ({
 const form = useForm(stored());
 useLeaveGuard(computed(() => form.isDirty));
 
-/** Show the stored values again, after an import changed them. */
+/** Show the stored values again, after a save or an import changed them. */
 function reloadForm() {
     form.defaults(stored());
     form.reset();
@@ -74,6 +74,8 @@ const { errorList, scrollToFirstError } = useSettingsErrors(() => form.errors, F
 function saveSettings() {
     form.put('/settings', {
         preserveScroll: true,
+        // The secrets are saved: neither send them again nor bring them back with Discard.
+        onSuccess: reloadForm,
         onError: () => { scrollToFirstError(); },
     });
 }

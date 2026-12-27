@@ -58,3 +58,20 @@ for (const path of ['/following/categories', '/alerts', '/blacklist', '/history'
         expect(small).toEqual([]);
     });
 }
+
+test('a saved password leaves its field, and a removed one is removed only once', async ({ page }) => {
+    await page.goto('/settings/admin');
+    const password = page.getByLabel('SMTP password');
+    const save = page.getByRole('button', { name: /^Sav/ });
+
+    await password.fill('made-up');
+    await save.click();
+    await expect(save).toBeHidden();
+    await expect(password).toHaveValue('');
+
+    await page.getByRole('button', { name: 'remove', exact: true }).click();
+    await expect(page.getByText('Will be removed on save')).toBeVisible();
+    await save.click();
+    await expect(save).toBeHidden();
+    await expect(page.getByText('Will be removed on save')).toBeHidden();
+});

@@ -41,7 +41,7 @@ Open <http://localhost:8080>, paste the token and create your administrator acco
 Then follow something:
 
 1. Go to **Following → Categories**, click **Follow a category** and type a name. Its live streams appear right away.
-2. To be told about new ones, add a destination under **Settings → Notifications**, then create a rule under **Alerts** in the account menu.
+2. To be told about new ones, add a destination under **Settings → Notifications**, then create a rule under **Alerts**.
 
 Your data is in `./database`. Back it up together with the `APP_KEY` in `.env`: without the key, stored passwords and tokens can't be read.
 

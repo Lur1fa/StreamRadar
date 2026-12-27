@@ -113,3 +113,30 @@ test('what is typed while the settings are being saved stays, and stays unsaved'
         await expect(page.getByRole('button', { name: /^Sav/ })).toBeHidden();
     }
 });
+
+test('in a low window the bars do not hide the field with the focus', async ({ page }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.goto('/settings');
+    // Refused by the server: too high.
+    await page.getByLabel('Min viewers', { exact: true }).fill('99999999999');
+    await page.getByLabel('Min average viewers TwitchTracker', { exact: true }).fill('99999999999');
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.getByText('2 fields need attention')).toBeVisible();
+
+    const hidden: string[] = [];
+    for (let i = 0; i < 40; i++) {
+        await page.keyboard.press('Tab');
+        const found = await page.evaluate(() => {
+            const el = document.activeElement as HTMLElement;
+            if (el.closest('nav, header, .fixed') || !el.closest('main')) return null;
+            const { left, top, width, height } = el.getBoundingClientRect();
+            const seen = [0.1, 0.5, 0.9].some((part) => {
+                const at = document.elementFromPoint(left + Math.min(width / 2, 40), top + height * part);
+                return !!at && (el.contains(at) || at.contains(el) || !!el.closest('label')?.contains(at));
+            });
+            return seen ? null : el.outerHTML.slice(0, 120);
+        });
+        if (found) hidden.push(found);
+    }
+    expect(hidden).toEqual([]);
+});

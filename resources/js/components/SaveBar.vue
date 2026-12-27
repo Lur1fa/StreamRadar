@@ -59,7 +59,8 @@ const discard = () => closeForm(true, async () => {
             <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-end gap-3">
                 <div v-if="errors.length" role="alert" class="min-w-0 grow basis-full text-sm text-error sm:basis-0">
                     <button type="button" @click="emit('showError')" class="font-medium hover:underline">Not saved: {{ errors.length === 1 ? 'one field needs attention' : `${errors.length} fields need attention` }}</button>
-                    <ul class="text-xs mt-0.5">
+                    <!-- The texts are below the fields too, and a low window has no room for them here. -->
+                    <ul class="text-xs mt-0.5 short:max-sm:sr-only">
                         <li v-for="e in errors" :key="e.key" class="truncate"><span class="font-medium">{{ e.label }}:</span> {{ e.message }}</li>
                     </ul>
                 </div>

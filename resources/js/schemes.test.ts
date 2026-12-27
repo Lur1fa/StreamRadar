@@ -5,12 +5,12 @@ import { contrast, DARK_BACKGROUND, LIGHT_BACKGROUND, readableColor, TEXT_CONTRA
 
 type Roles = Record<string, string>;
 
-const COLORS = ['violet', 'blue', 'teal', 'coral'];
 /** The same in every color, so only violet's blocks define them. */
 const SHARED = ['live', 'on-live', 'ok', 'warn'];
 const SURFACES = ['surface', 'surface-container-lowest', 'surface-container-low', 'surface-container', 'surface-container-high', 'surface-container-highest'];
 
 const css = readFileSync(new URL('../css/schemes.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const COLORS = [...css.matchAll(/^\[data-color='(\w+)'\] \{/gm)].map((match) => match[1]);
 const blocks = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selectors, body]) => ({
     selectors: selectors.split(',').map((s) => s.trim()),
     roles: Object.fromEntries([...body.matchAll(/--md-([\w-]+):\s*([^;]+);/g)].map(([, role, value]) => [role, value.trim()])) as Roles,

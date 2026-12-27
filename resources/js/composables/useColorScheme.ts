@@ -24,10 +24,6 @@ const preview = ref<ColorScheme>();
 /** The saved color of the signed-in account, violet for anyone else. */
 export const savedColorScheme = readonly(saved);
 
-export function showColorScheme(color: ColorScheme = 'violet') {
-    document.documentElement.dataset.color = color;
-}
-
 /** Shows this color instead of the saved one until called without one. */
 export function previewColorScheme(color?: ColorScheme) {
     preview.value = color;
@@ -35,5 +31,7 @@ export function previewColorScheme(color?: ColorScheme) {
 
 /** For the layouts: keeps the previewed or else the saved color on the page. */
 export function useColorScheme(): void {
-    watch(() => preview.value ?? saved.value, showColorScheme, { immediate: true });
+    watch(() => preview.value ?? saved.value, (color) => {
+        document.documentElement.dataset.color = color;
+    }, { immediate: true });
 }

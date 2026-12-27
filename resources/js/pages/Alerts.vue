@@ -2,6 +2,7 @@
 import { ref, computed, nextTick, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Plus, Bell, Bookmark } from '@/icons';
+import PageHeader from '@/components/PageHeader.vue';
 import TabRow from '@/components/TabRow.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -189,12 +190,11 @@ const formProps = computed(() => ({
 <template>
     <Head title="Alerts" />
 
-    <div class="flex items-center justify-between gap-3">
-        <h1 class="text-lg font-semibold text-gray-900 dark:text-white">Alerts</h1>
+    <PageHeader title="Alerts">
         <button type="button" data-new class="btn btn-filled" @click="tab === 'rules' ? closeForm(unsavedEdit, () => openForm()) : editingPreset !== 'new' && closeForm(unsavedPreset, () => editPreset(null))">
             <Plus class="h-5 w-5" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
         </button>
-    </div>
+    </PageHeader>
     <TabRow label="Alerts" :tabs="tabs" same-page class="mt-3 mb-5" />
 
     <div>

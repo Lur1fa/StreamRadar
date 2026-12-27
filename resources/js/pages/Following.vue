@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Bell, LayoutGrid, Loader2, Plus, UserPlus, Users } from '@/icons';
+import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';
@@ -58,7 +59,7 @@ const firstSteps = [
     <Head :title="props.tab === 'channels' ? 'Following: Channels' : 'Following: Live'" />
 
     <div class="space-y-6">
-        <h1 class="text-lg font-semibold text-gray-900 dark:text-white">Following</h1>
+        <PageHeader title="Following" />
 
         <FollowingTabs />
 

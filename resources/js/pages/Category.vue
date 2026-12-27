@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import type { RequestPayload } from '@inertiajs/core';
 import { Eye, Users, ExternalLink, SlidersHorizontal, Pause, Video } from '@/icons';
+import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowButton from '@/components/FollowButton.vue';
@@ -193,7 +194,7 @@ function retry() {
         <header v-if="category" class="flex flex-wrap items-center gap-4">
             <SmartImage :src="sizedImage(category.box_art_url, 144, 192)" kind="category" :alt="category.name" class="w-16 h-[5.333rem] rounded-lg object-cover shrink-0" />
             <div class="min-w-0 flex-1 basis-48">
-                <h1 class="text-lg font-semibold text-gray-900 dark:text-white break-words">{{ category.name }}</h1>
+                <h1 class="type-headline text-on-surface wrap-anywhere">{{ category.name }}</h1>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-zinc-400">
                     <span v-if="category.viewers !== null" class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ countLabel(category.viewers, 'viewer') }}</span>
                     <span v-if="category.followers !== null" class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ countLabel(category.followers, 'follower') }}</span>
@@ -216,7 +217,7 @@ function retry() {
             </button>
         </header>
 
-        <h1 v-else class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{ categoryName || 'Category' }}</h1>
+        <PageHeader v-else :title="categoryName || 'Category'" />
 
         <!-- Only hidden on the other tabs, so what was typed is there on the way back. -->
         <section v-if="followed && filtersOpen" v-show="tab === 'streams'" id="category-filters" ref="filtersPanel" tabindex="-1" aria-label="Category filters" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none" @keydown.esc.stop="filtersForm?.requestClose()">

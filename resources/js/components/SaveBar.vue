@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useElementHeight } from '@/composables/useElementHeight';
-import { bottomBar } from '@/composables/usePlayerHost';
+import { navBarHeight, saveBarHeight } from '@/composables/usePlayerHost';
 
 /** Slides in at the bottom while a page has settings that are not saved. */
 withDefaults(defineProps<{
@@ -14,19 +14,16 @@ const emit = defineEmits<{ save: []; /** Back to what is saved. */ discard: []; 
 
 const bar = ref<HTMLElement | null>(null);
 // The miniplayer moves up while the bar shows.
-useElementHeight(bar, bottomBar);
+useElementHeight(bar, saveBarHeight);
 
-const setScrollRoom = (height: number) => document.documentElement.style.setProperty('--bottom-bar', `${height}px`);
-watch(bottomBar, (height) => {
-    setScrollRoom(height);
-    // The bar appears while someone types: keep their field above it.
+// The bar appears while someone types: keep their field above it, once AppLayout has set the room to scroll.
+watch(saveBarHeight, (height) => {
     if (height) document.activeElement?.scrollIntoView({ block: 'nearest' });
-});
-onBeforeUnmount(() => setScrollRoom(0));
+}, { flush: 'post' });
 </script>
 
 <template>
-    <div aria-hidden="true" :style="{ height: `${bottomBar}px` }"></div>
+    <div aria-hidden="true" :style="{ height: `${saveBarHeight}px` }"></div>
     <Transition
         enter-active-class="transition ease-out duration-200"
         enter-from-class="translate-y-full opacity-0"
@@ -35,7 +32,8 @@ onBeforeUnmount(() => setScrollRoom(0));
         leave-from-class="translate-y-0 opacity-100"
         leave-to-class="translate-y-full opacity-0"
     >
-        <div v-if="show" ref="bar" class="fixed bottom-0 left-0 right-0 z-30 border-t border-outline-variant bg-surface-container py-3 px-4" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px))">
+        <div v-if="show" ref="bar" class="fixed right-0 left-0 z-30 border-t border-outline-variant bg-surface-container px-4 py-3 sm:left-22"
+            :style="navBarHeight ? { bottom: `${navBarHeight}px` } : { bottom: 0, paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }">
             <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-end gap-3">
                 <div v-if="errors.length" role="alert" class="min-w-0 grow basis-full text-sm text-error sm:basis-0">
                     <button type="button" @click="emit('showError')" class="font-medium hover:underline">Not saved: {{ errors.length === 1 ? 'one field needs attention' : `${errors.length} fields need attention` }}</button>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Users as UsersIcon, Plus, Trash2, ShieldCheck, Ban, KeyRound, X } from '@/icons';
+import { Plus, Trash2, ShieldCheck, Ban, KeyRound, X } from '@/icons';
 import AppLayout from '@/layouts/AppLayout.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import FieldError from '@/components/FieldError.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import { useAuth } from '@/composables/useAuth';
@@ -81,18 +82,13 @@ async function remove(u: AuthUser) {
     <Head title="Users" />
 
     <div class="max-w-4xl">
-        <div class="flex items-center justify-between mb-6">
-            <div class="flex items-center gap-2">
-                <UsersIcon class="w-5 h-5 text-purple-500" />
-                <h1 class="text-lg font-semibold text-gray-900 dark:text-white">Users</h1>
-                <span class="text-xs text-gray-500 dark:text-zinc-400">{{ users.length }}</span>
-            </div>
+        <PageHeader title="Users" class="mb-6">
             <button @click="showForm ? closeForm(unsavedUser, closeNew) : (showForm = true)"
                 class="btn btn-filled">
                 <Plus v-if="!showForm" class="h-5 w-5" /><X v-else class="h-5 w-5" />
                 {{ showForm ? 'Cancel' : 'New user' }}
             </button>
-        </div>
+        </PageHeader>
 
         <form v-if="showForm" @submit.prevent="submit" class="mb-6 bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

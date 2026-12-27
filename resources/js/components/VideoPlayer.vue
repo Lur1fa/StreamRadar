@@ -694,7 +694,7 @@ let menuPress = false;
 function notePress(e: PointerEvent) {
     menuPress = menu.value !== null || (menuPress && e.timeStamp - lastPress < DOUBLE_CLICK_MS);
     lastPress = e.timeStamp;
-    onPointerDown(e);
+    onPointerDown(e, controlsShown.value);
 }
 
 function applyVolume() {

@@ -77,6 +77,24 @@ test('a settings menu that goes on ends in the middle of an entry', async ({ pag
     }
 });
 
+test.describe('on a touch screen', () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+    test('a tap on a button counts after a menu was open for a while', async ({ page }) => {
+        await new FakeRecording().serve(page);
+        await page.goto('/?video=0');
+        await expectPlaying(page);
+        await page.locator('video').tap({ position: { x: 40, y: 40 } });
+        await page.getByRole('button', { name: 'Settings' }).tap();
+        await page.waitForTimeout(4000); // longer than the controls stay after a tap
+
+        await page.getByRole('button', { name: 'Pause' }).tap();
+
+        await expect(page.getByRole('menu')).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    });
+});
+
 test('a quality menu with very large text shows at least a whole entry', async ({ page }) => {
     const recording = new FakeRecording();
     recording.qualities = TEN_ENTRIES;

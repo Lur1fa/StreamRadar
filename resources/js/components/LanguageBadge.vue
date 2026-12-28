@@ -59,6 +59,6 @@ const label = computed(() => languageName(props.code.toLowerCase()));
     <abbr
         v-else
         :title="label"
-        class="inline-block shrink-0 px-1 no-underline text-[10px] font-semibold leading-[14px] uppercase rounded-[3px] ring-1 ring-inset ring-outline text-on-surface-variant"
+        class="inline-block shrink-0 px-1 no-underline text-xs font-semibold uppercase rounded-[3px] ring-1 ring-inset ring-outline text-on-surface-variant"
     >{{ code }}</abbr>
 </template>

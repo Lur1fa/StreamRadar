@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import type { RequestPayload } from '@inertiajs/core';
 import { Eye, Users, ExternalLink, SlidersHorizontal, Pause, Video } from '@/icons';
@@ -179,18 +179,27 @@ async function openFilters() {
     filtersPanel.value?.querySelector<HTMLElement>('input, select')?.focus();
 }
 
-// From the bottom it covers the page, so the keyboard stays in it.
+// From the bottom it covers the page, so the keyboard stays in it. As wide as the `lg:` classes below.
 const wide = useMediaQuery('(width >= 64rem)');
 const asSheet = computed(() => filtersOpen.value && !!props.followed && props.tab === 'streams' && !wide.value);
+const fieldInUse = () => (filtersPanel.value?.contains(document.activeElement) ? document.activeElement as HTMLElement : null);
+// When the window gets wide, useModalFocus gives the focus to the button that opened the sheet. This takes it back.
+watch(wide, async () => {
+    const field = fieldInUse();
+    await nextTick();
+    field?.focus();
+});
 useModalFocus(() => asSheet.value, {
     panel: filtersPanel,
-    initialFocus: () => filtersPanel.value?.querySelector<HTMLElement>('input, select'),
+    // A field that has the focus already keeps it when the window gets narrow.
+    initialFocus: () => fieldInUse() ?? filtersPanel.value?.querySelector<HTMLElement>('input, select'),
     onEscape: () => filtersForm.value?.requestClose(),
 });
 
 const filtersButton = ref<HTMLButtonElement | null>(null);
-function closeFilters() {
+async function closeFilters() {
     filtersOpen.value = false;
+    await nextTick();
     filtersButton.value?.focus();
 }
 
@@ -234,6 +243,32 @@ function retry() {
         <TabRow label="Category sections" :tabs="tabs" same-page />
 
         <div class="lg:flex lg:items-start lg:gap-4">
+            <template v-if="followed && filtersOpen">
+                <div v-if="asSheet" class="fixed inset-0 z-45 bg-black/40 backdrop-blur-sm" @click="filtersForm?.requestClose()"></div>
+                <!-- Beside the list, or from the bottom of a small window. Only hidden on the other tab, so what was typed is there on the way back. -->
+                <div
+                    v-show="tab === 'streams'"
+                    id="category-filters"
+                    ref="filtersPanel"
+                    tabindex="-1"
+                    :role="asSheet ? 'dialog' : 'complementary'"
+                    :aria-modal="asSheet || undefined"
+                    aria-label="Category filters"
+                    class="bg-surface-container-low px-6 pt-4 pb-6 outline-none lg:order-last lg:w-90 lg:shrink-0 lg:rounded-3xl max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-45 max-lg:max-h-[80dvh] max-lg:overflow-y-auto max-lg:rounded-t-[1.75rem] max-lg:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] max-lg:shadow-3"
+                    @keydown.esc.stop="asSheet || filtersForm?.requestClose()"
+                >
+                    <CategoryFilters
+                        ref="filtersForm"
+                        class="mx-auto max-w-xl"
+                        :category="followed"
+                        :tag-filters="tagFilters ?? []"
+                        :global-filters="globalFilters ?? null"
+                        :available-tags="availableTags ?? []"
+                        @saved="closeFilters"
+                        @cancel="closeFilters"
+                    />
+                </div>
+            </template>
             <div class="min-w-0 flex-1 space-y-4">
                 <div v-if="followed && tab === 'streams'" role="group" aria-label="Streams to show" class="segments">
                     <Link
@@ -317,33 +352,6 @@ function retry() {
                     <LoadMore :loading="loading" :failed="failed" :done="done" @more="loadMore" />
                 </template>
             </div>
-
-            <template v-if="followed && filtersOpen">
-                <div v-if="asSheet" class="fixed inset-0 z-45 bg-black/40" @click="filtersForm?.requestClose()"></div>
-                <!-- Beside the list, or from the bottom of a small window. Only hidden on the other tab, so what was typed is there on the way back. -->
-                <aside
-                    v-show="tab === 'streams'"
-                    id="category-filters"
-                    ref="filtersPanel"
-                    tabindex="-1"
-                    :role="asSheet ? 'dialog' : undefined"
-                    :aria-modal="asSheet || undefined"
-                    aria-label="Category filters"
-                    class="bg-surface-container-low px-6 pt-4 pb-6 outline-none lg:w-90 lg:shrink-0 lg:rounded-3xl max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-45 max-lg:max-h-[80dvh] max-lg:overflow-y-auto max-lg:rounded-t-[1.75rem] max-lg:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] max-lg:shadow-3"
-                    @keydown.esc.stop="asSheet || filtersForm?.requestClose()"
-                >
-                    <CategoryFilters
-                        ref="filtersForm"
-                        class="mx-auto max-w-xl"
-                        :category="followed"
-                        :tag-filters="tagFilters ?? []"
-                        :global-filters="globalFilters ?? null"
-                        :available-tags="availableTags ?? []"
-                        @saved="closeFilters"
-                        @cancel="closeFilters"
-                    />
-                </aside>
-            </template>
         </div>
     </div>
 </template>

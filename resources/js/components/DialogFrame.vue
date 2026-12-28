@@ -17,7 +17,7 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>();
 
 const panel = ref<HTMLElement | null>(null);
-useModalFocus(() => props.show, { panel, initialFocus: () => props.initialFocus(), onEscape: () => emit('close') });
+useModalFocus(() => props.show, { panel, initialFocus: () => props.initialFocus(), onEscape: () => emit('close'), above: props.above });
 </script>
 
 <template>

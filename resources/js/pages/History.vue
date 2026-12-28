@@ -107,7 +107,7 @@ const types = Object.keys(typeConfig);
             <input :value="searchInput" @input="onSearch" autocomplete="off" type="text" placeholder="Search history…" aria-label="Search history"
                 class="field w-full pl-9" />
         </div>
-        <div class="flex gap-1 flex-wrap">
+        <div class="flex gap-2 flex-wrap">
             <button type="button" :aria-pressed="!filters.type" @click="filterByType(null)"
                 :class="['chip state-layer', !filters.type ? 'chip-on' : '']">
                 All

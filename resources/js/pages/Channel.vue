@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch, type Ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, Clock, ExternalLink, Users } from '@/icons';
 import EmptyState from '@/components/EmptyState.vue';
@@ -178,8 +178,12 @@ const clipList = usePagedList<ClipItem>(
     (cursor) => fetchPage('clips', new URLSearchParams({ cursor, ...(props.clipFilters ?? {}) })),
 );
 
+// Choices the server hasn't answered yet, sent along with the next one.
+let pending: Record<string, string> = {};
+onBeforeUnmount(router.on('finish', ({ detail: { visit } }) => { if (!visit.interrupted && !visit.async) pending = {}; }));
 function setFilters(query: Record<string, string>) {
-    router.get(channelUrl(props.channel.login), { tab: props.tab, ...query } as RequestPayload, { replace: true, preserveScroll: true, preserveState: true });
+    pending = { ...pending, ...query };
+    router.get(channelUrl(props.channel.login), { tab: props.tab, ...(props.tab === 'videos' ? props.videoFilters : {}), ...pending } as RequestPayload, { replace: true, preserveScroll: true, preserveState: true });
 }
 
 function retry() {
@@ -341,10 +345,10 @@ function removeFromBlacklist() {
         <ChannelSchedule v-else-if="tab === 'schedule'" :segments="about === undefined ? undefined : (about?.schedule ?? null)" :name="channel.display_name" @retry="reloadAbout" />
 
         <template v-else>
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-4">
                 <template v-if="tab === 'videos' && videoFilters">
-                    <ChoiceChips label="Video type" :model-value="videoFilters.type" :options="videoTypes" @update:model-value="setFilters({ type: $event, sort: videoFilters.sort })" />
-                    <ChoiceChips label="Sort videos" :model-value="videoFilters.sort" :options="videoSorts" @update:model-value="setFilters({ type: videoFilters.type, sort: $event })" />
+                    <ChoiceChips label="Video type" :model-value="videoFilters.type" :options="videoTypes" @update:model-value="setFilters({ type: $event })" />
+                    <ChoiceChips label="Sort videos" :model-value="videoFilters.sort" :options="videoSorts" @update:model-value="setFilters({ sort: $event })" />
                 </template>
                 <ChoiceChips v-else-if="tab === 'clips' && clipFilters" label="Clip period" :model-value="clipFilters.period" :options="clipPeriods" @update:model-value="setFilters({ period: $event })" />
             </div>

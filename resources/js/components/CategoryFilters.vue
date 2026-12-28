@@ -28,7 +28,7 @@ const props = defineProps<{
     category: CategorySettings;
     tagFilters: TagFilter[];
     globalFilters: GlobalFilters | null;
-    /** Every tag used by any of the account's followed categories: the `tag:X` choices of the "Filters:" source. */
+    /** Every tag used by any of the account's followed categories: the `tag:X` choices of the filter source. */
     availableTags: string[];
 }>();
 
@@ -133,14 +133,15 @@ const link = 'font-medium text-primary hover:underline';
         </div>
 
         <template v-if="editForm.filter_source === 'custom'">
-            <div class="grid grid-cols-2 gap-3 *:flex *:flex-col">
+            <!-- Labels, fields and errors in shared rows, so both fields stay side by side. -->
+            <div class="grid grid-cols-2 gap-x-3 *:row-span-3 *:grid *:grid-rows-subgrid">
                 <div>
-                    <label :for="`${uid}-minv`" :class="[label, 'grow']">Min viewers</label>
+                    <label :for="`${uid}-minv`" :class="[label, 'self-end']">Min viewers</label>
                     <input :id="`${uid}-minv`" v-model.number="editForm.min_viewers" :aria-invalid="!!err('min_viewers')" :aria-describedby="`${uid}-min_viewers-error`" autocomplete="off" type="number" min="0" placeholder="0" class="field w-full" />
                     <FieldError :id="`${uid}-min_viewers-error`" :message="err('min_viewers')" />
                 </div>
                 <div>
-                    <label :for="`${uid}-mina`" :class="[label, 'grow']">Min average <span class="text-xs">TwitchTracker</span></label>
+                    <label :for="`${uid}-mina`" :class="[label, 'self-end']">Min average <span class="text-xs">TwitchTracker</span></label>
                     <input :id="`${uid}-mina`" v-model.number="editForm.min_avg_viewers" :aria-invalid="!!err('min_avg_viewers')" :aria-describedby="`${uid}-min_avg_viewers-error`" autocomplete="off" type="number" min="0" placeholder="0" class="field w-full" />
                     <FieldError :id="`${uid}-min_avg_viewers-error`" :message="err('min_avg_viewers')" />
                 </div>

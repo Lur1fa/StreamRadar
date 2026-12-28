@@ -54,9 +54,13 @@ test('the tabs of Following stay in one row on a phone, with the open one in sig
     const tops = await tabs.evaluateAll((all) => all.map((tab) => tab.getBoundingClientRect().top));
     expect(new Set(tops).size).toBe(1);
     await expect(tabs.last()).not.toBeInViewport({ ratio: 1 });
+    // How far the row fades out on the left and on the right, where more tabs follow.
+    const fades = () => row.evaluate((el) => ['--fade-left', '--fade-right'].map((edge) => parseFloat(getComputedStyle(el).getPropertyValue(edge)) > 0));
+    expect(await fades()).toEqual([false, true]);
 
     await page.goto('/following/channels');
     await expect(tabs.last()).toHaveAttribute('aria-current', 'page');
     await expect(tabs.last()).toBeInViewport({ ratio: 1 });
+    expect(await fades()).toEqual([true, false]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });

@@ -23,7 +23,7 @@ watch(() => props.tabs.findIndex((tab) => tab.active), async () => {
 </script>
 
 <template>
-    <nav :aria-label="label" ref="row" class="relative flex overflow-x-auto scrollbar-hide border-b border-outline-variant">
+    <nav :aria-label="label" ref="row" class="relative flex overflow-x-auto scrollbar-hide fade-edges border-b border-outline-variant">
         <Link
             v-for="tab in tabs"
             :key="tab.href"

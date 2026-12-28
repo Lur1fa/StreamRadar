@@ -28,7 +28,7 @@ useModalFocus(() => props.show, { panel, initialFocus: () => props.initialFocus(
             <div v-if="show" :class="['fixed inset-0 flex justify-center', full ? 'sm:p-4' : 'p-4', above ? 'z-60' : 'z-50', top ? 'items-start pt-24' : 'items-center']">
                 <div class="absolute inset-0 bg-black/32" @click="emit('close')" />
                 <div ref="panel" role="dialog" aria-modal="true" :aria-labelledby="labelledby" :aria-describedby="describedby" v-bind="$attrs"
-                    :class="['relative max-h-full w-full overflow-y-auto rounded-[1.75rem] bg-surface-container-high text-on-surface shadow-3', full && 'max-sm:h-full max-sm:rounded-none max-sm:bg-surface max-sm:pb-[env(safe-area-inset-bottom,0px)]']">
+                    :class="['relative max-h-full w-full overflow-y-auto rounded-[1.75rem] bg-surface-container-high text-on-surface shadow-3', full && 'max-sm:h-full max-sm:scroll-pt-16 max-sm:rounded-none max-sm:bg-surface max-sm:pb-[env(safe-area-inset-bottom,0px)]']">
                     <slot />
                 </div>
             </div>

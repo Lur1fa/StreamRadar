@@ -231,3 +231,19 @@ test('with text at 200% the form of a webhook fits into its dialog on a phone', 
     const add = (await dialog.getByRole('button', { name: 'Add header' }).boundingBox())!;
     expect(add.x + add.width).toBeLessThanOrEqual(390 - 32);
 });
+
+test('the form of a destination keeps the focus on a phone, and gives it to a refused field', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 500 });
+    await page.goto('/settings#section-notifications');
+    await page.getByRole('button', { name: 'Add destination' }).click();
+    const dialog = page.getByRole('dialog');
+    const close = dialog.getByRole('button', { name: 'Close' });
+    await close.focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(dialog.locator('form :focus')).toHaveCount(1);
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dialog.locator('[aria-invalid=true]').first()).toBeFocused();
+});

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
+import { ref, reactive, computed, watch, nextTick } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { AlertCircle, Plus, Send, Pencil, Trash2, X, WandSparkles } from '@/icons';
 import FormDialog from '@/components/FormDialog.vue';
@@ -42,6 +42,7 @@ function defaultConfig(type: DestinationType): Record<string, string> {
 type Row = { name: string; value: string; original: string | null };
 
 const showDialog = ref(false);
+const destinationForm = ref<HTMLFormElement | null>(null);
 const editing = ref<NotificationDestination | null>(null);
 const form = useForm({
     name: '',
@@ -160,7 +161,14 @@ const suggestedName = computed(() => {
 
 function submit() {
     if (!form.name.trim()) form.name = suggestedName.value;
-    const options = { preserveScroll: true, onSuccess: () => { showDialog.value = false; } };
+    const options = {
+        preserveScroll: true,
+        onSuccess: () => { showDialog.value = false; },
+        onError: async () => {
+            await nextTick();
+            destinationForm.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+        },
+    };
     if (editing.value) form.put(`/settings/destinations/${editing.value.id}`, options);
     else form.post('/settings/destinations', options);
 }
@@ -267,7 +275,7 @@ const smallButton = 'btn btn-tonal';
             <template #action>
                 <button type="submit" form="destination-form" :disabled="form.processing" class="btn btn-text ml-auto sm:hidden">Save</button>
             </template>
-            <form id="destination-form" novalidate @submit.prevent="submit">
+            <form id="destination-form" ref="destinationForm" novalidate @submit.prevent="submit">
                 <div class="space-y-5">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>

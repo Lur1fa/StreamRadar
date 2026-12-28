@@ -73,7 +73,7 @@ const empty = computed(() => props.about != null && props.about.description === 
                 <div class="h-3 w-1/2 rounded bg-surface-container-highest"></div>
             </div>
             <div class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))] animate-pulse" aria-hidden="true">
-                <div v-for="i in 3" :key="i" class="h-40 rounded-2xl bg-surface-container-highest"></div>
+                <div v-for="i in 3" :key="i" class="h-40 rounded-thumb bg-surface-container-highest"></div>
             </div>
         </div>
 
@@ -105,9 +105,9 @@ const empty = computed(() => props.about != null && props.about.description === 
                     <h3 v-if="panel.title" class="type-title break-words">{{ panel.title }}</h3>
                     <template v-if="panel.image_url">
                         <a v-if="panel.link_url" :href="panel.link_url" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true" class="block">
-                            <SmartImage :src="panel.image_url" kind="thumbnail" alt="" class="w-full h-auto rounded-2xl" />
+                            <SmartImage :src="panel.image_url" kind="thumbnail" alt="" class="w-full h-auto rounded-thumb" />
                         </a>
-                        <SmartImage v-else :src="panel.image_url" kind="thumbnail" :alt="panel.title ?? ''" class="w-full h-auto rounded-2xl" />
+                        <SmartImage v-else :src="panel.image_url" kind="thumbnail" :alt="panel.title ?? ''" class="w-full h-auto rounded-thumb" />
                     </template>
                     <p v-if="panel.description" class="text-sm text-on-surface-variant whitespace-pre-line break-words">{{ panel.description }}</p>
                     <a

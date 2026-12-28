@@ -70,7 +70,7 @@ const firstSteps = [
             <section v-if="followsNothing" aria-labelledby="first-steps" class="card p-6">
                 <h2 id="first-steps" class="type-section">Get started</h2>
                 <ol class="mt-4 grid gap-4 sm:grid-cols-3">
-                    <li v-for="step in firstSteps" :key="step.href" class="flex flex-col items-start gap-1 rounded-2xl bg-surface-container p-4">
+                    <li v-for="step in firstSteps" :key="step.href" class="flex flex-col items-start gap-1 rounded-card bg-surface-container p-4">
                         <component :is="step.icon" class="h-6 w-6 text-primary" aria-hidden="true" />
                         <Link :href="step.href" class="mt-1 text-sm font-medium text-primary hover:underline">{{ step.title }}</Link>
                         <p class="text-sm text-on-surface-variant">{{ step.text }}</p>

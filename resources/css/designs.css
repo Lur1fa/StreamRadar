@@ -22,7 +22,9 @@
     --md-enter-small: 500ms cubic-bezier(0.38, 1.21, 0.22, 1);
     --md-leave: 150ms cubic-bezier(0.31, 0.94, 0.34, 1);
 
-    --md-shape-card: 1.25rem;
+    --md-shape-card: 0.75rem;
+    /* The parts of a page that Material has no component for: player, chat and panels. */
+    --md-shape-panel: 1.25rem;
     --md-shape-thumb: 1.25rem;
     --md-shape-thumb-hover: 2rem;
     /* A list and its entries. */
@@ -72,6 +74,7 @@
     --md-leave: 200ms cubic-bezier(0.3, 0, 0.8, 0.15);
 
     --md-shape-card: 0.75rem;
+    --md-shape-panel: 0.75rem;
     --md-shape-thumb: 0.75rem;
     --md-shape-thumb-hover: 0.75rem;
     --md-shape-list: 0.75rem;
@@ -134,6 +137,7 @@
 /* As Tailwind classes: rounded-card, font-semibold, and every transition without a curve of its own. */
 @theme inline {
     --radius-card: var(--md-shape-card);
+    --radius-panel: var(--md-shape-panel);
     --radius-thumb: var(--md-shape-thumb);
     --radius-list: var(--md-shape-list);
     --radius-entry: var(--md-shape-entry);

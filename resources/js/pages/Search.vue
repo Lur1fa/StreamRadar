@@ -83,7 +83,7 @@ function retry() {
             <Link
                 v-if="exactChannel"
                 :href="channelUrl(exactChannel.login)"
-                class="flex items-center justify-between gap-2 state-layer rounded-2xl bg-secondary-container p-4 text-sm font-semibold text-on-secondary-container"
+                class="flex items-center justify-between gap-2 state-layer rounded-card bg-secondary-container p-4 text-sm font-semibold text-on-secondary-container"
             >
                 <span class="truncate">Go to channel {{ exactChannel.display_name }}</span>
                 <ArrowRight class="h-5 w-5 shrink-0" />

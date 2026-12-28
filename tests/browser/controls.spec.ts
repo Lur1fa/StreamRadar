@@ -55,7 +55,7 @@ test('Discard restores what was saved and empties what was half typed', async ({
     const discard = page.getByRole('main').locator('..').getByRole('button', { name: 'Discard' });
     await expect(discard).toBeHidden();
 
-    const phrase = page.getByRole('textbox', { name: /^New .* entry$/ }).first();
+    const phrase = page.getByRole('textbox', { name: /, new in Hide rules$/ }).first();
     await open('Chat');
     await phrase.fill('half');
     await open('Filters');

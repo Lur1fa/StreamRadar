@@ -199,7 +199,7 @@ test('an option changed during a save does not bring back what another device ha
 
 test('a chat rule that is typed but not added is not left without a question', async ({ page }) => {
     await page.goto('/settings#section-chat');
-    await page.getByRole('textbox', { name: /^New .* entry$/ }).first().fill('half');
+    await page.getByRole('textbox', { name: /, new in Hide rules$/ }).first().fill('half');
     await page.getByRole('link', { name: 'Browse' }).first().click();
     await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Stay' }).click();
     await expect(page).toHaveURL(/\/settings/);

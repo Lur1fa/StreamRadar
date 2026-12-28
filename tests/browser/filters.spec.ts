@@ -64,8 +64,17 @@ test('the filters of a category open beside the list, or from the bottom of a sm
     await expect(sheet).toHaveCount(0);
     await expect(open).toBeFocused();
 
-    await page.setViewportSize({ width: 390, height: 844 });
+    // The field in use keeps the focus when the window changes, and closing gives it to "Filters" from both forms.
     await open.click();
+    await tag.focus();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole('dialog', { name: 'Category filters' })).toBeVisible();
+    await expect(tag).toBeFocused();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.getByRole('dialog', { name: 'Category filters' })).toHaveCount(0);
+    await expect(tag).toBeFocused();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole('dialog', { name: 'Category filters' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
     await expect(open).toBeFocused();

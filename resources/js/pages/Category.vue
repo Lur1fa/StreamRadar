@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import type { RequestPayload } from '@inertiajs/core';
 import { Eye, Users, ExternalLink, SlidersHorizontal, Pause, Video } from '@/icons';
@@ -182,15 +182,24 @@ async function openFilters() {
 // From the bottom it covers the page, so the keyboard stays in it.
 const wide = useMediaQuery('(width >= 64rem)');
 const asSheet = computed(() => filtersOpen.value && !!props.followed && props.tab === 'streams' && !wide.value);
+const fieldInUse = () => (filtersPanel.value?.contains(document.activeElement) ? document.activeElement as HTMLElement : null);
+// When the window gets wide, too.
+watch(wide, async () => {
+    const field = fieldInUse();
+    await nextTick();
+    field?.focus();
+});
 useModalFocus(() => asSheet.value, {
     panel: filtersPanel,
-    initialFocus: () => filtersPanel.value?.querySelector<HTMLElement>('input, select'),
+    // A field that has the focus already keeps it when the window gets narrow.
+    initialFocus: () => fieldInUse() ?? filtersPanel.value?.querySelector<HTMLElement>('input, select'),
     onEscape: () => filtersForm.value?.requestClose(),
 });
 
 const filtersButton = ref<HTMLButtonElement | null>(null);
-function closeFilters() {
+async function closeFilters() {
     filtersOpen.value = false;
+    await nextTick();
     filtersButton.value?.focus();
 }
 

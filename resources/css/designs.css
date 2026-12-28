@@ -91,7 +91,7 @@
     --md-list-gap: 1px;
     --md-row-single: 3.5rem;
     --md-row: 4.5rem;
-    /* At least half of the largest button, so round. */
+    /* At least half of the largest button, so round. A button with other corners sets them itself. */
     --md-shape-pressed: 1.75rem;
     --md-shape-selected: 1.75rem;
     --md-shape-morph: 1.75rem;

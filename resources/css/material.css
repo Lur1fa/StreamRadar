@@ -485,6 +485,9 @@
     }
     @variant baseline {
         padding-inline-end: 1.25rem;
+        &:active {
+            border-radius: 1rem;
+        }
     }
 }
 

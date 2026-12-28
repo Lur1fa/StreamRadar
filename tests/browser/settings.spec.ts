@@ -91,6 +91,27 @@ test('a refused option in another section is shown, and what was typed stays', a
     await expect(page.getByLabel('Min viewers', { exact: true })).toHaveValue('5');
 });
 
+test('on a phone the row of sections does not cover a field that gets the focus', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await page.goto('/settings#section-chat');
+    // Opening the page scrolls to the section.
+    await page.waitForLoadState('networkidle');
+    await page.locator('#section-chat').getByRole('button').last().focus();
+    const covered: string[] = [];
+    for (let i = 0; i < 40; i++) {
+        await page.keyboard.press('Shift+Tab');
+        const found = await page.evaluate(() => {
+            const el = document.activeElement!;
+            if (!el.closest('main section')) return null;
+            const { x, y, width } = el.getBoundingClientRect();
+            const at = document.elementFromPoint(x + width / 2, y + 4);
+            return at && (el.contains(at) || at.contains(el)) ? null : `${el.textContent} at ${Math.round(y)} behind ${at?.outerHTML.slice(0, 120)}`;
+        });
+        if (found) covered.push(found);
+    }
+    expect(covered).toEqual([]);
+});
+
 test('saving sends only what was changed', async ({ page }) => {
     const sent: unknown[] = [];
     await page.route('**/settings', async (route) => {

@@ -142,6 +142,12 @@
 html {
     scroll-padding-block: 4rem calc(var(--bottom-bar, 0px) + 1rem);
 }
+/* On Settings, the row of sections is below the top bar. */
+@media (width < 64rem) and (height >= 500px) {
+    html:has(nav[data-sections]) {
+        scroll-padding-top: 8rem;
+    }
+}
 
 /* Borderless inputs and selects */
 input[type="text"],

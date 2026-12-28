@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { RefreshCw, X } from '@/icons';
 import FieldError from '@/components/FieldError.vue';
@@ -63,16 +63,24 @@ defineExpose({ requestClose });
 
 const err = (key: string) => errorFor(editForm.errors, key);
 
+const root = ref<HTMLElement | null>(null);
+/** The button just pressed is disabled while it saves, and the focus would stay on the next one. */
+async function focusRefused() {
+    await nextTick();
+    root.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+}
+
 function save() {
     // Also what was typed but not added yet.
     addTag();
     addLang();
     if (keywordField.value?.add() === false) return;
-    editForm.put(`/tracking/categories/${props.category.id}`, { preserveScroll: true, onSuccess: () => emit('saved') });
+    editForm.put(`/tracking/categories/${props.category.id}`, { preserveScroll: true, onSuccess: () => emit('saved'), onError: focusRefused });
 }
 
 const syncing = ref(false);
 function syncNow() {
+    if (syncing.value) return;
     syncing.value = true;
     router.post(`/tracking/categories/${props.category.id}/sync`, {}, { preserveScroll: true, onFinish: () => { syncing.value = false; } });
 }
@@ -97,7 +105,7 @@ const link = 'font-medium text-primary hover:underline';
 </script>
 
 <template>
-    <div class="flex flex-col gap-5 text-sm">
+    <div ref="root" class="flex flex-col gap-5 text-sm">
         <div class="flex items-center justify-between gap-2">
             <h2 class="type-section">Filters</h2>
             <button type="button" class="icon-btn -mr-2" aria-label="Close filters" @click="requestClose"><X class="h-5 w-5" aria-hidden="true" /></button>
@@ -175,7 +183,7 @@ const link = 'font-medium text-primary hover:underline';
         <div class="flex flex-wrap gap-2">
             <button type="button" :disabled="editForm.processing" class="btn btn-filled" @click="save">Save</button>
             <button type="button" class="btn btn-text" @click="requestClose">Cancel</button>
-            <button type="button" :disabled="syncing" class="btn btn-outlined ml-auto" @click="syncNow"><RefreshCw :class="['h-5 w-5', syncing && 'animate-spin']" aria-hidden="true" /> Sync now</button>
+            <button type="button" :aria-disabled="syncing" class="btn btn-outlined ml-auto" @click="syncNow"><RefreshCw :class="['h-5 w-5', syncing && 'animate-spin']" aria-hidden="true" /> Sync now</button>
         </div>
     </div>
 </template>

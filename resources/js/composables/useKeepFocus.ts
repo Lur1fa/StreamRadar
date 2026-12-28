@@ -27,7 +27,7 @@ export function useKeepFocus(root: Ref<HTMLElement | null>) {
 
     function restore() {
         if (at < 0 || window.location.pathname !== path || document.activeElement !== document.body) return;
-        nearest(order, at, (el) => el.isConnected && !el.matches(':disabled') && el.checkVisibility())?.focus({ preventScroll: true });
+        nearest(order, at, (el) => el.isConnected && !el.matches(':disabled') && el.tabIndex >= 0 && el.checkVisibility())?.focus({ preventScroll: true });
     }
 
     const offStart = router.on('start', () => { path = window.location.pathname; });

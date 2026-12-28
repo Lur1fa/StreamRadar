@@ -503,6 +503,15 @@ for (const [width, height, bar] of [[390, 844, 150], [836, 376, 72], [568, 320, 
     });
 }
 
+test('in a low window a message leaves the buttons of the player free', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await open(page, new FakeChannel(), '/?app&width=640&bar=0');
+    await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+    const message = (await page.getByRole('alert').boundingBox())!;
+    const controls = (await page.locator('[data-controls]').boundingBox())!;
+    expect(message.y + message.height).toBeLessThanOrEqual(controls.y);
+});
+
 test('the miniplayer says that the sleep timer ends and offers to keep playing', async ({ page }) => {
     await page.clock.install();
     await open(page, new FakeChannel(), '/?app=mini');

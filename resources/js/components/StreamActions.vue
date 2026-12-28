@@ -1,14 +1,10 @@
 <script setup lang="ts">
-import { computed, type Component } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
-import { ExternalLink, ShieldBan, UserMinus, UserPlus, Pin, PinOff } from '@/icons';
+import { router } from '@inertiajs/vue3';
+import { EllipsisVertical, Pin, PinOff, ShieldBan, UserMinus, UserPlus } from '@/icons';
 import { followChannel, unfollowChannel } from '@/composables/useFollow';
-import { channelUrl } from '@/utils';
+import { useMenu } from '@/composables/useMenu';
 
-/**
- * Pin, open, follow/unfollow and blacklist buttons of a stream. `labelled`
- * shows text buttons (card view); otherwise icons with tooltips and aria-labels (compact rows).
- */
+/** The menu of a stream: pin, follow or unfollow, block. */
 const props = defineProps<{
     login: string;
     name: string;
@@ -16,99 +12,25 @@ const props = defineProps<{
     /** Offers Pin; only the radar's lists keep pins. */
     pinnable?: boolean;
     isTrackedChannel?: boolean;
-    labelled?: boolean;
 }>();
 
-const emit = defineEmits<{
-    togglePin: [login: string];
-}>();
+const emit = defineEmits<{ togglePin: [login: string] }>();
 
-interface Action {
-    key: string;
-    icon: Component;
-    label: string;
-    tooltip: string;
-    href?: string;
-    /** An in-app page: an Inertia link instead of a new tab. */
-    inApp?: boolean;
-    run?: () => void;
-    /** Hover colour of the icon button. */
-    iconClass: string;
-    /** Colours of the labelled button. */
-    labelledClass: string;
-}
+const { open, up, root, button, panel, toggle, pick, onButtonKey, onPanelKey } = useMenu();
 
-const neutral = 'text-gray-500 hover:bg-gray-50 dark:text-zinc-400 dark:hover:bg-zinc-800';
-
-const actions = computed<Action[]>(() => [
-    ...(props.pinnable ? [{
-        key: 'pin',
-        icon: props.isPinned ? PinOff : Pin,
-        label: props.isPinned ? 'Unpin' : 'Pin',
-        tooltip: props.isPinned ? 'Unpin' : 'Pin',
-        run: () => emit('togglePin', props.login),
-        iconClass: 'hover:text-amber-600 dark:hover:text-amber-500',
-        labelledClass: props.isPinned ? 'text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/10' : neutral,
-    }] : []),
-    {
-        key: 'open',
-        icon: ExternalLink,
-        label: 'Watch',
-        tooltip: 'Watch here',
-        href: channelUrl(props.login),
-        inApp: true,
-        iconClass: 'hover:text-purple-500 dark:hover:text-purple-400',
-        labelledClass: 'text-purple-600 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-500/10',
-    },
-    ...(props.isTrackedChannel
-        ? [{
-            key: 'untrack',
-            icon: UserMinus,
-            label: 'Unfollow',
-            tooltip: 'Unfollow channel',
-            run: () => unfollowChannel(props.login, props.name),
-            iconClass: 'hover:text-red-500',
-            labelledClass: `${neutral} hover:text-red-600 dark:hover:text-red-400`,
-        }]
-        : [{
-            key: 'track',
-            icon: UserPlus,
-            label: 'Follow',
-            tooltip: 'Follow channel',
-            run: () => followChannel(props.login),
-            iconClass: 'hover:text-green-600 dark:hover:text-green-500',
-            labelledClass: `${neutral} hover:text-green-700 dark:hover:text-green-400`,
-        }, {
-            key: 'block',
-            icon: ShieldBan,
-            label: 'Block',
-            tooltip: 'Block',
-            run: () => router.post('/blacklist', { type: 'channel', value: props.login }, { preserveScroll: true }),
-            iconClass: 'hover:text-red-500',
-            labelledClass: `${neutral} hover:text-red-600 dark:hover:text-red-400`,
-        }]),
-]);
+const block = () => router.post('/blacklist', { type: 'channel', value: props.login }, { preserveScroll: true });
 </script>
 
 <template>
-    <div :class="['flex items-center gap-1 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-focus-visible:opacity-100', labelled && 'mt-2 pt-2 border-t border-gray-100/60 dark:border-zinc-800/60']">
-        <component
-            :is="action.inApp ? Link : action.href ? 'a' : 'button'"
-            v-for="action in actions"
-            :key="action.key"
-            :href="action.href"
-            :target="action.href && !action.inApp ? '_blank' : undefined"
-            :rel="action.href && !action.inApp ? 'noopener noreferrer' : undefined"
-            :type="action.href ? undefined : 'button'"
-            v-tooltip="labelled ? null : action.tooltip"
-            :aria-label="labelled ? `${action.label} ${name}` : `${action.tooltip} (${name})`"
-            :class="labelled
-                ? ['flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md transition-colors', action.labelledClass]
-                : ['p-1 text-gray-500 dark:text-zinc-400', action.iconClass]"
-            @click="action.run?.()"
-        >
-            <component :is="action.icon" aria-hidden="true" :class="labelled ? 'w-3.5 h-3.5' : 'w-4 h-4'" />
-            <template v-if="labelled">{{ action.label }}</template>
-        </component>
+    <div ref="root" class="relative shrink-0">
+        <button ref="button" type="button" class="icon-btn" :aria-label="`More actions for ${name}`" aria-haspopup="menu" :aria-expanded="open" @click="toggle" @keydown="onButtonKey"><EllipsisVertical class="h-5 w-5" /></button>
+        <div v-if="open" ref="panel" role="menu" :aria-label="`Actions for ${name}`" :class="['absolute right-0 z-20 menu w-48', up ? 'bottom-10' : 'top-10']" @keydown="onPanelKey">
+            <button v-if="pinnable" type="button" role="menuitem" class="menu-item" @click="pick(() => emit('togglePin', login))"><component :is="isPinned ? PinOff : Pin" class="h-5 w-5" />{{ isPinned ? 'Unpin' : 'Pin' }}</button>
+            <button v-if="isTrackedChannel" type="button" role="menuitem" class="menu-item" @click="pick(() => unfollowChannel(login, name))"><UserMinus class="h-5 w-5" />Unfollow</button>
+            <template v-else>
+                <button type="button" role="menuitem" class="menu-item" @click="pick(() => followChannel(login))"><UserPlus class="h-5 w-5" />Follow</button>
+                <button type="button" role="menuitem" class="menu-item text-error" @click="pick(block)"><ShieldBan class="h-5 w-5" />Block</button>
+            </template>
+        </div>
     </div>
 </template>

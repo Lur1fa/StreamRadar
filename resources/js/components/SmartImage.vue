@@ -37,7 +37,7 @@ const initial = computed(() => ((props.alt || props.label || '').trim().charAt(0
         :role="alt ? 'img' : undefined"
         :aria-label="alt || undefined"
         :aria-hidden="alt ? undefined : 'true'"
-        :class="[props.class, 'flex items-center justify-center bg-zinc-800 text-zinc-500']"
+        :class="[props.class, 'flex items-center justify-center bg-surface-container-highest text-on-surface-variant']"
     >
         <Gamepad2 class="w-1/3 h-1/3 min-w-4 min-h-4" aria-hidden="true" />
     </div>
@@ -46,7 +46,7 @@ const initial = computed(() => ((props.alt || props.label || '').trim().charAt(0
         :role="alt ? 'img' : undefined"
         :aria-label="alt || undefined"
         :aria-hidden="alt ? undefined : 'true'"
-        :class="[props.class, 'flex items-center justify-center rounded-full bg-zinc-700 text-zinc-200 font-semibold select-none text-sm']"
+        :class="[props.class, 'flex items-center justify-center rounded-full bg-secondary-container text-on-secondary-container font-semibold select-none text-sm']"
     >
         <span aria-hidden="true">{{ initial }}</span>
     </div>
@@ -55,6 +55,6 @@ const initial = computed(() => ((props.alt || props.label || '').trim().charAt(0
         :role="alt ? 'img' : undefined"
         :aria-label="alt || undefined"
         :aria-hidden="alt ? undefined : 'true'"
-        :class="[props.class, 'aspect-video bg-zinc-800']"
+        :class="[props.class, 'aspect-video bg-surface-container-highest']"
     />
 </template>

@@ -1,13 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const button = (page: Page, label: string, login: string) => page.getByRole('button', { name: new RegExp(`^${label}\\b.*${login}`) });
-const actionsOf = (page: Page, login: string) => button(page, '(Pin|Unpin)', login).locator('..');
-
-/** Follow removes its own button, so focus moves on to the next card. */
-async function expectFollowed(page: Page) {
-    await expect(button(page, 'Unfollow', 'first')).toBeAttached();
-    await expect(page.locator('a:focus')).toHaveAttribute('href', /second/);
-}
+const button = (page: Page, login: string) => page.getByRole('button', { name: `More actions for ${login}` });
+const item = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true });
 
 for (const view of ['cards', 'rows']) {
     test.describe(view, () => {
@@ -19,36 +13,46 @@ for (const view of ['cards', 'rows']) {
             await page.goto(view === 'rows' ? '/cards.html?compact' : '/cards.html');
         });
 
-        test('the actions go away with the mouse after pinning', async ({ page }) => {
-            await button(page, 'Pin', 'first').click();
-            await expect(actionsOf(page, 'first')).toHaveCSS('opacity', '1');
+        test('the menu can be used with the keyboard', async ({ page }) => {
+            // Without a pointer on the card.
+            await expect(button(page, 'first')).toHaveCSS('opacity', '1');
 
-            await page.mouse.move(0, 0);
+            await button(page, 'first').press('ArrowDown');
+            await expect(item(page, 'Pin')).toBeFocused();
+            await page.keyboard.press('Enter');
+            await expect(page.getByRole('menu')).toHaveCount(0);
+            await expect(button(page, 'first')).toBeFocused();
 
-            await expect(actionsOf(page, 'first')).toHaveCSS('opacity', '0');
+            await page.keyboard.press('ArrowDown');
+            await expect(item(page, 'Unpin')).toBeFocused();
+            await page.keyboard.press('Escape');
+            await expect(page.getByRole('menu')).toHaveCount(0);
+            await expect(button(page, 'first')).toBeFocused();
+            await expect(page.getByRole('link', { name: /first is live.*pinned/ }).or(page.getByLabel('Pinned'))).toBeVisible();
         });
 
-        test('following with the mouse shows no other actions', async ({ page }) => {
-            await button(page, 'Follow', 'first').click();
-            await expectFollowed(page);
+        test('following keeps the focus on the card and changes its menu', async ({ page }) => {
+            await button(page, 'first').click();
+            await expect(item(page, 'Block')).toBeVisible();
+            await item(page, 'Follow').click();
+            await expect(button(page, 'first')).toBeFocused();
 
-            await page.mouse.move(0, 0);
-
-            await expect(actionsOf(page, 'first')).toHaveCSS('opacity', '0');
-            await expect(actionsOf(page, 'second')).toHaveCSS('opacity', '0');
+            await button(page, 'first').click();
+            await expect(item(page, 'Unfollow')).toBeVisible();
+            await expect(item(page, 'Block')).toHaveCount(0);
         });
 
-        test('the actions show where keyboard focus is', async ({ page }) => {
-            await page.keyboard.press('Tab');
-            await expect(actionsOf(page, 'first')).toHaveCSS('opacity', '1');
+        test('the menu of the last stream fits into a low window', async ({ page }) => {
+            await page.setViewportSize({ width: 390, height: 500 });
+            await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+            await button(page, 'third').click();
+            await expect(item(page, 'Pin')).toBeFocused();
 
-            await button(page, 'Pin', 'first').press('Enter');
-            await expect(button(page, 'Unpin', 'first')).toBeFocused();
-            await expect(actionsOf(page, 'first')).toHaveCSS('opacity', '1');
-
-            await button(page, 'Follow', 'first').press('Enter');
-            await expectFollowed(page);
-            await expect(actionsOf(page, 'second')).toHaveCSS('opacity', '1');
+            await expect(page.getByRole('menu')).toBeInViewport({ ratio: 1 });
+            expect(await item(page, 'Block').evaluate((el) => {
+                const { x, y, width, height } = el.getBoundingClientRect();
+                return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+            })).toBe(true);
         });
     });
 }

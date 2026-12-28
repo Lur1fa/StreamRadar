@@ -64,7 +64,7 @@ function retry() {
                 <option v-for="o in clipPeriods" :key="o.value" :value="o.value">{{ o.label }}</option>
             </select>
 
-            <div v-if="clips === undefined" role="status" class="grid grid-cards gap-4">
+            <div v-if="clips === undefined" role="status" class="grid grid-cards gap-x-4 gap-y-6">
                 <span class="sr-only">Loading clips</span>
                 <div v-for="i in 8" :key="i" class="aspect-video rounded-lg bg-gray-200 dark:bg-zinc-800 animate-pulse" aria-hidden="true"></div>
             </div>

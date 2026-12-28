@@ -11,6 +11,7 @@ import { closeForm } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useUnsaved } from '@/composables/useUnsaved';
 import { describeFilters } from '@/utils';
+import { chipButton } from '@/components/alerts/styles';
 import { errorFor } from '@/utils/errors';
 import type { GlobalFilters, StreamFilterSet, TagFilter } from '@/types';
 
@@ -90,87 +91,90 @@ const filterSourceOptions = computed(() => [
     })),
     { value: 'custom', label: 'Custom' },
 ]);
+
+const label = 'mb-1.5 block text-on-surface-variant';
+const link = 'font-medium text-primary hover:underline';
 </script>
 
 <template>
-    <div class="px-4 py-3 bg-gray-50 dark:bg-zinc-950/50 space-y-3">
-        <!-- Row 1: toggles + filter source -->
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" v-model="editForm.is_active" class="rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" /><span class="text-xs text-gray-600 dark:text-zinc-400">Look for streams in this category</span></label>
-            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" v-model="editForm.notifications_enabled" class="rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" /><span class="text-xs text-gray-600 dark:text-zinc-400">Send alerts for its streams</span></label>
-            <div class="flex items-center gap-1.5">
-                <span class="text-xs text-gray-600 dark:text-zinc-400">Filters:</span>
-                <select aria-label="Filter source" :aria-invalid="!!err('filter_source')" :aria-describedby="`${uid}-filter_source-error`" v-model="editForm.filter_source" class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500">
-                    <option v-for="opt in filterSourceOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                </select>
-                <FieldError :id="`${uid}-filter_source-error`" :message="err('filter_source')" />
-            </div>
+    <div class="flex flex-col gap-5 text-sm">
+        <div class="flex items-center justify-between gap-2">
+            <h2 class="type-section">Filters</h2>
+            <button type="button" class="icon-btn -mr-2" aria-label="Close filters" @click="requestClose"><X class="h-5 w-5" aria-hidden="true" /></button>
         </div>
 
-        <!-- Row 2: the account's default filters (when Global is the source) -->
-        <div v-if="editForm.filter_source === 'global'" class="text-xs text-gray-500 dark:text-zinc-400">
-            <span>Global: {{ describeFilters(globalFilters, 'No filters set') }}</span>
-            <span class="ml-1">·</span>
-            <Link href="/settings#section-filters" class="text-purple-600 dark:text-purple-400 hover:underline ml-0.5">Edit global filters</Link>
+        <div class="rows">
+            <label class="flex min-h-14 cursor-pointer items-center justify-between gap-3 bg-surface-container-high px-4 py-2 font-medium">Look for streams in this category<input v-model="editForm.is_active" type="checkbox" class="check" /></label>
+            <label class="flex min-h-14 cursor-pointer items-center justify-between gap-3 bg-surface-container-high px-4 py-2 font-medium">Send alerts for its streams<input v-model="editForm.notifications_enabled" type="checkbox" class="check" /></label>
         </div>
 
-        <!-- Row 2: tag filter info (when tag selected) -->
-        <div v-if="editForm.filter_source.startsWith('tag:')" class="text-xs text-gray-500 dark:text-zinc-400">
-            <template v-if="selectedTagFilter">
-                <span>{{ describeFilters(selectedTagFilter, 'No filters') }}</span>
-                <span class="ml-1">·</span>
-                <Link href="/settings#section-filters" class="text-purple-600 dark:text-purple-400 hover:underline ml-0.5">Edit tag filter</Link>
-            </template>
-            <template v-else>
-                Uses global filters until you add one.
-                <Link href="/settings#section-filters" class="text-purple-600 dark:text-purple-400 hover:underline">Create filter for "{{ editForm.filter_source.substring(4) }}"</Link>
-            </template>
+        <div>
+            <label :for="`${uid}-source`" :class="label">Filter source</label>
+            <select :id="`${uid}-source`" v-model="editForm.filter_source" :aria-invalid="!!err('filter_source')" :aria-describedby="`${uid}-filter_source-error`" class="field w-full">
+                <option v-for="opt in filterSourceOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+            </select>
+            <FieldError :id="`${uid}-filter_source-error`" :message="err('filter_source')" />
+
+            <!-- What the chosen source filters -->
+            <p v-if="editForm.filter_source !== 'custom'" class="mt-2 text-on-surface-variant">
+                <template v-if="editForm.filter_source === 'global'">
+                    {{ describeFilters(globalFilters, 'No filters set') }} ·
+                    <Link href="/settings#section-filters" :class="link">Edit global filters</Link>
+                </template>
+                <template v-else-if="selectedTagFilter">
+                    {{ describeFilters(selectedTagFilter, 'No filters') }} ·
+                    <Link href="/settings#section-filters" :class="link">Edit tag filter</Link>
+                </template>
+                <template v-else>
+                    Uses global filters until you add one.
+                    <Link href="/settings#section-filters" :class="link">Create filter for "{{ editForm.filter_source.substring(4) }}"</Link>
+                </template>
+            </p>
         </div>
 
-        <!-- Row 2b: custom filters (only if custom) -->
-        <div v-if="editForm.filter_source === 'custom'" class="grid grid-cols-2 gap-3">
-            <div>
-                <label :for="`${uid}-minv`" class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Min viewers</label>
-                <input :id="`${uid}-minv`" :aria-invalid="!!err('min_viewers')" :aria-describedby="`${uid}-min_viewers-error`" autocomplete="off" type="number" v-model.number="editForm.min_viewers" min="0" placeholder="0" class="mt-0.5 w-full px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                <FieldError :id="`${uid}-min_viewers-error`" :message="err('min_viewers')" />
-            </div>
-            <div>
-                <label :for="`${uid}-mina`" class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Min average <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">TwitchTracker</span></label>
-                <input :id="`${uid}-mina`" :aria-invalid="!!err('min_avg_viewers')" :aria-describedby="`${uid}-min_avg_viewers-error`" autocomplete="off" type="number" v-model.number="editForm.min_avg_viewers" min="0" placeholder="0" class="mt-0.5 w-full px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                <FieldError :id="`${uid}-min_avg_viewers-error`" :message="err('min_avg_viewers')" />
-            </div>
-            <div>
-                <span class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Languages <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">any if empty</span></span>
-                <div v-if="editForm.languages.length" class="flex flex-wrap gap-1 mt-0.5">
-                    <span v-for="lang in editForm.languages" :key="lang" class="inline-flex max-w-full items-center gap-0.5 px-1.5 py-0.5 text-[10px] bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">{{ languageName(lang) }} <button type="button" :aria-label="`Remove ${languageName(lang)}`" @click="removeLang(lang)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button></span>
+        <template v-if="editForm.filter_source === 'custom'">
+            <div class="grid grid-cols-2 gap-3 *:flex *:flex-col">
+                <div>
+                    <label :for="`${uid}-minv`" :class="[label, 'grow']">Min viewers</label>
+                    <input :id="`${uid}-minv`" v-model.number="editForm.min_viewers" :aria-invalid="!!err('min_viewers')" :aria-describedby="`${uid}-min_viewers-error`" autocomplete="off" type="number" min="0" placeholder="0" class="field w-full" />
+                    <FieldError :id="`${uid}-min_viewers-error`" :message="err('min_viewers')" />
                 </div>
-                <div class="flex gap-1 mt-0.5">
-                    <LanguageSelect aria-label="Add language" :aria-invalid="!!err('languages')" :aria-describedby="`${uid}-languages-error`" v-model="langInput" none="Choose" :without="editForm.languages" @keydown.enter.prevent="addLang" class="flex-1 min-w-0 px-2.5 py-1.5 text-sm rounded-lg bg-white dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <button type="button" @click="addLang" class="px-2 py-1.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 rounded-lg">Add</button>
+                <div>
+                    <label :for="`${uid}-mina`" :class="[label, 'grow']">Min average <span class="text-xs">TwitchTracker</span></label>
+                    <input :id="`${uid}-mina`" v-model.number="editForm.min_avg_viewers" :aria-invalid="!!err('min_avg_viewers')" :aria-describedby="`${uid}-min_avg_viewers-error`" autocomplete="off" type="number" min="0" placeholder="0" class="field w-full" />
+                    <FieldError :id="`${uid}-min_avg_viewers-error`" :message="err('min_avg_viewers')" />
+                </div>
+            </div>
+            <div>
+                <p :class="label">Languages <span class="text-xs">any if empty</span></p>
+                <div v-if="editForm.languages.length" class="mb-2 flex flex-wrap gap-1.5">
+                    <span v-for="lang in editForm.languages" :key="lang" class="chip chip-on pr-1">{{ languageName(lang) }} <button type="button" :aria-label="`Remove ${languageName(lang)}`" :class="chipButton" @click="removeLang(lang)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
+                </div>
+                <div class="flex gap-2">
+                    <LanguageSelect v-model="langInput" aria-label="Add language" :aria-invalid="!!err('languages')" :aria-describedby="`${uid}-languages-error`" none="Choose" :without="editForm.languages" class="field min-w-0 flex-1" @keydown.enter.prevent="addLang" />
+                    <button type="button" class="btn btn-tonal" @click="addLang">Add</button>
                 </div>
                 <FieldError :id="`${uid}-languages-error`" :message="err('languages')" />
             </div>
             <div>
-                <span class="text-[10px] font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Keywords <span class="normal-case tracking-normal font-normal text-gray-500 dark:text-zinc-400">any if empty</span></span>
-                <KeywordField ref="keywordField" v-model="editForm.keywords" v-model:draft="kwInput" :error="err('keywords')" class="mt-0.5" />
+                <p :class="label">Keywords <span class="text-xs">any if empty</span></p>
+                <KeywordField ref="keywordField" v-model="editForm.keywords" v-model:draft="kwInput" :error="err('keywords')" />
             </div>
-        </div>
+        </template>
 
-        <!-- Row 3: tags -->
-        <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-xs text-gray-500 dark:text-zinc-400">Tags:</span>
-            <span v-for="tag in editForm.tags" :key="tag" class="inline-flex max-w-full items-center gap-0.5 px-2 py-0.5 text-[10px] bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 rounded-full"><span class="min-w-0 break-words">{{ tag }}</span> <button type="button" :aria-label="`Remove ${tag}`" @click="removeTag(tag)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button></span>
-            <input aria-label="Add tag" :aria-invalid="!!err('tags')" :aria-describedby="`${uid}-tags-error`" v-model="tagInput" @keydown.enter.prevent="addTag" autocomplete="off" placeholder="add tag" class="w-20 px-2 py-0.5 text-xs rounded bg-transparent text-gray-600 dark:text-zinc-400 outline-none placeholder:text-gray-500 dark:placeholder:text-zinc-400 focus:ring-2 focus:ring-purple-500" />
+        <div>
+            <p :class="label">Tags</p>
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span v-for="tag in editForm.tags" :key="tag" class="chip chip-on pr-1"><span class="min-w-0 break-words">{{ tag }}</span> <button type="button" :aria-label="`Remove ${tag}`" :class="chipButton" @click="removeTag(tag)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
+                <input v-model="tagInput" aria-label="Add tag" :aria-invalid="!!err('tags')" :aria-describedby="`${uid}-tags-error`" autocomplete="off" placeholder="add tag" class="field w-32" @keydown.enter.prevent="addTag" />
+            </div>
             <FieldError :id="`${uid}-tags-error`" :message="err('tags')" />
         </div>
 
-        <!-- Row 4: actions -->
-        <div class="flex gap-2 pt-1">
-            <button type="button" @click="save" :disabled="editForm.processing" class="px-3 py-1.5 text-xs font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">Save</button>
-            <button type="button" @click="requestClose" class="px-3 py-1.5 text-xs font-medium text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">Cancel</button>
-            <button type="button" :disabled="syncing" class="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 dark:text-zinc-300 bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 rounded-lg disabled:opacity-50 transition-colors" @click="syncNow">
-                <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': syncing }" /> Sync now
-            </button>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" :disabled="editForm.processing" class="btn btn-filled" @click="save">Save</button>
+            <button type="button" class="btn btn-text" @click="requestClose">Cancel</button>
+            <button type="button" :disabled="syncing" class="btn btn-outlined ml-auto" @click="syncNow"><RefreshCw :class="['h-5 w-5', syncing && 'animate-spin']" aria-hidden="true" /> Sync now</button>
         </div>
     </div>
 </template>

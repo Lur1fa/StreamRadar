@@ -13,6 +13,8 @@ import ChoiceChips from '@/components/ChoiceChips.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import { useDensity } from '@/composables/useDensity';
+import { useMediaQuery } from '@/composables/useMediaQuery';
+import { useModalFocus } from '@/composables/useModalFocus';
 import { useNow } from '@/composables/useNow';
 import { usePagedList } from '@/composables/usePagedList';
 import { clipPeriods, countLabel, describeFilters, sizedImage } from '@/utils';
@@ -177,6 +179,15 @@ async function openFilters() {
     filtersPanel.value?.querySelector<HTMLElement>('input, select')?.focus();
 }
 
+// From the bottom it covers the page, so the keyboard stays in it.
+const wide = useMediaQuery('(width >= 64rem)');
+const asSheet = computed(() => filtersOpen.value && !!props.followed && props.tab === 'streams' && !wide.value);
+useModalFocus(() => asSheet.value, {
+    panel: filtersPanel,
+    initialFocus: () => filtersPanel.value?.querySelector<HTMLElement>('input, select'),
+    onEscape: () => filtersForm.value?.requestClose(),
+});
+
 const filtersButton = ref<HTMLButtonElement | null>(null);
 function closeFilters() {
     filtersOpen.value = false;
@@ -193,14 +204,14 @@ function retry() {
 
     <div class="space-y-4">
         <header v-if="category" class="flex flex-wrap items-center gap-4">
-            <SmartImage :src="sizedImage(category.box_art_url, 144, 192)" kind="category" :alt="category.name" class="w-16 h-[5.333rem] rounded-lg object-cover shrink-0" />
+            <SmartImage :src="sizedImage(category.box_art_url, 144, 192)" kind="category" :alt="category.name" class="h-24 w-18 shrink-0 rounded-2xl object-cover sm:h-28 sm:w-21" />
             <div class="min-w-0 flex-1 basis-48">
                 <h1 class="type-headline text-on-surface wrap-anywhere">{{ category.name }}</h1>
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-zinc-400">
-                    <span v-if="category.viewers !== null" class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ countLabel(category.viewers, 'viewer') }}</span>
-                    <span v-if="category.followers !== null" class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ countLabel(category.followers, 'follower') }}</span>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-surface-variant">
+                    <span v-if="category.viewers !== null" class="inline-flex items-center gap-1"><Eye class="h-4 w-4" />{{ countLabel(category.viewers, 'viewer') }}</span>
+                    <span v-if="category.followers !== null" class="inline-flex items-center gap-1"><Users class="h-4 w-4" />{{ countLabel(category.followers, 'follower') }}</span>
                     <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 hover:underline">
-                        <ExternalLink class="w-3.5 h-3.5" />Open on Twitch
+                        <ExternalLink class="h-4 w-4" />Open on Twitch
                     </a>
                 </div>
             </div>
@@ -220,101 +231,119 @@ function retry() {
 
         <PageHeader v-else :title="categoryName || 'Category'" />
 
-        <!-- Only hidden on the other tabs, so what was typed is there on the way back. -->
-        <section v-if="followed && filtersOpen" v-show="tab === 'streams'" id="category-filters" ref="filtersPanel" tabindex="-1" aria-label="Category filters" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none" @keydown.esc.stop="filtersForm?.requestClose()">
-            <CategoryFilters
-                ref="filtersForm"
-                :category="followed"
-                :tag-filters="tagFilters ?? []"
-                :global-filters="globalFilters ?? null"
-                :available-tags="availableTags ?? []"
-                @saved="closeFilters"
-                @cancel="closeFilters"
-            />
-        </section>
-
         <TabRow label="Category sections" :tabs="tabs" same-page />
 
-        <div v-if="followed && tab === 'streams'" role="group" aria-label="Streams to show" class="segments">
-            <Link
-                v-for="v in ([['matches', 'Your matches'], ['live', 'All live']] as const)"
-                :key="v[0]"
-                :href="viewHref(v[0])"
-                preserve-scroll
-                :aria-current="(view ?? 'live') === v[0] ? 'true' : undefined"
-            >{{ v[1] }}<template v-if="v[0] === 'matches' && matchCount != null"><span class="tabular-nums" aria-hidden="true">{{ matchCount.toLocaleString() }}</span><span class="sr-only">, {{ countLabel(matchCount, 'stream') }}</span></template></Link>
-        </div>
+        <div class="lg:flex lg:items-start lg:gap-4">
+            <div class="min-w-0 flex-1 space-y-4">
+                <div v-if="followed && tab === 'streams'" role="group" aria-label="Streams to show" class="segments">
+                    <Link
+                        v-for="v in ([['matches', 'Your matches'], ['live', 'All live']] as const)"
+                        :key="v[0]"
+                        :href="viewHref(v[0])"
+                        preserve-scroll
+                        :aria-current="(view ?? 'live') === v[0] ? 'true' : undefined"
+                    >{{ v[1] }}<template v-if="v[0] === 'matches' && matchCount != null"><span class="tabular-nums" aria-hidden="true">{{ matchCount.toLocaleString() }}</span><span class="sr-only">, {{ countLabel(matchCount, 'stream') }}</span></template></Link>
+                </div>
 
-        <p v-if="followed && inMatches" class="flex flex-wrap items-center gap-x-2 text-sm text-gray-600 dark:text-zinc-400">
-            <span>{{ filterSummary }}</span>
-            <button type="button" class="min-h-6 px-1 font-medium text-purple-700 dark:text-purple-300 hover:underline" aria-label="Edit filters" @click="openFilters">Edit</button>
-        </p>
+                <p v-if="followed && inMatches" class="flex flex-wrap items-center gap-x-2 text-sm text-on-surface-variant">
+                    <span>{{ filterSummary }}</span>
+                    <button type="button" class="min-h-6 px-1 font-medium text-primary hover:underline" aria-label="Edit filters" @click="openFilters">Edit</button>
+                </p>
 
-        <p v-if="fromRadar && inMatches" class="text-xs text-gray-600 dark:text-zinc-400">
-            Twitch details aren't available right now. Your matches come from the radar's last sync.
-        </p>
+                <p v-if="fromRadar && inMatches" class="text-sm text-on-surface-variant">
+                    Twitch details aren't available right now. Your matches come from the radar's last sync.
+                </p>
 
-        <ChoiceChips v-if="tab === 'clips'" label="Clip period" :model-value="clipFilters?.period ?? 'week'" :options="clipPeriods" @update:model-value="setPeriod" />
+                <ChoiceChips v-if="tab === 'clips'" label="Clip period" :model-value="clipFilters?.period ?? 'week'" :options="clipPeriods" @update:model-value="setPeriod" />
 
-        <StreamFilterBar
-            v-else-if="!inMatches"
-            :controls="{ tag: true, languages: true }"
-            :values="liveValues"
-            :available-languages="availableLanguages ?? []"
-            :default-languages="defaultLanguages ?? []"
-            sort-note="Sorted by viewers, as on Twitch"
-            :summary="liveSummary"
-            v-model:density="density"
-            @change="applyLiveFilters"
-        />
+                <StreamFilterBar
+                    v-else-if="!inMatches"
+                    :controls="{ tag: true, languages: true }"
+                    :values="liveValues"
+                    :available-languages="availableLanguages ?? []"
+                    :default-languages="defaultLanguages ?? []"
+                    sort-note="Sorted by viewers, as on Twitch"
+                    :summary="liveSummary"
+                    v-model:density="density"
+                    @change="applyLiveFilters"
+                />
 
-        <UnavailableNotice v-if="unavailable" @retry="retry" />
+                <UnavailableNotice v-if="unavailable" @retry="retry" />
 
-        <template v-else-if="tab === 'clips'">
-            <EmptyState v-if="!clipList.items.value.length">No clips found.</EmptyState>
-            <div v-else class="grid grid-cards gap-x-4 gap-y-6">
-                <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" :now="now" show-broadcaster />
-            </div>
-            <LoadMore :loading="clipList.loading.value" :failed="clipList.failed.value" :done="clipList.done.value" @more="clipList.loadMore" />
-        </template>
+                <template v-else-if="tab === 'clips'">
+                    <EmptyState v-if="!clipList.items.value.length">No clips found.</EmptyState>
+                    <div v-else class="grid grid-cards gap-x-4 gap-y-6">
+                        <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" :now="now" show-broadcaster />
+                    </div>
+                    <LoadMore :loading="clipList.loading.value" :failed="clipList.failed.value" :done="clipList.done.value" @more="clipList.loadMore" />
+                </template>
 
-        <KeptStreamList
-            v-else-if="inMatches && matches"
-            :streams="matches.items"
-            :tracked-logins="matches.trackedLogins"
-            :languages="matches.languages"
-            :filters="matches.filters"
-            :default-languages="defaultLanguages ?? []"
-            :url="base"
-            :params="matchParams"
-            :allow-group="false"
-            hide-category
-        >
-            <template #empty>
-                <EmptyState v-if="matches.paused" :icon="Pause" title="This category is paused">
-                    Resume it in Filters to see matches.
-                    <template #action>
-                        <div class="flex items-center justify-center gap-3">
-                            <button type="button" class="btn btn-filled" @click="openFilters">Open filters</button>
-                            <Link :href="viewHref('live')" class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline">All live</Link>
-                        </div>
+                <KeptStreamList
+                    v-else-if="inMatches && matches"
+                    :streams="matches.items"
+                    :tracked-logins="matches.trackedLogins"
+                    :languages="matches.languages"
+                    :filters="matches.filters"
+                    :default-languages="defaultLanguages ?? []"
+                    :url="base"
+                    :params="matchParams"
+                    :allow-group="false"
+                    hide-category
+                >
+                    <template #empty>
+                        <EmptyState v-if="matches.paused" :icon="Pause" title="This category is paused">
+                            Resume it in Filters to see matches.
+                            <template #action>
+                                <div class="flex items-center justify-center gap-3">
+                                    <button type="button" class="btn btn-filled" @click="openFilters">Open filters</button>
+                                    <Link :href="viewHref('live')" class="text-sm font-medium text-primary hover:underline">All live</Link>
+                                </div>
+                            </template>
+                        </EmptyState>
+                        <EmptyState v-else :icon="Video" title="No live streams pass your filters right now">
+                            <template #action><Link :href="viewHref('live')" class="text-sm font-medium text-primary hover:underline">All live</Link></template>
+                        </EmptyState>
                     </template>
-                </EmptyState>
-                <EmptyState v-else :icon="Video" title="No live streams pass your filters right now">
-                    <template #action><Link :href="viewHref('live')" class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline">All live</Link></template>
-                </EmptyState>
-            </template>
-        </KeptStreamList>
+                </KeptStreamList>
 
-        <template v-else>
-            <EmptyState v-if="!items.length">No streams match your filters.</EmptyState>
-            <div v-else-if="density === 'compact'" class="rows">
-                <StreamCard v-for="stream in items" :key="stream.id" :stream="stream" compact hide-category :is-tracked-channel="trackedLogins?.includes(stream.login)" />
+                <template v-else>
+                    <EmptyState v-if="!items.length">No streams match your filters.</EmptyState>
+                    <div v-else-if="density === 'compact'" class="rows">
+                        <StreamCard v-for="stream in items" :key="stream.id" :stream="stream" compact hide-category :is-tracked-channel="trackedLogins?.includes(stream.login)" />
+                    </div>
+                    <div v-else class="grid grid-cards gap-x-4 gap-y-6">
+                        <StreamCard v-for="stream in items" :key="stream.id" :stream="stream" hide-category :is-tracked-channel="trackedLogins?.includes(stream.login)" />
+                    </div>
+                    <LoadMore :loading="loading" :failed="failed" :done="done" @more="loadMore" />
+                </template>
             </div>
-            <div v-else class="grid grid-cards gap-x-4 gap-y-6">
-                <StreamCard v-for="stream in items" :key="stream.id" :stream="stream" hide-category :is-tracked-channel="trackedLogins?.includes(stream.login)" />
-            </div>
-            <LoadMore :loading="loading" :failed="failed" :done="done" @more="loadMore" />
-        </template>
+
+            <template v-if="followed && filtersOpen">
+                <div v-if="asSheet" class="fixed inset-0 z-45 bg-black/40" @click="filtersForm?.requestClose()"></div>
+                <!-- Beside the list, or from the bottom of a small window. Only hidden on the other tab, so what was typed is there on the way back. -->
+                <aside
+                    v-show="tab === 'streams'"
+                    id="category-filters"
+                    ref="filtersPanel"
+                    tabindex="-1"
+                    :role="asSheet ? 'dialog' : undefined"
+                    :aria-modal="asSheet || undefined"
+                    aria-label="Category filters"
+                    class="bg-surface-container-low px-6 pt-4 pb-6 outline-none lg:w-90 lg:shrink-0 lg:rounded-3xl max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-45 max-lg:max-h-[80dvh] max-lg:overflow-y-auto max-lg:rounded-t-[1.75rem] max-lg:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] max-lg:shadow-3"
+                    @keydown.esc.stop="asSheet || filtersForm?.requestClose()"
+                >
+                    <CategoryFilters
+                        ref="filtersForm"
+                        class="mx-auto max-w-xl"
+                        :category="followed"
+                        :tag-filters="tagFilters ?? []"
+                        :global-filters="globalFilters ?? null"
+                        :available-tags="availableTags ?? []"
+                        @saved="closeFilters"
+                        @cancel="closeFilters"
+                    />
+                </aside>
+            </template>
+        </div>
     </div>
 </template>

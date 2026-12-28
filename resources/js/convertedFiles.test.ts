@@ -5,6 +5,7 @@ import { test } from 'node:test';
 /** Files that use the color roles of schemes.css only, so they don't need old-colors.css. */
 const CONVERTED = [
     'components/AccountMenu.vue',
+    'components/CategoryFilters.vue',
     'components/CategoryTile.vue',
     'components/ChoiceChips.vue',
     'components/ClipTile.vue',
@@ -15,6 +16,7 @@ const CONVERTED = [
     'components/FieldError.vue',
     'components/FlashMessage.vue',
     'components/FollowButton.vue',
+    'components/FollowCategoryDialog.vue',
     'components/FollowingTabs.vue',
     'components/FormDialog.vue',
     'components/KeptStreamList.vue',
@@ -46,6 +48,7 @@ const CONVERTED = [
     'components/settings/ToggleSwitch.vue',
     'layouts/AppLayout.vue',
     'pages/Browse.vue',
+    'pages/Category.vue',
     'pages/Dashboard.vue',
     'pages/Following.vue',
     'pages/FollowingCategories.vue',

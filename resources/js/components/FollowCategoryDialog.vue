@@ -77,31 +77,31 @@ watch(() => props.show, (shown) => {
 <template>
     <FormDialog :show="show" title="Follow a category" top @close="emit('close')">
         <div class="relative">
-            <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Search class="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-on-surface-variant" />
             <input v-model="searchQuery" aria-label="Search Twitch categories" autocomplete="off" type="text" placeholder="Search Twitch categories…"
-                class="field w-full pl-9 pr-10"
+                class="field w-full pr-10 pl-10"
                 @input="onSearch" @keydown="onKeydown" />
-            <Loader2 v-if="searching" class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-500 animate-spin" />
+            <Loader2 v-if="searching" class="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 animate-spin text-primary" />
         </div>
         <FieldError large :message="searchError" />
         <div v-if="searchResults.length > 0" class="space-y-1 max-h-96 overflow-y-auto">
             <div v-for="(result, idx) in searchResults" :key="result.id"
-                :class="['flex items-center gap-3 p-2.5 rounded-lg transition-colors', idx === highlightedIndex ? 'bg-purple-50 dark:bg-purple-500/10' : 'hover:bg-gray-50 dark:hover:bg-zinc-800/60']"
+                :class="['flex items-center gap-3 rounded-2xl p-2.5 transition-colors', idx === highlightedIndex && 'bg-surface-container-highest']"
                 @mouseenter="highlightedIndex = idx">
-                <SmartImage :src="sizedImage(result.box_art_url, 40, 54)" kind="category" alt="" class="w-8 h-10 rounded object-cover shrink-0" />
-                <span class="flex-1 text-sm font-medium text-gray-900 dark:text-white truncate">{{ result.name }}</span>
+                <SmartImage :src="sizedImage(result.box_art_url, 40, 54)" kind="category" alt="" class="h-12 w-9 shrink-0 rounded-lg object-cover" />
+                <span class="flex-1 truncate text-sm font-semibold">{{ result.name }}</span>
                 <button v-if="!result.is_tracked" type="button" :disabled="following === result.id"
                     class="btn btn-filled"
                     @click="follow(result)">
                     <Loader2 v-if="following === result.id" class="h-5 w-5 animate-spin" />
                     <Plus v-else class="h-5 w-5" /> Follow
                 </button>
-                <span v-else class="shrink-0 px-3 py-1 text-xs font-medium text-green-700 dark:text-green-400 flex items-center gap-1"><Check class="w-3 h-3" /> Following</span>
+                <span v-else class="flex shrink-0 items-center gap-1 px-3 py-1 text-sm font-medium text-ok"><Check class="h-4 w-4" /> Following</span>
             </div>
         </div>
-        <div v-else-if="searchQuery.length >= 2 && !searching && !searchError" class="text-center text-sm text-gray-500 dark:text-zinc-400">No categories found.</div>
-        <p v-if="searchResults.length > 0" class="text-[11px] text-gray-500 dark:text-zinc-400">
-            <kbd class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 text-[10px]">↑↓</kbd> navigate, <kbd class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 text-[10px]">Enter</kbd> follow
+        <div v-else-if="searchQuery.length >= 2 && !searching && !searchError" class="text-center text-sm text-on-surface-variant">No categories found.</div>
+        <p v-if="searchResults.length > 0" class="text-xs text-on-surface-variant">
+            <kbd class="rounded bg-surface-container-highest px-1 py-0.5">↑↓</kbd> navigate, <kbd class="rounded bg-surface-container-highest px-1 py-0.5">Enter</kbd> follow
         </p>
     </FormDialog>
 </template>

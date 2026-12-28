@@ -83,7 +83,7 @@ const collapseChat = () => setCollapsed(true);
         </div>
 
         <!-- A container: beside the chat, what is in it has much less room than the window. -->
-        <div v-show="!theatre" class="@container min-w-0 px-4 sm:px-6 lg:px-8 py-4 space-y-4 beside:col-start-1 beside:row-start-2">
+        <div v-show="!theatre" class="@container min-w-0 px-4 sm:px-6 py-4 space-y-4 beside:col-start-1 beside:row-start-2">
             <slot />
         </div>
     </div>

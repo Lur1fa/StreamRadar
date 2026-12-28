@@ -20,8 +20,7 @@ const props = withDefaults(defineProps<{
     defaultMessage: AlertTemplateBlock[];
     /** The form's validation errors; those of `notification_template…` are shown here. */
     errors?: Record<string, string>;
-    fieldBg?: string;
-}>(), { errors: () => ({}), fieldBg: 'bg-gray-50' });
+}>(), { errors: () => ({}) });
 
 const emit = defineEmits<{ 'update:modelValue': [value: AlertNotificationTemplate | null] }>();
 
@@ -121,7 +120,7 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                     </button>
                 </div>
 
-                <TokenField v-model="state.message" :fields="fields" multiline label="Notification message" :invalid="!!error('notification_template.message')" :describedby="`${uid}-message`" :field-bg="fieldBg"
+                <TokenField v-model="state.message" :fields="fields" multiline label="Notification message" :invalid="!!error('notification_template.message')" :describedby="`${uid}-message`"
                     placeholder="Empty: the built-in message is sent" />
                 <FieldError :id="`${uid}-message`" :message="error('notification_template.message')" />
 
@@ -136,13 +135,13 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
             <section class="space-y-2">
                 <div class="flex flex-wrap items-center gap-2">
                     <h3 :class="[sectionLabel, 'w-28 shrink-0']">On click</h3>
-                    <select v-model="state.click" :class="[select, fieldBg]" aria-label="On click">
+                    <select v-model="state.click" :class="select" aria-label="On click">
                         <option v-for="o in clickOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
                     </select>
                     <span :class="appliesTo">ntfy · Discord</span>
                 </div>
                 <div v-if="state.click === 'custom'" class="sm:pl-30 space-y-1">
-                    <TokenField v-model="state.click_url" :fields="fields" compact :spellcheck="false" label="Custom click link" :invalid="!!error('notification_template.click_url')" :describedby="`${uid}-click`" :field-bg="fieldBg"
+                    <TokenField v-model="state.click_url" :fields="fields" compact :spellcheck="false" label="Custom click link" :invalid="!!error('notification_template.click_url')" :describedby="`${uid}-click`"
                         placeholder="https://…" />
                     <FieldError v-if="error('notification_template.click_url')" :id="`${uid}-click`" :message="error('notification_template.click_url')" />
                     <p v-else-if="state.click_url.length && !isLink(clickPreview)" class="text-[11px] text-amber-700 dark:text-amber-400">Start the link with https:// and leave out spaces.</p>
@@ -153,7 +152,7 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
             <!-- Attachment -->
             <section class="flex flex-wrap items-center gap-2">
                 <h3 :class="[sectionLabel, 'w-28 shrink-0']">Attachment</h3>
-                <select v-model="state.attachment" :class="[select, fieldBg]" aria-label="Attachment">
+                <select v-model="state.attachment" :class="select" aria-label="Attachment">
                     <option v-for="o in attachmentOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
                 </select>
                 <span :class="appliesTo">ntfy · Discord · Telegram · E-mail</span>
@@ -169,8 +168,8 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                 <div v-for="(action, i) in state.actions" :key="i" class="space-y-1">
                     <div class="flex items-start gap-2">
                         <div class="grid flex-1 min-w-0 gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                            <TokenField v-model="action.label" :fields="fields" compact :label="`Button ${i + 1} label`" :invalid="!!error(`notification_template.actions.${i}.label`)" :describedby="`${uid}-action-${i}`" :field-bg="fieldBg" placeholder="Label" />
-                            <TokenField v-model="action.url" :fields="fields" compact :spellcheck="false" :label="`Button ${i + 1} link`" :invalid="!!error(`notification_template.actions.${i}.url`)" :describedby="`${uid}-action-${i}`" :field-bg="fieldBg" placeholder="https://…" />
+                            <TokenField v-model="action.label" :fields="fields" compact :label="`Button ${i + 1} label`" :invalid="!!error(`notification_template.actions.${i}.label`)" :describedby="`${uid}-action-${i}`" placeholder="Label" />
+                            <TokenField v-model="action.url" :fields="fields" compact :spellcheck="false" :label="`Button ${i + 1} link`" :invalid="!!error(`notification_template.actions.${i}.url`)" :describedby="`${uid}-action-${i}`" placeholder="https://…" />
                         </div>
                         <button type="button" @click="removeAction(i)" :aria-label="`Remove button ${i + 1}`"
                             class="icon-btn mt-0.5">

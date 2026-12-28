@@ -38,7 +38,7 @@ export function useQuestion() {
     return { question: readonly(question), open: readonly(open), settle };
 }
 
-/** Closes a form, after a question when its input would be lost. For every way to close it: Escape, beside it, X and Cancel. */
+/** Closes or empties a form, after a question when its input would be lost. For Escape, beside it, X, Cancel and the save bar's Discard. */
 export async function closeForm(unsaved: boolean, close: () => void) {
     if (!unsaved || await confirmed({ title: 'Discard your changes?', message: 'What you entered has not been saved.', confirmLabel: 'Discard', cancelLabel: 'Keep editing' })) close();
 }

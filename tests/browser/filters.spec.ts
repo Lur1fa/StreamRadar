@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './signIn';
 
 test.beforeEach(({ page }) => signIn(page));
@@ -31,28 +31,65 @@ test('the period of clips is chosen from chips', async ({ page }) => {
     await expect(chips.and(page.locator('[aria-pressed=true]'))).toHaveText('All time');
 });
 
+/** Answers for the server on the pages of a channel, which need Twitch, once `ready` says so. */
+async function fakeChannel(page: Page, ready: (query: URLSearchParams) => Promise<void>) {
+    await page.route('**/channel/twitch?*', async (route) => {
+        const request = route.request();
+        const { pathname, search, searchParams } = new URL(request.url());
+        await ready(searchParams);
+        const tab = searchParams.get('tab');
+        const html = await (await page.request.get('/following')).text();
+        const [, json] = html.match(/<script data-page[^>]*>(.*?)<\/script>/s)!;
+        const following = JSON.parse(json);
+        const channel = JSON.stringify({
+            component: 'Channel',
+            url: pathname + search,
+            version: following.version,
+            props: {
+                ...following.props,
+                channel: { id: '1', login: 'twitch', display_name: 'Twitch', profile_image_url: null, followers: 5, stream: null },
+                tab,
+                about: null,
+                [tab!]: { items: [], cursor: null },
+                videoFilters: { type: searchParams.get('type') ?? 'archive', sort: searchParams.get('sort') ?? 'time' },
+                clipFilters: { period: 'week' },
+                tracked: false,
+                twitchUrl: 'https://www.twitch.tv/twitch',
+                blacklistRuleId: null,
+            },
+        });
+        // Fails when a newer choice has cancelled the request.
+        await (request.headers()['x-inertia']
+            ? route.fulfill({ contentType: 'application/json', headers: { 'X-Inertia': 'true', Vary: 'X-Inertia' }, body: channel })
+            : route.fulfill({ contentType: 'text/html', body: html.replace(json, () => channel.replaceAll('/', '\\/')) })
+        ).catch(() => {});
+    });
+}
+
+const showsVideos = (type: string, sort: string) => ({ searchParams: query }: URL) =>
+    query.get('tab') === 'videos' && query.get('type') === type && query.get('sort') === sort;
+
 test('two choices made before the answer both count', async ({ page }) => {
-    test.slow(); // Each load first tries Twitch a few times.
-    await page.goto('/channel/twitch?tab=videos');
     let answer = () => {};
     const both = new Promise<void>((resolve) => { answer = resolve; });
-    await page.route('**/channel/twitch?*', async (route) => { await both; await route.continue().catch(() => {}); });
+    await fakeChannel(page, async (query) => { if (query.has('type')) await both; });
+    await page.goto('/channel/twitch?tab=videos');
     await page.getByRole('group', { name: 'Video type' }).getByRole('button', { name: 'Highlights' }).click();
     await page.getByRole('group', { name: 'Sort videos' }).getByRole('button', { name: 'Most viewed' }).click();
     answer();
-    await expect(page).toHaveURL(/sort=views&tab=videos&type=highlight/, { timeout: 8_000 });
-    await page.unrouteAll();
+    await expect(page).toHaveURL(showsVideos('highlight', 'views'));
+});
 
-    // A choice that another page interrupts is gone, not sent with the next one.
-    const sections = page.getByRole('navigation', { name: 'Channel sections' });
+test('a choice that another page interrupts is not sent with the next one', async ({ page }) => {
+    await fakeChannel(page, async (query) => { if (query.get('type') === 'highlight') await new Promise(() => {}); });
     await page.goto('/channel/twitch?tab=videos');
-    await page.route('**/channel/twitch?*type=highlight*', () => {});
+    const sections = page.getByRole('navigation', { name: 'Channel sections' });
     await page.getByRole('group', { name: 'Video type' }).getByRole('button', { name: 'Highlights' }).click();
     await sections.getByRole('link', { name: 'Clips' }).click();
-    await expect(page).toHaveURL(/tab=clips/, { timeout: 8_000 });
+    await expect(page).toHaveURL(/tab=clips/);
     await sections.getByRole('link', { name: 'Videos' }).click();
     await page.getByRole('group', { name: 'Sort videos' }).getByRole('button', { name: 'Most viewed' }).click();
-    await expect(page).toHaveURL(/sort=views&tab=videos&type=archive/, { timeout: 8_000 });
+    await expect(page).toHaveURL(showsVideos('archive', 'views'));
 });
 
 test('the filters of a category open beside the list, or from the bottom of a small window', async ({ page }) => {

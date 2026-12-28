@@ -384,5 +384,6 @@
     &[aria-checked='true'] {
         background-color: var(--md-tertiary-container);
         color: var(--md-on-tertiary-container);
+        font-weight: 700;
     }
 }

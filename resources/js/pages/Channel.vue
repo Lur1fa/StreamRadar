@@ -265,13 +265,14 @@ function removeFromBlacklist() {
                 :class="`h-16 w-16 shrink-0 rounded-full${stream ? ' ring-3 ring-live ring-offset-3 ring-offset-surface' : ''}`"
             />
 
-            <div class="min-w-0 flex-1 basis-64">
-                <p v-if="stream" class="type-section break-words">{{ stream.title }}</p>
+            <div class="flex min-w-0 flex-1 basis-64 flex-col">
                 <div class="flex flex-wrap items-center gap-2">
                     <h1 :class="stream ? 'type-title' : 'type-section'">{{ channel.display_name }}</h1>
                     <span v-if="stream" class="badge bg-live text-on-live">Live</span>
                     <span v-if="stream?.is_mature" class="badge bg-error-container text-on-error-container">Mature</span>
                 </div>
+                <!-- Seen first, but read after the main heading. -->
+                <p v-if="stream" class="order-first type-section break-words">{{ stream.title }}</p>
                 <div v-if="stream" class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <Link v-if="stream.category" :href="categoryUrl(stream.category.name)" class="mr-1 text-sm leading-6 font-medium text-primary hover:underline">{{ stream.category.name }}</Link>
                     <span v-for="tag in stream.tags" :key="tag" class="tag">{{ tag }}</span>

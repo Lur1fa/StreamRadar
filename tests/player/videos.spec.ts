@@ -234,6 +234,7 @@ test('the settings show what is chosen', async ({ page }) => {
         await expect(page.getByRole('menuitem', { name: setting })).toHaveText(`${setting}${shown}`);
         await page.getByRole('menuitem', { name: setting }).click();
         await expect(page.getByRole('menuitemradio', { checked: true })).toHaveText(value);
+        await expect(page.getByRole('menuitemradio', { checked: true })).toHaveCSS('font-weight', '700');
         await page.keyboard.press('Escape');
     }
 

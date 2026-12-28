@@ -93,7 +93,8 @@ test('a stream that is paused just before its first picture is behind live after
     release();
 
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Go live' })).toBeVisible();
+    // It shows once the stream is 5 s behind.
+    await expect(page.getByRole('button', { name: 'Go live' })).toBeVisible({ timeout: 10_000 });
 });
 
 test('a stream that was paused before its recording was found goes on from there', async ({ page }) => {

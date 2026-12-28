@@ -142,6 +142,7 @@ test('switching a destination off drops the alerts waiting for it', function () 
 });
 
 test('a destination remembers why its last alert failed until one arrives', function () {
+    $this->freezeSecond();
     ntfy('alerts');
     twitchLists('one');
     Http::fake(['*' => Http::sequence()->push('topic is full', 507)->whenEmpty(Http::response())]);

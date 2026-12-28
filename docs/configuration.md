@@ -2,7 +2,7 @@
 
 Most settings are in the app:
 
-- **Settings → Your settings**: your filters, display, chat, player and destinations. They apply to your account. **Display** also has the color of StreamRadar. Light or dark is chosen in the account menu, for each browser.
+- **Settings → Your settings**: your filters, display, chat, player and destinations. They apply to your account.
 - **Settings → Admin settings**: Twitch connection, background sync, mail server and backup. They apply to everyone, and only administrators see them.
 
 What the server itself needs is in the `.env` file next to `docker-compose.yml`. Only `APP_KEY` is required. After a change, run:

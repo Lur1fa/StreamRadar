@@ -28,7 +28,7 @@ const props = defineProps<{
     category: CategorySettings;
     tagFilters: TagFilter[];
     globalFilters: GlobalFilters | null;
-    /** Every tag used by any of the account's followed categories: the `tag:X` choices of the "Filters:" source. */
+    /** Every tag used by any of the account's followed categories: the `tag:X` choices of the filter source. */
     availableTags: string[];
 }>();
 

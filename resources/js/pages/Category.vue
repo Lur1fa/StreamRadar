@@ -179,11 +179,11 @@ async function openFilters() {
     filtersPanel.value?.querySelector<HTMLElement>('input, select')?.focus();
 }
 
-// From the bottom it covers the page, so the keyboard stays in it.
+// From the bottom it covers the page, so the keyboard stays in it. As wide as the `lg:` classes below.
 const wide = useMediaQuery('(width >= 64rem)');
 const asSheet = computed(() => filtersOpen.value && !!props.followed && props.tab === 'streams' && !wide.value);
 const fieldInUse = () => (filtersPanel.value?.contains(document.activeElement) ? document.activeElement as HTMLElement : null);
-// When the window gets wide, too.
+// When the window gets wide, useModalFocus gives the focus to the button that opened the sheet. This takes it back.
 watch(wide, async () => {
     const field = fieldInUse();
     await nextTick();

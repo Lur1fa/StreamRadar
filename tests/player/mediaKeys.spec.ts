@@ -97,6 +97,28 @@ test('a stream that is paused just before its first picture is behind live after
     await expect(page.getByRole('button', { name: 'Go live' })).toBeVisible({ timeout: 10_000 });
 });
 
+test('a pause that comes before the browser reports the start counts', async ({ page }) => {
+    test.setTimeout(60_000);
+    const channel = new FakeChannel();
+    await open(page, true, channel);
+    channel.playlistStatus = 404;
+    await page.waitForFunction(() => document.querySelector('video')!.readyState === 0, null, { timeout: 40_000 });
+
+    await page.evaluate(() => {
+        const video = document.querySelector('video')!;
+        video.play = () => {
+            const started = HTMLVideoElement.prototype.play.call(video);
+            (window as unknown as { handlers: Handlers }).handlers.pause!({});
+            return started;
+        };
+    });
+    channel.playlistStatus = 200;
+
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible({ timeout: 20_000 });
+    // It shows once the stream is 5 s behind.
+    await expect(page.getByRole('button', { name: 'Go live' })).toBeVisible({ timeout: 10_000 });
+});
+
 test('a stream that was paused before its recording was found goes on from there', async ({ page }) => {
     await page.clock.install();
     await open(page, false);

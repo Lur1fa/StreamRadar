@@ -26,6 +26,8 @@ About and Home load after the player, so a slow answer from Twitch doesn't hold 
 
 Chat is to the right of the player in windows at least 1024 pixels wide. If the window is wider than high, such as on a phone held sideways, 640 pixels are enough. Otherwise chat is below.
 
+The menu button at the top left opens the navigation, which other pages have at the side or at the bottom.
+
 **Theatre mode** hides everything but the player and chat. The browser remembers it, and whether chat is collapsed, for channels, past broadcasts and clips together.
 
 **The miniplayer** keeps a stream, past broadcast or clip playing in the corner when you leave its page. Click it to go back. **Settings → Player** turns it off.

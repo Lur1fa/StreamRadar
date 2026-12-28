@@ -9,8 +9,8 @@ const destinations: { name: string; href: string; icon: Component; activeIcon: C
     { name: 'Alerts', href: '/alerts', icon: Bell, activeIcon: BellFilled },
 ];
 
-/** The destination that the last page with a rail belongs to. */
-const lastActive = ref<string | null>(null);
+/** The destination that the last page with a rail belongs to. The first one if that is none or not known, so that the menu always has a place marked. */
+const lastActive = ref(destinations[0].href);
 
 /** The main navigation: the rail, the bar at the bottom of phones and the menu of player pages show the same. The page being opened counts as the current one, so that a tap shows at once. */
 export function useDestinations() {
@@ -34,7 +34,7 @@ export function useDestinations() {
         from: isPlayerPage(path.value) && destination.href === lastActive.value,
     })));
     watch(all, (list) => {
-        if (!isPlayerPage(path.value)) lastActive.value = list.find((d) => d.active)?.href ?? null;
+        if (!isPlayerPage(path.value)) lastActive.value = (list.find((d) => d.active) ?? list[0]).href;
     }, { immediate: true });
     return all;
 }

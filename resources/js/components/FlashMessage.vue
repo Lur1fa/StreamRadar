@@ -24,8 +24,8 @@ let timeout: ReturnType<typeof setTimeout>;
 function show() {
     visible.value = true;
     clearTimeout(timeout);
-    // An error stays until it is closed.
-    if (type.value === 'success') timeout = setTimeout(() => { visible.value = false; }, undo.value ? 10_000 : 5000);
+    // An error and a message with a button stay until they are closed or another one comes.
+    if (type.value === 'success' && !undo.value) timeout = setTimeout(() => { visible.value = false; }, 5000);
 }
 
 const page = usePage();
@@ -54,13 +54,13 @@ watch(() => props.flash, present, { immediate: true, deep: true });
             v-if="visible"
             :role="type === 'success' ? 'status' : 'alert'"
             :class="[
-                'fixed right-6 bottom-[calc(var(--above)+var(--floor)+var(--fab,0rem))] z-50 max-sm:[html:has([data-fab])_&]:[--fab:4rem] max-w-sm [html:has([data-sheet])_&]:top-2 [html:has([data-sheet])_&]:bottom-auto',
-                miniHeight > 0 && 'short:max-[35rem]:top-2 short:max-[35rem]:bottom-auto short:min-[35rem]:right-[292px] short:min-[35rem]:bottom-[calc(1rem+var(--floor))] short:min-[35rem]:max-w-[calc(100vw-308px)] short:sm:right-[392px] short:sm:max-w-[min(24rem,calc(100vw-408px))]',
+                'fixed inset-x-6 mx-auto w-fit max-w-2xl bottom-[calc(var(--above)+var(--floor)+var(--fab,0rem))] z-50 max-sm:[html:has([data-fab])_&]:[--fab:4rem] [html:has([data-sheet])_&]:top-2 [html:has([data-sheet])_&]:bottom-auto',
+                miniHeight > 0 && 'short:max-[35rem]:top-2 short:max-[35rem]:bottom-auto short:min-[35rem]:right-[292px] short:min-[35rem]:bottom-[calc(1rem+var(--floor))] short:sm:right-[392px]',
             ]"
             :style="{ '--above': `${miniHeight ? miniHeight + 32 : 24}px`, '--floor': floatBottom }"
         >
             <!-- An error looks like one: it stays, and what was asked for didn't happen. -->
-            <div :class="['flex min-h-12 items-center gap-2 rounded-xl py-1 pr-1 pl-4 text-sm font-medium shadow-3', type === 'success' ? 'bg-inverse-surface text-inverse-on-surface' : 'bg-error-container text-on-error-container']">
+            <div :class="['flex min-h-12 items-center gap-2 rounded-sm py-1 pr-1 pl-4 text-sm font-medium shadow-3', type === 'success' ? 'bg-inverse-surface text-inverse-on-surface' : 'bg-error-container text-on-error-container']">
                 <CheckCircle v-if="type === 'success'" class="h-5 w-5 shrink-0" />
                 <AlertCircle v-else class="h-5 w-5 shrink-0" />
                 <span class="py-2">{{ message }}</span>

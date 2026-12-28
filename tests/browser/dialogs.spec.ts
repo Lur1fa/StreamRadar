@@ -89,12 +89,16 @@ test('unsaved settings are not left without a question', async ({ page }) => {
     await page.waitForURL('**/settings/admin');
 });
 
-test('a blocked keyword comes back with Undo', async ({ page }) => {
+test('a blocked keyword comes back with Undo, which stays until it is used', async ({ page }) => {
+    await page.clock.install();
     await page.goto('/blacklist?tab=keywords');
     await page.getByLabel('Keyword to block').fill('rerun');
     await page.getByRole('button', { name: 'Block', exact: true }).click();
     await page.getByRole('button', { name: 'Unblock rerun' }).click();
     await expect(page.getByText('Unblocked "rerun".')).toBeVisible();
+    await page.clock.runFor(60_000);
+    const box = (await page.getByRole('status').filter({ hasText: 'Unblocked "rerun".' }).boundingBox())!;
+    expect(box.x + box.width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0);
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(page.getByRole('button', { name: 'Unblock rerun' })).toBeVisible();
 });

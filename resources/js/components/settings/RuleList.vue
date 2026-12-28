@@ -90,7 +90,7 @@ const checkClass = 'inline-flex min-h-8 cursor-pointer items-center gap-2 text-s
 </script>
 
 <template>
-    <div class="space-y-3 px-4 py-3 sm:px-5">
+    <div :data-field="path" class="space-y-3 px-4 py-3 sm:px-5">
         <div class="flex flex-wrap items-center gap-2">
             <span class="basis-full type-title sm:flex-1 sm:basis-0">{{ label }}</span>
             <slot name="add" :add="add">
@@ -103,7 +103,7 @@ const checkClass = 'inline-flex min-h-8 cursor-pointer items-center gap-2 text-s
         <FieldError :id="`${uid}-list`" :message="invalid || errors[path]" />
         <p v-if="!modelValue.length" class="text-sm text-on-surface-variant">No entries yet.</p>
         <ul v-else class="rows">
-            <li v-for="(item, i) in modelValue" :key="`${i}:${item[field]}`" class="bg-surface-container-high p-2">
+            <li v-for="(item, i) in modelValue" :key="`${i}:${item[field]}`" :data-field="`${path}.${i}`" class="bg-surface-container-high p-2">
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     <input
                         type="text"

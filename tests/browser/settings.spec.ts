@@ -71,15 +71,20 @@ test('the section menu on a phone keeps the current section in view', async ({ p
     }
 });
 
-test('a refused option in another section is shown, and what was typed stays', async ({ page }) => {
+/** The server refuses what is saved, with these errors. */
+async function refuse(page: Page, errors: Record<string, string>) {
     await page.route('**/settings', async (route) => {
         if (route.request().method() !== 'PUT') return route.fallback();
         const { component, url, version, props } = await page.evaluate(() => history.state.page);
         await route.fulfill({
             headers: { 'X-Inertia': 'true', 'Content-Type': 'application/json' },
-            json: { component, url, version, props: { ...props, errors: { 'chat.font_size': 'Too large.' } } },
+            json: { component, url, version, props: { ...props, errors } },
         });
     });
+}
+
+test('a refused option in another section is shown, and what was typed stays', async ({ page }) => {
+    await refuse(page, { 'chat.font_size': 'Too large.' });
     await page.goto('/settings#section-filters');
     await page.getByLabel('Min viewers', { exact: true }).fill('5');
     await pick(page, 'Player');
@@ -89,6 +94,27 @@ test('a refused option in another section is shown, and what was typed stays', a
     await expect(page.locator('#chat-font-size')).toBeFocused();
     await pick(page, 'Filters');
     await expect(page.getByLabel('Min viewers', { exact: true })).toHaveValue('5');
+});
+
+test('a refused list of chat rules is shown', async ({ page }) => {
+    await refuse(page, { 'chat.phrase_rules': 'Use at most 100 entries.' });
+    await page.goto('/settings#section-player');
+    await page.locator('#player-miniplayer').click();
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.getByRole('textbox', { name: 'New hide rules entry' })).toBeFocused();
+    await expect(page.locator('#section-chat').getByText('Use at most 100 entries.')).toBeInViewport({ ratio: 1 });
+});
+
+test('after Back and Stay the address names the section that shows', async ({ page }) => {
+    await page.goto('/settings/admin');
+    await page.getByRole('link', { name: 'Your settings' }).click();
+    await pick(page, 'Filters');
+    await page.getByLabel('Min viewers', { exact: true }).fill('5');
+    await pick(page, 'Player');
+    await page.goBack();
+    await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Stay' }).click();
+    await shown(page, 'Player');
+    await expect(page).toHaveURL(/#section-player$/);
 });
 
 test('on a phone the row of sections does not cover a field that gets the focus', async ({ page }) => {

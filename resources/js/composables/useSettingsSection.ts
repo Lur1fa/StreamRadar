@@ -1,4 +1,5 @@
 import { nextTick, ref } from 'vue';
+import { addressChanged } from '@/composables/useLeaveGuard';
 
 /** The section of Settings or Admin settings that shows. The others are only hidden, so they keep what was typed. */
 export const currentSection = ref('');
@@ -13,6 +14,7 @@ export function openSection(id: string) {
 /** The state belongs to Inertia, which needs it for Back. */
 export function keepInAddress() {
     history.replaceState(history.state, '', `#section-${currentSection.value}`);
+    addressChanged();
 }
 
 /** Show what `el` is in, so that it can be scrolled to and focused. */

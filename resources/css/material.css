@@ -59,7 +59,7 @@
     justify-content: center;
     border-radius: 1.25rem;
     @apply shape-shift;
-    /* 48 px to touch. Not at the sides, where the next button is. */
+    /* 48 px to touch, for icon-btn at the sides too. */
     &::before {
         content: '';
         position: absolute;
@@ -142,6 +142,9 @@
 
 @utility icon-btn {
     @apply pressable;
+    &::before {
+        inset: -0.25rem;
+    }
     width: 2.5rem;
     height: 2.5rem;
     color: var(--md-on-surface-variant);
@@ -192,6 +195,7 @@
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
+        min-width: 3rem;
         min-height: 2.5rem;
         padding: 0.25rem 1rem;
         border-radius: 0.5rem;
@@ -206,7 +210,19 @@
                 border-radius: 0.25rem;
             }
         }
+        /* The part that can be touched is higher than what shows. */
+        @variant expressive {
+            &::before {
+                content: '';
+                position: absolute;
+                inset: -0.25rem 0;
+            }
+        }
         @variant baseline {
+            /* The outline around all clips, so here it shows. */
+            @media (pointer: coarse) {
+                min-height: 3rem;
+            }
             margin: -1px 0 0 -1px;
             border: solid var(--md-outline);
             border-width: 1px 0 0 1px;
@@ -315,6 +331,16 @@
 @utility chip-value {
     padding-inline: 0.75rem 0.25rem;
 }
+/* Chips beside and below each other. Under a finger the rows are apart, so that 48 px of each can be touched. */
+@utility chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    @media (pointer: coarse) {
+        row-gap: 1rem;
+    }
+}
 /* A word about something, nothing to press. */
 @utility tag {
     display: inline-flex;
@@ -343,6 +369,9 @@
 /* Text fields and selects. The outline comes from the base layer in app.css. */
 @utility field {
     min-height: 2.5rem;
+    @media (pointer: coarse) {
+        min-height: 3rem;
+    }
     padding: 0.5rem 0.75rem;
     border-radius: var(--md-shape-field);
     background-color: var(--md-field);
@@ -455,6 +484,15 @@
     line-height: 1.375rem;
     font-weight: var(--md-weight-title);
     font-variant-numeric: tabular-nums;
+}
+
+/* The link of a `relative` card or row that goes where the whole of it goes. What else can be pressed there is `relative` too, so that it lies above. */
+@utility stretched {
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+    }
 }
 
 @utility card {

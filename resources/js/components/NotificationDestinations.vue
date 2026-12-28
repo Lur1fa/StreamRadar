@@ -241,7 +241,7 @@ const smallButton = 'btn btn-tonal';
                             <AlertCircle class="h-4 w-4 shrink-0" aria-hidden="true" /><span class="min-w-0 break-words">Last alert not delivered ({{ relativeTime(d.failure.at, now) }}): {{ d.failure.message }}</span>
                         </p>
                     </div>
-                    <div class="flex items-center gap-0.5 shrink-0">
+                    <div class="flex items-center gap-2 shrink-0">
                         <button type="button" @click="test(d)" :disabled="testing === d.id" v-tooltip="'Send a test alert'" :aria-label="`Send a test alert to ${d.name}`"
                             class="icon-btn">
                             <span v-if="testing === d.id" class="loading" aria-hidden="true"></span>

@@ -46,25 +46,23 @@ const spokenBadges = computed(() => [
 
 <template>
     <!-- List view: one row -->
-    <div v-if="compact" :class="['flex min-h-(--md-row) flex-wrap items-center gap-x-3 row-hover px-4 py-2', isPinned && 'outline-2 -outline-offset-2 outline-tertiary']">
-        <Link :href="href" class="shrink-0" aria-hidden="true" tabindex="-1">
-            <SmartImage :src="stream.profile_image_url" kind="avatar" alt="" :label="stream.name" class="h-10 w-10 rounded-full" />
-        </Link>
+    <div v-if="compact" :class="['relative flex min-h-(--md-row) flex-wrap items-center gap-x-3 row-hover px-4 py-2', isPinned && 'outline-2 -outline-offset-2 outline-tertiary']">
+        <SmartImage :src="stream.profile_image_url" kind="avatar" alt="" :label="stream.name" class="h-10 w-10 shrink-0 rounded-full" />
         <!-- With very large text, the count and the menu go below. -->
         <div class="min-w-16 flex-1">
             <div class="flex min-w-0 items-center gap-2">
                 <Pin v-if="isPinned" class="h-4 w-4 shrink-0 text-tertiary" aria-label="Pinned" />
-                <Link :href="href" class="truncate text-sm font-semibold hover:text-primary">{{ stream.name }}</Link>
+                <Link :href="href" class="stretched truncate text-sm font-semibold hover:text-primary" :title="stream.title">{{ stream.name }}</Link>
                 <LanguageBadge v-if="stream.language" :code="stream.language" />
-                <Link v-if="category" :href="categoryUrl(category)" class="truncate text-sm leading-6 font-medium text-primary max-sm:hidden hover:underline">{{ category }}</Link>
+                <Link v-if="category" :href="categoryUrl(category)" class="relative truncate text-sm leading-6 font-medium text-primary max-sm:hidden hover:underline">{{ category }}</Link>
             </div>
             <!-- The title goes below when badges and category leave it no room. -->
             <div class="flex flex-wrap items-center gap-x-2 overflow-x-clip text-sm">
                 <span v-if="isNew" class="badge shrink-0 bg-tertiary-container text-on-tertiary-container">New</span>
                 <span v-if="stream.is_mature" class="badge shrink-0 bg-error-container text-on-error-container">Mature</span>
                 <!-- Beside the name there is no room for it on phones. -->
-                <Link v-if="category" :href="categoryUrl(category)" class="max-w-2/5 shrink-0 truncate leading-6 font-medium text-primary sm:hidden hover:underline">{{ category }}</Link>
-                <Link :href="href" class="max-w-fit grow basis-16 truncate leading-6 text-on-surface-variant sm:leading-5" :title="stream.title">{{ stream.title }}</Link>
+                <Link v-if="category" :href="categoryUrl(category)" class="relative max-w-2/5 shrink-0 truncate leading-6 font-medium text-primary sm:hidden hover:underline">{{ category }}</Link>
+                <span class="max-w-fit grow basis-16 truncate leading-6 text-on-surface-variant sm:leading-5">{{ stream.title }}</span>
             </div>
         </div>
         <span class="ml-auto inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold tabular-nums">
@@ -75,9 +73,8 @@ const spokenBadges = computed(() => [
     </div>
 
     <!-- Card view -->
-    <article v-else class="group flex min-w-0 flex-col gap-2.5">
-        <!-- The title links to the same page. -->
-        <Link :href="href" tabindex="-1" aria-hidden="true" :class="['thumb aspect-video', isPinned && 'outline-3 outline-offset-2 outline-tertiary']">
+    <article v-else class="group relative flex min-w-0 flex-col gap-2.5">
+        <div aria-hidden="true" :class="['thumb aspect-video', isPinned && 'outline-3 outline-offset-2 outline-tertiary']">
             <SmartImage :src="sizedImage(stream.thumbnail_url, 440, 248)" kind="thumbnail" alt="" class="h-full w-full object-cover" />
             <span class="absolute inset-x-2.5 top-2.5 flex flex-wrap justify-end gap-1">
                 <span class="badge bg-live text-on-live">Live</span>
@@ -87,22 +84,20 @@ const spokenBadges = computed(() => [
                 <span v-if="isPinned" class="badge bg-tertiary-container text-on-tertiary-container">Pinned</span>
             </span>
             <span v-if="uptime" class="badge absolute right-2.5 bottom-2.5">{{ uptime }}</span>
-        </Link>
+        </div>
 
         <div class="flex min-w-0 gap-3">
-            <Link :href="href" class="shrink-0" aria-hidden="true" tabindex="-1">
-                <SmartImage :src="stream.profile_image_url" kind="avatar" alt="" :label="stream.name" class="h-10 w-10 rounded-full" />
-            </Link>
+            <SmartImage :src="stream.profile_image_url" kind="avatar" alt="" :label="stream.name" class="h-10 w-10 shrink-0 rounded-full" />
             <div class="min-w-0 flex-1 text-sm">
-                <Link :href="href" class="relative block truncate type-title hover:text-primary" :title="stream.title">{{ stream.title }}<span class="sr-only">{{ spokenBadges }}</span></Link>
+                <Link :href="href" class="stretched block truncate type-title hover:text-primary" :title="stream.title">{{ stream.title }}<span class="sr-only">{{ spokenBadges }}</span></Link>
                 <p class="flex min-w-0 items-center gap-2 text-on-surface-variant">
                     <span class="truncate">{{ stream.name }}</span>
                     <LanguageBadge v-if="stream.language" :code="stream.language" />
                 </p>
-                <Link v-if="category" :href="categoryUrl(category)" class="block w-fit max-w-full truncate leading-6 font-medium text-primary hover:underline">{{ category }}</Link>
+                <Link v-if="category" :href="categoryUrl(category)" class="relative block w-fit max-w-full truncate leading-6 font-medium text-primary hover:underline">{{ category }}</Link>
                 <div v-if="shownTags.length" class="mt-1.5 flex flex-wrap gap-1">
                     <span v-for="tag in shownTags" :key="tag" class="tag">{{ tag }}</span>
-                    <button v-if="moreTags > 0" type="button" class="min-h-6 rounded-md px-1 text-xs font-medium text-on-surface-variant hover:underline" :aria-label="allTags ? 'Fewer tags' : `${moreTags} more tags`" :aria-expanded="allTags" @click="allTags = !allTags">{{ allTags ? 'Fewer' : `+${moreTags} more` }}</button>
+                    <button v-if="moreTags > 0" type="button" class="relative min-h-6 rounded-md before:absolute before:-inset-y-3 before:inset-x-0 px-1 text-xs font-medium text-on-surface-variant hover:underline" :aria-label="allTags ? 'Fewer tags' : `${moreTags} more tags`" :aria-expanded="allTags" @click="allTags = !allTags">{{ allTags ? 'Fewer' : `+${moreTags} more` }}</button>
                 </div>
             </div>
             <StreamActions class="-mt-1 -mr-2 self-start" :login="stream.login" :name="stream.name" :is-pinned="isPinned" :pinnable="pinnable" :is-tracked-channel="isTrackedChannel" @toggle-pin="emit('togglePin', $event)" />

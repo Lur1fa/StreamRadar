@@ -82,7 +82,7 @@ const empty = computed(() => props.about != null && props.about.description === 
         <template v-else>
             <p v-if="about.description" class="max-w-3xl text-sm text-on-surface-variant whitespace-pre-line break-words">{{ about.description }}</p>
 
-            <ul v-if="about.socials.length" class="flex flex-wrap gap-2" aria-label="Social links">
+            <ul v-if="about.socials.length" class="chip-group" aria-label="Social links">
                 <li v-for="social in about.socials" :key="social.url">
                     <a
                         :href="social.url"

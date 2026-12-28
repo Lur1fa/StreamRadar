@@ -26,7 +26,7 @@ function choose(value: string) {
 </script>
 
 <template>
-    <div role="group" :aria-label="label" class="flex flex-wrap gap-2">
+    <div role="group" :aria-label="label" class="chip-group">
         <button
             v-for="o in options"
             :key="o.value"

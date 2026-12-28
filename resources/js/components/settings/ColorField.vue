@@ -48,7 +48,7 @@ function pick(e: Event) {
             :value="modelValue.slice(0, 7)"
             :disabled="disabled"
             aria-label="Pick a color"
-            class="h-10 w-10 cursor-pointer rounded-field border border-outline bg-transparent p-1 disabled:cursor-not-allowed disabled:opacity-38"
+            class="h-10 w-10 pointer-coarse:h-12 pointer-coarse:w-12 cursor-pointer rounded-field border border-outline bg-transparent p-1 disabled:cursor-not-allowed disabled:opacity-38"
             @change="pick"
         />
     </div>

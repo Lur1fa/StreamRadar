@@ -135,7 +135,7 @@ function clearAll() {
 
 <template>
     <div ref="root" class="mb-5 flex flex-col gap-2.5" @keydown="onKeydown">
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="chip-group">
             <label v-if="controls.search || controls.tag" class="flex h-10 flex-[1_1_100%] items-center gap-2 rounded-full bg-surface-container-high px-4 ring-1 ring-outline ring-inset focus-within:ring-2 focus-within:ring-primary sm:max-w-72">
                 <Tag v-if="controls.tag" class="h-5 w-5 shrink-0 text-on-surface-variant" aria-hidden="true" />
                 <Search v-else class="h-5 w-5 shrink-0 text-on-surface-variant" aria-hidden="true" />
@@ -223,7 +223,7 @@ function clearAll() {
             </div>
         </div>
 
-        <div v-if="summary || chips.length" class="flex min-h-8 flex-wrap items-center gap-2">
+        <div v-if="summary || chips.length" class="chip-group min-h-8">
             <span v-if="summary" class="mr-1 text-sm text-on-surface-variant">{{ summary }}</span>
             <button v-for="(chip, i) in chips" :key="chip.key" type="button" data-chip :aria-label="`Remove ${chip.label}`"
                 class="chip state-layer chip-on"

@@ -163,7 +163,7 @@ function submit() {
                 <p class="mt-2 text-sm text-on-surface-variant">Tick what this preset fills in. The rest of a rule stays as it is.</p>
             </RuleRow>
             <RuleRow v-else label="Presets" :icon="Bookmark">
-                <div class="flex flex-wrap items-center gap-1.5">
+                <div class="chip-group">
                     <button v-for="p in presets" :key="p.id" type="button" :class="choice(false)" :aria-label="`Add preset ${p.name}`" @click="usePreset(p)"><Plus class="-ml-2" /><span class="truncate">{{ p.name }}</span></button>
                     <span v-if="!presets?.length" :class="[note, 'sm:pt-2']">No presets yet. Fill in a rule, then choose Save as preset.</span>
                     <span role="status" class="text-xs">
@@ -191,7 +191,7 @@ function submit() {
                         <label class="inline-flex cursor-pointer items-center gap-2"><input v-model="form.notify_on_stream_start" type="checkbox" :disabled="!form.notify_on_category_change" :class="checkbox" />goes live</label>
                         <label class="inline-flex cursor-pointer items-center gap-2"><input v-model="form.notify_on_category_change" type="checkbox" :disabled="!form.notify_on_stream_start" :class="checkbox" />changes game or category</label>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="chip-group">
                         <span :class="note">in</span>
                         <select v-model="categoryMode" :aria-invalid="!!categoryError" :aria-describedby="`alert-error-${variant}-categories`" aria-label="Categories" :class="select">
                             <option value="any">any category</option>
@@ -254,7 +254,7 @@ function submit() {
 
             <RuleRow label="Send to" :icon="Send" :included="included('send_to')" @update:included="include('send_to', $event)">
                 <div class="space-y-2">
-                    <div class="flex flex-wrap gap-2">
+                    <div class="chip-group">
                         <label v-for="c in channels" :key="c.flag" :class="choice(!!form[c.flag])">
                             <input v-model="form[c.flag]" type="checkbox" class="sr-only" /><Check v-if="form[c.flag]" class="-ml-2" aria-hidden="true" />{{ c.label }}
                         </label>

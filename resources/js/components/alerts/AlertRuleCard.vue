@@ -46,7 +46,7 @@ const item = 'menu-item';
                     <span v-if="rule.silenced_count">{{ rule.silenced_count.toLocaleString() }} {{ rule.silenced_count === 1 ? 'stream' : 'streams' }} kept quiet by “Not if”</span>
                 </p>
             </div>
-            <div ref="root" class="relative ml-auto flex shrink-0">
+            <div ref="root" class="relative ml-auto flex shrink-0 gap-2">
                 <button type="button" :class="iconButton" :data-edit="rule.id" v-tooltip="'Edit'" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil /></button>
                 <button ref="button" type="button" :class="iconButton" v-tooltip="'More actions'" :aria-label="`More actions for ${rule.name}`" aria-haspopup="menu" :aria-expanded="open" @click="toggle" @keydown="onButtonKey"><EllipsisVertical /></button>
                 <div v-if="open" ref="panel" role="menu" :class="['absolute right-0 z-20 menu w-48', up ? 'bottom-10' : 'top-10']" @keydown="onPanelKey">

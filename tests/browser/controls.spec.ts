@@ -217,3 +217,16 @@ test('a press puts away the tooltip of the button, and the keyboard brings it ba
     await page.keyboard.press('Tab');
     await expect(tooltip).toBeVisible();
 });
+
+test('what is small to see is 48 px to touch', async ({ page }) => {
+    await page.goto('/settings#section-notifications');
+    const sizes = await page.locator('.icon-btn, a[aria-label^="StreamRadar"]').evaluateAll((all) => all.filter((el) => el.checkVisibility()).map((el) => {
+        const { width, height } = getComputedStyle(el, '::before');
+        return [parseFloat(width), parseFloat(height)];
+    }));
+    expect(sizes.length).toBeGreaterThan(1);
+    for (const [width, height] of sizes) {
+        expect(width).toBeGreaterThanOrEqual(48);
+        expect(height).toBeGreaterThanOrEqual(48);
+    }
+});

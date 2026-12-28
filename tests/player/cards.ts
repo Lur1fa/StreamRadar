@@ -21,7 +21,7 @@ const CardsPage = defineComponent({
         const compact = new URLSearchParams(location.search).has('compact');
         useKeepFocus(main);
 
-        return () => h('main', { ref: main, class: compact ? 'rows' : 'grid gap-6', style: 'max-width: 640px; padding: 16px' }, ['first', 'second', 'third'].map((login) => h(StreamCard, {
+        return () => h('main', { ref: main, class: compact ? 'rows' : 'grid gap-6', style: 'max-width: 640px; padding: 1rem' }, ['first', 'second', 'third'].map((login) => h(StreamCard, {
             stream: stream(login),
             compact,
             pinnable: true,

@@ -70,7 +70,7 @@ for (const view of ['cards', 'rows']) {
 
         test('the title of a mature stream has room on a narrow phone', async ({ page }) => {
             await page.setViewportSize({ width: 320, height: 700 });
-            const title = page.getByRole('link', { name: /^second is live/ });
+            const title = page.getByText(/^second is live/);
             expect((await title.boundingBox())!.width).toBeGreaterThan(60);
         });
 

@@ -68,7 +68,7 @@ onBeforeUnmount(() => {
                 type="button"
                 :aria-current="currentSection === s.id ? 'true' : undefined"
                 :class="[
-                    'state-layer flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-start text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary lg:min-h-12 lg:gap-3 lg:text-base lg:whitespace-normal',
+                    'state-layer flex min-h-10 before:absolute before:inset-x-0 before:-inset-y-1 shrink-0 items-center gap-2 rounded-full px-4 text-start text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary lg:min-h-12 lg:gap-3 lg:text-base lg:whitespace-normal',
                     currentSection === s.id ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant',
                 ]"
                 @click="openSection(s.id)"

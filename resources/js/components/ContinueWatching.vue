@@ -52,8 +52,8 @@ function remove(item: ContinueItem) {
                 <button
                     type="button"
                     :aria-label="`Remove ${item.title} from Continue watching`"
-                    title="Remove"
-                    class="absolute top-1.5 right-1.5 grid h-8 w-8 place-items-center rounded-full bg-black/72 text-white hover:bg-black transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                    v-tooltip="'Remove'"
+                    class="absolute top-1.5 right-1.5 grid h-8 w-8 place-items-center rounded-full before:absolute before:-inset-2 bg-black/72 text-white hover:bg-black transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                     @click="remove(item)"
                 >
                     <X class="h-5 w-5" aria-hidden="true" />

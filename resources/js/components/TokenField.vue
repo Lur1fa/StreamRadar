@@ -60,7 +60,7 @@ function chip(field: AlertTemplateField): HTMLSpanElement {
     el.dataset.field = field;
     el.className = CHIP;
     el.title = `{${tokenName(field)}} · tap to change, drag to move`;
-    el.innerHTML = `${GRIP}<span data-label></span><button type="button" data-remove tabindex="-1" class="ml-0.5 rounded opacity-60 hover:opacity-100 hover:text-red-600 dark:hover:text-red-400">${CROSS}</button>`;
+    el.innerHTML = `${GRIP}<span data-label></span><button type="button" data-remove tabindex="-1" class="-my-0.5 -mr-1 inline-flex h-6 w-6 items-center justify-center rounded opacity-60 hover:opacity-100 hover:text-red-600 dark:hover:text-red-400">${CROSS}</button>`;
     el.querySelector('[data-label]')!.textContent = props.fields[field]?.label ?? field;
     el.querySelector('[data-remove]')!.setAttribute('aria-label', `Remove ${props.fields[field]?.label ?? field}`);
     return el;

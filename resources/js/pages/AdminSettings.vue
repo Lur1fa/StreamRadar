@@ -170,7 +170,10 @@ const sections = [
                         class="btn btn-tonal">
                         {{ testing ? 'Testing…' : 'Test connection' }}
                     </button>
-                    <span v-if="testResult && !testResult.checks?.length" :class="testResult.success ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'" class="text-sm">{{ testResult.message }}</span>
+                    <template v-if="testResult && !testResult.checks?.length">
+                        <span v-if="testResult.success" class="text-sm text-ok">{{ testResult.message }}</span>
+                        <FieldError v-else large :message="testResult.message" />
+                    </template>
                 </div>
                 <ul v-if="testResult?.checks?.length" class="space-y-1">
                     <li v-for="c in testResult.checks" :key="c.check" class="flex items-center gap-2 text-sm">

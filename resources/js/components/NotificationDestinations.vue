@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
-import { Bell, Plus, Send, Pencil, Trash2, X, WandSparkles, Loader2 } from '@/icons';
+import { AlertCircle, Bell, Plus, Send, Pencil, Trash2, X, WandSparkles, Loader2 } from '@/icons';
 import FormDialog from '@/components/FormDialog.vue';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import FieldError from '@/components/FieldError.vue';
@@ -244,7 +244,9 @@ const smallButton = 'btn btn-tonal';
                         <p v-if="d.updated_at" class="text-xs text-gray-500 dark:text-zinc-400 mt-1.5">Updated {{ formatDate(d.updated_at) }}</p>
                         <p v-if="savedSecrets(d)" class="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">Saved secrets: {{ savedSecrets(d) }}</p>
                         <p v-if="d.missing.length" class="text-xs text-amber-700 dark:text-amber-400 mt-0.5">Missing: {{ d.missing.map(k => LABELS[k] ?? k).join(', ') }}</p>
-                        <p v-if="d.failure && !results[d.id]?.success" class="text-xs text-red-600 dark:text-red-400 mt-0.5 break-words">Last alert not delivered ({{ relativeTime(d.failure.at, now) }}): {{ d.failure.message }}</p>
+                        <p v-if="d.failure && !results[d.id]?.success" class="mt-0.5 flex items-start gap-1 text-xs text-error">
+                            <AlertCircle class="h-4 w-4 shrink-0" aria-hidden="true" /><span class="min-w-0 break-words">Last alert not delivered ({{ relativeTime(d.failure.at, now) }}): {{ d.failure.message }}</span>
+                        </p>
                     </div>
                     <div class="flex items-center gap-0.5 shrink-0">
                         <button type="button" @click="test(d)" :disabled="testing === d.id" v-tooltip="'Send a test alert'" :aria-label="`Send a test alert to ${d.name}`"

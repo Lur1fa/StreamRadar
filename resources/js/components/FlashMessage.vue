@@ -51,20 +51,14 @@ watch(() => props.flash, present, { immediate: true, deep: true });
     >
         <!-- Above the save bar and the miniplayer. -->
         <div v-if="visible" :role="type === 'success' ? 'status' : 'alert'" class="fixed right-6 z-50 max-w-sm" :style="{ bottom: `${bottomBar + (miniHeight ? miniHeight + 32 : 24)}px` }">
-            <div
-                :class="[
-                    'rounded-xl px-4 py-3 shadow-lg text-sm font-medium flex items-center gap-2',
-                    type === 'success'
-                        ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                        : 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300'
-                ]"
-            >
-                <CheckCircle v-if="type === 'success'" class="w-5 h-5 shrink-0" />
-                <AlertCircle v-else class="w-5 h-5 shrink-0" />
-                <span>{{ message }}</span>
-                <button v-if="undo" type="button" class="shrink-0 px-1 font-semibold underline underline-offset-2 hover:no-underline" @click="runUndo">Undo</button>
-                <button type="button" aria-label="Close message" @click="visible = false" class="ml-auto p-0.5 hover:opacity-70">
-                    <X class="w-4 h-4" />
+            <!-- An error looks like one: it stays, and what was asked for didn't happen. -->
+            <div :class="['flex min-h-12 items-center gap-2 rounded-xl py-1 pr-1 pl-4 text-sm font-medium shadow-3', type === 'success' ? 'bg-inverse-surface text-inverse-on-surface' : 'bg-error-container text-on-error-container']">
+                <CheckCircle v-if="type === 'success'" class="h-5 w-5 shrink-0" />
+                <AlertCircle v-else class="h-5 w-5 shrink-0" />
+                <span class="py-2">{{ message }}</span>
+                <button v-if="undo" type="button" class="btn px-3 text-inverse-primary focus-visible:outline-current" @click="runUndo">Undo</button>
+                <button type="button" aria-label="Close message" class="icon-btn ml-auto text-current focus-visible:-outline-offset-2 focus-visible:outline-current" @click="visible = false">
+                    <X class="h-5 w-5" />
                 </button>
             </div>
         </div>

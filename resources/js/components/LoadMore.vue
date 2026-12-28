@@ -31,12 +31,12 @@ watch(() => props.done, async (done) => {
 
 <template>
     <div v-if="!done" ref="root" class="flex flex-col items-center gap-3 py-4">
-        <p v-if="failed" role="alert" class="text-sm text-red-600 dark:text-red-400">Could not load more. Try again.</p>
+        <p v-if="failed" role="alert" class="text-sm text-error">Could not load more. Try again.</p>
         <!-- Not `disabled`, which would drop the keyboard focus. -->
         <button
             type="button"
             :aria-disabled="loading"
-            class="px-4 py-2 text-sm font-medium rounded-lg text-gray-700 bg-gray-100 hover:bg-gray-200 dark:text-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 aria-disabled:opacity-50 aria-disabled:cursor-not-allowed transition-colors"
+            class="btn btn-tonal"
             @click="more"
         >
             {{ loading ? 'Loading…' : 'Load more' }}

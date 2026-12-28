@@ -1,0 +1,361 @@
+/*
+ * The shared Material 3 parts as classes. Tailwind's own classes win over them, so a place can
+ * still change a size or a color.
+ */
+@theme {
+    --ease-spring: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+    --ease-spring-slow: cubic-bezier(0.38, 1.21, 0.22, 1);
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
+    --shadow-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+    --shadow-3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+}
+
+/* A veil in the text color, under the pointer and with the focus. */
+@utility state-layer {
+    position: relative;
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: currentColor;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 200ms;
+    }
+    @media (hover: hover) {
+        &:hover::after {
+            opacity: 0.08;
+        }
+    }
+    &:is(:focus-visible, :active)::after {
+        opacity: 0.1;
+    }
+    &:is(:disabled, [aria-disabled='true'])::after {
+        opacity: 0;
+    }
+}
+
+/* Buttons: `btn` with one of btn-filled, btn-tonal, btn-outlined, btn-text, btn-danger. */
+@utility btn {
+    @apply state-layer;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    min-height: 2.5rem;
+    padding: 0.25rem 1rem;
+    border-radius: 1.25rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    text-align: center;
+    transition: border-radius 350ms var(--ease-spring), background-color 200ms, color 200ms;
+    /* 48 px to touch. */
+    &::before {
+        content: '';
+        position: absolute;
+        inset: -0.25rem 0;
+    }
+    &:active {
+        border-radius: 0.5rem;
+    }
+    &:focus-visible {
+        outline: 2px solid var(--md-secondary);
+        outline-offset: 2px;
+    }
+    &:is(:disabled, [aria-disabled='true']) {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+@utility btn-lg {
+    min-height: 3.5rem;
+    padding-inline: 1.5rem;
+    border-radius: 1.75rem;
+    font-size: 1rem;
+    line-height: 1.5rem;
+}
+@utility btn-filled {
+    background-color: var(--md-primary);
+    color: var(--md-on-primary);
+}
+@utility btn-tonal {
+    background-color: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+}
+@utility btn-outlined {
+    border: 1px solid var(--md-outline);
+    color: var(--md-on-surface-variant);
+}
+@utility btn-text {
+    color: var(--md-primary);
+}
+/* Pale red with dark text, unlike btn-filled in every color, coral too. */
+@utility btn-danger {
+    background-color: var(--md-error-container);
+    color: var(--md-on-error-container);
+}
+
+@utility icon-btn {
+    @apply state-layer;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 1.25rem;
+    color: var(--md-on-surface-variant);
+    transition: border-radius 350ms var(--ease-spring), background-color 200ms, color 200ms;
+    &::before {
+        content: '';
+        position: absolute;
+        inset: -0.25rem;
+    }
+    &:active {
+        border-radius: 0.5rem;
+    }
+    &:focus-visible {
+        outline: 2px solid var(--md-secondary);
+        outline-offset: 2px;
+    }
+    &:is(:disabled, [aria-disabled='true']) {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+@utility icon-btn-tonal {
+    background-color: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+}
+
+/* Connected buttons, or labels around hidden radio buttons, of which one is chosen. */
+@utility segments {
+    display: inline-flex;
+    gap: 2px;
+    > * {
+        @apply state-layer;
+        display: inline-flex;
+        flex-grow: 1;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.5rem;
+        padding: 0.25rem 1rem;
+        border-radius: 0.5rem;
+        background-color: var(--md-surface-container-highest);
+        color: var(--md-on-surface-variant);
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-radius 350ms var(--ease-spring), background-color 200ms, color 200ms;
+    }
+    > :first-child {
+        border-start-start-radius: 1.25rem;
+        border-end-start-radius: 1.25rem;
+    }
+    > :last-child {
+        border-start-end-radius: 1.25rem;
+        border-end-end-radius: 1.25rem;
+    }
+    > :is([aria-pressed='true'], [aria-checked='true'], [aria-current]:not([aria-current='false']), :has(:checked)) {
+        border-radius: 1.25rem;
+        background-color: var(--md-secondary);
+        color: var(--md-on-secondary);
+    }
+    > :is(:focus-visible, :has(:focus-visible)) {
+        outline: 2px solid var(--md-secondary);
+        outline-offset: 2px;
+        z-index: 1;
+    }
+}
+
+/* Chips: something to choose or to take away. chip-on is chosen, chip-not is ruled out. */
+@utility chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: 100%;
+    min-height: 2rem;
+    padding: 0.125rem 0.75rem;
+    border: 1px solid var(--md-outline);
+    border-radius: 0.5rem;
+    color: var(--md-on-surface-variant);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    transition: border-radius 350ms var(--ease-spring), background-color 200ms, color 200ms;
+    &:is(:focus-visible, :has(:focus-visible)) {
+        outline: 2px solid var(--md-secondary);
+        outline-offset: 2px;
+    }
+}
+@utility chip-on {
+    border-color: transparent;
+    border-radius: 0.75rem;
+    background-color: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+}
+@utility chip-not {
+    border-color: transparent;
+    border-radius: 0.75rem;
+    background-color: var(--md-error-container);
+    color: var(--md-on-error-container);
+}
+/* A word about something, nothing to press. */
+@utility tag {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 1.375rem;
+    padding-inline: 0.5rem;
+    border-radius: 0.375rem;
+    background-color: var(--md-surface-container-high);
+    color: var(--md-on-surface-variant);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+}
+
+/* Text fields and selects. The outline comes from the base layer in app.css. */
+@utility field {
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background-color: transparent;
+    color: var(--md-on-surface);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    outline: none;
+    &:focus {
+        box-shadow: inset 0 0 0 2px var(--md-primary);
+    }
+    &[aria-invalid='true'] {
+        box-shadow: inset 0 0 0 2px var(--md-error);
+    }
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    /* The list of a select has no background of its own in some browsers. */
+    > :is(option, optgroup) {
+        background-color: var(--md-surface-container);
+        color: var(--md-on-surface);
+    }
+}
+/* Checkboxes and radio buttons. The color is the page's accent-color. */
+@utility check {
+    flex-shrink: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    &:focus-visible {
+        outline: 2px solid var(--md-secondary);
+        outline-offset: 2px;
+    }
+}
+
+/* A slider with a gap around its handle. `--p` is the filled part in percent, set where the value is. */
+@utility slider {
+    --at: calc(var(--p, 0%) - (var(--p, 0%) - 50%) * 0.04);
+    --track: linear-gradient(
+        90deg,
+        var(--md-primary) calc(var(--at) - 6px),
+        transparent 0 calc(var(--at) + 6px),
+        var(--md-surface-container-highest) 0
+    );
+    height: 2rem;
+    background: transparent;
+    cursor: pointer;
+    @media not (forced-colors: active) {
+        appearance: none;
+        &::-webkit-slider-runnable-track {
+            height: 0.75rem;
+            border-radius: 0.375rem;
+            background: var(--track);
+            box-shadow: inset 0 0 0 1px var(--md-outline);
+        }
+        &::-moz-range-track {
+            height: 0.75rem;
+            border-radius: 0.375rem;
+            background: var(--track);
+            box-shadow: inset 0 0 0 1px var(--md-outline);
+        }
+        &::-webkit-slider-thumb {
+            appearance: none;
+            width: 4px;
+            height: 1.75rem;
+            margin-top: -0.5rem;
+            border-radius: 2px;
+            background: var(--md-primary);
+        }
+        &::-moz-range-thumb {
+            width: 4px;
+            height: 1.75rem;
+            border: 0;
+            border-radius: 2px;
+            background: var(--md-primary);
+        }
+    }
+    &:focus-visible {
+        outline: 2px solid var(--md-secondary);
+        outline-offset: 2px;
+        border-radius: 0.5rem;
+    }
+}
+
+@utility card {
+    border-radius: 1.25rem;
+    background-color: var(--md-surface-container-low);
+}
+/* Entries 2 px apart, rounder outside than inside. */
+@utility rows {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    > * {
+        border-radius: 0.25rem;
+        background-color: var(--md-surface-container-low);
+    }
+    > :first-child {
+        border-start-start-radius: 1.25rem;
+        border-start-end-radius: 1.25rem;
+    }
+    > :last-child {
+        border-end-start-radius: 1.25rem;
+        border-end-end-radius: 1.25rem;
+    }
+}
+
+@utility menu {
+    padding: 0.25rem;
+    border-radius: 1rem;
+    background-color: var(--md-surface-container-high);
+    color: var(--md-on-surface);
+    box-shadow: var(--shadow-2);
+}
+@utility menu-item {
+    @apply state-layer;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    text-align: start;
+    &:focus-visible {
+        outline: 2px solid var(--md-secondary);
+        outline-offset: -2px;
+    }
+    &[aria-checked='true'] {
+        background-color: var(--md-tertiary-container);
+        color: var(--md-on-tertiary-container);
+    }
+}

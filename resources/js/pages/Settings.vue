@@ -114,6 +114,12 @@ function saveSettings() {
     });
 }
 
+function discard() {
+    form.resetAndClearErrors();
+    langInput.value = '';
+    kwInput.value = '';
+}
+
 // Background sync status
 interface SyncStatus {
     last_sync_at: string | null;
@@ -336,5 +342,5 @@ onMounted(loadSyncStatus);
         </div>
     </SettingsLayout>
 
-    <SaveBar :show="isFormDirty || errorList.length > 0" :saving="form.processing" :errors="errorList" @save="saveSettings" @show-error="scrollToFirstError" />
+    <SaveBar :show="isFormDirty || errorList.length > 0" :saving="form.processing" :errors="errorList" @save="saveSettings" @discard="discard" @show-error="scrollToFirstError" />
 </template>

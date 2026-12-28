@@ -181,5 +181,5 @@ const types = Object.keys(typeConfig);
         </template>
     </div>
 
-    <SaveBar :show="retention.isDirty" :saving="retention.processing" @save="retention.put('/settings', { preserveScroll: true })" />
+    <SaveBar :show="retention.isDirty" :saving="retention.processing" @save="retention.put('/settings', { preserveScroll: true })" @discard="retention.resetAndClearErrors()" />
 </template>

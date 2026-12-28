@@ -42,14 +42,10 @@ function toggle() {
         type="button"
         :disabled="busy"
         :aria-label="`${isFollowed ? 'Unfollow' : 'Follow'} ${(category ?? channel)?.name}`"
-        :class="['shrink-0 inline-flex items-center gap-1.5 font-medium rounded-lg transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950',
-            quiet ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-1.5 text-sm',
-            quiet ? 'text-gray-600 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-gray-100 dark:hover:bg-zinc-800'
-            : isFollowed ? 'text-gray-700 bg-gray-200 hover:bg-gray-300 dark:text-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
-            : 'text-white bg-purple-600 hover:bg-purple-700']"
+        :class="['btn', quiet ? 'btn-text' : isFollowed ? 'btn-tonal' : 'btn-filled']"
         @click="toggle"
     >
-        <component :is="icon" class="w-4 h-4" aria-hidden="true" />
+        <component :is="icon" class="h-5 w-5" aria-hidden="true" />
         {{ isFollowed ? 'Unfollow' : 'Follow' }}
     </button>
 </template>

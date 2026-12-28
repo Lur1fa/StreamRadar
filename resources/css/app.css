@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './schemes.css';
 @import './old-colors.css';
+@import './material.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -101,7 +102,7 @@
 
 /* Soft accent in the chosen color: selected tabs, filters and sort buttons, and tag badges. */
 @utility accent-soft {
-    @apply bg-purple-50 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400;
+    @apply bg-secondary-container text-on-secondary-container;
 }
 
 /* Type styles. ROND rounds the letters of the large ones. */
@@ -159,10 +160,7 @@ textarea {
 /* Placeholders carry format hints, so they need 4.5:1. */
 @layer base {
     ::placeholder {
-        @apply text-gray-600;
-    }
-    .dark ::placeholder {
-        @apply text-zinc-400;
+        color: var(--md-on-surface-variant);
     }
 }
 
@@ -293,7 +291,8 @@ summary {
     .animate-pulse {
         animation: none;
     }
-    .transition-transform {
+    .transition-transform,
+    :is(.btn, .icon-btn, .chip, .segments > *, [role='switch'] > span) {
         transition: none;
     }
 }

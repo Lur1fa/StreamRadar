@@ -13,7 +13,7 @@ defineProps<{
 </script>
 
 <template>
-    <nav :aria-label="label" :class="['flex gap-1 border-b border-gray-200 dark:border-zinc-800', wrap ? 'flex-wrap' : 'overflow-x-auto']">
+    <nav :aria-label="label" :class="['flex border-b border-outline-variant', wrap ? 'flex-wrap' : 'overflow-x-auto']">
         <Link
             v-for="tab in tabs"
             :key="tab.href"
@@ -22,11 +22,13 @@ defineProps<{
             :preserve-scroll="samePage"
             :aria-current="tab.active ? 'page' : undefined"
             :class="[
-                'shrink-0 px-2.5 sm:px-4 py-2 text-sm font-medium border-b-2 transition-colors',
-                tab.active
-                    ? 'border-purple-600 text-purple-700 dark:border-purple-400 dark:text-purple-300'
-                    : 'border-transparent text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white',
+                'state-layer inline-flex min-h-12 shrink-0 items-center gap-1.5 px-3 sm:px-4 text-sm font-semibold transition-colors',
+                'before:absolute before:inset-x-3 before:bottom-0 before:h-[3px] before:rounded-t-[3px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary',
+                tab.active ? 'text-primary before:bg-primary' : 'text-on-surface-variant hover:text-on-surface',
             ]"
-        >{{ tab.label }}<span v-if="tab.count !== undefined" class="ml-1.5 text-xs opacity-90">{{ tab.count }}</span></Link>
+        >{{ tab.label }}<span
+            v-if="tab.count !== undefined"
+            :class="['inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs', tab.active ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container-highest']"
+        >{{ tab.count }}</span></Link>
     </nav>
 </template>

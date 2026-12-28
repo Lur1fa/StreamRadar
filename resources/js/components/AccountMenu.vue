@@ -52,7 +52,7 @@ onBeforeUnmount(() => offNavigate?.());
             class="absolute right-0 top-full z-50 mt-1 menu max-h-[calc(100dvh-4rem)] w-76 max-w-[calc(100vw-1rem)] divide-y divide-outline-variant overflow-y-auto"
             @keydown="onPanelKey"
         >
-            <div class="px-3 py-2">
+            <div class="px-(--md-menu-item-space) py-2">
                 <p class="truncate type-title">{{ user?.name }}</p>
                 <p class="text-xs capitalize text-on-surface-variant">{{ user?.role }}</p>
             </div>
@@ -65,7 +65,7 @@ onBeforeUnmount(() => offNavigate?.());
                 <Link href="/account" role="menuitem" class="menu-item"><UserCircle /> Account</Link>
             </div>
 
-            <div class="p-3">
+            <div class="px-(--md-menu-item-space) py-3">
                 <p id="account-menu-theme" class="mb-2 text-xs font-medium text-on-surface-variant">Theme</p>
                 <div role="group" aria-labelledby="account-menu-theme" class="segments flex *:px-2">
                     <button v-for="t in themes" :key="t.value" type="button" role="menuitemradio" :aria-checked="theme === t.value" @click="setTheme(t.value)">
@@ -78,7 +78,7 @@ onBeforeUnmount(() => offNavigate?.());
                 <button type="button" role="menuitem" class="menu-item" @click="router.post('/logout')"><LogOut /> Sign out</button>
             </div>
 
-            <p class="px-3 py-2 text-xs text-on-surface-variant">
+            <p class="px-(--md-menu-item-space) py-2 text-xs text-on-surface-variant">
                 StreamRadar
                 <a v-if="app?.version_url" :href="app.version_url" role="menuitem" target="_blank" rel="noopener noreferrer" class="underline hover:text-on-surface">{{ app.version }}</a>
                 <template v-else>{{ app?.version }}</template> ·

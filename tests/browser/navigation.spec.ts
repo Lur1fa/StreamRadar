@@ -58,6 +58,13 @@ for (const width of [1280, 390]) {
         await page.mouse.click(width - 10, 400);
         await expect(dialog).toBeHidden();
 
+        // Back to another page with this menu.
+        await page.evaluate(() => history.pushState(history.state, '', '/channel/other'));
+        await button.click();
+        await expect(dialog).toBeVisible();
+        await page.goBack();
+        await expect(dialog).toBeHidden();
+
         // A page that can't be opened is not where the person came from.
         await page.route('**/alerts', (route) => route.abort(), { times: 1 });
         await button.click();

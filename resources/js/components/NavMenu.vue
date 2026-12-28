@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { onBeforeUnmount, ref } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
 import { Menu, MenuOpen } from '@/icons';
 import { useDestinations } from '@/composables/useDestinations';
 import { useModalFocus } from '@/composables/useModalFocus';
@@ -12,6 +12,7 @@ const panel = ref<HTMLElement | null>(null);
 const closeButton = ref<HTMLButtonElement | null>(null);
 const close = () => { open.value = false; };
 useModalFocus(() => open.value, { panel, initialFocus: () => closeButton.value, onEscape: close });
+onBeforeUnmount(router.on('navigate', close));
 </script>
 
 <template>

@@ -55,7 +55,6 @@ createInertiaApp({
             .use(FloatingVue, { themes: { tooltip: { delay: { show: 300, hide: 150 }, popperTriggers: ['hover'] } } })
             .mount(el);
     },
-    progress: {
-        color: 'var(--md-primary)',
-    },
+    // Its look is in app.css.
+    progress: { includeCSS: false },
 });

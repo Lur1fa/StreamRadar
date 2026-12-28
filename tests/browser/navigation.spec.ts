@@ -198,3 +198,21 @@ test('Settings has a title like other pages, and a low window keeps the room for
     await page.setViewportSize({ width: 844, height: 390 });
     expect((await box(page, title)).height).toBeLessThanOrEqual(1);
 });
+
+test('a tap in the navigation shows before the page has arrived', async ({ page }) => {
+    await page.goto('/following');
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/alerts', async (route) => {
+        await held;
+        await route.continue();
+    });
+    const nav = main(page);
+    await nav.getByRole('link', { name: 'Alerts' }).click();
+    await expect(nav.locator('[aria-current]')).toHaveText('Alerts');
+    await expect(page.locator('#nprogress')).toHaveCSS('height', '4px');
+    await expect(page.getByRole('heading', { level: 1, name: 'Following' })).toBeVisible();
+    answer();
+    await expect(page.getByRole('heading', { level: 1, name: 'Alerts' })).toBeVisible();
+    await expect(nav.locator('[aria-current]')).toHaveText('Alerts');
+});

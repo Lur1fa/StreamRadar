@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
             <span v-for="c in chips" :key="c" class="tag">{{ c }}</span>
         </div>
 
-        <div v-if="state === 'loading'" class="px-3 py-4 text-sm text-on-surface-variant roomy:px-4">Loading chat…</div>
+        <div v-if="state === 'loading'" class="flex items-center gap-3 px-3 py-4 text-sm text-on-surface-variant roomy:px-4"><span class="loading text-primary" aria-hidden="true"></span>Loading chat…</div>
         <div v-else-if="state === 'missing'" class="px-3 py-4 text-sm text-on-surface-variant roomy:px-4">Chat is not available for this channel.</div>
         <div v-else-if="state === 'unavailable'" class="space-y-2 px-3 py-4 text-sm text-on-surface-variant roomy:px-4">
             <p>Chat is unavailable right now</p>

@@ -40,7 +40,7 @@ watch(() => props.done, async (done) => {
             class="btn btn-tonal"
             @click="more"
         >
-            {{ loading ? 'Loading…' : 'Load more' }}
+            <span v-if="loading" class="loading h-5 w-5" aria-hidden="true"></span>{{ loading ? 'Loading…' : 'Load more' }}
         </button>
     </div>
 </template>

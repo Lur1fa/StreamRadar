@@ -5,7 +5,8 @@ let cookies: Cookie[] = [];
 
 export async function signIn(page: Page) {
     await page.context().addCookies(cookies);
-    await page.goto('/following');
+    // Of the lists only 120 a minute are allowed, so not one of them.
+    await page.goto('/account');
     if (new URL(page.url()).pathname !== '/login') return;
     await page.getByLabel('E-mail').fill('alex@example.com');
     await page.getByLabel('Password').fill('correct-horse-battery');

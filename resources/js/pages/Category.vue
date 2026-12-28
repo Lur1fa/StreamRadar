@@ -213,9 +213,9 @@ function retry() {
 
     <div class="space-y-4">
         <header v-if="category" class="flex flex-wrap items-center gap-4">
-            <SmartImage :src="sizedImage(category.box_art_url, 144, 192)" kind="category" :alt="category.name" class="h-24 w-18 shrink-0 rounded-thumb object-cover sm:h-28 sm:w-21" />
+            <SmartImage :src="sizedImage(category.box_art_url, 144, 192)" kind="category" :alt="category.name" class="h-24 w-18 shrink-0 rounded-thumb object-cover sm:h-28 sm:w-21 short:hidden" />
             <div class="min-w-0 flex-1 basis-48">
-                <h1 class="type-headline text-on-surface wrap-anywhere">{{ category.name }}</h1>
+                <h1 class="type-headline text-on-surface wrap-anywhere short:type-title">{{ category.name }}</h1>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-surface-variant">
                     <span v-if="category.viewers !== null" class="inline-flex items-center gap-1"><Eye class="h-4 w-4" />{{ countLabel(category.viewers, 'viewer') }}</span>
                     <span v-if="category.followers !== null" class="inline-flex items-center gap-1"><Users class="h-4 w-4" />{{ countLabel(category.followers, 'follower') }}</span>

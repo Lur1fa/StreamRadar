@@ -200,7 +200,7 @@ const sections = [
 
 onMounted(loadSyncStatus);
 
-const rowClass = 'flex min-h-16 min-w-0 flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-5';
+const rowClass = 'flex min-h-(--md-row) min-w-0 flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-5';
 </script>
 
 <template>

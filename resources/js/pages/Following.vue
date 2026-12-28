@@ -148,7 +148,7 @@ const firstSteps = [
             </EmptyState>
 
             <ul v-else class="rows">
-                <li v-for="channel in channels" :key="channel.id" class="flex flex-wrap items-center gap-x-3 row-hover px-4 py-3">
+                <li v-for="channel in channels" :key="channel.id" class="flex min-h-(--md-row) flex-wrap items-center gap-x-3 row-hover px-4 py-3">
                     <Link :href="channelUrl(channel.login)" class="shrink-0" aria-hidden="true" tabindex="-1">
                         <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" :class="`h-10 w-10 rounded-full ${channel.is_live ? '' : 'grayscale'}`" />
                     </Link>

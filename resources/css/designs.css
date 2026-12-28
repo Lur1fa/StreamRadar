@@ -31,6 +31,9 @@
     --md-shape-list: 1rem;
     --md-shape-entry: 0.25rem;
     --md-list-gap: 2px;
+    /* Its lowest entries, with one line of text and with two. */
+    --md-row-single: 4rem;
+    --md-row: 4rem;
     /* Buttons while they are pressed, those that are on, and those that change between two states. */
     --md-shape-pressed: 0.5rem;
     --md-shape-selected: 0.75rem;
@@ -77,9 +80,11 @@
     --md-shape-panel: 0.75rem;
     --md-shape-thumb: 0.75rem;
     --md-shape-thumb-hover: 0.75rem;
-    --md-shape-list: 0.75rem;
+    --md-shape-list: 0px;
     --md-shape-entry: 0px;
     --md-list-gap: 1px;
+    --md-row-single: 3.5rem;
+    --md-row: 4.5rem;
     /* At least half of the largest button, so round. */
     --md-shape-pressed: 1.75rem;
     --md-shape-selected: 1.75rem;

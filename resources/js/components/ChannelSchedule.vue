@@ -19,7 +19,7 @@ const emit = defineEmits<{ retry: [] }>();
         <div v-if="segments === undefined" role="status">
             <span class="sr-only">Loading the schedule</span>
             <div class="rows" aria-hidden="true">
-                <div v-for="i in 3" :key="i" class="h-16 animate-pulse bg-surface-container-highest"></div>
+                <div v-for="i in 3" :key="i" class="h-(--md-row) animate-pulse bg-surface-container-highest"></div>
             </div>
         </div>
 

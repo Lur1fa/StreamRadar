@@ -6,7 +6,7 @@ defineProps<{ label: string; description?: string; for?: string; error?: string;
 </script>
 
 <template>
-    <div class="flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-5">
+    <div :class="['flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-5', description ? 'min-h-(--md-row)' : 'min-h-(--md-row-single)']">
         <div :class="['min-w-0 flex-1 basis-40', disabled && 'opacity-50']">
             <label :for="$props.for" class="type-title">{{ label }}</label>
             <p v-if="description" :id="$props.for && `${$props.for}-hint`" class="text-sm text-on-surface-variant">{{ description }}</p>

@@ -436,7 +436,7 @@
     background-color: var(--md-surface-container-low);
     box-shadow: 0 0 0 1px var(--md-list-line);
 }
-/* Entries below each other, rounder outside than inside. */
+/* Entries below each other, in Expressive rounder outside than inside. */
 @utility rows {
     display: flex;
     flex-direction: column;

@@ -20,7 +20,7 @@
         })();
     </script>
 </head>
-<body class="font-sans antialiased bg-gray-50 text-gray-900 dark:bg-zinc-950 dark:text-zinc-100">
+<body class="font-sans antialiased bg-surface text-on-surface">
     @inertia
 </body>
 </html>

@@ -426,7 +426,6 @@ test('the server, the settings page and the styles have the same colors', functi
 })->with([
     ['js/composables/useColorScheme.ts', "/value: '(\w+)'/"],
     ['css/schemes.css', "/^\[data-color='(\w+)'\] \{/m"],
-    ['css/old-colors.css', "/^\[data-color='(\w+)'\] \{/m"],
 ]);
 
 test('the color belongs to one account and signed-out pages are violet', function () {

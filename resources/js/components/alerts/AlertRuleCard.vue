@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { AlertTriangle, BellOff, CirclePause, Copy, EllipsisVertical, Pencil, Trash2 } from '@/icons';
-import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
+import ToggleSwitch from '@/components/ToggleSwitch.vue';
 import { iconButton } from '@/components/alerts/styles';
 import PopupTransition from '@/components/PopupTransition.vue';
 import { useMenu } from '@/composables/useMenu';

@@ -3,20 +3,47 @@ import { signIn } from './signIn';
 
 test.beforeEach(({ page }) => signIn(page));
 
-test('a switch has its size and the Space key turns it', async ({ page }) => {
-    await page.goto('/settings#section-chat');
-    const control = page.getByRole('switch').first();
+test('a switch has its size, the Space key turns it and high contrast shows whether it is on', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/alerts');
+    await page.getByRole('button', { name: 'New alert' }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Switched');
+    await page.getByRole('button', { name: 'Create alert' }).click();
+    const control = page.getByRole('switch', { name: 'Switched: on' });
     expect(await control.boundingBox()).toMatchObject({ width: 52, height: 32 });
-    const before = await control.getAttribute('aria-checked');
+    const background = () => control.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await expect(control).toHaveAttribute('aria-checked', 'true');
+    const on = await background();
     await control.focus();
     await page.keyboard.press('Space');
-    await expect(control).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
+    await expect(control).toHaveAttribute('aria-checked', 'false');
+    await expect.poll(background).not.toBe(on);
+});
+
+test('Discard turns a checkbox back, and the area around it can be pressed', async ({ page }) => {
+    await page.goto('/settings#section-chat');
+    const control = page.getByRole('checkbox', { name: 'Message separators' });
+    const before = await control.isChecked();
+    await control.scrollIntoViewIfNeeded();
+    const { x, y, height } = (await control.boundingBox())!;
+    await page.mouse.click(x - 10, y + height / 2);
+    await expect(control).toBeChecked({ checked: !before });
     await page.getByRole('button', { name: 'Discard' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
-    await expect(control).toHaveAttribute('aria-checked', before!);
+    await expect(control).toBeChecked({ checked: before });
     // The bar is gone with its button: the focus goes back, and the change is announced.
     await expect(control).toBeFocused();
     await expect(page.getByRole('status').filter({ hasText: 'Changes discarded.' })).toBeAttached();
+});
+
+test('the list of a select works with the keyboard', async ({ page }) => {
+    await page.goto('/settings#section-chat');
+    const select = page.getByLabel('Line spacing');
+    await select.selectOption('default');
+    await select.click();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(select).toHaveValue('comfortable');
 });
 
 test('Discard restores what was saved and empties what was half typed', async ({ page }) => {
@@ -69,11 +96,9 @@ test('Discard on History and Admin settings brings back what is saved', async ({
     await expect(page.getByLabel('SMTP password')).toHaveValue('');
 });
 
-test('in high contrast a switch that is on differs from one that is off', async ({ page }) => {
+test('in high contrast the navigation and the top bar have an outline', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
-    await page.goto('/settings#section-player');
-    const background = (checked: boolean) => page.getByRole('switch', { checked }).first().evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(await background(true)).not.toBe(await background(false));
+    await page.goto('/settings');
     await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCSS('outline-style', 'solid');
     await expect(page.getByRole('banner')).toHaveCSS('outline-style', 'solid');
 });

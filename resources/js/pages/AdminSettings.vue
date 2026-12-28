@@ -10,7 +10,6 @@ import SaveBar from '@/components/SaveBar.vue';
 import SettingRow from '@/components/settings/SettingRow.vue';
 import SettingsLayout from '@/components/settings/SettingsLayout.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
-import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import { confirmed } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useSavedForm } from '@/composables/useSavedForm';
@@ -208,7 +207,7 @@ const sections = [
         <SettingsSection id="sync" label="Background sync">
             <div class="rows">
                 <SettingRow label="Enabled" for="setting-auto-sync">
-                    <ToggleSwitch id="setting-auto-sync" v-model="form.auto_sync_enabled" />
+                    <input id="setting-auto-sync" v-model="form.auto_sync_enabled" type="checkbox" class="check" />
                 </SettingRow>
                 <SettingRow v-if="form.auto_sync_enabled" label="Sync frequency" for="setting-sync-frequency-minutes" :error="form.errors.sync_frequency_minutes">
                     <span class="text-on-surface-variant">every</span>

@@ -41,7 +41,7 @@ test('the section picked in the menu survives a reload and saving, and Back leav
     await shown(page, 'Player');
     expect(await width()).toBe(before);
 
-    const control = page.locator('#section-player').getByRole('switch').first();
+    const control = page.locator('#section-player').getByRole('checkbox').first();
     for (let i = 0; i < 2; i++) {
         await control.click();
         await page.getByRole('button', { name: 'Save settings' }).click();
@@ -162,7 +162,7 @@ test('saving sends only what was changed', async ({ page }) => {
     });
     await page.goto('/settings#section-player');
     const control = page.locator('#player-miniplayer');
-    const before = (await control.getAttribute('aria-checked')) === 'true';
+    const before = await control.isChecked();
     for (let i = 0; i < 2; i++) {
         await control.click();
         await page.getByRole('button', { name: 'Save settings' }).click();
@@ -178,7 +178,7 @@ test('an option changed during a save does not bring back what another device ha
         method: 'PUT', body, redirect: 'manual',
         headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)![1]) },
     }).then(() => {}), JSON.stringify({ chat }));
-    const on = async (id: string) => (await page.locator(`#chat-${id}`).getAttribute('aria-checked')) === 'true';
+    const on = (id: string) => page.locator(`#chat-${id}`).isChecked();
     const before = { mod_log: await on('mod-log'), user_card: await on('user-card') };
     await store({ mod_log: !before.mod_log });
 
@@ -192,7 +192,7 @@ test('an option changed during a save does not bring back what another device ha
     await page.getByRole('button', { name: 'Save settings' }).click();
     await page.locator('#chat-paints').click();
     answer();
-    await expect(page.locator('#chat-mod-log')).toHaveAttribute('aria-checked', String(!before.mod_log));
+    await expect(page.locator('#chat-mod-log')).toBeChecked({ checked: !before.mod_log });
     // The account is shared by every test.
     await store(before);
 });

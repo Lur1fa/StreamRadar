@@ -418,13 +418,131 @@
         background-color: var(--md-surface-container);
         color: var(--md-on-surface);
     }
+    /* Where the browser can style the list, it looks like a menu. */
+    @supports (appearance: base-select) {
+        &:is(select) {
+            appearance: base-select;
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+        &:is(select)::picker-icon {
+            content: '';
+            flex-shrink: 0;
+            width: 1.25rem;
+            height: 1.25rem;
+            background: currentColor;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m7 10 5 5 5-5z'/%3E%3C/svg%3E") center / contain;
+            transition: rotate var(--md-effects-time) var(--md-effects-ease);
+        }
+        &:open::picker-icon {
+            rotate: 180deg;
+        }
+        &::picker(select) {
+            @apply menu;
+            appearance: base-select;
+            min-width: anchor-size(self-inline);
+            max-height: min(24rem, 80vh);
+            margin-block: 0.25rem;
+            border: 0;
+            opacity: 0;
+            transition:
+                opacity var(--md-effects-time) var(--md-effects-ease),
+                overlay var(--md-effects-time) allow-discrete,
+                display var(--md-effects-time) allow-discrete;
+        }
+        &:open::picker(select) {
+            opacity: 1;
+            @starting-style {
+                opacity: 0;
+            }
+        }
+        option {
+            @apply menu-item;
+            background: none;
+            white-space: nowrap;
+        }
+        option:checked {
+            border-radius: var(--md-shape-menu-end);
+            background-color: var(--md-menu-on);
+            color: var(--md-on-menu-on);
+            font-weight: 700;
+        }
+        option:disabled {
+            @apply text-on-surface/38;
+        }
+        option::checkmark {
+            display: none;
+        }
+    }
 }
-/* Checkboxes and radio buttons. The color is the page's accent-color. */
+
+/* A checkbox with a round layer around it, which outside a label is also the area to press. */
 @utility check {
     @apply focus-ring;
+    position: relative;
     flex-shrink: 0;
     width: 1.125rem;
     height: 1.125rem;
+    border: 2px solid var(--md-on-surface-variant);
+    border-radius: 2px;
+    transition:
+        background-color var(--md-effects-time) var(--md-effects-ease),
+        border-color var(--md-effects-time) var(--md-effects-ease);
+    /* High contrast gets the system's own checkbox, because it drops the background that says what is on. */
+    @media (forced-colors: none) {
+        appearance: none;
+    }
+    &::before {
+        content: '';
+        position: absolute;
+        inset: calc(50% - 1.5rem);
+        border: 0.25rem solid transparent;
+        border-radius: 50%;
+        background: var(--layer-color, var(--md-on-surface)) padding-box;
+        opacity: 0;
+        transition: opacity var(--md-effects-time) var(--md-effects-ease);
+    }
+    label &::before {
+        pointer-events: none;
+    }
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -2px;
+        background: var(--md-on-primary);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M6.75 12.13 3.62 9 2.56 10.06l4.19 4.19 9-9-1.06-1.06z'/%3E%3C/svg%3E");
+        clip-path: inset(0 100% 0 0);
+        transition: clip-path var(--md-effects-time) var(--md-effects-ease);
+    }
+    &:checked {
+        --layer-color: var(--md-primary);
+        border-color: var(--md-primary);
+        background-color: var(--md-primary);
+        &::after {
+            clip-path: inset(0);
+        }
+    }
+    @media (hover: hover) {
+        &:enabled:hover::before {
+            opacity: 0.08;
+        }
+    }
+    &:enabled:is(:focus-visible, :active)::before {
+        opacity: 0.1;
+    }
+    &:disabled {
+        cursor: not-allowed;
+        border-color: --alpha(var(--md-on-surface) / 38%);
+        &:checked {
+            border-color: transparent;
+            background: --alpha(var(--md-on-surface) / 38%) border-box;
+            &::after {
+                background: var(--md-surface);
+            }
+        }
+    }
 }
 
 /* A slider with a gap around its handle and a dot where it ends. `--p` is the filled part in percent, set where the value is, `--track-height` and `--handle-height` make it smaller. */

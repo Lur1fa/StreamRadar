@@ -4,7 +4,6 @@ import { useForm, router } from '@inertiajs/vue3';
 import { AlertCircle, Plus, Send, Pencil, Trash2, X, WandSparkles } from '@/icons';
 import FormDialog from '@/components/FormDialog.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
-import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import FieldError from '@/components/FieldError.vue';
 import { useAuth } from '@/composables/useAuth';
 import { closeForm, confirmed } from '@/composables/useConfirm';
@@ -299,7 +298,7 @@ const smallButton = 'btn btn-tonal';
                     </div>
 
                     <label class="inline-flex items-center gap-3 cursor-pointer select-none">
-                        <ToggleSwitch v-model="form.enabled" />
+                        <input v-model="form.enabled" type="checkbox" class="check" />
                         <span class="text-sm font-medium text-on-surface">Enabled</span>
                     </label>
 

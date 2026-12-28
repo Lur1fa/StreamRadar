@@ -112,7 +112,7 @@ try {
         const setMini = async (on) => {
             await page.goto(new URL('/settings#section-player', origin).href);
             const toggle = page.locator('#player-miniplayer');
-            const was = (await toggle.getAttribute('aria-checked')) === 'true';
+            const was = await toggle.isChecked();
             if (was !== on) {
                 await toggle.click();
                 await page.click('text="Save settings"');

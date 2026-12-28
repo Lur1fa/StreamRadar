@@ -6,7 +6,6 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import FieldError from '@/components/FieldError.vue';
 import SaveBar from '@/components/SaveBar.vue';
-import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import { useAuth } from '@/composables/useAuth';
 import { closeForm, confirmed } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
@@ -138,7 +137,7 @@ async function remove(u: AuthUser) {
                     <span class="block type-title">Create accounts automatically on first SSO sign-in</span>
                     <span class="block text-sm text-on-surface-variant">When off, only people who already have an account here can sign in with SSO. Existing accounts are not affected.</span>
                 </span>
-                <ToggleSwitch v-model="ssoForm.auto_provision" />
+                <input v-model="ssoForm.auto_provision" type="checkbox" class="check" />
             </label>
         </div>
 

@@ -13,9 +13,40 @@
 @source '../js/**/*.vue';
 @source '../js/**/*.ts';
 
+/* Google Sans Flex has a μ for formulas, which would be the only letter of a Greek word not in Inter. */
+@font-face {
+    font-family: 'Inter Greek Mu';
+    font-weight: 400;
+    font-display: swap;
+    src: url('@fontsource/inter/files/inter-greek-400-normal.woff2') format('woff2');
+    unicode-range: U+3BC;
+}
+@font-face {
+    font-family: 'Inter Greek Mu';
+    font-weight: 500;
+    font-display: swap;
+    src: url('@fontsource/inter/files/inter-greek-500-normal.woff2') format('woff2');
+    unicode-range: U+3BC;
+}
+@font-face {
+    font-family: 'Inter Greek Mu';
+    font-weight: 600;
+    font-display: swap;
+    src: url('@fontsource/inter/files/inter-greek-600-normal.woff2') format('woff2');
+    unicode-range: U+3BC;
+}
+@font-face {
+    font-family: 'Inter Greek Mu';
+    font-weight: 700;
+    font-display: swap;
+    src: url('@fontsource/inter/files/inter-greek-700-normal.woff2') format('woff2');
+    unicode-range: U+3BC;
+}
+
 @theme {
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    /* Google Sans Flex has no Cyrillic or Greek letters, so Inter sets those. */
+    --font-sans: 'Inter Greek Mu', 'Google Sans Flex Variable', 'Inter', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
 /* The roles of schemes.css as colors: bg-surface, text-on-surface and so on. */
@@ -71,6 +102,29 @@
 /* Soft purple accent: selected tabs, filters and sort buttons, and tag badges. */
 @utility accent-soft {
     @apply bg-purple-50 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400;
+}
+
+/* Type styles. ROND rounds the letters of the large ones. */
+@utility type-headline {
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+    font-weight: 600;
+    font-variation-settings: 'ROND' 100;
+    @variant sm {
+        font-size: 2.25rem;
+        line-height: 2.75rem;
+    }
+}
+@utility type-section {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+    font-variation-settings: 'ROND' 100;
+}
+@utility type-title {
+    font-size: 1rem;
+    line-height: 1.375rem;
+    font-weight: 600;
 }
 
 /*

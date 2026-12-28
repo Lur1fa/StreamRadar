@@ -8,7 +8,7 @@ import { readStored, writeStored } from '@/utils/storage';
 
 /** Player, chat and info of a page you watch something on. Theatre and the collapsed chat are remembered across them. */
 const props = defineProps<{
-    /** The player is up: theatre and chat only apply then. */
+    /** The player is up. Without it there is no theatre or chat, and its place is only as large as what is in it. */
     active: boolean;
     /** Read when the page opens: start in theatre whatever the remembered choice is. */
     forceTheatre?: boolean;
@@ -55,8 +55,8 @@ const collapseChat = () => setCollapsed(true);
             theatre ? 'h-dvh bg-black grid-rows-[auto_minmax(0,1fr)] beside:grid-rows-[minmax(0,1fr)]' : 'beside:grid-rows-[auto_1fr]',
         ]"
     >
-        <section aria-label="Player" :class="['relative flex items-center justify-center bg-black beside:col-start-1 beside:row-start-1', theatre ? 'beside:h-full' : '', roomy() && 'roomy:overflow-hidden roomy:rounded-panel']">
-            <div :class="['w-full', theatre ? 'max-w-[calc(100dvh*16/9)]' : 'max-w-[calc((100dvh-var(--top-bar)-110px)*16/9)] short:max-w-[calc((100dvh-var(--top-bar))*16/9)]']">
+        <section aria-label="Player" :class="['relative flex items-center justify-center beside:col-start-1 beside:row-start-1', active && 'bg-black', theatre ? 'beside:h-full' : '', roomy() && 'roomy:overflow-hidden roomy:rounded-panel']">
+            <div :class="['w-full', theatre ? 'max-w-[calc(100dvh*16/9)]' : active && 'max-w-[calc((100dvh-var(--top-bar)-110px)*16/9)] short:max-w-[calc((100dvh-var(--top-bar))*16/9)]']">
                 <slot name="player" :theatre="theatre" :toggle-theatre="toggleTheatre" />
             </div>
 

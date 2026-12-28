@@ -251,14 +251,20 @@
     gap: 0.375rem;
     max-width: 100%;
     min-height: 2rem;
-    padding: 0.125rem var(--md-chip-space);
-    border: 1px solid var(--md-outline);
+    padding: 0.125rem 1rem;
+    border: 1px solid var(--md-outline-variant);
     border-radius: var(--md-shape-chip);
     color: var(--md-on-surface-variant);
     font-size: 0.875rem;
     line-height: 1.25rem;
     font-weight: 500;
     @apply shape-shift;
+    /* An icon at the start or the end also has -ml-2 or -mr-2: Material puts less space beside it. */
+    > :where(svg) {
+        flex-shrink: 0;
+        width: 1.125rem;
+        height: 1.125rem;
+    }
     /* 48 px to touch. */
     &:is(button, label) {
         position: relative;
@@ -284,6 +290,10 @@
     border-radius: var(--md-shape-chip-on);
     background-color: var(--md-error-container);
     color: var(--md-on-error-container);
+}
+/* Something typed or picked before, with a button that takes it away at its end. */
+@utility chip-value {
+    padding-inline: 0.75rem 0.25rem;
 }
 /* A word about something, nothing to press. */
 @utility tag {

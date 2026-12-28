@@ -91,7 +91,7 @@ const empty = computed(() => props.about != null && props.about.description === 
                         :title="social.url"
                         class="chip state-layer"
                     >
-                        <ExternalLink class="ml-(--md-chip-icon) h-4 w-4" aria-hidden="true" />
+                        <ExternalLink class="-ml-2" aria-hidden="true" />
                         {{ socialLabel(social).label }}
                         <span v-if="socialLabel(social).detail" class="text-xs font-normal">{{ socialLabel(social).detail }}</span>
                     </a>

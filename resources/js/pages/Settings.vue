@@ -273,7 +273,7 @@ const rowClass = 'flex min-h-(--md-row) min-w-0 flex-wrap items-center gap-x-6 g
                 <div>
                     <label for="setting-languages" class="field-label">Languages</label>
                     <div class="flex flex-wrap gap-1 mb-2" v-if="form.global_languages.length">
-                        <span v-for="l in form.global_languages" :key="l" class="chip chip-on pr-1 pl-3">
+                        <span v-for="l in form.global_languages" :key="l" class="chip chip-value chip-on">
                             {{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" @click="removeLang(l)" :class="chipButton"><X class="h-4 w-4" aria-hidden="true" /></button>
                         </span>
                     </div>

@@ -470,6 +470,7 @@ function notePause() {
 }
 
 function onPlay() {
+    if (video.value?.paused) return; // paused again before the event came
     wantsPlay = true;
     pausedBySleep.value = false;
     const paused = pausedAt.value;

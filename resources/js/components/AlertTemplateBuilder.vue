@@ -92,9 +92,9 @@ const uid = useId();
 const error = (key: string) => errorFor(props.errors, key);
 const generalError = computed(() => props.errors['notification_template'] ?? error('notification_template.attachment') ?? error('notification_template.click'));
 
-const select = 'field font-medium';
-const sectionLabel = 'text-sm font-semibold text-gray-900 dark:text-white';
-const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
+const select = 'field max-w-full font-medium';
+const sectionLabel = 'type-title';
+const appliesTo = 'text-xs text-on-surface-variant';
 </script>
 
 <template>
@@ -103,12 +103,12 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
             class="btn btn-text -ml-4">
             <ChevronDown class="h-5 w-5 transition-transform" :class="{ 'rotate-180': open }" />
             {{ open ? 'Hide notification options' : 'Customize notification' }}
-            <span v-if="customized && !open" class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+            <span v-if="customized && !open" class="h-1.5 w-1.5 rounded-full bg-primary"></span>
         </button>
 
         <div v-if="open" class="space-y-5">
             <!-- Message -->
-            <section class="rounded-xl border border-gray-200 dark:border-zinc-800 p-4 space-y-3">
+            <section class="space-y-3 rounded-2xl border border-outline-variant p-4">
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <h3 :class="sectionLabel">Message</h3>
@@ -124,10 +124,10 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                     placeholder="Empty: the built-in message is sent" />
                 <FieldError :id="`${uid}-message`" :message="error('notification_template.message')" />
 
-                <div class="rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2.5">
-                    <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400">Preview</div>
-                    <div class="mt-1 font-mono text-sm font-medium text-purple-700 dark:text-purple-300 whitespace-pre-wrap break-words">{{ messagePreview }}</div>
-                    <div v-if="!state.message.length" class="mt-1 text-[11px] text-gray-500 dark:text-zinc-400">The message is empty, so the built-in message is sent.</div>
+                <div class="rounded-lg bg-surface-container-high px-3 py-2.5">
+                    <div class="text-xs font-semibold text-on-surface-variant">Preview</div>
+                    <div class="mt-1 font-mono text-sm font-medium whitespace-pre-wrap break-words">{{ messagePreview }}</div>
+                    <div v-if="!state.message.length" class="mt-1 text-xs text-on-surface-variant">The message is empty, so the built-in message is sent.</div>
                 </div>
             </section>
 
@@ -144,8 +144,8 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                     <TokenField v-model="state.click_url" :fields="fields" compact :spellcheck="false" label="Custom click link" :invalid="!!error('notification_template.click_url')" :describedby="`${uid}-click`"
                         placeholder="https://…" />
                     <FieldError v-if="error('notification_template.click_url')" :id="`${uid}-click`" :message="error('notification_template.click_url')" />
-                    <p v-else-if="state.click_url.length && !isLink(clickPreview)" class="text-[11px] text-amber-700 dark:text-amber-400">Start the link with https:// and leave out spaces.</p>
-                    <p v-else-if="clickPreview" class="text-[11px] font-mono text-gray-500 dark:text-zinc-400 break-all">→ {{ clickPreview }}</p>
+                    <p v-else-if="state.click_url.length && !isLink(clickPreview)" class="text-xs text-tertiary">Start the link with https:// and leave out spaces.</p>
+                    <p v-else-if="clickPreview" class="font-mono text-xs break-all text-on-surface-variant">→ {{ clickPreview }}</p>
                 </div>
             </section>
 
@@ -177,7 +177,7 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                         </button>
                     </div>
                     <FieldError v-if="error(`notification_template.actions.${i}`)" :id="`${uid}-action-${i}`" :message="error(`notification_template.actions.${i}`)" />
-                    <p v-else-if="action.url.length && !isLink(actionPreviews[i].url)" class="text-[11px] text-amber-700 dark:text-amber-400">Start the link with https:// and leave out spaces.</p>
+                    <p v-else-if="action.url.length && !isLink(actionPreviews[i].url)" class="text-xs text-tertiary">Start the link with https:// and leave out spaces.</p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
@@ -188,7 +188,7 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                     <template v-if="state.actions.length < MAX_ACTIONS">
                         <button v-for="p in availablePresets" :key="p.label" type="button" @click="addAction(p)"
                             class="chip state-layer">
-                            + {{ p.label }}
+                            <Plus class="h-4 w-4" />{{ p.label }}
                         </button>
                     </template>
                 </div>
@@ -196,14 +196,12 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
 
                 <div v-if="actionPreviews.some(a => a.label)" class="flex flex-wrap gap-1.5 pt-1">
                     <span v-for="(a, i) in actionPreviews" :key="i" v-show="a.label" :title="a.url"
-                        :class="['px-3 py-1 text-xs font-medium rounded-md border', isLink(a.url)
-                            ? 'border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-300'
-                            : 'border-amber-300 dark:border-amber-500/40 text-amber-700 dark:text-amber-400']">{{ a.label }}</span>
+                        :class="['tag', !isLink(a.url) && 'text-tertiary']">{{ a.label }}</span>
                 </div>
             </section>
 
             <FieldError :message="generalError" />
-            <p class="text-[11px] text-gray-500 dark:text-zinc-400">Webhook destinations always receive the full JSON payload instead.</p>
+            <p class="text-xs text-on-surface-variant">Webhook destinations always receive the full JSON payload instead.</p>
         </div>
     </div>
 </template>

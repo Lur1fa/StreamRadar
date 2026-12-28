@@ -20,28 +20,29 @@ const lost = computed(() => typeof props.rule.lost_category === 'string');
 
 const { open, up, root, button, panel, toggle, pick, onButtonKey, onPanelKey } = useMenu();
 
-const strong = 'font-medium text-gray-800 dark:text-zinc-200';
+const strong = 'font-medium text-on-surface';
 const item = 'menu-item';
 </script>
 
 <template>
-    <article class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
-        <div class="flex items-start gap-4 p-4">
-            <ToggleSwitch :model-value="rule.is_active && !lost" :disabled="lost" :aria-label="`${rule.name}: on`" class="mt-0.5" @update:model-value="emit('toggle')" />
-            <div :class="['min-w-0 flex-1 space-y-1 text-sm text-gray-600 dark:text-zinc-400 break-words', !rule.is_active && 'opacity-60']">
-                <h2 class="font-semibold text-gray-900 dark:text-white">{{ rule.name }}</h2>
+    <article class="card">
+        <!-- On a phone the text goes below the switch and the buttons. -->
+        <div class="flex items-center gap-x-4 gap-y-2 p-4 max-sm:flex-wrap sm:items-start sm:p-5">
+            <ToggleSwitch :model-value="rule.is_active && !lost" :disabled="lost" :aria-label="`${rule.name}: on`" class="sm:mt-0.5" @update:model-value="emit('toggle')" />
+            <div :class="['min-w-0 space-y-1 max-sm:order-1 max-sm:basis-full sm:flex-1 text-sm break-words text-on-surface-variant', !rule.is_active && 'opacity-60']">
+                <h2 class="type-title text-on-surface">{{ rule.name }}</h2>
                 <p><span :class="strong">{{ rule.streamer_login ? `@${rule.streamer_login}` : 'Anyone' }}</span> {{ describeTrigger(rule) }} in <span :class="strong">{{ describeWhere(rule, categories) }}</span></p>
-                <p v-if="lost" class="flex items-start gap-1.5 text-amber-700 dark:text-amber-400"><CirclePause aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" /><span class="min-w-0">Paused: you don’t follow its only category anymore. <button type="button" class="font-medium underline" @click="emit('edit')">Choose where it applies</button></span></p>
+                <p v-if="lost" class="flex items-start gap-1.5 text-tertiary"><CirclePause aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" /><span class="min-w-0">Paused: you don’t follow its only category anymore. <button type="button" class="font-medium underline" @click="emit('edit')">Choose where it applies</button></span></p>
                 <p v-if="onlyIf">Only if {{ onlyIf }}</p>
-                <p v-if="notIf" class="flex items-start gap-1.5 text-red-700 dark:text-red-400"><BellOff aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" /><span class="min-w-0">Not if {{ notIf }}</span></p>
-                <p class="flex flex-wrap gap-x-3 pt-0.5 text-xs text-gray-500 dark:text-zinc-400">
-                    <span v-for="c in sentTo" :key="c.flag" :class="['font-medium', c.text]">{{ c.label }}</span>
-                    <span v-if="!sentTo.length" class="inline-flex items-center gap-1 font-medium text-red-700 dark:text-red-400"><AlertTriangle aria-hidden="true" class="h-3.5 w-3.5" />Sent nowhere: choose a destination</span>
+                <p v-if="notIf" class="flex items-start gap-1.5"><BellOff aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0 text-error" /><span class="min-w-0">Not if {{ notIf }}</span></p>
+                <p class="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs">
+                    <span v-for="c in sentTo" :key="c.flag" class="tag">{{ c.label }}</span>
+                    <span v-if="!sentTo.length" class="inline-flex items-center gap-1 font-medium text-error"><AlertTriangle aria-hidden="true" class="h-3.5 w-3.5" />Sent nowhere: choose a destination</span>
                     <span>{{ rule.latest_tracking ? `Last alert ${relativeTime(rule.latest_tracking.triggered_at, now, { month: 'short', day: 'numeric' })}` : 'No alerts yet' }}</span>
                     <span v-if="rule.silenced_count">{{ rule.silenced_count.toLocaleString() }} {{ rule.silenced_count === 1 ? 'stream' : 'streams' }} kept quiet by “Not if”</span>
                 </p>
             </div>
-            <div ref="root" class="relative flex shrink-0">
+            <div ref="root" class="relative ml-auto flex shrink-0">
                 <button type="button" :class="iconButton" :data-edit="rule.id" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="h-5 w-5" /></button>
                 <button ref="button" type="button" :class="iconButton" :aria-label="`More actions for ${rule.name}`" aria-haspopup="menu" :aria-expanded="open" @click="toggle" @keydown="onButtonKey"><EllipsisVertical class="h-5 w-5" /></button>
                 <div v-if="open" ref="panel" role="menu" :class="['absolute right-0 z-20 menu w-48', up ? 'bottom-10' : 'top-10']" @keydown="onPanelKey">
@@ -51,6 +52,6 @@ const item = 'menu-item';
                 </div>
             </div>
         </div>
-        <div v-if="editing" class="border-t border-gray-100 dark:border-zinc-800"><slot /></div>
+        <div v-if="editing" class="border-t border-outline-variant"><slot /></div>
     </article>
 </template>

@@ -150,13 +150,13 @@ export function distinctTags(categories: readonly { tags?: string[] | null }[]):
 
 // ── Alert destinations ──────────────────────────────────────────────────
 
-/** How alert rules show each destination type, in the order they list them. */
-const DESTINATION_COLORS: Record<DestinationType, { on: string; text: string }> = {
-    discord: { on: 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-current', text: 'text-indigo-700 dark:text-indigo-400' },
-    email: { on: 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 border-current', text: 'text-blue-700 dark:text-blue-400' },
-    telegram: { on: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 border-current', text: 'text-sky-700 dark:text-sky-400' },
-    ntfy: { on: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-current', text: 'text-emerald-700 dark:text-emerald-400' },
-    webhook: { on: 'bg-orange-50 dark:bg-orange-500/10 text-orange-700 dark:text-orange-300 border-current', text: 'text-orange-700 dark:text-orange-400' },
+/** The brand color of each destination type that a rule sends to, in the order they are listed. */
+const DESTINATION_COLORS: Record<DestinationType, { on: string }> = {
+    discord: { on: 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-current' },
+    email: { on: 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 border-current' },
+    telegram: { on: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 border-current' },
+    ntfy: { on: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-current' },
+    webhook: { on: 'bg-orange-50 dark:bg-orange-500/10 text-orange-700 dark:text-orange-300 border-current' },
 };
 
 /** The server's destination types with their colours, in display order. */

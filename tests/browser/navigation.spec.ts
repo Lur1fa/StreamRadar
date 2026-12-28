@@ -106,6 +106,8 @@ test('the menu of the last alert rule is not behind the navigation', async ({ pa
         await expect(page.getByRole('heading', { name })).toBeVisible();
     }
 
+    // Without the message about the new rule.
+    await page.reload();
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.getByRole('button', { name: /^More actions for/ }).last().click();
     await expect(page.getByRole('menuitem').first()).toBeFocused();
@@ -123,4 +125,23 @@ test('the menu of the last alert rule is not behind the navigation', async ({ pa
         await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Delete' }).click();
         await expect(page.getByRole('heading', { name, exact: true })).toBeHidden();
     }
+});
+
+test('New alert is in the page header, and on a phone above the navigation while no rule is edited', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/alerts');
+    const add = page.getByRole('button', { name: 'New alert' });
+    const header = await box(page, page.getByRole('heading', { name: 'Alerts', exact: true }));
+    expect(Math.abs((await box(page, add)).y - header.y)).toBeLessThan(12);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(add).toHaveCount(1);
+    const at = async () => { const { x, y, width, height } = await box(page, add); return [x + width, y + height]; };
+    expect(await at()).toEqual([374, 844 - 64 - 16]);
+    await add.click();
+    await expect(add).toBeHidden();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(add).toBeFocused();
+    await page.getByRole('link', { name: 'Presets' }).click();
+    await expect(page.getByRole('button', { name: 'New preset' })).toBeInViewport({ ratio: 1 });
 });

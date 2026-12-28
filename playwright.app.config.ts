@@ -32,7 +32,9 @@ export default defineConfig({
             BROADCAST_CONNECTION: 'null',
             MAIL_MAILER: 'array',
             HTTPS_PROXY: 'http://127.0.0.1:9',
+            https_proxy: 'http://127.0.0.1:9', // Some tools read only this one, and it comes first.
             NO_PROXY: '',
+            no_proxy: '',
         },
     },
 });

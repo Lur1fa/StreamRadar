@@ -262,7 +262,7 @@ onBeforeUnmount(() => {
 
         <p role="status" class="sr-only">{{ status }}</p>
 
-        <div v-if="chips.length" class="flex flex-wrap gap-1 px-4 pb-2 roomy:px-3">
+        <div v-if="chips.length" class="flex flex-wrap gap-1 px-3 pb-2 roomy:px-4">
             <span v-for="c in chips" :key="c" class="tag">{{ c }}</span>
         </div>
 

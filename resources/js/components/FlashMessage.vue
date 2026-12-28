@@ -49,7 +49,7 @@ watch(() => props.flash, present, { immediate: true, deep: true });
         leave-from-class="translate-y-0 opacity-100"
         leave-to-class="translate-y-2 opacity-0"
     >
-        <!-- Above the bars and the miniplayer, in low windows beside the miniplayer. At the top where that has no room or a sheet takes the lower part. -->
+        <!-- Above the bars and the miniplayer, in low windows beside the miniplayer. At the top where that has no room or a sheet takes the lower part. The miniplayer is 260 px wide, from sm on 360 px. -->
         <div
             v-if="visible"
             :role="type === 'success' ? 'status' : 'alert'"

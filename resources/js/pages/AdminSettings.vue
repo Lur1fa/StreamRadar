@@ -217,7 +217,7 @@ const sections = [
                 </TextField>
                 <TextField id="setting-smtp-username" label="SMTP username" v-model="form.smtp_username" data-field="smtp_username" :error="form.errors.smtp_username" />
                 <div>
-                    <TextField id="setting-smtp-password" label="SMTP password" v-model="form.smtp_password" data-field="smtp_password" type="password" autocomplete="new-password" placeholder="Leave empty to keep the stored password" :show-placeholder="secretSet('smtp_password')" :error="form.errors.smtp_password" />
+                    <TextField id="setting-smtp-password" label="SMTP password" v-model="form.smtp_password" data-field="smtp_password" type="password" autocomplete="new-password" :placeholder="secretSet('smtp_password') ? 'Leave empty to keep the stored password' : ''" :show-placeholder="secretSet('smtp_password')" :error="form.errors.smtp_password" />
                     <SecretHint :stored="secretSet('smtp_password')" :removing="form.clear_secrets.includes('smtp_password')" :mask="secretMask('smtp_password')" @remove="clearSecret('smtp_password')" @undo="undoClear('smtp_password')" />
                 </div>
                 <TextField id="setting-mail-from-address" label="From address" v-model="form.mail_from_address" data-field="mail_from_address" type="email" placeholder="noreply@example.com" :error="form.errors.mail_from_address" />

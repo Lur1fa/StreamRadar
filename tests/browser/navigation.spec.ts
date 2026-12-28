@@ -46,6 +46,7 @@ for (const width of [1280, 390]) {
 
 test('next to the navigation a wide window has as many columns as before', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/browse');
     const columns = (grid: string) => page.getByRole('main').evaluate((el, name) => {
         const probe = document.createElement('div');
         probe.className = `grid gap-4 ${name}`;

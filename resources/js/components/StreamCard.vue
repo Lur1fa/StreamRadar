@@ -54,13 +54,13 @@ const spokenBadges = computed(() => [
         <div class="min-w-16 flex-1">
             <div class="flex min-w-0 items-center gap-2">
                 <Pin v-if="isPinned" class="h-4 w-4 shrink-0 text-tertiary" aria-label="Pinned" />
-                <span v-if="isNew" class="badge shrink-0 bg-tertiary-container text-on-tertiary-container">New</span>
-                <span v-if="stream.is_mature" class="badge shrink-0 bg-error-container text-on-error-container">Mature</span>
                 <Link :href="href" class="truncate text-sm font-semibold hover:text-primary">{{ stream.name }}</Link>
                 <LanguageBadge v-if="stream.language" :code="stream.language" />
                 <Link v-if="category" :href="categoryUrl(category)" class="truncate text-sm leading-6 font-medium text-primary max-sm:hidden hover:underline">{{ category }}</Link>
             </div>
-            <div class="flex gap-2 text-sm">
+            <div class="flex items-center gap-2 overflow-x-clip text-sm">
+                <span v-if="isNew" class="badge shrink-0 bg-tertiary-container text-on-tertiary-container">New</span>
+                <span v-if="stream.is_mature" class="badge shrink-0 bg-error-container text-on-error-container">Mature</span>
                 <!-- Beside the name there is no room for it on phones. -->
                 <Link v-if="category" :href="categoryUrl(category)" class="max-w-2/5 shrink-0 truncate leading-6 font-medium text-primary sm:hidden hover:underline">{{ category }}</Link>
                 <Link :href="href" class="truncate leading-6 text-on-surface-variant sm:leading-5" :title="stream.title">{{ stream.title }}</Link>

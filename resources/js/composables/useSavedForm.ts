@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/vue3';
-import { changedSince } from '@/utils/savedForm';
+import { changedOver, changedSince } from '@/utils/savedForm';
 
 type Values = Record<string, any>;
 
@@ -25,7 +25,7 @@ export function useSavedForm<T extends Values>(url: string, stored: () => T, enc
 
     function save(onError?: () => void) {
         const sent = JSON.parse(JSON.stringify(form.data()));
-        form.put(url, { preserveScroll: true, onSuccess: () => reload(changedSince<T>(sent, form.data() as T)), onError });
+        form.put(url, { preserveScroll: true, onSuccess: () => reload(changedOver<T>(copy(), sent, form.data() as T)), onError });
     }
 
     return { form: form as typeof form & T, reload, save };

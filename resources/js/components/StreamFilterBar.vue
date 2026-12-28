@@ -44,7 +44,11 @@ function onEnter() { if (props.controls.tag) emit('change', { tag: text.value.tr
 // ── Panels under a button ──
 const open = ref<'languages' | 'viewers' | null>(null);
 const root = ref<HTMLElement | null>(null);
-function toggle(menu: 'languages' | 'viewers') { open.value = open.value === menu ? null : menu; }
+async function toggle(menu: 'languages' | 'viewers') {
+    open.value = open.value === menu ? null : menu;
+    await nextTick();
+    if (open.value) root.value?.querySelector<HTMLElement>('[data-panel] input')?.focus();
+}
 function onDocumentClick(e: MouseEvent) { if (open.value && root.value && !root.value.contains(e.target as Node)) open.value = null; }
 /** The focused field goes away with its panel: focus goes back to the button that opened it. */
 function close() {
@@ -85,7 +89,7 @@ const sortLabel = computed(() => props.sortOptions.find((o) => o.value === props
 
 /**
  * The buttons wrap, so any of them can end up at either edge of a narrow screen. Sort opens to the left and the
- * others to the right, unless the panel would leave the screen there.
+ * others to the right, unless the panel would leave the page there or go under the navigation.
  */
 const flipped = ref(false);
 function placePanel() {
@@ -93,7 +97,8 @@ function placePanel() {
     const panel = button?.nextElementSibling as HTMLElement | null | undefined;
     if (!button || !panel) return;
     const { left, right } = button.getBoundingClientRect();
-    flipped.value = sortOpen.value ? right < panel.offsetWidth : left + panel.offsetWidth > document.documentElement.clientWidth;
+    const start = root.value?.closest('main')?.getBoundingClientRect().left ?? 0;
+    flipped.value = sortOpen.value ? right - panel.offsetWidth < start : left + panel.offsetWidth > document.documentElement.clientWidth;
 }
 // A changed filter changes the labels, which can move the buttons.
 watch([open, sortOpen, () => props.values], placePanel, { flush: 'post' });
@@ -156,7 +161,7 @@ function clearAll() {
                     <template v-else>Languages: any</template>
                     <ChevronDown class="mr-(--md-chip-icon) h-5 w-5" aria-hidden="true" />
                 </button>
-                <div v-if="open === 'languages'" :class="['absolute z-30 mt-2 menu w-60', flipped ? 'right-0' : 'left-0']">
+                <div v-if="open === 'languages'" data-panel :class="['absolute z-30 mt-2 menu w-68', flipped ? 'right-0' : 'left-0']">
                     <div class="max-h-72 overflow-y-auto">
                         <label v-for="code in languageChoices" :key="code" class="menu-item cursor-pointer gap-2">
                             <input type="checkbox" class="check" :checked="languages.includes(code)" @change="toggleLanguage(code)" />
@@ -165,9 +170,9 @@ function clearAll() {
                         </label>
                     </div>
                     <div class="mt-1 flex justify-between border-t border-outline-variant pt-1">
-                        <button v-if="usableDefaults.length" type="button" class="btn btn-text px-3" @click="emit('change', { languages: usableDefaults })">Use my defaults</button>
+                        <button v-if="usableDefaults.length" type="button" class="btn btn-text" @click="emit('change', { languages: usableDefaults })">Use my defaults</button>
                         <span v-else></span>
-                        <button type="button" class="btn btn-text px-3" @click="emit('change', { languages: [] })">Any language</button>
+                        <button type="button" class="btn btn-text" @click="emit('change', { languages: [] })">Any language</button>
                     </div>
                 </div>
             </div>
@@ -178,7 +183,7 @@ function clearAll() {
                     <template v-else>Viewers: any</template>
                     <ChevronDown class="mr-(--md-chip-icon) h-5 w-5" aria-hidden="true" />
                 </button>
-                <form v-if="open === 'viewers'" :class="['absolute z-30 mt-2 menu w-56', flipped ? 'right-0' : 'left-0']" @submit.prevent="applyViewers">
+                <form v-if="open === 'viewers'" data-panel :class="['absolute z-30 mt-2 menu w-56', flipped ? 'right-0' : 'left-0']" @submit.prevent="applyViewers">
                     <label for="filter-min-viewers" class="block px-2 pt-2 pb-1.5 text-sm text-on-surface-variant">At least this many viewers</label>
                     <div class="flex gap-2 px-2 pb-2">
                         <input id="filter-min-viewers" v-model="viewersInput" type="number" min="0" placeholder="0" autocomplete="off" class="field w-full min-w-0" />

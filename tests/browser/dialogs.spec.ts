@@ -114,14 +114,25 @@ test('an account is created, and deleted after a question', async ({ page }) => 
     await expect(remove).toHaveCount(0);
 });
 
+test('the keyboard goes into a panel of the filter bar', async ({ page }) => {
+    await page.goto('/following/categories/all');
+    const viewers = page.getByRole('button', { name: /^Viewers:/ });
+    await viewers.press('Enter');
+    await expect(page.getByLabel('At least this many viewers')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(viewers).toBeFocused();
+});
+
 test('the panels of the filter bar stay on screen wherever their buttons wrap to', async ({ page }) => {
     await page.goto('/following/categories/all');
     const buttons = [/^Languages:/, /^Viewers:/, /^Sort:/].map((name) => page.getByRole('button', { name }));
-    for (const width of [320, 375, 480, 640, 800, 1280]) {
+    for (const width of [320, 375, 480, 640, 800, 900, 1000, 1280]) {
         await page.setViewportSize({ width, height: 800 });
+        const start = (await page.getByRole('main').boundingBox())!.x;
         for (const button of buttons) {
             await button.click();
             await expect(button.locator('+ *'), `at ${width} px`).toBeInViewport({ ratio: 1 });
+            expect((await button.locator('+ *').boundingBox())!.x, `beside the navigation at ${width} px`).toBeGreaterThanOrEqual(start);
             await button.click();
         }
     }

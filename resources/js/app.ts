@@ -10,8 +10,10 @@ import { createInertiaApp } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import FloatingVue from 'floating-vue';
 import { installLeaveGuard } from '@/composables/useLeaveGuard';
+import { installRipple } from '@/utils/ripple';
 
 installLeaveGuard();
+installRipple();
 
 // Escape and a press put away a tooltip, until the pointer or the focus moves on. FloatingVue itself keeps one
 // open while the pointer may be on its way to it, and shows one when a dialog opens and focuses its first button.

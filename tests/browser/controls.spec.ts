@@ -230,3 +230,15 @@ test('what is small to see is 48 px to touch', async ({ page }) => {
         expect(height).toBeGreaterThanOrEqual(48);
     }
 });
+
+test('a press shows as a ripple, which goes when it ends', async ({ page }) => {
+    await page.goto('/following/categories/all');
+    const button = page.getByRole('button', { name: 'Hide mature' });
+    const press = () => button.evaluate((el) => Number(getComputedStyle(el, '::after').getPropertyValue('--press')));
+    expect(await press()).toBe(0);
+    await button.hover();
+    await page.mouse.down();
+    await expect.poll(press).toBe(1);
+    await page.mouse.up();
+    await expect.poll(press).toBe(0);
+});

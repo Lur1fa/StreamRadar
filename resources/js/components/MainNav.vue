@@ -23,7 +23,8 @@ const destinations = useDestinations();
             :class="['group flex h-(--md-nav-bar) min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs outline-none sm:h-16 sm:w-full sm:flex-none', d.active ? 'font-(--md-nav-active-weight) text-(--md-nav-active)' : 'font-semibold text-on-surface-variant']"
         >
             <span
-                :class="['state-layer grid h-8 w-(--md-nav-indicator) shrink-0 place-items-center rounded-full transition-colors group-hover:after:opacity-8 group-focus-visible:outline-2 group-focus-visible:outline-secondary',
+                data-press-layer
+                :class="['state-layer grid h-8 w-(--md-nav-indicator) shrink-0 place-items-center rounded-full transition-colors group-hover:after:[--layer:0.08] group-focus-visible:after:[--layer:0.1] group-focus-visible:outline-2 group-focus-visible:outline-secondary',
                     d.active && 'bg-secondary-container text-on-secondary-container']"
             >
                 <component :is="d.active ? d.activeIcon : d.icon" class="h-6 w-6" />

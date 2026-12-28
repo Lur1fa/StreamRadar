@@ -9,28 +9,46 @@
 }
 
 /* A veil in the text color, under the pointer and with the focus. `--veil` makes it thinner where the text would get too close to it. */
+@property --layer {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+/* The ripple of a press, how strong and how large it is. utils/ripple.ts moves both and sets where it starts. */
+@property --press {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+@property --press-size {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+}
 @utility state-layer {
     position: relative;
     &::after {
+        --pressed: color-mix(in srgb, currentColor calc(var(--press) * 10%), transparent);
         content: '';
         position: absolute;
         inset: 0;
         border-radius: inherit;
-        background: currentColor;
-        opacity: 0;
+        background:
+            radial-gradient(circle farthest-corner at var(--press-x, 50%) var(--press-y, 50%), var(--pressed) var(--press-size), transparent calc(var(--press-size) * 1.2)),
+            color-mix(in srgb, currentColor calc(var(--layer) * 100%), transparent);
         pointer-events: none;
-        transition: opacity var(--md-effects-time) var(--md-effects-ease);
+        transition: --layer var(--md-effects-time) var(--md-effects-ease);
     }
     @media (hover: hover) {
         &:hover::after {
-            opacity: var(--veil, 0.08);
+            --layer: var(--veil, 0.08);
         }
     }
-    &:is(:focus-visible, :active)::after {
-        opacity: var(--veil, 0.1);
+    &:focus-visible::after {
+        --layer: var(--veil, 0.1);
     }
     &:is(:disabled, [aria-disabled='true'])::after {
-        opacity: 0;
+        --layer: 0;
     }
 }
 
@@ -128,7 +146,7 @@
     color: var(--md-on-surface-variant);
 }
 @utility btn-text {
-    --veil: 0.05;
+    --veil: 0.08;
     --md-button-space: var(--md-button-space-text);
     --md-button-space-icon: var(--md-button-space-text);
     color: var(--md-primary);
@@ -571,7 +589,7 @@
 }
 @utility menu-item {
     @apply state-layer;
-    --veil: 0.05;
+    --veil: 0.08;
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -607,8 +625,28 @@
     }
 }
 
-/* The handle of a switch, which moves and grows. */
+/* The handle of a switch, which moves and grows, with a round layer under the pointer. */
 @utility switch-handle {
+    &::after {
+        content: '';
+        position: absolute;
+        inset: calc(50% - 1.25rem);
+        border-radius: 50%;
+        background: var(--md-on-surface);
+        opacity: 0;
+        transition: opacity var(--md-effects-time) var(--md-effects-ease);
+    }
+    [aria-checked='true'] > &::after {
+        background: var(--md-primary);
+    }
+    @media (hover: hover) {
+        :enabled:hover > &::after {
+            opacity: 0.08;
+        }
+    }
+    :enabled:is(:focus-visible, :active) > &::after {
+        opacity: 0.1;
+    }
     transition:
         left var(--md-spatial-time) var(--md-spatial-ease),
         width var(--md-spatial-time) var(--md-spatial-ease),

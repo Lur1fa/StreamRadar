@@ -56,8 +56,8 @@ function retry() {
 
     <div v-if="unavailable || !clip || !session" class="px-4 sm:px-6 lg:px-8 py-6 space-y-3">
         <UnavailableNotice @retry="retry" />
-        <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-purple-600 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-500/10 transition-colors">
-            <ExternalLink class="w-4 h-4" />
+        <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="btn btn-text">
+            <ExternalLink class="h-5 w-5" />
             Open on Twitch
         </a>
     </div>
@@ -102,8 +102,8 @@ function retry() {
             <div class="flex flex-col items-start @min-[41rem]:items-end gap-2">
                 <div class="flex flex-wrap items-center gap-2">
                     <FollowButton :channel="{ login: clip.broadcaster.login, name: clip.broadcaster.display_name }" :followed="tracked" />
-                    <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-purple-700 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-500/10 transition-colors">
-                        <ExternalLink class="w-4 h-4" />
+                    <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="btn btn-text">
+                        <ExternalLink class="h-5 w-5" />
                         Open on Twitch
                     </a>
                 </div>

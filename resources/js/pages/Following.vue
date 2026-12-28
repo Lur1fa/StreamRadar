@@ -126,15 +126,15 @@ const firstSteps = [
                         :aria-invalid="!!loginError"
                         aria-describedby="follow-channel-error"
                         placeholder="Channel name or twitch.tv link"
-                        class="flex-1 min-w-0 max-w-sm px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"
+                        class="field flex-1 min-w-0 max-w-sm"
                     />
                     <button
                         type="submit"
                         :disabled="adding || !loginInput.trim()"
-                        class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center gap-1.5"
+                        class="btn btn-filled"
                     >
-                        <Loader2 v-if="adding" class="w-4 h-4 animate-spin" aria-hidden="true" />
-                        <Plus v-else class="w-4 h-4" aria-hidden="true" />
+                        <Loader2 v-if="adding" class="h-5 w-5 animate-spin" aria-hidden="true" />
+                        <Plus v-else class="h-5 w-5" aria-hidden="true" />
                         Follow
                     </button>
                 </div>

@@ -93,7 +93,7 @@ const uid = useId();
 const error = (key: string) => errorFor(props.errors, key);
 const generalError = computed(() => props.errors['notification_template'] ?? error('notification_template.attachment') ?? error('notification_template.click'));
 
-const select = 'px-3 py-1.5 text-sm rounded-lg text-gray-900 dark:text-white dark:bg-zinc-800 outline-none focus:ring-2 focus:ring-purple-500 font-medium';
+const select = 'field font-medium';
 const sectionLabel = 'text-sm font-semibold text-gray-900 dark:text-white';
 const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
 </script>
@@ -101,8 +101,8 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
 <template>
     <div class="space-y-4">
         <button type="button" @click="open = !open" :aria-expanded="open"
-            class="flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-zinc-400 hover:text-gray-600 dark:hover:text-zinc-300 transition-colors">
-            <ChevronDown class="w-3.5 h-3.5 transition-transform" :class="{ 'rotate-180': open }" />
+            class="btn btn-text -ml-4">
+            <ChevronDown class="h-5 w-5 transition-transform" :class="{ 'rotate-180': open }" />
             {{ open ? 'Hide notification options' : 'Customize notification' }}
             <span v-if="customized && !open" class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
         </button>
@@ -116,8 +116,8 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                         <p :class="appliesTo">ntfy · Discord · Telegram · E-mail</p>
                     </div>
                     <button type="button" @click="resetMessage" :disabled="messageIsDefault" title="Reset to the built-in message" aria-label="Reset to the built-in message"
-                        class="p-1.5 rounded-lg border border-gray-300 dark:border-zinc-600 text-gray-600 dark:text-zinc-300 hover:text-purple-700 hover:border-purple-300 dark:hover:text-purple-300 disabled:opacity-40 disabled:pointer-events-none transition-colors">
-                        <RotateCcw class="w-3.5 h-3.5" />
+                        class="icon-btn">
+                        <RotateCcw class="h-5 w-5" />
                     </button>
                 </div>
 
@@ -173,8 +173,8 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
                             <TokenField v-model="action.url" :fields="fields" compact :spellcheck="false" :label="`Button ${i + 1} link`" :invalid="!!error(`notification_template.actions.${i}.url`)" :describedby="`${uid}-action-${i}`" :field-bg="fieldBg" placeholder="https://…" />
                         </div>
                         <button type="button" @click="removeAction(i)" :aria-label="`Remove button ${i + 1}`"
-                            class="p-2 mt-0.5 text-gray-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
-                            <Trash2 class="w-4 h-4" />
+                            class="icon-btn mt-0.5">
+                            <Trash2 class="h-5 w-5" />
                         </button>
                     </div>
                     <FieldError v-if="error(`notification_template.actions.${i}`)" :id="`${uid}-action-${i}`" :message="error(`notification_template.actions.${i}`)" />
@@ -183,12 +183,12 @@ const appliesTo = 'text-[11px] text-gray-500 dark:text-zinc-400';
 
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" @click="addAction()" :disabled="state.actions.length >= MAX_ACTIONS"
-                        class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-md border border-gray-300 dark:border-zinc-600 text-gray-600 dark:text-zinc-300 hover:border-purple-300 hover:text-purple-700 dark:hover:text-purple-300 disabled:opacity-40 disabled:pointer-events-none transition-colors">
-                        <Plus class="w-3 h-3" /> Button
+                        class="btn btn-tonal">
+                        <Plus class="h-5 w-5" /> Button
                     </button>
                     <template v-if="state.actions.length < MAX_ACTIONS">
                         <button v-for="p in availablePresets" :key="p.label" type="button" @click="addAction(p)"
-                            class="px-2 py-0.5 text-xs rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 hover:text-purple-700 dark:hover:text-purple-300 transition-colors">
+                            class="chip state-layer">
                             + {{ p.label }}
                         </button>
                     </template>

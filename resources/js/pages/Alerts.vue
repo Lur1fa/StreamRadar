@@ -191,8 +191,8 @@ const formProps = computed(() => ({
 
     <div class="flex items-center justify-between gap-3">
         <h1 class="text-lg font-semibold text-gray-900 dark:text-white">Alerts</h1>
-        <button type="button" data-new class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5" @click="tab === 'rules' ? closeForm(unsavedEdit, () => openForm()) : editingPreset !== 'new' && closeForm(unsavedPreset, () => editPreset(null))">
-            <Plus class="w-4 h-4" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
+        <button type="button" data-new class="btn btn-filled" @click="tab === 'rules' ? closeForm(unsavedEdit, () => openForm()) : editingPreset !== 'new' && closeForm(unsavedPreset, () => editPreset(null))">
+            <Plus class="h-5 w-5" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
         </button>
     </div>
     <TabRow label="Alerts" :tabs="tabs" same-page class="mt-3 mb-5" />
@@ -210,7 +210,7 @@ const formProps = computed(() => ({
                 <AlertRuleCard v-for="rule in alertRules" :key="rule.id" :rule="rule" :categories="categories" :channels="channels" :now="now" :editing="editingId === rule.id"
                     @edit="closeForm(unsavedRule || unsavedEdit, () => { editingId === rule.id ? editingId = null : startEdit(rule); })" @toggle="toggleActive(rule)" @duplicate="duplicateRule(rule)" @delete="deleteRule(rule)">
                     <template #menu="{ item, pick }">
-                        <button type="button" role="menuitem" :class="item" @click="pick(() => { presetSource = fieldsOf(rule); })"><Bookmark class="w-4 h-4" />Save as preset</button>
+                        <button type="button" role="menuitem" :class="item" @click="pick(() => { presetSource = fieldsOf(rule); })"><Bookmark class="h-5 w-5" />Save as preset</button>
                     </template>
                     <AlertRuleForm :form="editForm" variant="edit" v-bind="formProps" :lost-categories="rule.lost_category !== null" :presets="alertPresets" @submit="saveEdit(rule)" @cancel="closeForm(unsavedEdit, () => { editingId = null; })" @save-preset="presetSource = $event" />
                 </AlertRuleCard>
@@ -225,7 +225,7 @@ const formProps = computed(() => ({
 
             <EmptyState v-if="alertPresets.length === 0 && editingPreset !== 'new'" :icon="Bookmark" title="No presets">
                 A preset fills in part of a rule. Create one here, or from any rule.
-                <template #action><button type="button" :class="pillButton" @click="addRerunPreset"><Plus class="h-3.5 w-3.5" />Add “No reruns”</button></template>
+                <template #action><button type="button" :class="pillButton" @click="addRerunPreset"><Plus class="h-5 w-5" />Add “No reruns”</button></template>
             </EmptyState>
 
             <TransitionGroup v-else name="list" tag="div" class="space-y-3">

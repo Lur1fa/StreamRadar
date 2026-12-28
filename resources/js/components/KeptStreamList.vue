@@ -183,17 +183,17 @@ const sortOptions = [
         >
             <template #actions>
                 <button v-if="isGrouped" type="button" @click="toggleAll" :aria-label="allCollapsed ? 'Expand all' : 'Collapse all'"
-                    class="w-9 h-9 flex items-center justify-center rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                    class="icon-btn icon-btn-tonal"
                     v-tooltip="allCollapsed ? 'Expand all' : 'Collapse all'">
-                    <ChevronsUpDown v-if="allCollapsed" class="w-4 h-4" />
-                    <ChevronsDownUp v-else class="w-4 h-4" />
+                    <ChevronsUpDown v-if="allCollapsed" class="h-5 w-5" />
+                    <ChevronsDownUp v-else class="h-5 w-5" />
                 </button>
             </template>
         </StreamFilterBar>
 
         <!-- Nothing matches what was typed or chosen in the bar -->
         <EmptyState v-if="isEmpty && isFiltered" :icon="Video" title="No streams match your search and filters">
-            <template #action><button type="button" class="px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="applyFilters({ search: null, languages: [], min_viewers: null, hide_mature: false })">Clear search and filters</button></template>
+            <template #action><button type="button" class="btn btn-filled" @click="applyFilters({ search: null, languages: [], min_viewers: null, hide_mature: false })">Clear search and filters</button></template>
         </EmptyState>
 
         <slot v-else-if="isEmpty" name="empty">
@@ -224,7 +224,7 @@ const sortOptions = [
                         <StreamCard v-for="stream in groupVisible(group)" :key="stream.id" v-bind="cardProps(stream)" @toggle-pin="togglePin" />
                     </div>
                     <div v-if="groupHasMore(group)" class="flex justify-center mt-3">
-                        <button @click="showMoreGroup(group.name)" class="px-5 py-1.5 text-xs font-medium text-gray-500 dark:text-zinc-400 bg-white dark:bg-zinc-900 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 shadow-sm dark:shadow-none transition-colors">
+                        <button @click="showMoreGroup(group.name)" class="btn btn-tonal">
                             Show more ({{ group.streams.length - (groupLimits[group.name] || BATCH) }} remaining)
                         </button>
                     </div>
@@ -241,7 +241,7 @@ const sortOptions = [
                 <StreamCard v-for="stream in visibleStreams" :key="stream.id" v-bind="cardProps(stream)" @toggle-pin="togglePin" />
             </div>
             <div v-if="hasMore" class="flex justify-center mt-6">
-                <button @click="showMore" class="px-6 py-2 text-sm font-medium text-gray-600 dark:text-zinc-400 bg-white dark:bg-zinc-900 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 shadow-sm dark:shadow-none transition-colors">
+                <button @click="showMore" class="btn btn-tonal">
                     Show more ({{ sortedStreams.length - visibleCount }} remaining)
                 </button>
             </div>

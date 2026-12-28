@@ -209,10 +209,10 @@ function retry() {
                 type="button"
                 aria-controls="category-filters"
                 :aria-expanded="filtersOpen"
-                :class="['inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors', filtersOpen ? 'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700']"
+                :class="['btn', filtersOpen ? 'btn-tonal' : 'btn-outlined']"
                 @click="filtersOpen ? filtersForm?.requestClose() : openFilters()"
             >
-                <SlidersHorizontal class="w-4 h-4" /> Filters
+                <SlidersHorizontal class="h-5 w-5" /> Filters
             </button>
         </header>
 
@@ -233,15 +233,14 @@ function retry() {
 
         <TabRow label="Category sections" :tabs="tabs" same-page />
 
-        <div v-if="followed && tab === 'streams'" role="group" aria-label="Streams to show" class="inline-flex p-0.5 rounded-lg bg-gray-100 dark:bg-zinc-800">
+        <div v-if="followed && tab === 'streams'" role="group" aria-label="Streams to show" class="segments">
             <Link
                 v-for="v in ([['matches', 'Your matches'], ['live', 'All live']] as const)"
                 :key="v[0]"
                 :href="viewHref(v[0])"
                 preserve-scroll
                 :aria-current="(view ?? 'live') === v[0] ? 'true' : undefined"
-                :class="['px-3 py-1.5 text-sm font-medium rounded-md transition-colors', (view ?? 'live') === v[0] ? 'bg-white text-gray-900 shadow-sm dark:bg-zinc-700 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white']"
-            >{{ v[1] }}<template v-if="v[0] === 'matches' && matchCount != null"><span class="ml-1.5 tabular-nums text-gray-500 dark:text-zinc-300" aria-hidden="true">{{ matchCount.toLocaleString() }}</span><span class="sr-only">, {{ countLabel(matchCount, 'stream') }}</span></template></Link>
+            >{{ v[1] }}<template v-if="v[0] === 'matches' && matchCount != null"><span class="tabular-nums" aria-hidden="true">{{ matchCount.toLocaleString() }}</span><span class="sr-only">, {{ countLabel(matchCount, 'stream') }}</span></template></Link>
         </div>
 
         <p v-if="followed && inMatches" class="flex flex-wrap items-center gap-x-2 text-sm text-gray-600 dark:text-zinc-400">
@@ -254,7 +253,7 @@ function retry() {
         </p>
 
         <div v-if="tab === 'clips'" class="flex flex-wrap items-center gap-2">
-            <select :value="clipFilters?.period ?? 'week'" aria-label="Clip period" class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none" @change="setPeriod(($event.target as HTMLSelectElement).value)">
+            <select :value="clipFilters?.period ?? 'week'" aria-label="Clip period" class="field" @change="setPeriod(($event.target as HTMLSelectElement).value)">
                 <option v-for="o in clipPeriods" :key="o.value" :value="o.value">{{ o.label }}</option>
             </select>
         </div>
@@ -298,7 +297,7 @@ function retry() {
                     Resume it in Filters to see matches.
                     <template #action>
                         <div class="flex items-center justify-center gap-3">
-                            <button type="button" class="px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700" @click="openFilters">Open filters</button>
+                            <button type="button" class="btn btn-filled" @click="openFilters">Open filters</button>
                             <Link :href="viewHref('live')" class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline">All live</Link>
                         </div>
                     </template>

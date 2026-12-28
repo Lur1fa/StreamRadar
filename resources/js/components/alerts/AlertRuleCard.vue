@@ -21,7 +21,7 @@ const lost = computed(() => typeof props.rule.lost_category === 'string');
 const { open, root, button, panel, toggle, pick, onButtonKey, onPanelKey } = useMenu();
 
 const strong = 'font-medium text-gray-800 dark:text-zinc-200';
-const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 dark:text-zinc-300 hover:bg-gray-100 focus:bg-gray-100 dark:hover:bg-zinc-800 dark:focus:bg-zinc-800 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500';
+const item = 'menu-item';
 </script>
 
 <template>
@@ -42,12 +42,12 @@ const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gr
                 </p>
             </div>
             <div ref="root" class="relative flex shrink-0">
-                <button type="button" :class="iconButton" :data-edit="rule.id" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="w-4 h-4" /></button>
-                <button ref="button" type="button" :class="iconButton" :aria-label="`More actions for ${rule.name}`" aria-haspopup="menu" :aria-expanded="open" @click="toggle" @keydown="onButtonKey"><EllipsisVertical class="w-4 h-4" /></button>
-                <div v-if="open" ref="panel" role="menu" class="absolute right-0 top-10 z-20 w-44 overflow-hidden rounded-xl bg-white dark:bg-zinc-900 py-1 shadow-lg ring-1 ring-black/5 dark:ring-white/10" @keydown="onPanelKey">
-                    <button type="button" role="menuitem" :class="item" @click="pick(() => emit('duplicate'))"><Copy class="w-4 h-4" />Duplicate</button>
+                <button type="button" :class="iconButton" :data-edit="rule.id" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="h-5 w-5" /></button>
+                <button ref="button" type="button" :class="iconButton" :aria-label="`More actions for ${rule.name}`" aria-haspopup="menu" :aria-expanded="open" @click="toggle" @keydown="onButtonKey"><EllipsisVertical class="h-5 w-5" /></button>
+                <div v-if="open" ref="panel" role="menu" class="absolute right-0 top-10 z-20 menu w-48" @keydown="onPanelKey">
+                    <button type="button" role="menuitem" :class="item" @click="pick(() => emit('duplicate'))"><Copy class="h-5 w-5" />Duplicate</button>
                     <slot name="menu" :item="item" :pick="pick" />
-                    <button type="button" role="menuitem" :class="[item, 'text-red-600! dark:text-red-400!']" @click="pick(() => emit('delete'))"><Trash2 class="w-4 h-4" />Delete</button>
+                    <button type="button" role="menuitem" :class="[item, 'text-error']" @click="pick(() => emit('delete'))"><Trash2 class="h-5 w-5" />Delete</button>
                 </div>
             </div>
         </div>

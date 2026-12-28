@@ -49,8 +49,8 @@ function submit() {
                 </div>
 
                 <a v-if="oidc.enabled" href="/auth/oidc/redirect"
-                    class="w-full py-2.5 text-sm font-medium bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
-                    <KeyRound class="w-4 h-4" />
+                    class="btn btn-tonal w-full">
+                    <KeyRound class="h-5 w-5" />
                     {{ oidc.label }}
                 </a>
 
@@ -65,16 +65,16 @@ function submit() {
                     <div>
                         <label for="login-email" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">E-mail</label>
                         <input id="login-email" :aria-invalid="!!errors.email" aria-describedby="login-error" v-model="form.email" autocomplete="username" type="email" autofocus required
-                            class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                            class="field w-full" />
                     </div>
                     <div>
                         <label for="login-password" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Password</label>
                         <input id="login-password" ref="passwordInput" :aria-invalid="!!errors.email" aria-describedby="login-error" v-model="form.password" type="password" autocomplete="current-password" required
-                            class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                            class="field w-full" />
                     </div>
                     <button type="submit" :disabled="form.processing || !form.email || !form.password"
-                        class="w-full py-2.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2">
-                        <LogIn class="w-4 h-4" />
+                        class="btn btn-filled w-full">
+                        <LogIn class="h-5 w-5" />
                         Sign in
                     </button>
                 </form>

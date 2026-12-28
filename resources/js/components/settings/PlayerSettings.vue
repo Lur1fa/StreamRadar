@@ -2,6 +2,7 @@
 import { MonitorPlay } from '@/icons';
 import SettingRow from '@/components/settings/SettingRow.vue';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
+import { filled } from '@/utils/slider';
 import type { ClickAction, PlayerPrefs } from '@/types';
 
 /** The Player card of Settings. Changes go into the page's form and are stored with the save bar. */
@@ -29,8 +30,8 @@ const clickOptions: { value: ClickAction; label: string }[] = [
     { value: 'fullscreen', label: 'Fullscreen' },
 ];
 
-const selectClass = 'px-2 py-1 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500';
-const rangeClass = 'w-36';
+const selectClass = 'field';
+const rangeClass = 'slider w-36';
 const valueClass = 'w-12 whitespace-nowrap text-right text-sm tabular-nums text-gray-600 dark:text-zinc-400';
 const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400';
 </script>
@@ -59,7 +60,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <ToggleSwitch id="player-auto-restart" :model-value="player.auto_restart" @update:model-value="set('auto_restart', $event)" />
             </SettingRow>
             <SettingRow label="Allowed delay" for="player-restart-delay" :disabled="!player.auto_restart" :error="err('restart_delay')">
-                <input id="player-restart-delay" :aria-invalid="!!err('restart_delay')" aria-describedby="player-restart-delay-error" type="range" min="10" max="120" step="5" :value="player.restart_delay" :disabled="!player.auto_restart" :class="rangeClass" @input="set('restart_delay', num($event))" />
+                <input id="player-restart-delay" :aria-invalid="!!err('restart_delay')" aria-describedby="player-restart-delay-error" type="range" min="10" max="120" step="5" :value="player.restart_delay" :disabled="!player.auto_restart" :class="rangeClass" :style="filled(player.restart_delay, 10, 120)" @input="set('restart_delay', num($event))" />
                 <span :class="valueClass">{{ player.restart_delay }} s</span>
             </SettingRow>
             <SettingRow label="Stream start time" description="Show when the stream started when hovering the uptime." for="player-start-time">
@@ -92,7 +93,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 </select>
             </SettingRow>
             <SettingRow label="Volume step" for="player-volume-step" :disabled="player.wheel_volume === 'off'" :error="err('volume_step')">
-                <input id="player-volume-step" :aria-invalid="!!err('volume_step')" aria-describedby="player-volume-step-error" type="range" min="1" max="20" step="1" :value="player.volume_step" :disabled="player.wheel_volume === 'off'" :class="rangeClass" @input="set('volume_step', num($event))" />
+                <input id="player-volume-step" :aria-invalid="!!err('volume_step')" aria-describedby="player-volume-step-error" type="range" min="1" max="20" step="1" :value="player.volume_step" :disabled="player.wheel_volume === 'off'" :class="rangeClass" :style="filled(player.volume_step, 1, 20)" @input="set('volume_step', num($event))" />
                 <span :class="valueClass">{{ player.volume_step }}%</span>
             </SettingRow>
         </div>

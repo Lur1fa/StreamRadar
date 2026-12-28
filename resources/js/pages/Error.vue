@@ -26,9 +26,9 @@ function retry() {
     window.location.reload();
 }
 
-const button = 'px-4 py-2 text-sm font-medium rounded-lg transition-colors';
-const plain = 'bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700';
-const main = 'bg-purple-600 text-white hover:bg-purple-700';
+const button = 'btn';
+const plain = 'btn-tonal';
+const main = 'btn-filled';
 </script>
 
 <template>

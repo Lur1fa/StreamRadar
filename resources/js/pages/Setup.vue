@@ -42,19 +42,19 @@ function submit() {
                 <div>
                     <label for="setup-token" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Setup token</label>
                     <input id="setup-token" :aria-invalid="!!errors.setup_token" aria-describedby="setup-setup-token-error" v-model="form.setup_token" type="password" autocomplete="one-time-code" required
-                        class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500 font-mono" />
+                        class="field w-full font-mono" />
                     <FieldError id="setup-setup-token-error" :message="errors.setup_token" />
                 </div>
                 <div>
                     <label for="setup-name" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Your name</label>
                     <input id="setup-name" :aria-invalid="!!errors.name" aria-describedby="setup-name-error" v-model="form.name" type="text" autocomplete="name" required
-                        class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                        class="field w-full" />
                     <FieldError id="setup-name-error" :message="errors.name" />
                 </div>
                 <div>
                     <label for="setup-email" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">E-mail (used to sign in)</label>
                     <input id="setup-email" :aria-invalid="!!errors.email" aria-describedby="setup-email-error" v-model="form.email" type="email" autocomplete="username" required
-                        class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                        class="field w-full" />
                     <FieldError id="setup-email-error" :message="errors.email" />
                 </div>
                 <p class="text-xs text-gray-600 dark:text-zinc-400">The password needs at least {{ passwordMinLength }} characters.</p>
@@ -62,19 +62,19 @@ function submit() {
                     <div>
                         <label for="setup-password" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Password</label>
                         <input id="setup-password" :aria-invalid="!!errors.password" aria-describedby="setup-password-error" v-model="form.password" type="password" autocomplete="new-password" required
-                            class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                            class="field w-full" />
                     </div>
                     <div>
                         <label for="setup-password-confirmation" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Confirm password</label>
                         <input id="setup-password-confirmation" v-model="form.password_confirmation" type="password" autocomplete="new-password" required
-                            class="w-full px-3 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
+                            class="field w-full" />
                     </div>
                 </div>
                 <FieldError id="setup-password-error" :message="errors.password" />
 
                 <button type="submit" :disabled="form.processing"
-                    class="w-full py-2.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2">
-                    <ShieldCheck class="w-4 h-4" />
+                    class="btn btn-filled w-full">
+                    <ShieldCheck class="h-5 w-5" />
                     Create administrator
                 </button>
             </form>

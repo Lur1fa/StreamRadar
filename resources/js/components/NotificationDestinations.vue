@@ -206,9 +206,9 @@ function savedSecrets(d: NotificationDestination): string {
 }
 
 const label = 'block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1';
-const input = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-500';
+const input = 'field w-full';
 const hint = 'text-[11px] text-gray-500 dark:text-zinc-400 mt-1';
-const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors';
+const smallButton = 'btn btn-tonal';
 </script>
 
 <template>
@@ -219,8 +219,8 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                 <h2 class="text-lg font-bold text-gray-900 dark:text-white">Notifications</h2>
             </div>
             <button type="button" @click="openCreate"
-                class="px-3.5 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5">
-                <Plus class="w-4 h-4" /> Add destination
+                class="btn btn-filled">
+                <Plus class="h-5 w-5" /> Add destination
             </button>
         </div>
         <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Where your alerts go. Each alert rule picks the types it sends to; every enabled destination of that type receives it. Changes to destinations are saved right away, without Save settings.</p>
@@ -248,17 +248,17 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                     </div>
                     <div class="flex items-center gap-0.5 shrink-0">
                         <button type="button" @click="test(d)" :disabled="testing === d.id" v-tooltip="'Send a test alert'" :aria-label="`Send a test alert to ${d.name}`"
-                            class="p-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-50 transition-colors">
-                            <Loader2 v-if="testing === d.id" class="w-4 h-4 animate-spin" />
-                            <Send v-else class="w-4 h-4" />
+                            class="icon-btn">
+                            <Loader2 v-if="testing === d.id" class="h-5 w-5 animate-spin" />
+                            <Send v-else class="h-5 w-5" />
                         </button>
                         <button type="button" @click="openEdit(d)" v-tooltip="'Edit'" :aria-label="`Edit ${d.name}`"
-                            class="p-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
-                            <Pencil class="w-4 h-4" />
+                            class="icon-btn">
+                            <Pencil class="h-5 w-5" />
                         </button>
                         <button type="button" @click="remove(d)" v-tooltip="'Delete'" :aria-label="`Delete ${d.name}`"
-                            class="p-2 rounded-lg text-red-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
-                            <Trash2 class="w-4 h-4" />
+                            class="icon-btn text-error">
+                            <Trash2 class="h-5 w-5" />
                         </button>
                     </div>
                 </div>
@@ -276,8 +276,8 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                             <div class="flex gap-2">
                                 <input id="destination-name" aria-describedby="destination-name-error" v-model="form.name" type="text" maxlength="100" :placeholder="suggestedName" :aria-invalid="!!err('name')" :class="input" />
                                 <button type="button" @click="form.name = suggestedName" v-tooltip="'Suggest a name'" aria-label="Suggest a name"
-                                    class="px-2.5 rounded-lg bg-gray-50 dark:bg-zinc-800 text-purple-600 dark:text-purple-400 hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors">
-                                    <WandSparkles class="w-4 h-4" />
+                                    class="icon-btn">
+                                    <WandSparkles class="h-5 w-5" />
                                 </button>
                             </div>
                             <FieldError id="destination-name-error" :message="err('name')" />
@@ -371,8 +371,8 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                                             :aria-invalid="!!err(`config.${list}.${i}`)" :aria-describedby="`destination-${list}-${i}-name-error`" :class="[input, 'sm:w-2/5']" />
                                         <input v-model="row.value" type="password" autocomplete="new-password" :placeholder="rowPlaceholder(row)" :aria-label="list === 'query' ? 'Parameter value' : 'Header value'"
                                             :aria-invalid="!!err(`secrets.${list}.${i}`)" :aria-describedby="`destination-${list}-${i}-value-error`" :class="input" />
-                                        <button type="button" @click="form.rows[list].splice(i, 1)" :aria-label="`Remove ${row.name || (list === 'query' ? 'parameter' : 'header')}`" class="px-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-red-500 hover:bg-gray-50 dark:hover:bg-zinc-800">
-                                            <X class="w-4 h-4" />
+                                        <button type="button" @click="form.rows[list].splice(i, 1)" :aria-label="`Remove ${row.name || (list === 'query' ? 'parameter' : 'header')}`" class="icon-btn">
+                                            <X class="h-5 w-5" />
                                         </button>
                                     </div>
                                     <FieldError :id="`destination-${list}-${i}-name-error`" :message="err(`config.${list}.${i}`)" />
@@ -465,10 +465,10 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
 
                 <div class="mt-5 flex justify-end gap-2">
                     <button type="button" @click="requestClose"
-                        class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
+                        class="btn btn-text">Cancel</button>
                     <button type="submit" :disabled="form.processing"
-                        class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center gap-1.5">
-                        <Loader2 v-if="form.processing" class="w-4 h-4 animate-spin" />
+                        class="btn btn-filled">
+                        <Loader2 v-if="form.processing" class="h-5 w-5 animate-spin" />
                         Save destination
                     </button>
                 </div>

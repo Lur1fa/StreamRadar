@@ -276,8 +276,8 @@ function removeFromBlacklist() {
             <div class="flex flex-col items-start @min-[41rem]:items-end gap-2">
                 <div class="flex flex-wrap items-center gap-2">
                     <FollowButton :channel="{ login: channel.login, name: channel.display_name }" :followed="tracked" />
-                    <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-purple-700 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-500/10 transition-colors">
-                        <ExternalLink class="w-4 h-4" />
+                    <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="btn btn-text">
+                        <ExternalLink class="h-5 w-5" />
                         Open on Twitch
                     </a>
                 </div>
@@ -342,14 +342,14 @@ function removeFromBlacklist() {
         <template v-else>
             <div class="flex flex-wrap items-center gap-2">
                 <template v-if="tab === 'videos' && videoFilters">
-                    <select :value="videoFilters.type" aria-label="Video type" class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none" @change="setFilters({ type: ($event.target as HTMLSelectElement).value, sort: videoFilters.sort })">
+                    <select :value="videoFilters.type" aria-label="Video type" class="field" @change="setFilters({ type: ($event.target as HTMLSelectElement).value, sort: videoFilters.sort })">
                         <option v-for="o in videoTypes" :key="o.value" :value="o.value">{{ o.label }}</option>
                     </select>
-                    <select :value="videoFilters.sort" aria-label="Sort videos" class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none" @change="setFilters({ type: videoFilters.type, sort: ($event.target as HTMLSelectElement).value })">
+                    <select :value="videoFilters.sort" aria-label="Sort videos" class="field" @change="setFilters({ type: videoFilters.type, sort: ($event.target as HTMLSelectElement).value })">
                         <option v-for="o in videoSorts" :key="o.value" :value="o.value">{{ o.label }}</option>
                     </select>
                 </template>
-                <select v-else-if="tab === 'clips' && clipFilters" :value="clipFilters.period" aria-label="Clip period" class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none" @change="setFilters({ period: ($event.target as HTMLSelectElement).value })">
+                <select v-else-if="tab === 'clips' && clipFilters" :value="clipFilters.period" aria-label="Clip period" class="field" @change="setFilters({ period: ($event.target as HTMLSelectElement).value })">
                     <option v-for="o in clipPeriods" :key="o.value" :value="o.value">{{ o.label }}</option>
                 </select>
             </div>

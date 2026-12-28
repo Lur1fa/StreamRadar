@@ -108,11 +108,11 @@ function removeRule(rule: BlacklistRule) {
                 :aria-label="currentPlaceholder().replace('…', '')"
                 :aria-invalid="!!error"
                 aria-describedby="blocked-entry-error"
-                class="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 outline-none focus:ring-2 focus:ring-purple-500"
+                class="field flex-1 min-w-0"
             />
             <button type="submit" :disabled="!inputValue.trim()"
-                class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center gap-1.5">
-                <Plus class="w-4 h-4" /> Block
+                class="btn btn-filled">
+                <Plus class="h-5 w-5" /> Block
             </button>
         </div>
         <FieldError id="blocked-entry-error" :message="error" />
@@ -143,8 +143,8 @@ function removeRule(rule: BlacklistRule) {
                 <WordSwitches :phrase="phraseOf(item)" @toggle="toggleOption(item, $event)" />
             </div>
             <span class="text-xs text-gray-500 dark:text-zinc-400 shrink-0 hidden sm:block">{{ formatDate(item.created_at, { year: 'numeric', month: 'short', day: 'numeric' }) }}</span>
-            <button type="button" :aria-label="`Unblock ${nameOf(item)}`" @click="removeRule(item)" class="shrink-0 p-1.5 text-gray-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
-                <Trash2 class="w-4 h-4" />
+            <button type="button" :aria-label="`Unblock ${nameOf(item)}`" @click="removeRule(item)" class="icon-btn">
+                <Trash2 class="h-5 w-5" />
             </button>
         </div>
     </TransitionGroup>

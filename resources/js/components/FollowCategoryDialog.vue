@@ -78,7 +78,7 @@ watch(() => props.show, (shown) => {
         <div class="relative">
             <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input v-model="searchQuery" aria-label="Search Twitch categories" autocomplete="off" type="text" placeholder="Search Twitch categories…"
-                class="w-full pl-9 pr-10 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 focus:ring-2 focus:ring-purple-500 outline-none"
+                class="field w-full pl-9 pr-10"
                 @input="onSearch" @keydown="onKeydown" />
             <Loader2 v-if="searching" class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-500 animate-spin" />
         </div>
@@ -90,10 +90,10 @@ watch(() => props.show, (shown) => {
                 <SmartImage :src="sizedImage(result.box_art_url, 40, 54)" kind="category" alt="" class="w-8 h-10 rounded object-cover shrink-0" />
                 <span class="flex-1 text-sm font-medium text-gray-900 dark:text-white truncate">{{ result.name }}</span>
                 <button v-if="!result.is_tracked" type="button" :disabled="following === result.id"
-                    class="shrink-0 px-3 py-1 text-xs font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1 disabled:opacity-50"
+                    class="btn btn-filled"
                     @click="follow(result)">
-                    <Loader2 v-if="following === result.id" class="w-3 h-3 animate-spin" />
-                    <Plus v-else class="w-3 h-3" /> Follow
+                    <Loader2 v-if="following === result.id" class="h-5 w-5 animate-spin" />
+                    <Plus v-else class="h-5 w-5" /> Follow
                 </button>
                 <span v-else class="shrink-0 px-3 py-1 text-xs font-medium text-green-700 dark:text-green-400 flex items-center gap-1"><Check class="w-3 h-3" /> Following</span>
             </div>

@@ -38,3 +38,23 @@ test('in high contrast a switch that is on differs from one that is off', async 
     const background = (checked: boolean) => page.getByRole('switch', { checked }).first().evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(await background(true)).not.toBe(await background(false));
 });
+
+for (const path of ['/following/categories', '/alerts', '/blacklist', '/history', '/users', '/account', '/settings', '/settings/admin']) {
+    test(`${path} fits into 320 px and its controls are tall enough to press`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await page.goto(path);
+        await expect(page.getByRole('main')).toBeVisible();
+
+        const { scrolls, small } = await page.evaluate(() => {
+            const text = 'button, select, textarea, input:not([type=checkbox], [type=radio], [type=range], [type=hidden])';
+            const controls = [...document.querySelectorAll<HTMLElement>(text)]
+                .filter((el) => el.checkVisibility() && getComputedStyle(el).display !== 'inline' && !el.closest('p, .sr-only'));
+            return {
+                scrolls: document.documentElement.scrollWidth > window.innerWidth,
+                small: controls.filter((el) => el.getBoundingClientRect().height < 24).map((el) => el.outerHTML.slice(0, 200)),
+            };
+        });
+        expect(scrolls).toBe(false);
+        expect(small).toEqual([]);
+    });
+}

@@ -57,7 +57,7 @@ function retry() {
             <select
                 :value="period"
                 aria-label="Clip period"
-                class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none"
+                class="field"
                 @change="setPeriod(($event.target as HTMLSelectElement).value)"
             >
                 <option v-for="o in clipPeriods" :key="o.value" :value="o.value">{{ o.label }}</option>

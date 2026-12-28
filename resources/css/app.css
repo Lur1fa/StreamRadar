@@ -1,6 +1,5 @@
 @import 'tailwindcss';
 @import './schemes.css';
-@import './old-colors.css';
 @import './material.css';
 
 @custom-variant dark (&:is(.dark *));
@@ -101,11 +100,6 @@
 .dark {
     color-scheme: dark;
     accent-color: var(--md-primary);
-}
-
-/* Soft accent in the chosen color: selected tabs, filters and sort buttons, and tag badges. */
-@utility accent-soft {
-    @apply bg-secondary-container text-on-secondary-container;
 }
 
 /* Type styles. ROND rounds the letters of the large ones. */

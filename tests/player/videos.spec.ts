@@ -178,8 +178,8 @@ for (const design of ['expressive', 'baseline']) {
         await expectInside(back, page.getByRole('menu', { name: 'Quality' }));
         await page.keyboard.press('End');
         for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
-        const [above, focused] = [(await back.boundingBox())!, (await page.locator('[role=menuitemradio]:focus').boundingBox())!];
-        expect(focused.y).toBeGreaterThanOrEqual(above.y + above.height);
+        // The menu may still be opening, so both are measured in one frame.
+        expect(await back.evaluate((el) => document.activeElement!.getBoundingClientRect().top - el.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
         await back.click();
 
         await page.getByRole('menuitem', { name: 'Playback speed' }).dblclick();

@@ -22,7 +22,7 @@ function followAddress() {
     currentSection.value = props.sections.some((section) => section.id === id) ? id : props.sections[0].id;
 }
 followAddress();
-// Links here and saving are visits. Saving leads back to the address without its section.
+// Links here and saving are visits. Saving, also a refused one, leads back to the address without its section.
 const ownPath = path.value;
 function afterVisit() {
     if (window.location.pathname !== ownPath) return;
@@ -50,7 +50,7 @@ let stopWatching = () => {};
 onMounted(() => {
     showEntry();
     window.addEventListener('hashchange', followAddress);
-    stopWatching = router.on('success', afterVisit);
+    stopWatching = router.on('finish', afterVisit);
 });
 onBeforeUnmount(() => {
     window.removeEventListener('hashchange', followAddress);

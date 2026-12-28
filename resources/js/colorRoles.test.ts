@@ -5,7 +5,7 @@ import { test } from 'node:test';
 const root = new URL('.', import.meta.url);
 // The colors of Discord, Telegram and the others are their own.
 const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((file) => /\.(vue|ts)$/.test(file) && !/\.test\.ts$/.test(file) && file !== 'utils/index.ts');
-const OTHER = /-(?:gray|zinc|purple|indigo|red|green|emerald|amber|stone)-\d{2,3}\b|\bbg-white\b/g;
+const OTHER = /-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b|\bbg-white\b/g;
 
 test('every file takes its colors from the roles of schemes.css, so that they follow the chosen color', () => {
     assert.ok(files.length > 100);

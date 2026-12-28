@@ -254,7 +254,6 @@ const valueClass = 'w-20 whitespace-nowrap text-right text-sm tabular-nums text-
                 placeholder="set/version"
                 :errors="errors"
                 path="chat.highlight_badges"
-                @unsaved="typed['chat.highlight_badges'] = $event"
                 @update:model-value="set('highlight_badges', $event as ChatPrefs['highlight_badges'])"
             >
                 <template #add="{ add }">

@@ -100,6 +100,15 @@ test('a refused option in another section is shown, and what was typed stays', a
     await expect(page.getByLabel('Min viewers', { exact: true })).toHaveValue('5');
 });
 
+test('after a refused save the address still names the section', async ({ page }) => {
+    await page.goto('/settings#section-filters');
+    // Refused by the server: too high.
+    await page.getByLabel('Min viewers', { exact: true }).fill('99999999999');
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.getByRole('button', { name: /^Not saved/ })).toBeVisible();
+    await expect(page).toHaveURL(/\/settings#section-filters$/);
+});
+
 test('a refused list of chat rules is shown', async ({ page }) => {
     await refuse(page, { 'chat.phrase_rules': 'Use at most 100 entries.' });
     await page.goto('/settings#section-player');
@@ -157,6 +166,32 @@ test('saving sends only what was changed', async ({ page }) => {
         await expect(page.getByRole('button', { name: /^Sav/ })).toBeHidden();
     }
     expect(sent).toEqual([{ player: { miniplayer: !before } }, { player: { miniplayer: before } }]);
+});
+
+test('an option changed during a save does not bring back what another device has saved', async ({ page }) => {
+    await page.goto('/settings#section-chat');
+    // As another device does, without this page noticing.
+    const store = (chat: object) => page.evaluate((body) => fetch('/settings', {
+        method: 'PUT', body, redirect: 'manual',
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)![1]) },
+    }).then(() => {}), JSON.stringify({ chat }));
+    const on = async (id: string) => (await page.locator(`#chat-${id}`).getAttribute('aria-checked')) === 'true';
+    const before = { mod_log: await on('mod-log'), user_card: await on('user-card') };
+    await store({ mod_log: !before.mod_log });
+
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/settings', async (route) => {
+        await held;
+        await route.continue();
+    });
+    await page.locator('#chat-user-card').click();
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await page.locator('#chat-paints').click();
+    answer();
+    await expect(page.locator('#chat-mod-log')).toHaveAttribute('aria-checked', String(!before.mod_log));
+    // The account is shared by every test.
+    await store(before);
 });
 
 test('a chat rule that is typed but not added is not left without a question', async ({ page }) => {

@@ -12,7 +12,7 @@ const time = (ts: number) => (ts ? formatTimestamp(ts, chat.value?.timestamp_for
 
 <template>
     <!-- Up and Down scroll it, and don't change the player's volume meanwhile. -->
-    <section data-mod-log aria-label="Mod log" tabindex="0" class="absolute inset-0 z-10 overflow-y-auto bg-surface-container-low px-3 roomy:px-4 py-2 text-sm text-on-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary" @keydown.up.stop @keydown.down.stop>
+    <section data-mod-log aria-label="Mod log" tabindex="0" class="absolute inset-0 z-10 overflow-y-auto bg-surface-container-low px-3 roomy:px-4 py-2 text-sm text-on-surface focus-visible:-outline-offset-3" @keydown.up.stop @keydown.down.stop>
         <h3 class="text-xs font-semibold text-on-surface-variant">Mod log of this session</h3>
         <p v-if="!entries.length" class="mt-2 text-on-surface-variant">Nothing yet. Timeouts, bans, deletions and moderator messages show up here.</p>
         <ul v-else class="mt-2 space-y-1.5">

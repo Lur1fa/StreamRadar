@@ -298,7 +298,7 @@ const rowClass = 'flex min-h-(--md-row) min-w-0 flex-wrap items-center gap-x-6 g
                 <fieldset :class="rowClass">
                     <legend class="float-left type-title">Color</legend>
                     <div class="ml-auto flex flex-wrap gap-1">
-                        <label v-for="color in COLOR_SCHEMES" :key="color.value" class="flex w-14 cursor-pointer flex-col items-center gap-1 rounded-lg py-1.5 text-xs font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-secondary">
+                        <label v-for="color in COLOR_SCHEMES" :key="color.value" class="flex w-14 cursor-pointer flex-col items-center gap-1 rounded-lg py-1.5 text-xs font-medium has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-secondary">
                             <input v-model="form.color_scheme" type="radio" name="color_scheme" :value="color.value" data-field="color_scheme" class="peer sr-only" />
                             <!-- The clipped background leaves a gap inside the outline of the chosen color. -->
                             <span class="size-12 rounded-[24px] border-4 border-transparent bg-clip-padding outline-2 outline-transparent forced-color-adjust-none transition-[border-radius] spatial peer-checked:rounded-morph peer-checked:outline-primary forced-colors:peer-checked:outline-[HighlightText]"
@@ -336,7 +336,7 @@ const rowClass = 'flex min-h-(--md-row) min-w-0 flex-wrap items-center gap-x-6 g
                     <legend class="float-left type-title">{{ languageName(String(language)) }}</legend>
                     <div class="ml-auto flex flex-wrap gap-1">
                         <label v-for="country in countries" :key="country" v-tooltip="regionName(country.toUpperCase())"
-                            :class="['flex min-h-10 min-w-12 cursor-pointer items-center justify-center rounded-lg border-2 px-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-secondary', (form.language_flags[language] ?? countries[0]) === country ? 'border-primary bg-secondary-container' : 'border-transparent']">
+                            :class="['flex min-h-10 min-w-12 cursor-pointer items-center justify-center rounded-lg border-2 px-2 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-secondary', (form.language_flags[language] ?? countries[0]) === country ? 'border-primary bg-secondary-container' : 'border-transparent']">
                             <input type="radio" class="sr-only" :name="`flag-${language}`" :value="country" :checked="(form.language_flags[language] ?? countries[0]) === country" :aria-label="regionName(country.toUpperCase())" @change="chooseFlag(String(language), country)" />
                             <LanguageBadge :code="String(language)" display="flag" :country="country" :size="20" />
                         </label>

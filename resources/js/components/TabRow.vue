@@ -68,7 +68,7 @@ function showFocused({ target }: FocusEvent) {
             :aria-current="tab.active ? 'page' : undefined"
             :class="[
                 'state-layer inline-flex min-h-12 shrink-0 items-center gap-1.5 px-3 sm:px-4 text-sm font-semibold transition-colors',
-                'before:absolute before:inset-x-3 before:bottom-0 before:h-[3px] before:rounded-t-[3px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary',
+                'before:absolute before:inset-x-3 before:bottom-0 before:h-[3px] before:rounded-t-[3px] focus-visible:-outline-offset-3',
                 tab.active ? 'text-primary before:bg-primary' : 'text-on-surface-variant hover:text-on-surface',
             ]"
         >{{ tab.label }}<span

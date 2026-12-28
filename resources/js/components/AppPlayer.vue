@@ -71,7 +71,7 @@ const buttonClass = 'icon-btn text-on-surface';
                     v-else
                     :href="session.href"
                     :aria-label="backLabel"
-                    class="absolute inset-0 flex items-center justify-center gap-2 bg-black/55 text-sm font-semibold text-[#fff] opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#fff]"
+                    class="absolute inset-0 flex items-center justify-center gap-2 bg-black/55 text-sm font-semibold text-[#fff] opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:-outline-offset-4 focus-visible:outline-[#fff]"
                 >
                     <Maximize2 class="h-5 w-5" aria-hidden="true" />{{ backLabel }}
                 </Link>

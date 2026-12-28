@@ -436,7 +436,7 @@ const tokenButton = 'btn btn-tonal';
 <template>
     <div ref="root" class="relative">
         <div :class="['relative flex items-start rounded-field bg-(--md-field) ring-inset',
-            invalid ? 'ring-2 ring-error outline-offset-2 outline-secondary focus-within:outline-2' : 'ring-1 ring-outline focus-within:ring-2 focus-within:ring-primary']">
+            invalid ? 'ring-2 ring-error outline-offset-2 outline-secondary focus-within:outline-3' : 'ring-1 ring-outline focus-within:ring-2 focus-within:ring-primary']">
             <div ref="editor" contenteditable="true" role="textbox" :aria-label="label" :aria-invalid="invalid" :aria-describedby="describedby" :aria-multiline="multiline" :spellcheck="spellcheck"
                 :class="['flex-1 min-w-0 px-2.5 py-1 text-sm leading-7 outline-none break-words',
                     multiline ? 'whitespace-pre-wrap min-h-[4.5rem]' : 'whitespace-pre-wrap min-h-9']"

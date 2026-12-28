@@ -24,7 +24,7 @@ const destinations = useDestinations();
         >
             <span
                 data-press-layer
-                :class="['state-layer grid h-8 w-(--md-nav-indicator) shrink-0 place-items-center rounded-full transition-colors group-hover:after:[--layer:0.08] group-focus-visible:after:[--layer:0.1] group-focus-visible:outline-2 group-focus-visible:outline-secondary',
+                :class="['state-layer grid h-8 w-(--md-nav-indicator) shrink-0 place-items-center rounded-full transition-colors group-hover:after:[--layer:0.08] group-focus-visible:after:[--layer:0.1] group-focus-visible:outline-3 group-focus-visible:outline-secondary',
                     d.active && 'bg-secondary-container text-on-secondary-container']"
             >
                 <component :is="d.active ? d.activeIcon : d.icon" class="h-6 w-6" />

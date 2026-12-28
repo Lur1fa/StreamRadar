@@ -24,7 +24,7 @@ test('a planned stream with a long title and category is readable at every width
     const start = new Date(Date.now() + 3600_000).toISOString();
     await openTab(page, 'Schedule', { schedule: [{ start_at: start, end_at: null, title: TITLE, category: CATEGORY, owner }] });
 
-    for (const width of [390, 640, 1024]) {
+    for (const width of [390, 600, 840]) {
         await page.setViewportSize({ width, height: 800 });
         await expect(page.getByRole('link', { name: CATEGORY })).toBeVisible();
         expect((await page.getByText(TITLE).boundingBox())!.width).toBeGreaterThan(150);

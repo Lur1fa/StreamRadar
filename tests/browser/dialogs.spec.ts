@@ -132,7 +132,7 @@ test('the keyboard goes into a panel of the filter bar', async ({ page }) => {
 test('the panels of the filter bar stay on screen wherever their buttons wrap to', async ({ page }) => {
     await page.goto('/following/categories/all');
     const buttons = [/^Languages:/, /^Viewers:/, /^Sort:/].map((name) => page.getByRole('button', { name }));
-    for (const width of [320, 375, 480, 640, 800, 900, 1000, 1280]) {
+    for (const width of [320, 375, 480, 600, 800, 840, 1000, 1280]) {
         await page.setViewportSize({ width, height: 800 });
         const start = (await page.getByRole('main').boundingBox())!.x;
         for (const button of buttons) {

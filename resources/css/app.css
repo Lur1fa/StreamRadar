@@ -7,7 +7,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /* Room for the chat next to the player: from md on, and in smaller windows that are wider than high, such as a phone held sideways. */
-@custom-variant beside (@media (width >= 52.5rem) or ((orientation: landscape) and (width >= 37.5rem)));
+@custom-variant beside (@media (width >= theme(--breakpoint-md)) or ((orientation: landscape) and (width >= theme(--breakpoint-sm))));
 
 /* Below the top bar, with content under it: in an element that is a scroll-state container. Browsers that can't tell keep the page's color. */
 @custom-variant stuck (@container scroll-state(stuck: top));
@@ -16,7 +16,7 @@
 @custom-variant short (@media (height < 500px));
 
 /* Windows with room for gaps and round corners around the player and the chat. */
-@custom-variant roomy (@media (width >= 52.5rem) and (height >= 500px));
+@custom-variant roomy (@media (width >= theme(--breakpoint-md)) and (height >= 500px));
 
 @source '../js/**/*.vue';
 @source '../js/**/*.ts';
@@ -198,13 +198,13 @@ html {
     scroll-padding-block: calc(var(--top-bar) + 0.5rem) calc(var(--bottom-bar, 0px) + 1rem);
 }
 /* On Settings, the row of sections is below the top bar. */
-@media (width < 52.5rem) and (height >= 500px) {
+@media (width < theme(--breakpoint-md)) and (height >= 500px) {
     html:has(nav[data-sections]) {
         scroll-padding-top: calc(var(--top-bar) + 4rem);
     }
 }
 /* "New alert" floats on a phone. */
-@media (width < 37.5rem) {
+@media (width < theme(--breakpoint-sm)) {
     html:has([data-fab]) {
         scroll-padding-bottom: calc(var(--bottom-bar, 0px) + 5.5rem);
     }

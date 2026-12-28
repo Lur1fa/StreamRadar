@@ -307,9 +307,9 @@ const rowClass = 'flex min-h-(--md-row) min-w-0 flex-wrap items-center gap-x-6 g
                         </label>
                     </div>
                 </fieldset>
-                <fieldset :class="rowClass">
+                <fieldset :class="rowClass" aria-describedby="design-hint">
                     <legend class="float-left type-title">Design</legend>
-                    <p class="basis-full text-sm text-on-surface-variant">Expressive has rounder shapes and springy movement. Baseline is plainer and calmer.</p>
+                    <p id="design-hint" class="basis-full text-sm text-on-surface-variant">Expressive has rounder shapes and springy movement. Baseline is plainer and calmer.</p>
                     <div class="segments">
                         <label v-for="design in DESIGNS" :key="design.value">
                             <input v-model="form.design" type="radio" name="design" :value="design.value" data-field="design" class="sr-only" />
@@ -319,9 +319,9 @@ const rowClass = 'flex min-h-(--md-row) min-w-0 flex-wrap items-center gap-x-6 g
                 </fieldset>
             </SettingsGroup>
             <SettingsGroup label="Stream cards">
-                <fieldset :class="rowClass">
+                <fieldset :class="rowClass" aria-describedby="language-display-hint">
                     <legend class="float-left type-title">Show a stream's language as</legend>
-                    <p class="basis-full text-sm text-on-surface-variant">A flag stands for a country, not a language, so codes are the default. Hover either to see the language's name.</p>
+                    <p id="language-display-hint" class="basis-full text-sm text-on-surface-variant">A flag stands for a country, not a language, so codes are the default. Hover either to see the language's name.</p>
                     <div class="segments">
                         <label v-for="option in ([['code', 'Language code'], ['flag', 'Country flag']] as const)" :key="option[0]">
                             <input v-model="form.language_display" type="radio" name="language_display" :value="option[0]" class="sr-only" />

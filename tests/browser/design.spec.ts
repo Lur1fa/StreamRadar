@@ -39,6 +39,7 @@ test.afterEach(async ({ page }) => {
 
 test('a chosen design shows at once, and goes when leaving without saving', async ({ page }) => {
     await openDisplay(page);
+    await expect(page.getByRole('group', { name: 'Design' })).toHaveAccessibleDescription(/^Expressive has rounder shapes/);
     await expect(radio(page, 'Expressive')).toBeChecked();
     await expect(html(page)).toHaveAttribute('data-design', 'expressive');
 

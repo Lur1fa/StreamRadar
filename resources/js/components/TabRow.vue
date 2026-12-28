@@ -20,10 +20,14 @@ watch(() => props.tabs.findIndex((tab) => tab.active), async () => {
     await nextTick();
     showActive();
 });
+/** Out of the fading edge. Only for the keyboard: under a finger the row must not move before the tap ends. */
+function showFocused({ target }: FocusEvent) {
+    if ((target as HTMLElement).matches(':focus-visible')) centerInRow(row.value, target as HTMLElement);
+}
 </script>
 
 <template>
-    <nav :aria-label="label" ref="row" class="relative flex overflow-x-auto scrollbar-hide fade-edges border-b border-outline-variant">
+    <nav :aria-label="label" ref="row" class="relative flex overflow-x-auto scrollbar-hide fade-edges border-b border-outline-variant" @focusin="showFocused">
         <Link
             v-for="tab in tabs"
             :key="tab.href"

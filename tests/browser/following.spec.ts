@@ -58,6 +58,12 @@ test('the tabs of Following stay in one row on a phone, with the open one in sig
     const fades = () => row.evaluate((el) => ['--fade-left', '--fade-right'].map((edge) => parseFloat(getComputedStyle(el).getPropertyValue(edge)) > 0));
     expect(await fades()).toEqual([false, true]);
 
+    // A tab that gets the focus is not below the fading edge.
+    await tabs.nth(3).focus();
+    await page.keyboard.press('Tab');
+    await expect(tabs.nth(4)).toBeFocused();
+    await expect.poll(() => tabs.nth(4).evaluate((tab) => innerWidth - tab.getBoundingClientRect().right)).toBeGreaterThan(48);
+
     await page.goto('/following/channels');
     await expect(tabs.last()).toHaveAttribute('aria-current', 'page');
     await expect(tabs.last()).toBeInViewport({ ratio: 1 });

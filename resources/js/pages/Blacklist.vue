@@ -94,7 +94,7 @@ function removeRule(rule: BlacklistRule) {
 
     <!-- Single form, changes placeholder per tab -->
     <form @submit.prevent="addRule" class="mb-6" autocomplete="off" data-bwignore>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <input
                 ref="inputEl"
                 v-model="inputValue"
@@ -109,7 +109,7 @@ function removeRule(rule: BlacklistRule) {
                 :aria-label="currentPlaceholder().replace('…', '')"
                 :aria-invalid="!!error"
                 aria-describedby="blocked-entry-error"
-                class="field flex-1 min-w-0"
+                class="field min-w-0 flex-1 basis-40"
             />
             <button type="submit" :disabled="!inputValue.trim()"
                 class="btn btn-filled">
@@ -117,7 +117,7 @@ function removeRule(rule: BlacklistRule) {
             </button>
         </div>
         <FieldError id="blocked-entry-error" :message="error" />
-        <p v-if="tab === 'keywords'" class="mt-2 text-xs text-gray-500 dark:text-zinc-400">Capitals are ignored, and longer words count too. In the list, <b class="font-semibold">ab</b> finds whole words only and <b class="font-semibold">Aa</b> makes capitals count. For a regular expression, write it between slashes: /^re-?run/.</p>
+        <p v-if="tab === 'keywords'" class="mt-2 text-sm text-on-surface-variant">Capitals are ignored, and longer words count too. In the list, <b class="font-semibold">ab</b> finds whole words only and <b class="font-semibold">Aa</b> makes capitals count. For a regular expression, write it between slashes: /^re-?run/.</p>
     </form>
 
     <EmptyState v-if="itemsFor(tab).length === 0" :icon="ShieldBan" :title="`No ${tab} blocked`">
@@ -127,23 +127,23 @@ function removeRule(rule: BlacklistRule) {
     </EmptyState>
 
     <!-- Items list -->
-    <TransitionGroup v-else name="list" tag="div" class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden divide-y divide-gray-100/60 dark:divide-zinc-800/60">
+    <TransitionGroup v-else name="list" tag="div" class="rows">
         <div v-for="item in itemsFor(tab)" :key="`${item.type}:${item.value}`"
-            class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors">
-            <SmartImage v-if="item.type === 'channel'" :src="item.profile_image_url" kind="avatar" alt="" :label="item.value" class="w-8 h-8 rounded-full shrink-0" />
-            <div v-else class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
-                <Type v-if="item.type === 'keyword'" class="w-4 h-4 text-gray-400" />
-                <Tag v-else class="w-4 h-4 text-gray-400" />
+            class="flex items-center gap-3 px-4 py-3">
+            <SmartImage v-if="item.type === 'channel'" :src="item.profile_image_url" kind="avatar" alt="" :label="item.value" class="h-10 w-10 shrink-0 rounded-full" />
+            <div v-else class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-container-high text-on-surface-variant">
+                <Type v-if="item.type === 'keyword'" class="h-5 w-5" />
+                <Tag v-else class="h-5 w-5" />
             </div>
 
             <div class="flex-1 min-w-0">
-                <Link v-if="item.type === 'channel'" :href="channelUrl(item.value)" class="text-sm font-medium text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 transition-colors">{{ item.value }}</Link>
-                <p v-else :class="['text-sm font-medium text-gray-900 dark:text-white break-words', item.regex && 'font-mono']">{{ nameOf(item) }}</p>
+                <Link v-if="item.type === 'channel'" :href="channelUrl(item.value)" class="font-medium break-words hover:underline">{{ item.value }}</Link>
+                <p v-else :class="['font-medium break-words', item.regex && 'font-mono']">{{ nameOf(item) }}</p>
             </div>
-            <div v-if="item.type === 'keyword'" class="flex shrink-0 gap-0.5 rounded-lg bg-gray-100 dark:bg-zinc-800 p-0.5 text-gray-700 dark:text-zinc-300">
+            <div v-if="item.type === 'keyword'" class="flex shrink-0 gap-0.5 rounded-full bg-surface-container-high p-0.5">
                 <WordSwitches :phrase="phraseOf(item)" @toggle="toggleOption(item, $event)" />
             </div>
-            <span class="text-xs text-gray-500 dark:text-zinc-400 shrink-0 hidden sm:block">{{ formatDate(item.created_at, { year: 'numeric', month: 'short', day: 'numeric' }) }}</span>
+            <span class="hidden shrink-0 text-sm text-on-surface-variant sm:block">{{ formatDate(item.created_at, { year: 'numeric', month: 'short', day: 'numeric' }) }}</span>
             <button type="button" :aria-label="`Unblock ${nameOf(item)}`" @click="removeRule(item)" class="icon-btn">
                 <Trash2 class="h-5 w-5" />
             </button>

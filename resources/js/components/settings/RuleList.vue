@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useId } from 'vue';
+import { ref, useId, watch } from 'vue';
 import { Plus, Trash2 } from '@/icons';
 import FieldError from '@/components/FieldError.vue';
 import ColorField from '@/components/settings/ColorField.vue';
@@ -26,9 +26,10 @@ const props = defineProps<{
     errors: Record<string, string>;
     path: string;
 }>();
-const emit = defineEmits<{ 'update:modelValue': [items: Item[]] }>();
+const emit = defineEmits<{ 'update:modelValue': [items: Item[]]; /** A new entry is typed but not added yet. */ unsaved: [value: boolean] }>();
 
 const draft = ref('');
+watch(() => !!draft.value.trim(), (value) => emit('unsaved', value));
 const DEFAULT_COLOR = '#9147ff';
 const isPhrase = () => props.field === 'pattern';
 
@@ -85,24 +86,24 @@ const uid = useId();
 defineExpose({ add });
 
 const inputClass = 'field';
-const checkClass = 'inline-flex items-center gap-1 text-xs text-gray-600 dark:text-zinc-400';
+const checkClass = 'inline-flex min-h-8 cursor-pointer items-center gap-2 text-sm text-on-surface-variant';
 </script>
 
 <template>
-    <div class="py-3 space-y-2">
+    <div class="space-y-3 px-4 py-3 sm:px-5">
         <div class="flex flex-wrap items-center gap-2">
-            <span class="text-sm font-medium text-gray-900 dark:text-white flex-1">{{ label }}</span>
+            <span class="basis-full type-title sm:flex-1 sm:basis-0">{{ label }}</span>
             <slot name="add" :add="add">
-                <input v-model="draft" :aria-invalid="!!invalid" :aria-describedby="`${uid}-list`" type="text" :placeholder="placeholder" :aria-label="`New ${label.toLowerCase()} entry`" :class="[inputClass, 'w-48']" @keydown.enter.prevent="add()" />
+                <input v-model="draft" :aria-invalid="!!invalid" :aria-describedby="`${uid}-list`" type="text" :placeholder="placeholder" :aria-label="`New ${label.toLowerCase()} entry`" :class="[inputClass, 'w-48 max-w-full flex-1 sm:flex-none']" @keydown.enter.prevent="add()" />
                 <button type="button" class="btn btn-tonal" @click="add()">
                     <Plus class="h-5 w-5" />Add
                 </button>
             </slot>
         </div>
         <FieldError :id="`${uid}-list`" :message="invalid || errors[path]" />
-        <p v-if="!modelValue.length" class="text-xs text-gray-500 dark:text-zinc-400">No entries yet.</p>
-        <ul v-else class="space-y-2">
-            <li v-for="(item, i) in modelValue" :key="`${i}:${item[field]}`" class="rounded-lg bg-gray-50 dark:bg-zinc-800/60 p-2">
+        <p v-if="!modelValue.length" class="text-sm text-on-surface-variant">No entries yet.</p>
+        <ul v-else class="rows">
+            <li v-for="(item, i) in modelValue" :key="`${i}:${item[field]}`" class="bg-surface-container-high p-2">
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     <input
                         type="text"
@@ -110,7 +111,7 @@ const checkClass = 'inline-flex items-center gap-1 text-xs text-gray-600 dark:te
                         :aria-label="`${label}: entry ${i + 1}`"
                         :aria-invalid="!!error(i, item)"
                         :aria-describedby="`${uid}-${i}`"
-                        :class="[inputClass, 'flex-1 min-w-40', field === 'pattern' && item.regex ? 'font-mono' : '']"
+                        :class="[inputClass, 'min-w-0 flex-1 basis-40', field === 'pattern' && item.regex ? 'font-mono' : '']"
                         @change="setText(i, $event)"
                     />
                     <template v-if="field === 'pattern'">

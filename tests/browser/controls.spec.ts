@@ -4,7 +4,7 @@ import { signIn } from './signIn';
 test.beforeEach(({ page }) => signIn(page));
 
 test('a switch has its size and the Space key turns it', async ({ page }) => {
-    await page.goto('/settings');
+    await page.goto('/settings#section-chat');
     const control = page.getByRole('switch').first();
     expect(await control.boundingBox()).toMatchObject({ width: 52, height: 32 });
     const before = await control.getAttribute('aria-checked');
@@ -20,7 +20,8 @@ test('a switch has its size and the Space key turns it', async ({ page }) => {
 });
 
 test('Discard restores what was saved and empties what was half typed', async ({ page }) => {
-    await page.goto('/settings');
+    await page.goto('/settings#section-filters');
+    const open = (name: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name }).click();
     const viewers = page.getByLabel('Min viewers', { exact: true });
     const keyword = page.locator('#setting-keywords');
     const before = await viewers.inputValue();
@@ -28,8 +29,10 @@ test('Discard restores what was saved and empties what was half typed', async ({
     await expect(discard).toBeHidden();
 
     const phrase = page.getByRole('textbox', { name: /^New .* entry$/ }).first();
-    await viewers.fill('123');
+    await open('Chat');
     await phrase.fill('half');
+    await open('Filters');
+    await viewers.fill('123');
     await keyword.fill('/(/');
     await keyword.press('Enter');
     await expect(page.getByText('is not a valid regular expression')).toBeVisible();
@@ -41,8 +44,9 @@ test('Discard restores what was saved and empties what was half typed', async ({
 
     await expect(viewers).toHaveValue(before);
     await expect(keyword).toHaveValue('');
-    await expect(phrase).toHaveValue('');
     await expect(page.getByText('is not a valid regular expression')).toBeHidden();
+    await open('Chat');
+    await expect(phrase).toHaveValue('');
     await expect(discard).toBeHidden();
 });
 
@@ -58,7 +62,7 @@ test('Discard on History and Admin settings brings back what is saved', async ({
     await confirm();
     await expect(days).toHaveValue(before);
 
-    await page.goto('/settings/admin');
+    await page.goto('/settings/admin#section-mail');
     await page.getByLabel('SMTP password').fill('typed');
     await discard.click();
     await confirm();
@@ -67,7 +71,7 @@ test('Discard on History and Admin settings brings back what is saved', async ({
 
 test('in high contrast a switch that is on differs from one that is off', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
-    await page.goto('/settings');
+    await page.goto('/settings#section-player');
     const background = (checked: boolean) => page.getByRole('switch', { checked }).first().evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(await background(true)).not.toBe(await background(false));
     await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCSS('outline-style', 'solid');
@@ -95,7 +99,7 @@ for (const path of ['/following', '/following/categories', '/alerts', '/blacklis
 }
 
 test('a saved password leaves its field, and a removed one is removed only once', async ({ page }) => {
-    await page.goto('/settings/admin');
+    await page.goto('/settings/admin#section-mail');
     const password = page.getByLabel('SMTP password');
     const save = page.getByRole('button', { name: /^Sav/ });
 
@@ -116,7 +120,7 @@ test('what is typed while the settings are being saved stays, and stays unsaved'
         if (route.request().method() !== 'GET') await new Promise((done) => setTimeout(done, 700));
         await route.continue();
     });
-    for (const [path, first, second] of [['/settings', 'Min viewers', 'Min average viewers TwitchTracker'], ['/settings/admin', 'SMTP host', 'SMTP username']]) {
+    for (const [path, first, second] of [['/settings#section-filters', 'Min viewers', 'Min average viewers TwitchTracker'], ['/settings/admin#section-mail', 'SMTP host', 'SMTP username']]) {
         await page.goto(path);
         const [saved, late] = [page.getByLabel(first, { exact: true }), page.getByLabel(second, { exact: true })];
         const before = [await saved.inputValue(), await late.inputValue()];
@@ -137,7 +141,7 @@ test('what is typed while the settings are being saved stays, and stays unsaved'
 
 test('in a low window the bars do not hide the field with the focus', async ({ page }) => {
     await page.setViewportSize({ width: 568, height: 320 });
-    await page.goto('/settings');
+    await page.goto('/settings#section-filters');
     // Refused by the server: too high.
     await page.getByLabel('Min viewers', { exact: true }).fill('99999999999');
     await page.getByLabel('Min average viewers TwitchTracker', { exact: true }).fill('99999999999');

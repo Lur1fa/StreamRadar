@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { Search, Clock, Radio, WifiOff, Bell, RefreshCw, Trash2, Eye } from '@/icons';
 import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -9,6 +9,7 @@ import SaveBar from '@/components/SaveBar.vue';
 import { useNow } from '@/composables/useNow';
 import { confirmed } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
+import { useSavedForm } from '@/composables/useSavedForm';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
 import { countLabel, relativeTime, categoryUrl, channelUrl } from '@/utils';
 import type { HistoryEvent, PaginatedData } from '@/types';
@@ -49,7 +50,7 @@ async function clearHistory() {
     if (await confirmed({ title: 'Clear all history?', message: 'All events will be permanently deleted.', confirmLabel: 'Clear all' })) router.delete('/history', { preserveScroll: true });
 }
 
-const retention = useForm({ history_retention_days: props.historyRetentionDays });
+const { form: retention, save: saveRetention } = useSavedForm('/settings', () => ({ history_retention_days: props.historyRetentionDays }));
 useLeaveGuard(computed(() => retention.isDirty));
 
 const now = useNow();
@@ -180,5 +181,5 @@ const types = Object.keys(typeConfig);
         </template>
     </div>
 
-    <SaveBar :show="retention.isDirty" :saving="retention.processing" @save="retention.put('/settings', { preserveScroll: true })" @discard="retention.resetAndClearErrors()" />
+    <SaveBar :show="retention.isDirty" :saving="retention.processing" @save="saveRetention()" @discard="retention.resetAndClearErrors()" />
 </template>

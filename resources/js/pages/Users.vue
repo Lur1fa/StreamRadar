@@ -9,6 +9,7 @@ import SaveBar from '@/components/SaveBar.vue';
 import { useAuth } from '@/composables/useAuth';
 import { closeForm, confirmed } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
+import { useSavedForm } from '@/composables/useSavedForm';
 import { usePageErrors } from '@/composables/usePageErrors';
 import { useUnsaved } from '@/composables/useUnsaved';
 import { formatDate } from '@/utils';
@@ -52,7 +53,7 @@ async function setRole(u: AuthUser, select: HTMLSelectElement) {
     update(u, { role });
 }
 
-const ssoForm = useForm({ auto_provision: props.sso.autoProvision });
+const { form: ssoForm, save: saveSso } = useSavedForm('/users/sso', () => ({ auto_provision: props.sso.autoProvision }));
 useLeaveGuard(computed(() => unsavedUser.value || ssoForm.isDirty));
 
 async function toggleDisabled(u: AuthUser) {
@@ -178,5 +179,5 @@ async function remove(u: AuthUser) {
     </div>
 
 
-    <SaveBar :show="ssoForm.isDirty" :saving="ssoForm.processing" @save="ssoForm.put('/users/sso', { preserveScroll: true })" @discard="ssoForm.resetAndClearErrors()" />
+    <SaveBar :show="ssoForm.isDirty" :saving="ssoForm.processing" @save="saveSso()" @discard="ssoForm.resetAndClearErrors()" />
 </template>

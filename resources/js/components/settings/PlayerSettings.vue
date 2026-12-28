@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { MonitorPlay } from '@/icons';
 import SettingRow from '@/components/settings/SettingRow.vue';
+import SettingsGroup from '@/components/settings/SettingsGroup.vue';
+import SettingsSection from '@/components/settings/SettingsSection.vue';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import { filled } from '@/utils/slider';
 import type { ClickAction, PlayerPrefs } from '@/types';
 
-/** The Player card of Settings. Changes go into the page's form and are stored with the save bar. */
+/** The Player section of Settings. Changes go into the page's form and are stored with the save bar. */
 const props = defineProps<{ player: PlayerPrefs; /** Server errors, keyed like `player.volume_step`. */ errors: Record<string, string> }>();
 const emit = defineEmits<{ change: [patch: Partial<PlayerPrefs>] }>();
 
@@ -30,26 +31,19 @@ const clickOptions: { value: ClickAction; label: string }[] = [
     { value: 'fullscreen', label: 'Fullscreen' },
 ];
 
-const selectClass = 'field';
-const rangeClass = 'slider w-36';
-const valueClass = 'w-12 whitespace-nowrap text-right text-sm tabular-nums text-gray-600 dark:text-zinc-400';
-const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400';
+const selectClass = 'field max-w-full';
+const rangeClass = 'slider w-36 min-w-0';
+const valueClass = 'w-12 whitespace-nowrap text-right text-sm tabular-nums text-on-surface-variant';
 </script>
 
 <template>
-    <div id="section-player" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
-        <div class="flex items-center gap-2 mb-1">
-            <MonitorPlay class="w-5 h-5 text-purple-500" />
-            <h2 class="text-lg font-bold text-gray-900 dark:text-white">Player</h2>
-        </div>
-        <p class="text-xs text-gray-500 dark:text-zinc-400">How the player behaves on channel and video pages. These options follow your account to every device.</p>
-
-        <div class="divide-y divide-gray-100 dark:divide-zinc-800">
+    <SettingsSection id="player" label="Player" description="How the player behaves on channel and video pages. These options follow your account to every device.">
+        <SettingsGroup>
             <SettingRow label="Miniplayer" description="Keep playing in a small player when you leave a stream, video or clip." for="player-miniplayer">
                 <ToggleSwitch id="player-miniplayer" :model-value="player.miniplayer" @update:model-value="set('miniplayer', $event)" />
             </SettingRow>
-
-            <h3 :class="subheadClass">Live streams</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Live streams">
             <SettingRow label="Always open in theatre mode" description="Channel pages open in theatre mode. When off, the last choice is remembered." for="player-always-theatre">
                 <ToggleSwitch id="player-always-theatre" :model-value="player.always_theatre" @update:model-value="set('always_theatre', $event)" />
             </SettingRow>
@@ -66,18 +60,18 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
             <SettingRow label="Stream start time" description="Show when the stream started when hovering the uptime." for="player-start-time">
                 <ToggleSwitch id="player-start-time" :model-value="player.start_time_tooltip" @update:model-value="set('start_time_tooltip', $event)" />
             </SettingRow>
-
-            <h3 :class="subheadClass">Past broadcasts</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Past broadcasts">
             <SettingRow label="Chapters on the playback bar" description="Split the bar where the category changes. The chapter names and the chapter list are always there." for="player-chapters-on-bar">
                 <ToggleSwitch id="player-chapters-on-bar" :model-value="player.chapters_on_bar" @update:model-value="set('chapters_on_bar', $event)" />
             </SettingRow>
-
-            <h3 :class="subheadClass">Keyboard</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Keyboard">
             <SettingRow label="Letter shortcuts" description="K plays or pauses, M mutes, F opens fullscreen, &lt; and &gt; change the speed. Turn off if voice control or another tool presses them by accident; Space and the arrow keys keep working." for="player-letter-shortcuts">
                 <ToggleSwitch id="player-letter-shortcuts" :model-value="player.letter_shortcuts" @update:model-value="set('letter_shortcuts', $event)" />
             </SettingRow>
-
-            <h3 :class="subheadClass">Mouse</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Mouse">
             <SettingRow v-for="click in clicks" :key="click.key" :label="click.label" :description="click.description" :for="`player-${click.key}`">
                 <select :id="`player-${click.key}`" :class="selectClass" :value="player[click.key]" @change="set(click.key, str<ClickAction>($event))">
                     <option v-for="o in clickOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
@@ -96,6 +90,6 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 <input id="player-volume-step" :aria-invalid="!!err('volume_step')" aria-describedby="player-volume-step-error" type="range" min="1" max="20" step="1" :value="player.volume_step" :disabled="player.wheel_volume === 'off'" :class="rangeClass" :style="filled(player.volume_step, 1, 20)" @input="set('volume_step', num($event))" />
                 <span :class="valueClass">{{ player.volume_step }}%</span>
             </SettingRow>
-        </div>
-    </div>
+        </SettingsGroup>
+    </SettingsSection>
 </template>

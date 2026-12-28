@@ -34,11 +34,11 @@ function submit() {
     <div class="max-w-2xl space-y-6">
         <section class="space-y-3">
             <h2 class="type-section">Your account</h2>
-            <dl class="grid grid-cols-1 gap-0.5 overflow-hidden rounded-[1.25rem] text-sm sm:grid-cols-2">
-                <div class="min-w-0 rounded-sm bg-surface-container-low px-4 py-3"><dt class="text-on-surface-variant">Name</dt><dd class="text-base font-semibold break-words">{{ account.name }}</dd></div>
-                <div class="min-w-0 rounded-sm bg-surface-container-low px-4 py-3"><dt class="text-on-surface-variant">E-mail</dt><dd class="text-base font-semibold break-words">{{ account.email }}</dd></div>
-                <div class="min-w-0 rounded-sm bg-surface-container-low px-4 py-3"><dt class="text-on-surface-variant">Role</dt><dd class="text-base font-semibold capitalize">{{ account.role }}</dd></div>
-                <div class="min-w-0 rounded-sm bg-surface-container-low px-4 py-3"><dt class="text-on-surface-variant">Signed in via</dt><dd class="text-base font-semibold break-words">{{ provider === 'oidc' ? 'Single sign-on' : 'Password' }}</dd></div>
+            <dl class="grid grid-cols-1 gap-(--md-list-gap) overflow-hidden rounded-list text-sm sm:grid-cols-2">
+                <div class="min-w-0 entry px-4 py-3"><dt class="text-on-surface-variant">Name</dt><dd class="text-base font-semibold break-words">{{ account.name }}</dd></div>
+                <div class="min-w-0 entry px-4 py-3"><dt class="text-on-surface-variant">E-mail</dt><dd class="text-base font-semibold break-words">{{ account.email }}</dd></div>
+                <div class="min-w-0 entry px-4 py-3"><dt class="text-on-surface-variant">Role</dt><dd class="text-base font-semibold capitalize">{{ account.role }}</dd></div>
+                <div class="min-w-0 entry px-4 py-3"><dt class="text-on-surface-variant">Signed in via</dt><dd class="text-base font-semibold break-words">{{ provider === 'oidc' ? 'Single sign-on' : 'Password' }}</dd></div>
             </dl>
         </section>
 

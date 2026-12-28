@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue';
 import type Hls from 'hls.js';
-import { Captions, CaptionsOff, ChevronLeft, ChevronRight, Headphones, List, Loader2, Maximize, Minimize, Moon, Pause, PanelTop, PictureInPicture2, Play, RotateCcw, Settings, Volume2, VolumeX, X } from '@/icons';
+import { Captions, CaptionsOff, ChevronLeft, ChevronRight, Headphones, List, Maximize, Minimize, Moon, Pause, PanelTop, PictureInPicture2, Play, RotateCcw, Settings, Volume2, VolumeX, X } from '@/icons';
 import { readStored, writeStored } from '@/utils/storage';
 import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
@@ -527,10 +527,10 @@ const menuPanel = ref<HTMLElement | null>(null);
  * At most --player-height less --row, the row of buttons. A menu with more entries ends in the middle of one, which shows that
  * it goes on. Where not even one fits, it takes all the room. Browsers without round() only get the limit.
  */
-const menuHeightClass = 'max-h-[calc(var(--player-height)-var(--row))] supports-[height:round(down,1px,1px)]:max-h-[max(min(3.25rem,calc(var(--player-height)-var(--row))),calc(round(down,var(--player-height)-var(--row)-1.25rem,2rem)+1.25rem))]';
+const menuHeightClass = 'max-h-[calc(var(--player-height)-var(--row))] supports-[height:round(down,1px,1px)]:max-h-[max(min(3.25rem,calc(var(--player-height)-var(--row))),calc(round(down,var(--player-height)-var(--row)-1rem-var(--md-menu-block),2rem)+1rem+var(--md-menu-block)))]';
 /** In a narrow player, where the element around its button is `static`, a menu takes its place from the whole row. */
 const menuClass = `menu absolute bottom-full right-0 mb-2 overflow-y-auto text-sm @max-[24rem]:max-w-full ${menuHeightClass}`;
-const itemClass = 'menu-item min-h-8 rounded-lg py-1 font-normal';
+const itemClass = 'menu-item min-h-8 px-3 py-1 font-normal';
 
 /** Larger from 40rem on, where the row has the room. Without the 48 px of other icon buttons, which would cover the seek bar. */
 const controlClass = 'icon-btn h-7 w-7 text-on-surface before:hidden aria-pressed:bg-on-surface/24 @min-[40rem]:h-10 @min-[40rem]:w-10';
@@ -1103,7 +1103,7 @@ onBeforeUnmount(() => {
         <p role="status" class="sr-only">{{ loadingStatus }}</p>
         <p role="status" class="sr-only">{{ sleepStatus }}</p>
         <div v-if="loading && !failed && !waitsForAds" aria-hidden="true" class="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <Loader2 class="w-10 h-10 text-on-surface/80 animate-spin" />
+            <span class="loading h-(--md-loading) w-(--md-loading) text-on-surface/80 forced-colors:text-white"></span>
         </div>
 
         <div v-if="soundOnly" data-sound-only :class="['absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm font-medium text-on-surface-variant pointer-events-none', !mini && (hint || mutedPart) && '@max-[36rem]:invisible']">
@@ -1145,7 +1145,7 @@ onBeforeUnmount(() => {
                 v-if="adBreak && waitsForAds"
                 data-ad-notice
                 class="flex shrink-0 items-center gap-2 self-end rounded-xl bg-surface-container-high px-3 py-1.5 text-sm @max-[28rem]:text-xs @max-[16rem]:px-2 @max-[16rem]:py-0.5 @max-[16rem]:leading-none font-medium text-on-surface tabular-nums shadow-2 @min-[40rem]:absolute @min-[40rem]:top-3 @min-[40rem]:right-3 beside:[section:has(>[data-chat-expand])_&]:first:mt-11 beside:@min-[40rem]:[section:has(>[data-chat-expand])_&]:mt-11"
-            ><Loader2 class="w-4 h-4 animate-spin" aria-hidden="true" />{{ adLabel(adBreak) }}</p>
+            ><span class="loading h-4 w-4" aria-hidden="true"></span>{{ adLabel(adBreak) }}</p>
 
             <VideoStats v-if="showStats && !mini && !failed" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :sound="loadedSound" :latency="latency" @close="closeStats" />
         </div>
@@ -1187,7 +1187,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="relative flex items-center gap-2 @max-[28rem]:gap-1 @max-[18rem]:gap-0">
             <PlayerTooltip v-slot="{ describedby }" :text="playing ? 'Pause' : 'Play'" :shortcut="SHORTCUTS.play">
-                <button type="button" :class="['icon-btn h-7 w-7 bg-primary text-on-primary before:hidden @min-[40rem]:h-12 @min-[40rem]:w-14', playing ? '@min-[40rem]:rounded-3xl' : '@min-[40rem]:rounded-2xl']" :aria-label="playing ? 'Pause' : 'Play'" :aria-describedby="describedby" @click="togglePlay">
+                <button type="button" :class="['icon-btn h-7 w-7 bg-primary text-on-primary before:hidden @min-[40rem]:h-12 @min-[40rem]:w-14', playing ? '@min-[40rem]:rounded-3xl' : '@min-[40rem]:rounded-morph']" :aria-label="playing ? 'Pause' : 'Play'" :aria-describedby="describedby" @click="togglePlay">
                     <Pause v-if="playing" class="w-5 h-5 @min-[40rem]:h-6 @min-[40rem]:w-6" />
                     <Play v-else class="w-5 h-5 @min-[40rem]:h-6 @min-[40rem]:w-6" />
                 </button>
@@ -1279,9 +1279,9 @@ onBeforeUnmount(() => {
                             </button>
                         </li>
                     </ul>
-                    <ul v-if="submenu" ref="menuPanel" :class="[menuClass, 'w-64 @min-[20rem]:scroll-pt-9 @min-[20rem]:scroll-pb-4']" role="menu" :aria-label="submenu.name" @click.capture="skipSecondClick">
+                    <ul v-if="submenu" ref="menuPanel" :class="[menuClass, 'w-64 @min-[20rem]:scroll-pt-[calc(2rem+var(--md-menu-block))] @min-[20rem]:scroll-pb-4']" role="menu" :aria-label="submenu.name" @click.capture="skipSecondClick">
                         <!-- It stays in sight where there is room for more than itself. -->
-                        <li role="none" class="@min-[20rem]:sticky top-0 z-1 bg-surface-container-high">
+                        <li role="none" class="@min-[20rem]:sticky top-0 z-1 bg-(--md-menu)">
                             <button type="button" role="menuitem" :aria-describedby="submenu.keys && keysId" :aria-label="`${submenu.name}, back to all settings`" :class="[itemClass, 'gap-1 px-2 font-semibold whitespace-nowrap']" @click="leaveSubmenu">
                                 <ChevronLeft class="w-4 h-4 shrink-0" aria-hidden="true" />{{ submenu.name }}
                                 <span v-if="submenu.keys" :id="keysId" aria-hidden="true" class="ml-auto pr-1 font-normal text-on-surface-variant">{{ submenu.keys }}</span>

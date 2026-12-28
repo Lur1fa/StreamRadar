@@ -204,7 +204,7 @@ const formProps = computed(() => ({
 
     <PageHeader title="Alerts">
         <!-- On a phone it floats above the navigation and the miniplayer, unless a form is open. -->
-        <button type="button" data-new :data-fab="!editing || undefined" :class="['btn btn-filled max-sm:fixed max-sm:right-4 max-sm:bottom-(--fab-bottom) max-sm:z-20 max-sm:min-h-14 max-sm:rounded-2xl max-sm:bg-primary-container max-sm:px-5 max-sm:text-base max-sm:text-on-primary-container max-sm:shadow-3', editing && 'max-sm:hidden']"
+        <button type="button" data-new :data-fab="!editing || undefined" :class="['btn btn-filled max-sm:fixed max-sm:right-4 max-sm:bottom-(--fab-bottom) max-sm:z-20 max-sm:fab', editing && 'max-sm:hidden']"
             :style="{ '--fab-bottom': `calc(${floatBottom} + ${miniHeight ? miniHeight + 32 : 16}px)` }" @click="tab === 'rules' ? closeForm(unsavedEdit, () => openForm()) : editingPreset !== 'new' && closeForm(unsavedPreset, () => editPreset(null))">
             <Plus class="h-5 w-5" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
         </button>
@@ -224,7 +224,7 @@ const formProps = computed(() => ({
                 <AlertRuleCard v-for="rule in alertRules" :key="rule.id" :rule="rule" :categories="categories" :channels="channels" :now="now" :editing="editingId === rule.id"
                     @edit="closeForm(unsavedRule || unsavedEdit, () => { editingId === rule.id ? editingId = null : startEdit(rule); })" @toggle="toggleActive(rule)" @duplicate="duplicateRule(rule)" @delete="deleteRule(rule)">
                     <template #menu="{ item, pick }">
-                        <button type="button" role="menuitem" :class="item" @click="pick(() => { presetSource = fieldsOf(rule); })"><Bookmark class="h-5 w-5" />Save as preset</button>
+                        <button type="button" role="menuitem" :class="item" @click="pick(() => { presetSource = fieldsOf(rule); })"><Bookmark />Save as preset</button>
                     </template>
                     <AlertRuleForm :form="editForm" variant="edit" v-bind="formProps" :lost-categories="rule.lost_category !== null" :presets="alertPresets" @submit="saveEdit(rule)" @cancel="closeForm(unsavedEdit, () => { editingId = null; })" @save-preset="presetSource = $event" />
                 </AlertRuleCard>

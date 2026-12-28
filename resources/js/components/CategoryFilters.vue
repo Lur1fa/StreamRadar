@@ -156,7 +156,7 @@ const link = 'font-medium text-primary hover:underline';
             <div>
                 <p class="field-label">Languages <span class="text-xs">any if empty</span></p>
                 <div v-if="editForm.languages.length" class="mb-2 flex flex-wrap gap-1.5">
-                    <span v-for="lang in editForm.languages" :key="lang" class="chip chip-on pr-1">{{ languageName(lang) }} <button type="button" :aria-label="`Remove ${languageName(lang)}`" :class="chipButton" @click="removeLang(lang)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
+                    <span v-for="lang in editForm.languages" :key="lang" class="chip chip-on pr-1 pl-3">{{ languageName(lang) }} <button type="button" :aria-label="`Remove ${languageName(lang)}`" :class="chipButton" @click="removeLang(lang)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
                 </div>
                 <div class="flex gap-2">
                     <LanguageSelect v-model="langInput" aria-label="Add language" :aria-invalid="!!err('languages')" :aria-describedby="`${uid}-languages-error`" none="Choose" :without="editForm.languages" class="field min-w-0 flex-1" @keydown.enter.prevent="addLang" />
@@ -173,7 +173,7 @@ const link = 'font-medium text-primary hover:underline';
         <div>
             <p class="field-label">Tags</p>
             <div class="flex flex-wrap items-center gap-1.5">
-                <span v-for="tag in editForm.tags" :key="tag" class="chip chip-on pr-1"><span class="min-w-0 break-words">{{ tag }}</span> <button type="button" :aria-label="`Remove ${tag}`" :class="chipButton" @click="removeTag(tag)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
+                <span v-for="tag in editForm.tags" :key="tag" class="chip chip-on pr-1 pl-3"><span class="min-w-0 break-words">{{ tag }}</span> <button type="button" :aria-label="`Remove ${tag}`" :class="chipButton" @click="removeTag(tag)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
                 <input v-model="tagInput" aria-label="Add tag" :aria-invalid="!!err('tags')" :aria-describedby="`${uid}-tags-error`" autocomplete="off" placeholder="add tag" class="field w-32" @keydown.enter.prevent="addTag" />
             </div>
             <FieldError :id="`${uid}-tags-error`" :message="err('tags')" />
@@ -182,7 +182,7 @@ const link = 'font-medium text-primary hover:underline';
         <div class="flex flex-wrap gap-2">
             <button type="button" :disabled="editForm.processing" class="btn btn-filled" @click="save">Save</button>
             <button type="button" class="btn btn-text" @click="requestClose">Cancel</button>
-            <button type="button" :aria-disabled="syncing" class="btn btn-outlined ml-auto" @click="syncNow"><RefreshCw :class="['h-5 w-5', syncing && 'animate-spin']" aria-hidden="true" /> Sync now</button>
+            <button type="button" :aria-disabled="syncing" class="btn btn-outlined ml-auto" @click="syncNow"><span v-if="syncing" class="loading h-5 w-5" aria-hidden="true"></span><RefreshCw v-else class="h-5 w-5" aria-hidden="true" /> Sync now</button>
         </div>
     </div>
 </template>

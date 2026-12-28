@@ -100,8 +100,8 @@ const appliesTo = 'text-xs text-on-surface-variant';
 <template>
     <div class="space-y-4">
         <button type="button" @click="open = !open" :aria-expanded="open"
-            class="btn btn-text -ml-4">
-            <ChevronDown class="h-5 w-5 transition-transform" :class="{ 'rotate-180': open }" />
+            class="btn btn-text -ml-(--md-button-space-text)">
+            <ChevronDown class="h-5 w-5 transition-transform spatial" :class="{ 'rotate-180': open }" />
             {{ open ? 'Hide notification options' : 'Customize notification' }}
             <span v-if="customized && !open" class="h-1.5 w-1.5 rounded-full bg-primary"></span>
         </button>
@@ -188,7 +188,7 @@ const appliesTo = 'text-xs text-on-surface-variant';
                     <template v-if="state.actions.length < MAX_ACTIONS">
                         <button v-for="p in availablePresets" :key="p.label" type="button" @click="addAction(p)"
                             class="chip state-layer">
-                            <Plus class="h-4 w-4" />{{ p.label }}
+                            <Plus class="ml-(--md-chip-icon) h-4 w-4" />{{ p.label }}
                         </button>
                     </template>
                 </div>

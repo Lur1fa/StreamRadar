@@ -47,14 +47,14 @@ const discard = () => closeForm(true, async () => {
     <p role="status" class="sr-only">{{ status }}</p>
     <div aria-hidden="true" :style="{ height: `${saveBarHeight}px` }"></div>
     <Transition
-        enter-active-class="transition ease-out duration-200"
+        enter-active-class="motion-enter"
         enter-from-class="translate-y-full opacity-0"
         enter-to-class="translate-y-0 opacity-100"
-        leave-active-class="transition ease-in duration-150"
+        leave-active-class="motion-leave"
         leave-from-class="translate-y-0 opacity-100"
         leave-to-class="translate-y-full opacity-0"
     >
-        <div v-if="show" ref="bar" class="fixed right-0 left-0 z-30 border-t border-outline-variant bg-surface-container px-4 py-3 sm:left-22"
+        <div v-if="show" ref="bar" class="fixed right-0 left-0 z-30 border-t border-outline-variant bg-surface-container px-4 py-3 sm:left-(--md-nav-rail)"
             :style="navBarHeight ? { bottom: `${navBarHeight}px` } : { bottom: 0, paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }">
             <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-end gap-3">
                 <div v-if="errors.length" role="alert" class="min-w-0 grow basis-full text-sm text-error sm:basis-0">

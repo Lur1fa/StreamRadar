@@ -274,7 +274,7 @@ class ConfigImportService
                     unset($settings[$key]);
                 }
             }
-            $settings = $this->dropUnknownColor($this->dropUnknownLanguages($settings));
+            $settings = $this->dropUnknownLooks($this->dropUnknownLanguages($settings));
             $validated['settings'] = Validator::make($settings, UpdateSettingsRequest::settingRules())->validate();
         }
 
@@ -369,17 +369,19 @@ class ConfigImportService
     }
 
     /**
-     * The settings of a backup, without a color this version does not offer, so that the account keeps its own.
+     * The settings of a backup, without a color or design this version does not offer, so that the account keeps its own.
      *
      * @param  array<string, mixed>  $settings
      * @return array<string, mixed>
      */
-    private function dropUnknownColor(array $settings): array
+    private function dropUnknownLooks(array $settings): array
     {
-        $color = $settings['color_scheme'] ?? null;
-        if ($color !== null && ! in_array($color, Setting::COLOR_SCHEMES, true)) {
-            unset($settings['color_scheme']);
-            $this->warnings[] = "Ignored the color \"{$color}\", which this version does not offer.";
+        foreach (['color_scheme' => ['color', Setting::COLOR_SCHEMES], 'design' => ['design', Setting::DESIGNS]] as $key => [$name, $choices]) {
+            $value = $settings[$key] ?? null;
+            if ($value !== null && ! in_array($value, $choices, true)) {
+                unset($settings[$key]);
+                $this->warnings[] = "Ignored the {$name} \"{$value}\", which this version does not offer.";
+            }
         }
 
         return $settings;

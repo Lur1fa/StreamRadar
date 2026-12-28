@@ -9,8 +9,8 @@ test.beforeEach(({ page }) => signIn(page));
 for (const [width, height] of [[1280, 800], [836, 376]]) {
     test(`a window of ${width} × ${height} has the navigation at the side`, async ({ page }) => {
         await page.setViewportSize({ width, height });
-        expect(await box(page)).toEqual({ x: 0, y: 0, width: 88, height });
-        expect((await box(page, page.getByRole('main'))).x).toBe(88);
+        expect(await box(page)).toEqual({ x: 0, y: 0, width: 96, height });
+        expect((await box(page, page.getByRole('main'))).x).toBe(96);
         for (const name of ['Following', 'Browse', 'Alerts']) {
             await expect(main(page).getByRole('link', { name, exact: true })).toBeInViewport({ ratio: 1 });
         }
@@ -19,7 +19,7 @@ for (const [width, height] of [[1280, 800], [836, 376]]) {
         await page.getByLabel('Min viewers', { exact: true }).fill('7');
         const save = page.getByRole('button', { name: 'Save settings' });
         await expect(save).toBeVisible();
-        expect((await box(page, page.locator('.fixed', { has: save }))).x).toBe(88);
+        expect((await box(page, page.locator('.fixed', { has: save }))).x).toBe(96);
     });
 }
 

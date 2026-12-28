@@ -46,9 +46,9 @@ const item = 'menu-item';
                 <button type="button" :class="iconButton" :data-edit="rule.id" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="h-5 w-5" /></button>
                 <button ref="button" type="button" :class="iconButton" :aria-label="`More actions for ${rule.name}`" aria-haspopup="menu" :aria-expanded="open" @click="toggle" @keydown="onButtonKey"><EllipsisVertical class="h-5 w-5" /></button>
                 <div v-if="open" ref="panel" role="menu" :class="['absolute right-0 z-20 menu w-48', up ? 'bottom-10' : 'top-10']" @keydown="onPanelKey">
-                    <button type="button" role="menuitem" :class="item" @click="pick(() => emit('duplicate'))"><Copy class="h-5 w-5" />Duplicate</button>
+                    <button type="button" role="menuitem" :class="item" @click="pick(() => emit('duplicate'))"><Copy />Duplicate</button>
                     <slot name="menu" :item="item" :pick="pick" />
-                    <button type="button" role="menuitem" :class="[item, 'text-error']" @click="pick(() => emit('delete'))"><Trash2 class="h-5 w-5" />Delete</button>
+                    <button type="button" role="menuitem" :class="[item, 'text-error']" @click="pick(() => emit('delete'))"><Trash2 />Delete</button>
                 </div>
             </div>
         </div>

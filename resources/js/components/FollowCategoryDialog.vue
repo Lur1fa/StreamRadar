@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { Search, Loader2, Plus, Check } from '@/icons';
+import { Search, Plus, Check } from '@/icons';
 import FieldError from '@/components/FieldError.vue';
 import { followCategory } from '@/composables/useFollow';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
@@ -81,19 +81,19 @@ watch(() => props.show, (shown) => {
             <input v-model="searchQuery" aria-label="Search Twitch categories" autocomplete="off" type="text" placeholder="Search Twitch categories…"
                 class="field w-full pr-10 pl-10"
                 @input="onSearch" @keydown="onKeydown" />
-            <Loader2 v-if="searching" class="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 animate-spin text-primary" />
+            <span v-if="searching" class="absolute right-2 top-2 loading text-primary" aria-hidden="true"></span>
         </div>
         <FieldError large :message="searchError" />
         <div v-if="searchResults.length > 0" class="space-y-1 max-h-96 overflow-y-auto">
             <div v-for="(result, idx) in searchResults" :key="result.id"
-                :class="['flex items-center gap-3 rounded-2xl p-2.5 transition-colors', idx === highlightedIndex && 'bg-surface-container-highest']"
+                :class="['flex items-center gap-3 rounded-list p-2.5 transition-colors', idx === highlightedIndex && 'bg-surface-container-highest']"
                 @mouseenter="highlightedIndex = idx">
                 <SmartImage :src="sizedImage(result.box_art_url, 40, 54)" kind="category" alt="" class="h-12 w-9 shrink-0 rounded-lg object-cover" />
                 <span class="flex-1 truncate text-sm font-semibold">{{ result.name }}</span>
                 <button v-if="!result.is_tracked" type="button" :disabled="following === result.id"
                     class="btn btn-filled"
                     @click="follow(result)">
-                    <Loader2 v-if="following === result.id" class="h-5 w-5 animate-spin" />
+                    <span v-if="following === result.id" class="loading h-5 w-5" aria-hidden="true"></span>
                     <Plus v-else class="h-5 w-5" /> Follow
                 </button>
                 <span v-else class="flex shrink-0 items-center gap-1 px-3 py-1 text-sm font-medium text-ok"><Check class="h-4 w-4" /> Following</span>

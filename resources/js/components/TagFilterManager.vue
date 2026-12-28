@@ -121,7 +121,7 @@ const field = 'field w-full';
             <FieldError id="new-tag-filter-min-avg-viewers-error" :message="newForm.errors.min_avg_viewers" />
             <div>
                 <div v-if="newForm.languages.length" class="flex flex-wrap gap-1 mb-1">
-                    <span v-for="l in newForm.languages" :key="l" class="chip chip-on pr-1">{{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" :class="chipButton" @click="removeNewLang(l)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
+                    <span v-for="l in newForm.languages" :key="l" class="chip chip-on pr-1 pl-3">{{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" :class="chipButton" @click="removeNewLang(l)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <LanguageSelect v-model="newLangInput" :aria-invalid="!!errorFor(newForm.errors, 'languages')" aria-describedby="new-tag-filter-languages-error" none="Choose a language" :without="newForm.languages" aria-label="Language" class="field min-w-0 flex-1 basis-40" @keydown.enter.prevent="addNewLang" />
@@ -137,7 +137,7 @@ const field = 'field w-full';
         </form>
 
         <ul v-if="tagFilters.length" class="rows">
-            <li v-for="tf in tagFilters" :key="tf.id" class="px-4 py-2 sm:px-5">
+            <li v-for="tf in tagFilters" :key="tf.id" class="flex min-h-(--md-row) flex-col justify-center px-4 py-2 sm:px-5">
                 <div v-if="editingId !== tf.id" class="flex items-center gap-2">
                     <div class="flex-1 min-w-0">
                         <span class="tag">{{ tf.tag }}</span>
@@ -154,7 +154,7 @@ const field = 'field w-full';
                     <FieldError id="edit-tag-filter-min-avg-viewers-error" :message="editForm.errors.min_avg_viewers" />
                     <div>
                         <div v-if="editForm.languages.length" class="flex flex-wrap gap-1 mb-1">
-                            <span v-for="l in editForm.languages" :key="l" class="chip chip-on pr-1">{{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" :class="chipButton" @click="removeEditLang(l)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
+                            <span v-for="l in editForm.languages" :key="l" class="chip chip-on pr-1 pl-3">{{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" :class="chipButton" @click="removeEditLang(l)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <LanguageSelect v-model="editLangInput" :aria-invalid="!!errorFor(editForm.errors, 'languages')" aria-describedby="edit-tag-filter-languages-error" none="Choose a language" :without="editForm.languages" aria-label="Language" class="field min-w-0 flex-1 basis-40" @keydown.enter.prevent="addEditLang" />

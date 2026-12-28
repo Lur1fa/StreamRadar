@@ -132,8 +132,8 @@ async function remove(u: AuthUser) {
             </div>
         </form>
 
-        <div v-if="sso.enabled" class="card mb-6">
-            <label class="flex min-h-16 cursor-pointer flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-5">
+        <div v-if="sso.enabled" class="rows mb-6">
+            <label class="flex min-h-(--md-row) cursor-pointer flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-5">
                 <span class="min-w-0 flex-1 basis-40">
                     <span class="block type-title">Create accounts automatically on first SSO sign-in</span>
                     <span class="block text-sm text-on-surface-variant">When off, only people who already have an account here can sign in with SSO. Existing accounts are not affected.</span>

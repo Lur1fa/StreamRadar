@@ -25,7 +25,7 @@ const days = computed(() => scheduleDays(props.segments, new Date(now.value)));
         <div v-for="day in days" :key="day.key">
             <component :is="heading" :class="heading === 'h2' ? 'mb-3 type-section' : 'mb-2 type-title'">{{ day.label }}</component>
             <ul class="rows">
-                <li v-for="(segment, i) in day.items" :key="i" class="flex flex-col gap-x-4 gap-y-1 md:flex-row px-4 py-3 text-sm md:min-h-16 md:items-center">
+                <li v-for="(segment, i) in day.items" :key="i" class="flex flex-col gap-x-4 gap-y-1 md:flex-row px-4 py-3 text-sm md:min-h-(--md-row) md:items-center">
                     <span class="w-40 shrink-0 font-medium tabular-nums">{{ segment.time }}</span>
                     <Link v-if="'owner' in segment" :href="channelUrl(segment.owner.login)" class="flex w-fit max-w-full items-center gap-2 md:w-44 font-medium hover:underline md:shrink-0">
                         <SmartImage :src="segment.owner.profile_image_url" kind="avatar" alt="" :label="segment.owner.display_name" class="h-8 w-8 shrink-0 rounded-full" />

@@ -55,7 +55,7 @@ const collapseChat = () => setCollapsed(true);
             theatre ? 'h-dvh bg-black grid-rows-[auto_minmax(0,1fr)] beside:grid-rows-[minmax(0,1fr)]' : 'beside:grid-rows-[auto_1fr]',
         ]"
     >
-        <section aria-label="Player" :class="['relative flex items-center justify-center bg-black beside:col-start-1 beside:row-start-1', theatre ? 'beside:h-full' : '', roomy() && 'roomy:overflow-hidden roomy:rounded-3xl']">
+        <section aria-label="Player" :class="['relative flex items-center justify-center bg-black beside:col-start-1 beside:row-start-1', theatre ? 'beside:h-full' : '', roomy() && 'roomy:overflow-hidden roomy:rounded-panel']">
             <div :class="['w-full', theatre ? 'max-w-[calc(100dvh*16/9)]' : 'max-w-[calc((100dvh-3.5rem-120px)*16/9)] short:max-w-[calc((100dvh-3.5rem)*16/9)]']">
                 <slot name="player" :theatre="theatre" :toggle-theatre="toggleTheatre" />
             </div>
@@ -73,7 +73,7 @@ const collapseChat = () => setCollapsed(true);
         </section>
 
         <aside v-if="showChat()" data-chat-slot :class="['beside:col-start-2 beside:row-start-1', theatre ? 'min-h-0' : 'beside:row-span-2']">
-            <div :class="['relative border-outline-variant beside:border-l', theatre ? 'h-full' : 'h-[420px] beside:sticky beside:top-14 beside:h-[calc(100dvh-3.5rem)]', roomy() && 'roomy:h-[calc(100dvh-3.5rem-8px)] roomy:overflow-hidden roomy:rounded-3xl roomy:border-l-0 roomy:forced-colors:border']">
+            <div :class="['relative border-outline-variant beside:border-l', theatre ? 'h-full' : 'h-[420px] beside:sticky beside:top-14 beside:h-[calc(100dvh-3.5rem)]', roomy() && 'roomy:h-[calc(100dvh-3.5rem-8px)] roomy:overflow-hidden roomy:rounded-panel roomy:border-l-0 roomy:forced-colors:border']">
                 <slot name="chat" :collapse="collapseChat" />
             </div>
         </aside>

@@ -52,20 +52,20 @@ onBeforeUnmount(() => offNavigate?.());
             class="absolute right-0 top-full z-50 mt-1 menu max-h-[calc(100dvh-4rem)] w-76 max-w-[calc(100vw-1rem)] divide-y divide-outline-variant overflow-y-auto"
             @keydown="onPanelKey"
         >
-            <div class="px-3 py-2">
+            <div class="px-(--md-menu-item-space) py-2">
                 <p class="truncate type-title">{{ user?.name }}</p>
                 <p class="text-xs capitalize text-on-surface-variant">{{ user?.role }}</p>
             </div>
 
             <div class="py-1">
-                <Link href="/blacklist" role="menuitem" class="menu-item"><ShieldBan class="h-5 w-5" /> Blocked</Link>
-                <Link href="/history" role="menuitem" class="menu-item"><Clock class="h-5 w-5" /> History</Link>
-                <Link href="/settings" role="menuitem" class="menu-item"><Settings class="h-5 w-5" /> Settings</Link>
-                <Link v-if="isAdmin" href="/users" role="menuitem" class="menu-item"><Users class="h-5 w-5" /> Users</Link>
-                <Link href="/account" role="menuitem" class="menu-item"><UserCircle class="h-5 w-5" /> Account</Link>
+                <Link href="/blacklist" role="menuitem" class="menu-item"><ShieldBan /> Blocked</Link>
+                <Link href="/history" role="menuitem" class="menu-item"><Clock /> History</Link>
+                <Link href="/settings" role="menuitem" class="menu-item"><Settings /> Settings</Link>
+                <Link v-if="isAdmin" href="/users" role="menuitem" class="menu-item"><Users /> Users</Link>
+                <Link href="/account" role="menuitem" class="menu-item"><UserCircle /> Account</Link>
             </div>
 
-            <div class="p-3">
+            <div class="px-(--md-menu-item-space) py-3">
                 <p id="account-menu-theme" class="mb-2 text-xs font-medium text-on-surface-variant">Theme</p>
                 <div role="group" aria-labelledby="account-menu-theme" class="segments flex *:px-2">
                     <button v-for="t in themes" :key="t.value" type="button" role="menuitemradio" :aria-checked="theme === t.value" @click="setTheme(t.value)">
@@ -75,10 +75,10 @@ onBeforeUnmount(() => offNavigate?.());
             </div>
 
             <div class="py-1">
-                <button type="button" role="menuitem" class="menu-item" @click="router.post('/logout')"><LogOut class="h-5 w-5" /> Sign out</button>
+                <button type="button" role="menuitem" class="menu-item" @click="router.post('/logout')"><LogOut /> Sign out</button>
             </div>
 
-            <p class="px-3 py-2 text-xs text-on-surface-variant">
+            <p class="px-(--md-menu-item-space) py-2 text-xs text-on-surface-variant">
                 StreamRadar
                 <a v-if="app?.version_url" :href="app.version_url" role="menuitem" target="_blank" rel="noopener noreferrer" class="underline hover:text-on-surface">{{ app.version }}</a>
                 <template v-else>{{ app?.version }}</template> ·

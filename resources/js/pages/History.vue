@@ -127,8 +127,8 @@ const types = Object.keys(typeConfig);
             </div>
 
             <!-- Event row -->
-            <div class="mb-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-surface-container-low px-4 py-2.5"
-                :class="{ 'rounded-t-[1.25rem]': shouldShowTime(idx), 'rounded-b-[1.25rem]': idx === events.data.length - 1 || (idx < events.data.length - 1 && shouldShowTime(idx + 1)) }">
+            <div class="mb-(--md-list-gap) flex min-h-(--md-row) flex-wrap items-center gap-x-3 gap-y-1 rounded-entry bg-surface-container-low px-4 py-2.5"
+                :class="{ 'rounded-t-list': shouldShowTime(idx), 'shadow-[0_-1px_var(--md-list-line)]': !shouldShowTime(idx), 'rounded-b-list': idx === events.data.length - 1 || (idx < events.data.length - 1 && shouldShowTime(idx + 1)) }">
                 <div :class="['flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-container-high', typeConfig[event.type]?.color ?? 'text-on-surface-variant']">
                     <component :is="typeConfig[event.type]?.icon || Clock" class="h-5 w-5" />
                 </div>

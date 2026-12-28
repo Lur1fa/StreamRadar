@@ -128,7 +128,7 @@ function onInput(e: Event) {
     <div
         ref="bar"
         data-seek-bar
-        :class="['group/bar relative h-5 min-w-0 flex-1 touch-none', duration > 0 && 'cursor-pointer']"
+        :class="['group/bar relative h-5 min-w-0 flex-1 touch-none pointer-coarse:h-12', duration > 0 && 'cursor-pointer']"
         @pointerdown="onDown"
         @pointermove="onMove"
         @pointerup="onUp"

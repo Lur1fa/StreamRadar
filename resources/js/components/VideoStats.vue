@@ -79,7 +79,7 @@ onBeforeUnmount(() => clearInterval(timer));
     <!-- Shrinks to the room that is left, and then the rows scroll. -->
     <div class="relative flex min-h-16 max-w-full px-3 py-2 @max-[16rem]:min-h-8 @max-[16rem]:py-1 rounded-xl bg-black/75 text-on-surface font-mono text-xs leading-5 @max-[16rem]:leading-none select-text pointer-events-auto" role="group" aria-label="Video stats">
         <PlayerTooltip v-slot="{ describedby }" class="absolute! top-1 right-1" text="Close" below>
-            <button type="button" class="icon-btn h-6 w-6 before:hidden" aria-label="Close video stats" :aria-describedby="describedby" @click="$emit('close')">
+            <button type="button" class="icon-btn h-6 w-6 before:hidden pointer-coarse:before:block" aria-label="Close video stats" :aria-describedby="describedby" @click="$emit('close')">
                 <X class="w-3.5 h-3.5" />
             </button>
         </PlayerTooltip>

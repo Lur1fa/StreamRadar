@@ -57,7 +57,7 @@ The gear button opens the player's settings: quality, playback speed (videos onl
 
 **Video stats** in the settings menu opens a panel with resolution, bitrate, buffer, latency, dropped frames and source. A captions button appears when the broadcaster sends captions.
 
-**Picture-in-picture** shows the video in a window of its own above other windows. The button is missing in browsers that don't let a page open that window, such as Firefox before version 153. In very narrow players it is in the settings menu.
+**Picture-in-picture** shows the video in a window of its own above other windows. The button is missing in browsers that don't let a page open that window, such as Firefox before version 153. On a phone and in very narrow players it is in the settings menu. On a phone, theatre mode is there too.
 
 ## Rewinding a live stream
 

@@ -131,6 +131,28 @@ test.describe('on a touch screen', () => {
         await expect(page.getByRole('menu')).toHaveCount(0);
         await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
     });
+
+    for (const width of [320, 390, 800]) {
+        test(`every button is large enough for a finger, ${width} pixels wide`, async ({ page }) => {
+            await new FakeRecording().serve(page);
+            await page.goto(`/?video=0&width=${width}`);
+            await expectPlaying(page);
+            await page.locator('video').tap({ position: { x: 40, y: 40 } });
+
+            const tooSmall = await page.locator('[data-controls]').evaluate((controls) => {
+                const edge = controls.getBoundingClientRect();
+                return [...controls.querySelectorAll('button, [data-seek-bar]')].filter((el) => el.checkVisibility()).flatMap((el) => {
+                    const box = el.getBoundingClientRect();
+                    const fits = box.width >= 48 && box.height >= 48 && box.left >= edge.left && box.right <= edge.right;
+                    return fits ? [] : [`${el.ariaLabel ?? el.textContent}: ${box.width} x ${box.height}`];
+                });
+            });
+
+            expect(tooSmall).toEqual([]);
+            await page.getByRole('button', { name: 'Settings' }).tap();
+            await expect(page.getByRole('button', { name: 'Theatre mode' }).or(page.getByRole('menuitemcheckbox', { name: 'Theatre mode' }))).toHaveCount(1);
+        });
+    }
 });
 
 test('a quality menu with very large text shows at least a whole entry', async ({ page }) => {

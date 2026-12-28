@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
             :id="id"
             ref="tip"
             role="tooltip"
-            class="absolute bottom-full left-1/2 mb-2 px-2 py-1 rounded-md bg-zinc-900/95 text-white text-xs font-medium whitespace-nowrap shadow-lg ring-1 ring-white/10 pointer-events-none z-10"
+            class="absolute bottom-full left-1/2 mb-2 px-2 py-1 rounded-md bg-inverse-surface text-inverse-on-surface text-xs font-medium whitespace-nowrap pointer-events-none z-10"
             :style="{ transform: `translateX(calc(-50% + ${shift}px))` }"
         >{{ label }}</span>
     </span>

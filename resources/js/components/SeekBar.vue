@@ -151,16 +151,17 @@ function onInput(e: Event) {
             @keydown="onKey"
             @input="onInput"
         />
-        <div class="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 transition-[height] group-hover/bar:h-1.5" aria-hidden="true">
+        <!-- With a gap around the handle. -->
+        <div class="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 transition-[height] group-hover/bar:h-2 @min-[40rem]:h-2 @min-[40rem]:group-hover/bar:h-2.5" :style="duration > 0 ? { maskImage: `linear-gradient(90deg, #000 calc(${percent(shown)}% - 6px), transparent 0 calc(${percent(shown)}% + 6px), #000 0)` } : undefined" aria-hidden="true">
             <div
                 v-for="(part, i) in parts"
                 :key="part.start"
                 data-part
-                class="absolute inset-y-0 overflow-hidden rounded-sm bg-white/30"
+                class="absolute inset-y-0 overflow-hidden rounded-full bg-on-surface/30"
                 :style="{ left: `calc(${percent(part.start)}% + ${i > 0 ? 1.5 : 0}px)`, right: i < parts.length - 1 ? `calc(${100 - percent(part.end)}% + 1.5px)` : '0' }"
             >
-                <div v-if="pointed !== null" class="absolute inset-y-0 left-0 bg-white/30" :style="{ width: `${filled(part, pointed) * 100}%` }"></div>
-                <div class="absolute inset-y-0 left-0 bg-purple-500" :style="{ width: `${filled(part, shown) * 100}%` }"></div>
+                <div v-if="pointed !== null" class="absolute inset-y-0 left-0 bg-on-surface/30" :style="{ width: `${filled(part, pointed) * 100}%` }"></div>
+                <div class="absolute inset-y-0 left-0 bg-primary" :style="{ width: `${filled(part, shown) * 100}%` }"></div>
             </div>
             <!-- Muted parts read as a dashed line, played or not. -->
             <div v-for="part in muted" :key="`muted-${part.start}`" data-muted class="absolute inset-y-0 bg-[repeating-linear-gradient(90deg,transparent_0_2px,rgb(0_0_0/0.8)_2px_5px)]" :style="{ left: `${percent(part.start)}%`, width: `${percent(part.end) - percent(part.start)}%` }"></div>
@@ -168,14 +169,14 @@ function onInput(e: Event) {
         <div
             v-if="duration > 0"
             aria-hidden="true"
-            class="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow peer-focus-visible:ring-2 peer-focus-visible:ring-purple-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-black"
+            class="absolute top-1/2 h-5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary outline-offset-2 outline-secondary peer-focus-visible:outline-2"
             :style="{ left: `${percent(shown)}%` }"
         ></div>
-        <div v-if="label" data-seek-preview aria-hidden="true" class="pointer-events-none absolute bottom-full z-10 mb-1.5 flex -translate-x-1/2 flex-col items-center gap-1 text-center text-white" :style="{ left: `${label.x}px` }">
-            <div v-if="pictureStyle" class="rounded-md bg-zinc-800 bg-no-repeat shadow-lg ring-2 ring-white/90" :style="pictureStyle"></div>
-            <div class="max-w-44 rounded-md bg-zinc-900/95 px-2 py-1 text-xs font-medium shadow-lg ring-1 ring-white/10">
-                <span class="whitespace-nowrap tabular-nums">{{ format(label.at) }}</span><span v-if="label.muted" class="text-amber-300"> · Muted</span>
-                <span v-if="label.chapter" class="block truncate text-zinc-300">{{ label.chapter }}</span>
+        <div v-if="label" data-seek-preview aria-hidden="true" class="pointer-events-none absolute bottom-full z-10 mb-1.5 flex -translate-x-1/2 flex-col items-center gap-1 text-center text-on-surface" :style="{ left: `${label.x}px` }">
+            <div v-if="pictureStyle" class="rounded-xl bg-surface-container-highest bg-no-repeat shadow-2 ring-2 ring-on-surface/90" :style="pictureStyle"></div>
+            <div class="max-w-44 rounded-lg bg-surface-container-high px-2 py-1 text-xs font-medium shadow-2">
+                <span class="whitespace-nowrap tabular-nums">{{ format(label.at) }}</span><span v-if="label.muted" class="text-tertiary"> · Muted</span>
+                <span v-if="label.chapter" class="block truncate text-on-surface-variant">{{ label.chapter }}</span>
             </div>
         </div>
     </div>

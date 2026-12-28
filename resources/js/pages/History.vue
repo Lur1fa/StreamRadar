@@ -103,11 +103,10 @@ const types = Object.keys(typeConfig);
         </div>
     </PageHeader>
 
-    <div class="flex flex-col sm:flex-row gap-3 mb-6">
-        <div class="relative flex-1">
-            <Search class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-on-surface-variant" />
-            <input :value="searchInput" @input="onSearch" autocomplete="off" type="text" placeholder="Search history…" aria-label="Search history"
-                class="field w-full pl-10" />
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
+        <div class="search-field sm:flex-1">
+            <Search aria-hidden="true" />
+            <input :value="searchInput" @input="onSearch" autocomplete="off" type="text" placeholder="Search history…" aria-label="Search history" />
         </div>
         <ChoiceChips label="Events" :model-value="filters.type ?? ''" :options="[{ value: '', label: 'All' }, ...types.map((type) => ({ value: type, label: typeConfig[type].label }))]" @update:model-value="filterByType($event || null)" />
     </div>

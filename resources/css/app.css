@@ -9,6 +9,9 @@
 /* Room for the chat next to the player: from lg on, and in smaller windows that are wider than high, such as a phone held sideways. */
 @custom-variant beside (@media (width >= 64rem) or ((orientation: landscape) and (width >= 40rem)));
 
+/* Below the top bar, with content under it: in an element that is a scroll-state container. Browsers that can't tell keep the page's color. */
+@custom-variant stuck (@container scroll-state(stuck: top));
+
 /* So low that the player needs all of the height, such as a phone held sideways. In px, because a larger browser font doesn't make the window lower. */
 @custom-variant short (@media (height < 500px));
 
@@ -96,6 +99,7 @@
 
 /* Native controls and scrollbars take the chosen color and the app's light or dark, not the system's. */
 :root {
+    --top-bar: 4rem;
     color-scheme: light;
     accent-color: var(--md-primary);
 }
@@ -184,12 +188,12 @@ code {
 
 /* What gets focus must not end up behind the top bar, or behind the bars at the bottom (--bottom-bar). */
 html {
-    scroll-padding-block: 4rem calc(var(--bottom-bar, 0px) + 1rem);
+    scroll-padding-block: calc(var(--top-bar) + 0.5rem) calc(var(--bottom-bar, 0px) + 1rem);
 }
 /* On Settings, the row of sections is below the top bar. */
 @media (width < 64rem) and (height >= 500px) {
     html:has(nav[data-sections]) {
-        scroll-padding-top: 8rem;
+        scroll-padding-top: calc(var(--top-bar) + 4rem);
     }
 }
 /* "New alert" floats on a phone. */

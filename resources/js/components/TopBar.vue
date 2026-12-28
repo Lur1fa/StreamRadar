@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { nextTick, onBeforeUnmount, ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Search, X } from '@/icons';
 import LogoLink from '@/components/LogoLink.vue';
 import AccountMenu from '@/components/AccountMenu.vue';
@@ -40,14 +40,20 @@ function onSearchKey(event: KeyboardEvent) {
     }
 }
 
-const inputClass = 'min-h-10 w-full rounded-full bg-surface-container-high py-2 pr-4 pl-11 text-sm text-on-surface outline-none focus:shadow-[inset_0_0_0_2px_var(--md-primary)]';
-const searchIcon = 'pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-on-surface-variant';
+/** Content is under the bar: another color sets the two apart. */
+const scrolled = ref(false);
+const onScroll = () => { scrolled.value = window.scrollY > 0; };
+onMounted(() => {
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+});
+onBeforeUnmount(() => window.removeEventListener('scroll', onScroll));
 </script>
 
 <template>
-    <header data-bar class="sticky max-[20rem]:static top-0 z-40 bg-surface">
-        <!-- 3.5rem high, which the player and chat count on. With a very large browser font it wraps on a phone, and then scrolls away to leave room. -->
-        <div class="flex min-h-14 flex-wrap items-center gap-1 px-2 py-1 min-[380px]:gap-2 min-[380px]:px-3 sm:gap-4 sm:px-6">
+    <header data-bar :class="['sticky max-[20rem]:static top-0 z-40 transition-colors', scrolled ? 'bg-surface-container [--search:var(--md-surface-container-highest)]' : 'bg-surface']">
+        <!-- As high as --top-bar says, which the player and chat count on. With a very large browser font it wraps on a phone, and then scrolls away to leave room. -->
+        <div class="flex min-h-(--top-bar) flex-wrap items-center gap-1 px-2 py-1 min-[380px]:gap-2 min-[380px]:px-3 sm:gap-4 sm:px-6">
             <LogoLink :class="{ 'sm:hidden': !withLinks }" />
 
             <nav v-if="withLinks" aria-label="Main" class="flex shrink-0 items-center gap-1">
@@ -66,9 +72,9 @@ const searchIcon = 'pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -trans
             <!-- Search, centred (sm and up) -->
             <form class="hidden flex-1 justify-center sm:flex" role="search" @submit.prevent="search">
                 <label class="sr-only" for="nav-channel-search">Search Twitch</label>
-                <div class="relative w-full max-w-xl">
-                    <Search :class="searchIcon" />
-                    <input id="nav-channel-search" v-model="searchQuery" type="search" maxlength="100" placeholder="Search Twitch…" autocomplete="off" :class="inputClass" />
+                <div class="search-field w-full max-w-180">
+                    <Search aria-hidden="true" />
+                    <input id="nav-channel-search" v-model="searchQuery" type="search" maxlength="100" placeholder="Search Twitch…" autocomplete="off" />
                 </div>
             </form>
 
@@ -93,9 +99,9 @@ const searchIcon = 'pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -trans
         <!-- Narrow screens: full-width search under the bar -->
         <form v-if="searchOpen" id="nav-search-narrow" class="px-3 pb-2 sm:hidden" role="search" @keydown="onSearchKey" @submit.prevent="search">
             <label class="sr-only" for="nav-channel-search-mobile">Search Twitch</label>
-            <div class="relative">
-                <Search :class="searchIcon" />
-                <input id="nav-channel-search-mobile" ref="searchInput" v-model="searchQuery" type="search" maxlength="100" placeholder="Search Twitch…" autocomplete="off" :class="inputClass" />
+            <div class="search-field">
+                <Search aria-hidden="true" />
+                <input id="nav-channel-search-mobile" ref="searchInput" v-model="searchQuery" type="search" maxlength="100" placeholder="Search Twitch…" autocomplete="off" />
             </div>
         </form>
     </header>

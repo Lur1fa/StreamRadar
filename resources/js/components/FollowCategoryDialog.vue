@@ -76,12 +76,11 @@ watch(() => props.show, (shown) => {
 
 <template>
     <FormDialog :show="show" title="Follow a category" top @close="emit('close')">
-        <div class="relative">
-            <Search class="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-on-surface-variant" />
+        <div class="search-field [--search:var(--md-surface-container-highest)]">
+            <Search aria-hidden="true" />
             <input v-model="searchQuery" aria-label="Search Twitch categories" autocomplete="off" type="text" placeholder="Search Twitch categories…"
-                class="field w-full pr-10 pl-10"
                 @input="onSearch" @keydown="onKeydown" />
-            <span v-if="searching" class="absolute right-2 top-2 loading text-primary" aria-hidden="true"></span>
+            <span v-if="searching" class="loading text-primary" aria-hidden="true"></span>
         </div>
         <FieldError large :message="searchError" />
         <div v-if="searchResults.length > 0" class="space-y-1 max-h-96 overflow-y-auto">

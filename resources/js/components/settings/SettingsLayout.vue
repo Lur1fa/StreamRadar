@@ -61,21 +61,23 @@ onBeforeUnmount(() => {
     <TabRow v-if="isAdmin" label="Settings" :tabs="tabs" class="mb-4 lg:mb-6" />
 
     <div class="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
-        <nav ref="menu" data-sections aria-label="Sections" class="sticky top-16 z-20 -mx-4 mb-4 flex gap-1 overflow-x-auto bg-surface px-4 py-2 scrollbar-hide short:static lg:top-20 lg:mx-0 lg:mb-0 lg:flex-col lg:self-start lg:p-0" @focusin="showFocused">
-            <button
-                v-for="s in sections"
-                :key="s.id"
-                type="button"
-                :aria-current="currentSection === s.id ? 'true' : undefined"
-                :class="[
-                    'state-layer flex min-h-10 before:absolute before:inset-x-0 before:-inset-y-1 shrink-0 items-center gap-2 rounded-full px-4 text-start text-sm font-semibold whitespace-nowrap transition-colors focus-visible:-outline-offset-3 lg:min-h-12 lg:gap-3 lg:text-base lg:whitespace-normal',
-                    currentSection === s.id ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant',
-                ]"
-                @click="openSection(s.id)"
-            >
-                <component :is="s.icon" class="h-5 w-5 shrink-0 lg:h-6 lg:w-6" aria-hidden="true" />{{ s.label }}
-            </button>
-        </nav>
+        <div class="sticky top-(--top-bar) z-20 -mx-4 mb-4 [container-type:scroll-state] short:static lg:top-[calc(var(--top-bar)+1.5rem)] lg:mx-0 lg:mb-0 lg:self-start">
+            <nav ref="menu" data-sections aria-label="Sections" class="flex gap-1 overflow-x-auto bg-surface px-4 py-2 transition-colors scrollbar-hide max-lg:stuck:bg-surface-container lg:flex-col lg:p-0" @focusin="showFocused">
+                <button
+                    v-for="s in sections"
+                    :key="s.id"
+                    type="button"
+                    :aria-current="currentSection === s.id ? 'true' : undefined"
+                    :class="[
+                        'state-layer flex min-h-10 before:absolute before:inset-x-0 before:-inset-y-1 shrink-0 items-center gap-2 rounded-full px-4 text-start text-sm font-semibold whitespace-nowrap transition-colors focus-visible:-outline-offset-3 lg:min-h-12 lg:gap-3 lg:text-base lg:whitespace-normal',
+                        currentSection === s.id ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant',
+                    ]"
+                    @click="openSection(s.id)"
+                >
+                    <component :is="s.icon" class="h-5 w-5 shrink-0 lg:h-6 lg:w-6" aria-hidden="true" />{{ s.label }}
+                </button>
+            </nav>
+        </div>
 
         <div class="max-w-4xl min-w-0"><slot /></div>
     </div>

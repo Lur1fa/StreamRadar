@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const TOP_BAR = 56;
+const TOP_BAR = 64;
 
 async function box(page: Page, part: 'player' | 'chat' | 'info') {
     const found = await page.getByTestId(part).boundingBox();

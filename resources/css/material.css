@@ -473,6 +473,37 @@
     }
 }
 
+/* A search box: an icon and an input in a row. `--search` is its color on another background. */
+@utility search-field {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 3.5rem;
+    padding-inline: 1rem;
+    border-radius: 1.75rem;
+    background-color: var(--search, var(--md-surface-container-high));
+    color: var(--md-on-surface);
+    transition: background-color var(--md-effects-time) var(--md-effects-ease);
+    > svg {
+        flex-shrink: 0;
+        width: 1.5rem;
+        height: 1.5rem;
+        color: var(--md-on-surface-variant);
+    }
+    > input {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        background: transparent;
+        font-size: 1rem;
+        outline: none;
+        box-shadow: none;
+    }
+    &:focus-within {
+        box-shadow: inset 0 0 0 2px var(--md-primary);
+    }
+}
+
 /*
  * TextField.vue: a field of 56 px with its label inside, large while the field is empty and small above what is typed.
  * In baseline the small label lies on the outline. A fieldset draws the outline, because its legend leaves a gap for the label on any background.

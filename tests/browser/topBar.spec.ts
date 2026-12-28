@@ -5,9 +5,29 @@ for (const width of [320, 1280]) {
     test(`the top bar is as high as the player counts on, ${width} px wide`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
         await signIn(page);
-        expect((await page.getByRole('banner').boundingBox())!.height).toBe(56);
+        expect((await page.getByRole('banner').boundingBox())!.height).toBe(64);
     });
 }
+
+test('the top bar changes its color once the page scrolls under it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
+    await signIn(page);
+    await page.goto('/settings');
+    const bar = page.getByRole('banner');
+    const color = (name: string) => bar.evaluate((el, role) => {
+        const probe = document.createElement('i');
+        probe.style.backgroundColor = `var(${role})`;
+        el.append(probe);
+        const value = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return value;
+    }, name);
+    await expect(bar).toHaveCSS('background-color', await color('--md-surface'));
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await expect(bar).toHaveCSS('background-color', await color('--md-surface-container'));
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(bar).toHaveCSS('background-color', await color('--md-surface'));
+});
 
 test('a key with a modifier stays with the browser while a menu is open', async ({ page }) => {
     await signIn(page);

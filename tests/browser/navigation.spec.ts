@@ -40,7 +40,7 @@ for (const width of [1280, 390]) {
         await expect(main(page)).toHaveCount(1);
         const bar = page.getByRole('banner');
         await expect(bar.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Following', 'Browse', 'Alerts']);
-        expect((await box(page, bar)).height).toBe(56);
+        expect((await box(page, bar)).height).toBe(64);
     });
 }
 

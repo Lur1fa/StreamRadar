@@ -137,9 +137,9 @@ function clearAll() {
 <template>
     <div ref="root" class="mb-5 flex flex-col gap-2.5" @keydown="onKeydown">
         <div class="chip-group">
-            <label v-if="controls.search || controls.tag" class="flex h-10 flex-[1_1_100%] items-center gap-2 rounded-full bg-surface-container-high px-4 ring-1 ring-outline ring-inset focus-within:ring-2 focus-within:ring-primary sm:max-w-72">
-                <Tag v-if="controls.tag" class="h-5 w-5 shrink-0 text-on-surface-variant" aria-hidden="true" />
-                <Search v-else class="h-5 w-5 shrink-0 text-on-surface-variant" aria-hidden="true" />
+            <label v-if="controls.search || controls.tag" class="search-field flex-[1_1_100%] sm:max-w-72">
+                <Tag v-if="controls.tag" aria-hidden="true" />
+                <Search v-else aria-hidden="true" />
                 <span class="sr-only">{{ controls.tag ? 'Filter by tag' : 'Search streams' }}</span>
                 <input
                     v-model="text"
@@ -150,7 +150,6 @@ function clearAll() {
                     data-bwignore
                     :maxlength="controls.tag ? 50 : 100"
                     :placeholder="controls.tag ? 'Filter by tag, press Enter' : 'Search names, titles, tags'"
-                    class="w-full min-w-0 bg-transparent text-sm shadow-none outline-none placeholder:text-on-surface-variant"
                     @input="onInput"
                     @keydown.enter.prevent="onEnter"
                 />

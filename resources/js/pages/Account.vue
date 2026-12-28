@@ -56,7 +56,7 @@ function submit() {
                     <TextField id="account-password" label="New password" :aria-invalid="!!errors.password" aria-describedby="account-password-error" v-model="form.password" type="password" autocomplete="new-password" required />
                     <TextField id="account-password-confirmation" label="Confirm new password" v-model="form.password_confirmation" type="password" autocomplete="new-password" required />
                 </div>
-                <FieldError id="account-password-error" :message="errors.password" />
+                <FieldError class="px-4" id="account-password-error" :message="errors.password" />
                 <button type="submit" :disabled="form.processing"
                     class="btn btn-filled">
                     Update password

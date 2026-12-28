@@ -215,8 +215,8 @@ function savedSecrets(d: NotificationDestination): string {
 }
 
 const input = 'field w-full';
-const hint = 'mt-1 text-xs text-on-surface-variant';
-const undoHint = 'mt-1 text-xs text-tertiary';
+const hint = 'mt-1 px-4 text-xs text-on-surface-variant';
+const undoHint = 'mt-1 px-4 text-xs text-tertiary';
 const smallButton = 'btn btn-tonal';
 </script>
 

@@ -2,6 +2,7 @@ import '../../resources/css/app.css';
 import { createApp, defineComponent, h, ref, type DefineComponent } from 'vue';
 import { createInertiaApp, usePage } from '@inertiajs/vue3';
 import FloatingVue from 'floating-vue';
+import ConfirmModal from '@/components/ConfirmModal.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import { useKeepFocus } from '@/composables/useKeepFocus';
 import type { LiveStream } from '@/types';
@@ -35,6 +36,6 @@ createInertiaApp({
     page: { component: 'CardsPage', props: { errors: {}, followed: [] }, url: '/cards.html', version: null, flash: {}, rescuedProps: [], rememberedState: {} },
     resolve: () => CardsPage,
     setup({ el, App, props, plugin }) {
-        createApp({ render: () => h(App, props) }).use(plugin).use(FloatingVue).mount(el!);
+        createApp({ render: () => [h(App, props), h(ConfirmModal)] }).use(plugin).use(FloatingVue).mount(el!);
     },
 });

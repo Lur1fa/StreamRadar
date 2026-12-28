@@ -24,6 +24,22 @@ test('the period of clips is chosen from chips', async ({ page }) => {
     answer();
     await expect(page).toHaveURL(/period=all/);
     await expect(chips.and(page.locator('[aria-pressed=true]'))).toHaveText('All time');
+
+    // Without an answer the list still shows the old choice.
+    await page.route('**/following/clips*', (route) => route.abort());
+    await chips.getByText('Last 7 days').click();
+    await expect(chips.and(page.locator('[aria-pressed=true]'))).toHaveText('All time');
+});
+
+test('two choices made before the answer both count', async ({ page }) => {
+    await page.goto('/channel/twitch?tab=videos');
+    let answer = () => {};
+    const both = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/channel/twitch?*', async (route) => { await both; await route.continue().catch(() => {}); });
+    await page.getByRole('group', { name: 'Video type' }).getByRole('button', { name: 'Highlights' }).click();
+    await page.getByRole('group', { name: 'Sort videos' }).getByRole('button', { name: 'Most viewed' }).click();
+    answer();
+    await expect(page).toHaveURL(/sort=views&tab=videos&type=highlight/, { timeout: 8_000 });
 });
 
 test('the filters of a category open beside the list, or from the bottom of a small window', async ({ page }) => {
@@ -73,12 +89,19 @@ test('the filters of a category open beside the list, or from the bottom of a sm
     await sections.getByRole('link', { name: 'Live' }).click();
     await expect(tag).toHaveValue('cozy');
 
-    // Escape asks about what was typed, and focus goes back.
+    // Escape asks about what was typed, and focus goes back. A window that changes under the question changes nothing.
     await tag.press('Escape');
     await expect(sheet).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole('dialog', { name: 'Category filters' })).toBeVisible();
+    await expect(discard.locator(':focus')).toHaveCount(1);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.getByRole('dialog', { name: 'Category filters' })).toHaveCount(0);
+    await expect(discard.locator(':focus')).toHaveCount(1);
     await discard.getByRole('button', { name: 'Discard' }).click();
     await expect(sheet).toHaveCount(0);
     await expect(open).toBeFocused();
+    await expect(page.locator('body')).toHaveCSS('overflow-y', 'visible');
 
     // The field in use keeps the focus when the window changes, and closing gives it to "Filters" from both forms.
     await open.click();
@@ -91,7 +114,10 @@ test('the filters of a category open beside the list, or from the bottom of a sm
     await expect(tag).toBeFocused();
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByRole('dialog', { name: 'Category filters' })).toBeVisible();
-    await page.keyboard.press('Escape');
+    await tag.fill('cozy');
+    // Beside the sheet, on the dimmed page.
+    await page.mouse.click(195, 100);
+    await discard.getByRole('button', { name: 'Discard' }).click();
     await expect(sheet).toHaveCount(0);
     await expect(open).toBeFocused();
 });

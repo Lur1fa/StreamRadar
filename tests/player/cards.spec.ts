@@ -40,6 +40,16 @@ for (const view of ['cards', 'rows']) {
             await button(page, 'first').click();
             await expect(item(page, 'Unfollow')).toBeVisible();
             await expect(item(page, 'Block')).toHaveCount(0);
+
+            await item(page, 'Unfollow').click();
+            await expect(page.getByRole('dialog', { name: /Unfollow first/ })).toBeVisible();
+        });
+
+        test('Block blocks the channel', async ({ page }) => {
+            const blocked = page.waitForRequest('**/blacklist');
+            await button(page, 'first').click();
+            await item(page, 'Block').click();
+            expect((await blocked).postDataJSON()).toEqual({ type: 'channel', value: 'first' });
         });
 
         test('the menu of the last stream fits into a low window', async ({ page }) => {

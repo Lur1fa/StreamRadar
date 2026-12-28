@@ -16,9 +16,11 @@ const emit = defineEmits<{ retry: [] }>();
     <section aria-labelledby="channel-schedule-heading" class="space-y-4">
         <h2 id="channel-schedule-heading" class="type-section">Schedule</h2>
 
-        <div v-if="segments === undefined" role="status" class="rows">
+        <div v-if="segments === undefined" role="status">
             <span class="sr-only">Loading the schedule</span>
-            <div v-for="i in 3" :key="i" class="h-16 animate-pulse bg-surface-container-highest" aria-hidden="true"></div>
+            <div class="rows" aria-hidden="true">
+                <div v-for="i in 3" :key="i" class="h-16 animate-pulse bg-surface-container-highest"></div>
+            </div>
         </div>
 
         <UnavailableNotice v-else-if="segments === null" @retry="emit('retry')" />

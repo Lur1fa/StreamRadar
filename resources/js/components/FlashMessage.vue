@@ -49,8 +49,16 @@ watch(() => props.flash, present, { immediate: true, deep: true });
         leave-from-class="translate-y-0 opacity-100"
         leave-to-class="translate-y-2 opacity-0"
     >
-        <!-- Above the save bar and the miniplayer. -->
-        <div v-if="visible" :role="type === 'success' ? 'status' : 'alert'" class="fixed right-6 z-50 max-w-sm" :style="{ bottom: `calc(${miniHeight ? miniHeight + 32 : 24}px + ${floatBottom})` }">
+        <!-- Above the bars and the miniplayer, in low windows beside the miniplayer. At the top where that has no room or a sheet takes the lower part. The miniplayer is 260 px wide, from sm on 360 px. -->
+        <div
+            v-if="visible"
+            :role="type === 'success' ? 'status' : 'alert'"
+            :class="[
+                'fixed right-6 bottom-[calc(var(--above)+var(--floor))] z-50 max-w-sm [html:has([data-sheet])_&]:top-2 [html:has([data-sheet])_&]:bottom-auto',
+                miniHeight > 0 && 'short:max-[35rem]:top-2 short:max-[35rem]:bottom-auto short:min-[35rem]:right-[292px] short:min-[35rem]:bottom-[calc(1rem+var(--floor))] short:min-[35rem]:max-w-[calc(100vw-308px)] short:sm:right-[392px] short:sm:max-w-[min(24rem,calc(100vw-408px))]',
+            ]"
+            :style="{ '--above': `${miniHeight ? miniHeight + 32 : 24}px`, '--floor': floatBottom }"
+        >
             <!-- An error looks like one: it stays, and what was asked for didn't happen. -->
             <div :class="['flex min-h-12 items-center gap-2 rounded-xl py-1 pr-1 pl-4 text-sm font-medium shadow-3', type === 'success' ? 'bg-inverse-surface text-inverse-on-surface' : 'bg-error-container text-on-error-container']">
                 <CheckCircle v-if="type === 'success'" class="h-5 w-5 shrink-0" />

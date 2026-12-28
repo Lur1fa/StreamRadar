@@ -253,6 +253,7 @@ function retry() {
                     tabindex="-1"
                     :role="asSheet ? 'dialog' : 'complementary'"
                     :aria-modal="asSheet || undefined"
+                    :data-sheet="asSheet || undefined"
                     aria-label="Category filters"
                     class="bg-surface-container-low px-6 pt-4 pb-6 outline-none lg:order-last lg:w-90 lg:shrink-0 lg:rounded-3xl max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-45 max-lg:max-h-[80dvh] max-lg:overflow-y-auto max-lg:rounded-t-[1.75rem] max-lg:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] max-lg:shadow-3"
                     @keydown.esc.stop="asSheet || filtersForm?.requestClose()"
@@ -331,12 +332,12 @@ function retry() {
                             <template #action>
                                 <div class="flex items-center justify-center gap-3">
                                     <button type="button" class="btn btn-filled" @click="openFilters">Open filters</button>
-                                    <Link :href="viewHref('live')" class="text-sm font-medium text-primary hover:underline">All live</Link>
+                                    <Link :href="viewHref('live')" class="text-sm leading-6 font-medium text-primary hover:underline">All live</Link>
                                 </div>
                             </template>
                         </EmptyState>
                         <EmptyState v-else :icon="Video" title="No live streams pass your filters right now">
-                            <template #action><Link :href="viewHref('live')" class="text-sm font-medium text-primary hover:underline">All live</Link></template>
+                            <template #action><Link :href="viewHref('live')" class="text-sm leading-6 font-medium text-primary hover:underline">All live</Link></template>
                         </EmptyState>
                     </template>
                 </KeptStreamList>

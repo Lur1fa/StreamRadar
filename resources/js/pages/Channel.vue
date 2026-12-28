@@ -226,7 +226,7 @@ function removeFromBlacklist() {
                 <p v-if="channel.last_broadcast" class="max-w-xl text-sm">
                     Last live {{ relativeTime(channel.last_broadcast.started_at, now) }}: {{ channel.last_broadcast.title }}
                 </p>
-                <Link :href="tabHref('videos')" preserve-state preserve-scroll class="text-sm font-medium text-primary hover:underline">Past broadcasts</Link>
+                <Link :href="tabHref('videos')" preserve-state preserve-scroll class="text-sm leading-6 font-medium text-primary hover:underline">Past broadcasts</Link>
             </div>
         </template>
 
@@ -265,13 +265,14 @@ function removeFromBlacklist() {
                 :class="`h-16 w-16 shrink-0 rounded-full${stream ? ' ring-3 ring-live ring-offset-3 ring-offset-surface' : ''}`"
             />
 
-            <div class="min-w-0 flex-1 basis-64">
-                <p v-if="stream" class="type-section break-words">{{ stream.title }}</p>
+            <div class="flex min-w-0 flex-1 basis-64 flex-col">
                 <div class="flex flex-wrap items-center gap-2">
                     <h1 :class="stream ? 'type-title' : 'type-section'">{{ channel.display_name }}</h1>
                     <span v-if="stream" class="badge bg-live text-on-live">Live</span>
                     <span v-if="stream?.is_mature" class="badge bg-error-container text-on-error-container">Mature</span>
                 </div>
+                <!-- Seen first, but read after the main heading. -->
+                <p v-if="stream" class="order-first type-section break-words">{{ stream.title }}</p>
                 <div v-if="stream" class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <Link v-if="stream.category" :href="categoryUrl(stream.category.name)" class="mr-1 text-sm leading-6 font-medium text-primary hover:underline">{{ stream.category.name }}</Link>
                     <span v-for="tag in stream.tags" :key="tag" class="tag">{{ tag }}</span>
@@ -287,7 +288,7 @@ function removeFromBlacklist() {
                     </a>
                 </div>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-surface-variant">
-                    <span v-if="stream" class="inline-flex items-center gap-1 font-semibold text-error"><Eye class="h-4 w-4" />{{ countLabel(stream.viewers, 'viewer') }}</span>
+                    <span v-if="stream" class="inline-flex items-center gap-1"><Eye class="h-4 w-4" />{{ countLabel(stream.viewers, 'viewer') }}</span>
                     <PlayerTooltip v-if="stream" v-slot="{ describedby }" :text="startedLabel" :disabled="!startedLabel">
                         <span
                             data-uptime
@@ -317,7 +318,7 @@ function removeFromBlacklist() {
 
         <template v-if="tab === 'home'">
             <section v-for="row in homeRows" :key="row.key" :aria-labelledby="`home-${row.key}`" class="space-y-3">
-                <div class="flex items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-x-3">
                     <h2 :id="`home-${row.key}`" class="type-section">{{ row.title }}</h2>
                     <Link :href="tabHref(row.key)" preserve-state preserve-scroll class="btn btn-text">View all</Link>
                 </div>

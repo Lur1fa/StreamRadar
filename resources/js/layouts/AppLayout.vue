@@ -29,7 +29,7 @@ const narrow = computed(() => {
     return narrowPrefixes.some((p) => path === p || path.startsWith(p + '/'));
 });
 
-// These pages lay out their own edges: the player and chat sit flush, like on Twitch.
+// These pages lay out their own edges, for the player and chat.
 const flush = computed(() => ['/channel/', '/videos/', '/clip/'].some((p) => page.url.startsWith(p)));
 
 const navRoom = ref<HTMLElement | null>(null);

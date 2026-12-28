@@ -95,8 +95,8 @@ function retry() {
 
             <div class="min-w-0 flex-1 basis-64">
                 <h1 class="type-section break-words">{{ clip.title }}</h1>
-                <Link :href="channelUrl(clip.broadcaster.login)" class="block w-fit max-w-full type-title break-words hover:underline">{{ clip.broadcaster.display_name }}</Link>
-                <Link v-if="clip.category" :href="categoryUrl(clip.category)" class="mt-2 inline-block text-sm font-medium text-primary hover:underline">{{ clip.category }}</Link>
+                <Link :href="channelUrl(clip.broadcaster.login)" class="block w-fit max-w-full type-title leading-6 break-words hover:underline">{{ clip.broadcaster.display_name }}</Link>
+                <Link v-if="clip.category" :href="categoryUrl(clip.category)" class="mt-2 inline-block text-sm leading-6 font-medium text-primary hover:underline">{{ clip.category }}</Link>
             </div>
 
             <div class="flex flex-col items-start @min-[41rem]:items-end gap-2">

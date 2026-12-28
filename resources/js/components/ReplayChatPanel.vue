@@ -279,7 +279,7 @@ onBeforeUnmount(() => {
             <template #actions><slot name="actions" /></template>
         </ChatHeader>
 
-        <div v-if="unavailable" role="status" class="bg-tertiary-container px-4 py-1.5 text-xs text-on-tertiary-container">Chat replay unavailable</div>
+        <div v-if="unavailable" role="status" class="bg-tertiary-container px-3 roomy:px-4 py-1.5 text-xs text-on-tertiary-container">Chat replay unavailable</div>
 
         <div class="relative flex-1 min-h-0">
             <div ref="scroller" v-bind="lookAttrs" role="log" aria-live="off" aria-label="Chat messages" data-replay-scroller class="h-full overflow-y-auto py-1 roomy:px-2" @scroll.passive="onScroll" @wheel.passive="onWheel" @keydown="onNameKeydown">

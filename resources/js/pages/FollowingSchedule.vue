@@ -36,9 +36,11 @@ function retry() {
             to get started.
         </EmptyState>
 
-        <div v-else-if="schedule === undefined" role="status" class="rows">
+        <div v-else-if="schedule === undefined" role="status">
             <span class="sr-only">Loading the schedule</span>
-            <div v-for="i in 6" :key="i" class="h-16 animate-pulse bg-surface-container-highest" aria-hidden="true"></div>
+            <div class="rows" aria-hidden="true">
+                <div v-for="i in 6" :key="i" class="h-16 animate-pulse bg-surface-container-highest"></div>
+            </div>
         </div>
 
         <UnavailableNotice v-else-if="schedule === null" @retry="retry" />

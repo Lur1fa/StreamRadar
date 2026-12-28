@@ -51,7 +51,7 @@ const collapseChat = () => setCollapsed(true);
         :class="[
             'grid grid-cols-1',
             showChat() ? 'beside:grid-cols-[minmax(0,1fr)_clamp(15rem,33.4vw,340px)]' : '',
-            roomy() ? 'roomy:grid-cols-[minmax(0,1fr)_316px] roomy:gap-x-2 roomy:px-2' : '',
+            roomy() ? 'roomy:grid-cols-[minmax(0,1fr)_clamp(15rem-24px,33.4vw-24px,316px)] roomy:gap-x-[8px] roomy:px-[8px]' : '',
             theatre ? 'h-dvh bg-black grid-rows-[auto_minmax(0,1fr)] beside:grid-rows-[minmax(0,1fr)]' : 'beside:grid-rows-[auto_1fr]',
         ]"
     >
@@ -73,7 +73,7 @@ const collapseChat = () => setCollapsed(true);
         </section>
 
         <aside v-if="showChat()" data-chat-slot :class="['beside:col-start-2 beside:row-start-1', theatre ? 'min-h-0' : 'beside:row-span-2']">
-            <div :class="['relative border-outline-variant beside:border-l', theatre ? 'h-full' : 'h-[420px] beside:sticky beside:top-14 beside:h-[calc(100dvh-3.5rem)]', roomy() && 'roomy:h-[calc(100dvh-4rem)] roomy:overflow-hidden roomy:rounded-3xl roomy:border-l-0']">
+            <div :class="['relative border-outline-variant beside:border-l', theatre ? 'h-full' : 'h-[420px] beside:sticky beside:top-14 beside:h-[calc(100dvh-3.5rem)]', roomy() && 'roomy:h-[calc(100dvh-3.5rem-8px)] roomy:overflow-hidden roomy:rounded-3xl roomy:border-l-0 roomy:forced-colors:border']">
                 <slot name="chat" :collapse="collapseChat" />
             </div>
         </aside>
@@ -86,7 +86,7 @@ const collapseChat = () => setCollapsed(true);
         </div>
 
         <!-- A container: beside the chat, what is in it has much less room than the window. -->
-        <div v-show="!theatre" class="@container min-w-0 px-4 sm:px-6 py-4 space-y-4 beside:col-start-1 beside:row-start-2">
+        <div v-show="!theatre" :class="['@container min-w-0 px-4 sm:px-6 py-4 space-y-4 beside:col-start-1 beside:row-start-2', roomy() && 'roomy:px-4']">
             <slot />
         </div>
     </div>

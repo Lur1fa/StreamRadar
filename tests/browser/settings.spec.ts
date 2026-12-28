@@ -247,3 +247,25 @@ test('the form of a destination keeps the focus on a phone, and gives it to a re
     await dialog.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(dialog.locator('[aria-invalid=true]').first()).toBeFocused();
 });
+
+test('the keys of an open list of a select stay in the list', async ({ page }) => {
+    await page.goto('/settings#section-notifications');
+    await page.getByRole('button', { name: 'Add destination' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Type').focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel('Type')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+
+    await menu(page).getByText('Filters', { exact: true }).click();
+    const language = page.locator('#setting-languages');
+    await language.focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(language).not.toHaveValue('');
+    await expect(language).toBeFocused();
+});

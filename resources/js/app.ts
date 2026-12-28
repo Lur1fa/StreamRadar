@@ -36,6 +36,11 @@ window.addEventListener('focusin', (e) => {
     if ((e.target as Element).matches(':focus-visible')) bringTooltipsBack();
 });
 
+// The open list of a select is part of the page in some browsers, and its keys are for the list alone: Enter chooses, Escape closes it.
+window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLOptionElement) e.stopPropagation();
+}, true);
+
 createInertiaApp({
     title: (title) => title ? `${title} — StreamRadar` : 'StreamRadar',
     resolve: (name) =>

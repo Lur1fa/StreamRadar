@@ -461,6 +461,20 @@ summary {
     :is([role='menu'], [role='dialog']) {
         border: 1px solid;
     }
+    @supports (appearance: base-select) {
+        select::picker(select) {
+            border: 1px solid !important;
+        }
+        select::picker-icon {
+            forced-color-adjust: none;
+            background: CanvasText !important;
+        }
+        select option:checked {
+            forced-color-adjust: none;
+            background-color: Highlight !important;
+            color: HighlightText !important;
+        }
+    }
     /* The controls lie on the picture, in white on black already. */
     [data-player-container] {
         forced-color-adjust: none;

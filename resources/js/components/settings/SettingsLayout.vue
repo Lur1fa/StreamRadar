@@ -32,13 +32,19 @@ function afterVisit() {
 
 // Below lg the menu is a row that can be swiped. Not scrollIntoView: that could also move the page.
 const menu = ref<HTMLElement | null>(null);
-async function showEntry() {
-    await nextTick();
+function show(entry: HTMLElement | null | undefined) {
     const row = menu.value;
-    const entry = row?.querySelector<HTMLElement>('[aria-current]');
     if (row && entry) row.scrollTo({ left: entry.offsetLeft - (row.clientWidth - entry.offsetWidth) / 2, behavior: scrollBehavior() });
 }
+async function showEntry() {
+    await nextTick();
+    show(menu.value?.querySelector<HTMLElement>('[aria-current]'));
+}
 watch(currentSection, showEntry);
+/** Only for the keyboard: under a finger the row must not move before the tap ends. */
+function showFocused({ target }: FocusEvent) {
+    if ((target as HTMLElement).matches(':focus-visible')) show(target as HTMLElement);
+}
 
 let stopWatching = () => {};
 onMounted(() => {
@@ -56,7 +62,7 @@ onBeforeUnmount(() => {
     <TabRow v-if="isAdmin" label="Settings" :tabs="tabs" class="mb-4 lg:mb-6" />
 
     <div class="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
-        <nav ref="menu" data-sections aria-label="Sections" class="sticky top-16 z-20 -mx-4 mb-4 flex gap-1 overflow-x-auto bg-surface px-4 py-2 scrollbar-hide short:static lg:top-20 lg:mx-0 lg:mb-0 lg:flex-col lg:self-start lg:p-0">
+        <nav ref="menu" data-sections aria-label="Sections" class="sticky top-16 z-20 -mx-4 mb-4 flex gap-1 overflow-x-auto bg-surface px-4 py-2 scrollbar-hide short:static lg:top-20 lg:mx-0 lg:mb-0 lg:flex-col lg:self-start lg:p-0" @focusin="showFocused">
             <button
                 v-for="s in sections"
                 :key="s.id"

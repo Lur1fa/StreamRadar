@@ -69,6 +69,10 @@ test('the section menu on a phone keeps the current section in view', async ({ p
         await expect(entry).toHaveAttribute('aria-current', 'true');
         await expect(entry).toBeInViewport({ ratio: 1 });
     }
+    for (let i = 0; i < 5; i++) {
+        await page.keyboard.press('Tab');
+        await expect(page.locator(':focus')).toBeInViewport({ ratio: 1 });
+    }
 });
 
 /** The server refuses what is saved, with these errors. */

@@ -9,6 +9,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import FollowButton from '@/components/FollowButton.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import StreamFilterBar from '@/components/StreamFilterBar.vue';
+import ChoiceChips from '@/components/ChoiceChips.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import { useDensity } from '@/composables/useDensity';
@@ -253,11 +254,7 @@ function retry() {
             Twitch details aren't available right now. Your matches come from the radar's last sync.
         </p>
 
-        <div v-if="tab === 'clips'" class="flex flex-wrap items-center gap-2">
-            <select :value="clipFilters?.period ?? 'week'" aria-label="Clip period" class="field" @change="setPeriod(($event.target as HTMLSelectElement).value)">
-                <option v-for="o in clipPeriods" :key="o.value" :value="o.value">{{ o.label }}</option>
-            </select>
-        </div>
+        <ChoiceChips v-if="tab === 'clips'" label="Clip period" :model-value="clipFilters?.period ?? 'week'" :options="clipPeriods" @update:model-value="setPeriod" />
 
         <StreamFilterBar
             v-else-if="!inMatches"

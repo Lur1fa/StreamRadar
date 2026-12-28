@@ -2,6 +2,7 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Users } from '@/icons';
 import PageHeader from '@/components/PageHeader.vue';
+import ChoiceChips from '@/components/ChoiceChips.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';
@@ -50,24 +51,16 @@ function retry() {
 
         <EmptyState v-if="!hasChannels" :icon="Users" title="You don't follow any channels yet">
             Videos from the channels you follow show up here.
-            <Link href="/following/channels" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Follow a channel</Link>
+            <Link href="/following/channels" class="font-medium text-primary hover:underline">Follow a channel</Link>
             to get started.
         </EmptyState>
 
         <template v-else>
-            <select
-                :value="type"
-                aria-label="Video type"
-                class="field"
-                @change="setType(($event.target as HTMLSelectElement).value)"
-            >
-                <option value="all">All videos</option>
-                <option v-for="o in videoTypes" :key="o.value" :value="o.value">{{ o.label }}</option>
-            </select>
+            <ChoiceChips label="Video type" :model-value="type" :options="[{ value: 'all', label: 'All videos' }, ...videoTypes]" @update:model-value="setType" />
 
             <div v-if="videos === undefined" role="status" class="grid grid-cards gap-x-4 gap-y-6">
                 <span class="sr-only">Loading videos</span>
-                <div v-for="i in 8" :key="i" class="aspect-video rounded-lg bg-gray-200 dark:bg-zinc-800 animate-pulse" aria-hidden="true"></div>
+                <div v-for="i in 8" :key="i" class="aspect-video animate-pulse rounded-[1.25rem] bg-surface-container-highest" aria-hidden="true"></div>
             </div>
 
             <UnavailableNotice v-else-if="videos === null" @retry="retry" />

@@ -135,7 +135,6 @@ const sections = [
     { id: 'backup', label: 'Backup', icon: Download },
 ];
 
-const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
 </script>
 
 <template>
@@ -172,7 +171,7 @@ const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
                     <div class="space-y-4 mt-3">
                         <p class="text-xs text-on-surface-variant">Only change these if Twitch rotates its public values and the connection test fails. Empty means the built-in default. Test connection tries what you type here before you save it.</p>
                         <div>
-                            <label for="setting-twitch-gql-client-id" :class="label">Client ID</label>
+                            <label for="setting-twitch-gql-client-id" class="field-label">Client ID</label>
                             <div class="flex flex-wrap gap-2 sm:flex-nowrap">
                                 <input id="setting-twitch-gql-client-id" aria-describedby="setting-twitch-gql-client-id-error" v-model="form.twitch_gql_client_id" :data-field="'twitch_gql_client_id'" :aria-invalid="!!form.errors.twitch_gql_client_id" type="text" :placeholder="twitchDefaults.client_id"
                                     class="field w-full" />
@@ -181,7 +180,7 @@ const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
                             <FieldError id="setting-twitch-gql-client-id-error" :message="form.errors.twitch_gql_client_id" />
                         </div>
                         <div>
-                            <label for="setting-twitch-playback-hash" :class="label">Playback hash</label>
+                            <label for="setting-twitch-playback-hash" class="field-label">Playback hash</label>
                             <div class="flex flex-wrap gap-2 sm:flex-nowrap">
                                 <input id="setting-twitch-playback-hash" aria-describedby="setting-twitch-playback-hash-error" v-model="form.twitch_playback_hash" :data-field="'twitch_playback_hash'" :aria-invalid="!!form.errors.twitch_playback_hash" type="text" :placeholder="twitchDefaults.playback_hash"
                                     class="field w-full" />
@@ -190,7 +189,7 @@ const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
                             <FieldError id="setting-twitch-playback-hash-error" :message="form.errors.twitch_playback_hash" />
                         </div>
                         <div>
-                            <label for="setting-twitch-player-types" :class="label">Player types (ad avoidance)</label>
+                            <label for="setting-twitch-player-types" class="field-label">Player types (ad avoidance)</label>
                             <div class="flex flex-wrap gap-2 sm:flex-nowrap">
                                 <input id="setting-twitch-player-types" aria-describedby="setting-twitch-player-types-error" v-model="form.twitch_player_types" :data-field="'twitch_player_types'" :aria-invalid="!!form.errors.twitch_player_types" type="text" :placeholder="twitchDefaults.player_types"
                                     class="field w-full" />
@@ -225,19 +224,19 @@ const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
         <SettingsSection id="mail" label="Mail server" description="Every account's e-mail destinations are sent through this SMTP server. Save, then use the test button of an e-mail destination to try it.">
             <div class="card grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5">
                 <div>
-                    <label for="setting-smtp-host" :class="label">SMTP host</label>
+                    <label for="setting-smtp-host" class="field-label">SMTP host</label>
                     <input id="setting-smtp-host" aria-describedby="setting-smtp-host-error" v-model="form.smtp_host" :data-field="'smtp_host'" :aria-invalid="!!form.errors.smtp_host" type="text" placeholder="smtp.example.com"
                         class="field w-full" />
                     <FieldError id="setting-smtp-host-error" :message="form.errors.smtp_host" />
                 </div>
                 <div>
-                    <label for="setting-smtp-port" :class="label">SMTP port</label>
+                    <label for="setting-smtp-port" class="field-label">SMTP port</label>
                     <input id="setting-smtp-port" aria-describedby="setting-smtp-port-error" v-model="form.smtp_port" :data-field="'smtp_port'" :aria-invalid="!!form.errors.smtp_port" type="text" placeholder="587"
                         class="field w-full" />
                     <FieldError id="setting-smtp-port-error" :message="form.errors.smtp_port" />
                 </div>
                 <div>
-                    <label for="setting-smtp-encryption" :class="label">Encryption</label>
+                    <label for="setting-smtp-encryption" class="field-label">Encryption</label>
                     <select id="setting-smtp-encryption" aria-describedby="setting-smtp-encryption-error" v-model="form.smtp_encryption"
                         class="field w-full">
                         <option value="tls">STARTTLS (usually port 587)</option>
@@ -247,26 +246,26 @@ const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
                     <FieldError id="setting-smtp-encryption-error" :message="form.errors.smtp_encryption" />
                 </div>
                 <div>
-                    <label for="setting-smtp-username" :class="label">SMTP username</label>
+                    <label for="setting-smtp-username" class="field-label">SMTP username</label>
                     <input id="setting-smtp-username" aria-describedby="setting-smtp-username-error" v-model="form.smtp_username" :data-field="'smtp_username'" :aria-invalid="!!form.errors.smtp_username" type="text"
                         class="field w-full" />
                     <FieldError id="setting-smtp-username-error" :message="form.errors.smtp_username" />
                 </div>
                 <div>
-                    <label for="setting-smtp-password" :class="label">SMTP password</label>
+                    <label for="setting-smtp-password" class="field-label">SMTP password</label>
                     <input id="setting-smtp-password" aria-describedby="setting-smtp-password-error" v-model="form.smtp_password" :data-field="'smtp_password'" :aria-invalid="!!form.errors.smtp_password" type="password" autocomplete="new-password" :placeholder="secretSet('smtp_password') ? 'Leave empty to keep the stored password' : ''"
                         class="field w-full" />
                     <FieldError id="setting-smtp-password-error" :message="form.errors.smtp_password" />
                     <SecretHint :stored="secretSet('smtp_password')" :removing="form.clear_secrets.includes('smtp_password')" :mask="secretMask('smtp_password')" @remove="clearSecret('smtp_password')" @undo="undoClear('smtp_password')" />
                 </div>
                 <div>
-                    <label for="setting-mail-from-address" :class="label">From address</label>
+                    <label for="setting-mail-from-address" class="field-label">From address</label>
                     <input id="setting-mail-from-address" aria-describedby="setting-mail-from-address-error" v-model="form.mail_from_address" :data-field="'mail_from_address'" :aria-invalid="!!form.errors.mail_from_address" type="email" placeholder="noreply@example.com"
                         class="field w-full" />
                     <FieldError id="setting-mail-from-address-error" :message="form.errors.mail_from_address" />
                 </div>
                 <div>
-                    <label for="setting-mail-from-name" :class="label">From name</label>
+                    <label for="setting-mail-from-name" class="field-label">From name</label>
                     <input id="setting-mail-from-name" aria-describedby="setting-mail-from-name-error" v-model="form.mail_from_name" :data-field="'mail_from_name'" :aria-invalid="!!form.errors.mail_from_name" type="text" placeholder="StreamRadar"
                         class="field w-full" />
                     <FieldError id="setting-mail-from-name-error" :message="form.errors.mail_from_name" />

@@ -215,6 +215,16 @@
     font-weight: 500;
 }
 
+/* The name above a field. */
+@utility field-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    color: var(--md-on-surface-variant);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+}
+
 /* Text fields and selects. The outline comes from the base layer in app.css. */
 @utility field {
     min-height: 2.5rem;

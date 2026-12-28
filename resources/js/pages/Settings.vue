@@ -197,7 +197,6 @@ const sections = [
 
 onMounted(loadSyncStatus);
 
-const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
 const rowClass = 'flex min-h-16 min-w-0 flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-5';
 </script>
 
@@ -256,20 +255,20 @@ const rowClass = 'flex min-h-16 min-w-0 flex-wrap items-center gap-x-6 gap-y-2 p
             <div class="card space-y-4 p-4 sm:p-5">
                 <div class="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-4">
                     <div>
-                        <label for="setting-global-min-viewers" :class="label">Min viewers</label>
+                        <label for="setting-global-min-viewers" class="field-label">Min viewers</label>
                         <input id="setting-global-min-viewers" aria-describedby="setting-global-min-viewers-error" v-model="form.global_min_viewers" :data-field="'global_min_viewers'" :aria-invalid="!!form.errors.global_min_viewers" type="number" min="0"
                             class="field w-full" />
                         <FieldError id="setting-global-min-viewers-error" :message="form.errors.global_min_viewers" />
                     </div>
                     <div>
-                        <label for="setting-global-min-avg-viewers" :class="label">Min average viewers <span class="text-xs">TwitchTracker</span></label>
+                        <label for="setting-global-min-avg-viewers" class="field-label">Min average viewers <span class="text-xs">TwitchTracker</span></label>
                         <input id="setting-global-min-avg-viewers" aria-describedby="setting-global-min-avg-viewers-error" v-model="form.global_min_avg_viewers" :data-field="'global_min_avg_viewers'" :aria-invalid="!!form.errors.global_min_avg_viewers" type="number" min="0"
                             class="field w-full" />
                         <FieldError id="setting-global-min-avg-viewers-error" :message="form.errors.global_min_avg_viewers" />
                     </div>
                 </div>
                 <div>
-                    <label for="setting-languages" :class="label">Languages</label>
+                    <label for="setting-languages" class="field-label">Languages</label>
                     <div class="flex flex-wrap gap-1 mb-2" v-if="form.global_languages.length">
                         <span v-for="l in form.global_languages" :key="l" class="chip chip-on pr-1">
                             {{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" @click="removeLang(l)" :class="chipButton"><X class="h-4 w-4" aria-hidden="true" /></button>
@@ -283,7 +282,7 @@ const rowClass = 'flex min-h-16 min-w-0 flex-wrap items-center gap-x-6 gap-y-2 p
                     <FieldError id="setting-languages-error" :message="errorFor(form.errors, 'global_languages')" />
                 </div>
                 <div>
-                    <label for="setting-keywords" :class="label">Keywords</label>
+                    <label for="setting-keywords" class="field-label">Keywords</label>
                     <KeywordField :key="`keywords-${discarded}`" ref="keywordField" id="setting-keywords" data-field="global_keywords" v-model="form.global_keywords" v-model:draft="kwInput" :error="errorFor(form.errors, 'global_keywords')" />
                 </div>
             </div>

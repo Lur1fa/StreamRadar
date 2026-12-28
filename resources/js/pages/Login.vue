@@ -30,7 +30,6 @@ function submit() {
     });
 }
 
-const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
 </script>
 
 <template>
@@ -66,12 +65,12 @@ const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
                 <form v-if="localLogin" @submit.prevent="submit" class="space-y-4">
                     <FieldError id="login-error" large class="justify-center" :message="errors.email" />
                     <div>
-                        <label for="login-email" :class="label">E-mail</label>
+                        <label for="login-email" class="field-label">E-mail</label>
                         <input id="login-email" :aria-invalid="!!errors.email" aria-describedby="login-error" v-model="form.email" autocomplete="username" type="email" autofocus required
                             class="field w-full" />
                     </div>
                     <div>
-                        <label for="login-password" :class="label">Password</label>
+                        <label for="login-password" class="field-label">Password</label>
                         <input id="login-password" ref="passwordInput" :aria-invalid="!!errors.email" aria-describedby="login-error" v-model="form.password" type="password" autocomplete="current-password" required
                             class="field w-full" />
                     </div>

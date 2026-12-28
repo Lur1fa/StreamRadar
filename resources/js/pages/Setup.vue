@@ -23,7 +23,6 @@ function submit() {
     });
 }
 
-const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
 </script>
 
 <template>
@@ -42,19 +41,19 @@ const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
                 </div>
 
                 <div>
-                    <label for="setup-token" :class="label">Setup token</label>
+                    <label for="setup-token" class="field-label">Setup token</label>
                     <input id="setup-token" :aria-invalid="!!errors.setup_token" aria-describedby="setup-setup-token-error" v-model="form.setup_token" type="password" autocomplete="one-time-code" required
                         class="field w-full font-mono" />
                     <FieldError id="setup-setup-token-error" :message="errors.setup_token" />
                 </div>
                 <div>
-                    <label for="setup-name" :class="label">Your name</label>
+                    <label for="setup-name" class="field-label">Your name</label>
                     <input id="setup-name" :aria-invalid="!!errors.name" aria-describedby="setup-name-error" v-model="form.name" type="text" autocomplete="name" required
                         class="field w-full" />
                     <FieldError id="setup-name-error" :message="errors.name" />
                 </div>
                 <div>
-                    <label for="setup-email" :class="label">E-mail (used to sign in)</label>
+                    <label for="setup-email" class="field-label">E-mail (used to sign in)</label>
                     <input id="setup-email" :aria-invalid="!!errors.email" aria-describedby="setup-email-error" v-model="form.email" type="email" autocomplete="username" required
                         class="field w-full" />
                     <FieldError id="setup-email-error" :message="errors.email" />
@@ -62,12 +61,12 @@ const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
                 <p class="text-sm text-on-surface-variant">The password needs at least {{ passwordMinLength }} characters.</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="setup-password" :class="label">Password</label>
+                        <label for="setup-password" class="field-label">Password</label>
                         <input id="setup-password" :aria-invalid="!!errors.password" aria-describedby="setup-password-error" v-model="form.password" type="password" autocomplete="new-password" required
                             class="field w-full" />
                     </div>
                     <div>
-                        <label for="setup-password-confirmation" :class="label">Confirm password</label>
+                        <label for="setup-password-confirmation" class="field-label">Confirm password</label>
                         <input id="setup-password-confirmation" v-model="form.password_confirmation" type="password" autocomplete="new-password" required
                             class="field w-full" />
                     </div>

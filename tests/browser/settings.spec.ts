@@ -117,7 +117,7 @@ test('a refused list of chat rules is shown', async ({ page }) => {
     await page.goto('/settings#section-player');
     await page.locator('#player-miniplayer').click();
     await page.getByRole('button', { name: 'Save settings' }).click();
-    await expect(page.getByRole('textbox', { name: 'New hide rules entry' })).toBeFocused();
+    await expect(page.getByRole('textbox', { name: 'Word or phrase, new in Hide rules' })).toBeFocused();
     await expect(page.locator('#section-chat').getByText('Use at most 100 entries.')).toBeInViewport({ ratio: 1 });
 });
 

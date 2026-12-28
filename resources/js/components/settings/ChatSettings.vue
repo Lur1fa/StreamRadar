@@ -4,6 +4,7 @@ import SettingRow from '@/components/settings/SettingRow.vue';
 import SettingsGroup from '@/components/settings/SettingsGroup.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import ColorField from '@/components/settings/ColorField.vue';
+import TextField from '@/components/TextField.vue';
 import RuleList from '@/components/settings/RuleList.vue';
 import { filled } from '@/utils/slider';
 import type { ChatPrefs } from '@/types';
@@ -213,7 +214,7 @@ const valueClass = 'w-20 whitespace-nowrap text-right text-sm tabular-nums text-
                 field="pattern"
                 toggle
                 label="Hide rules"
-                placeholder="Word or phrase"
+                entry-label="Word or phrase"
                 :errors="errors"
                 path="chat.phrase_rules"
                 @unsaved="typed['chat.phrase_rules'] = $event"
@@ -240,7 +241,7 @@ const valueClass = 'w-20 whitespace-nowrap text-right text-sm tabular-nums text-
                 field="pattern"
                 color
                 label="Phrases"
-                placeholder="Word or phrase"
+                entry-label="Word or phrase"
                 :errors="errors"
                 path="chat.highlight_phrases"
                 @unsaved="typed['chat.highlight_phrases'] = $event"
@@ -251,19 +252,24 @@ const valueClass = 'w-20 whitespace-nowrap text-right text-sm tabular-nums text-
                 field="badge"
                 color
                 label="Badges"
-                placeholder="set/version"
                 :errors="errors"
                 path="chat.highlight_badges"
                 @update:model-value="set('highlight_badges', $event as ChatPrefs['highlight_badges'])"
             >
                 <template #add="{ add }">
-                    <select v-model="pickedBadge" :class="selectClass" :disabled="!knownBadges.length" aria-label="Badge to highlight">
-                        <option value="" disabled>{{ knownBadges.length ? 'Pick a badge' : 'Open a chat to pick its badges' }}</option>
-                        <option v-for="[key] in knownBadges" :key="key" :value="key">{{ key }}</option>
-                    </select>
-                    <button type="button" class="btn btn-tonal" :disabled="!pickedBadge" @click="add(pickedBadge); pickedBadge = ''">Add badge</button>
-                    <input v-model="manualBadge" type="text" placeholder="set/version" aria-label="Badge, typed as set/version" :class="[selectClass, 'w-32']" @keydown.enter.prevent="add(manualBadge); manualBadge = ''" />
-                    <button type="button" class="btn btn-tonal" @click="add(manualBadge); manualBadge = ''">Add manually</button>
+                    <div class="flex max-w-full flex-col gap-3 sm:items-end">
+                        <div class="flex max-w-full items-center gap-2">
+                            <TextField as="select" v-model="pickedBadge" label="Badge to highlight" class="w-56 min-w-0" :disabled="!knownBadges.length">
+                                <option value="" disabled>{{ knownBadges.length ? 'Pick a badge' : 'Open a chat first' }}</option>
+                                <option v-for="[key] in knownBadges" :key="key" :value="key">{{ key }}</option>
+                            </TextField>
+                            <button type="button" class="btn btn-tonal" :disabled="!pickedBadge" @click="add(pickedBadge); pickedBadge = ''">Add badge</button>
+                        </div>
+                        <div class="flex max-w-full items-center gap-2">
+                            <TextField v-model="manualBadge" label="Badge as set/version" placeholder="subscriber/12" class="w-56 min-w-0" @keydown.enter.prevent="add(manualBadge); manualBadge = ''" />
+                            <button type="button" class="btn btn-tonal" @click="add(manualBadge); manualBadge = ''">Add manually</button>
+                        </div>
+                    </div>
                 </template>
             </RuleList>
             <RuleList
@@ -271,7 +277,7 @@ const valueClass = 'w-20 whitespace-nowrap text-right text-sm tabular-nums text-
                 field="login"
                 color
                 label="Users"
-                placeholder="login"
+                entry-label="Login"
                 :errors="errors"
                 path="chat.highlight_users"
                 @unsaved="typed['chat.highlight_users'] = $event"

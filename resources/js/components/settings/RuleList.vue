@@ -2,6 +2,7 @@
 import { ref, useId, watch } from 'vue';
 import { Plus, Trash2 } from '@/icons';
 import FieldError from '@/components/FieldError.vue';
+import TextField from '@/components/TextField.vue';
 import ColorField from '@/components/settings/ColorField.vue';
 import { errorFor } from '@/utils/errors';
 import { ruleError } from '@/utils/chatRules';
@@ -21,7 +22,8 @@ const props = defineProps<{
     /** Entries have a color. */
     color?: boolean;
     label: string;
-    placeholder: string;
+    /** Names the field for a new entry. */
+    entryLabel?: string;
     /** Server errors, keyed like `chat.phrase_rules.0.pattern`. */
     errors: Record<string, string>;
     path: string;
@@ -94,7 +96,7 @@ const checkClass = 'inline-flex min-h-8 cursor-pointer items-center gap-2 text-s
         <div class="flex flex-wrap items-center gap-2">
             <span class="basis-full type-title sm:flex-1 sm:basis-0">{{ label }}</span>
             <slot name="add" :add="add">
-                <input v-model="draft" :aria-invalid="!!invalid" :aria-describedby="`${uid}-list`" type="text" :placeholder="placeholder" :aria-label="`New ${label.toLowerCase()} entry`" :class="[inputClass, 'w-48 max-w-full flex-1 sm:flex-none']" @keydown.enter.prevent="add()" />
+                <TextField v-model="draft" :label="entryLabel ?? ''" :aria-label="`${entryLabel}, new in ${label}`" :aria-invalid="!!invalid" :aria-describedby="`${uid}-list`" class="w-56 max-w-full flex-1 sm:flex-none" @keydown.enter.prevent="add()" />
                 <button type="button" class="btn btn-tonal" @click="add()">
                     <Plus class="h-5 w-5" />Add
                 </button>

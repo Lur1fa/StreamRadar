@@ -284,6 +284,31 @@ test('the player has the chosen color and larger buttons where there is room', a
     expect(await page.getByRole('button', { name: 'Fullscreen' }).boundingBox()).toMatchObject({ width: 40, height: 40 });
 });
 
+for (const width of [360, 940]) {
+    test(`the time can be read over a white picture in a player of ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width: 1000, height: 700 });
+        await new FakeRecording().serve(page);
+        await page.goto(`/?video=0&width=${width}`);
+        await expectPlaying(page);
+        await page.getByRole('button', { name: 'Fullscreen' }).hover();
+        await page.addStyleTag({ content: 'video { visibility: hidden } [data-player-container] { background: #fff !important }' });
+
+        await expect(page.locator('[data-controls]')).toHaveCSS('opacity', '1');
+        // Without the text, the picture shows what is behind it.
+        const time = page.locator('[data-controls] .tabular-nums > span').first();
+        await time.evaluate((el) => { (el as HTMLElement).style.color = 'transparent'; });
+        const brightest = await page.evaluate(async (png) => {
+            const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+            const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+            canvas.drawImage(image, 0, 0);
+            const { data } = canvas.getImageData(0, 0, image.width, image.height);
+            return Math.max(...data.filter((_, i) => i % 4 === 0));
+        }, (await time.screenshot()).toString('base64'));
+        // Gray, so one channel tells it. 4.5:1 for the text's rgb(232, 223, 238).
+        expect(brightest).toBeLessThanOrEqual(100);
+    });
+}
+
 for (const [width, font] of [[400, 16], [360, 16], [320, 16], [412, 24]]) {
     test(`with captions, all buttons fit into a player ${width} px wide with ${font} px text`, async ({ page }) => {
         await new FakeRecording().serve(page);

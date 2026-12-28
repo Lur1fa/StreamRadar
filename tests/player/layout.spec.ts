@@ -64,6 +64,11 @@ for (const [width, height] of [[1280, 800], [1920, 1080]] as const) {
         const { y, height: tall } = await box(page, 'chat');
         expect(y + tall).toBe(height - 8);
 
+        // With a larger font in the browser too.
+        await page.evaluate(() => { document.documentElement.style.fontSize = '20px'; });
+        expect(await box(page, 'player')).toMatchObject({ x: 8, width: width - 340 });
+        await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+
         await page.getByRole('button', { name: 'Collapse chat' }).click();
         expect((await page.getByRole('region', { name: 'Player' }).boundingBox())).toMatchObject({ x: 0, width });
         await page.getByRole('button', { name: 'Show chat' }).click();

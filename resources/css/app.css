@@ -232,6 +232,7 @@ summary {
 }
 [data-chat-lines][data-separators] [data-chat-line] {
     border-bottom: 1px solid var(--chat-sep);
+    border-radius: 0;
 }
 [data-chat-lines] [data-chat-line][data-alt] {
     background-color: var(--chat-alt);

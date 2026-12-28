@@ -317,7 +317,7 @@ function removeFromBlacklist() {
 
         <template v-if="tab === 'home'">
             <section v-for="row in homeRows" :key="row.key" :aria-labelledby="`home-${row.key}`" class="space-y-3">
-                <div class="flex items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-x-3">
                     <h2 :id="`home-${row.key}`" class="type-section">{{ row.title }}</h2>
                     <Link :href="tabHref(row.key)" preserve-state preserve-scroll class="btn btn-text">View all</Link>
                 </div>

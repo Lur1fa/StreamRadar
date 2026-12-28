@@ -27,6 +27,6 @@ defineProps<{
                     ? 'border-purple-600 text-purple-700 dark:border-purple-400 dark:text-purple-300'
                     : 'border-transparent text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white',
             ]"
-        >{{ tab.label }}<span v-if="tab.count !== undefined" class="ml-1.5 text-xs opacity-80">{{ tab.count }}</span></Link>
+        >{{ tab.label }}<span v-if="tab.count !== undefined" class="ml-1.5 text-xs opacity-90">{{ tab.count }}</span></Link>
     </nav>
 </template>

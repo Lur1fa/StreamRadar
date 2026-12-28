@@ -30,7 +30,7 @@ const clickOptions: { value: ClickAction; label: string }[] = [
 ];
 
 const selectClass = 'px-2 py-1 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500';
-const rangeClass = 'w-36 accent-purple-500';
+const rangeClass = 'w-36';
 const valueClass = 'w-12 whitespace-nowrap text-right text-sm tabular-nums text-gray-600 dark:text-zinc-400';
 const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400';
 </script>

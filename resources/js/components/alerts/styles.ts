@@ -2,7 +2,7 @@
 export const fieldBg = 'bg-gray-100';
 export const field = `px-3 py-1.5 text-sm rounded-lg ${fieldBg} dark:bg-zinc-800 text-gray-900 dark:text-white placeholder:text-gray-600 dark:placeholder:text-zinc-400 outline-none focus:ring-2 focus:ring-purple-500`;
 export const select = `${field} font-medium`;
-export const checkbox = 'h-4 w-4 rounded accent-purple-600';
+export const checkbox = 'h-4 w-4 rounded';
 export const note = 'text-sm text-gray-600 dark:text-zinc-400';
 export const softButton = 'px-4 py-2 text-sm font-medium text-gray-600 dark:text-zinc-400 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors';
 export const primaryButton = 'px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors';

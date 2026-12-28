@@ -450,9 +450,9 @@ const tokenButton = 'inline-flex items-center gap-1 px-2 py-0.5 text-xs font-med
             <span v-if="isEmpty" aria-hidden="true" class="pointer-events-none absolute left-3 top-1 text-sm leading-7 text-gray-500 dark:text-zinc-400 truncate max-w-[80%]">{{ placeholder }}</span>
             <div v-if="compact" class="flex items-center gap-0.5 p-1 shrink-0">
                 <button type="button" @click="toggleAddMenu" :aria-expanded="menuOpen" aria-haspopup="menu" title="Add token"
-                    class="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-purple-600 hover:bg-white dark:hover:bg-zinc-700"><Plus class="w-3.5 h-3.5" /></button>
+                    class="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-white dark:hover:bg-zinc-700"><Plus class="w-3.5 h-3.5" /></button>
                 <button type="button" @click="showText = !showText" :aria-pressed="showText" :title="showText ? 'Hide text editor' : 'Edit as text'"
-                    :class="['p-1.5 rounded-md hover:bg-white dark:hover:bg-zinc-700', showText ? 'text-purple-600' : 'text-gray-500 dark:text-zinc-400 hover:text-purple-600']"><Braces class="w-3.5 h-3.5" /></button>
+                    :class="['p-1.5 rounded-md hover:bg-white dark:hover:bg-zinc-700', showText ? 'text-purple-600 dark:text-purple-400' : 'text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400']"><Braces class="w-3.5 h-3.5" /></button>
             </div>
         </div>
 
@@ -471,7 +471,7 @@ const tokenButton = 'inline-flex items-center gap-1 px-2 py-0.5 text-xs font-med
             class="absolute z-30 left-0 top-full mt-1 w-full max-w-sm max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-zinc-900 shadow-lg ring-1 ring-black/5 dark:ring-white/10 py-1">
             <div v-if="replacing" class="px-3 pt-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400">Replace “{{ replacingLabel }}” with</div>
             <button v-for="f in fieldList" :key="f.key" type="button" role="menuitem" @click="choose(f.key)"
-                class="w-full flex items-start gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-zinc-800 focus:bg-gray-50 dark:focus:bg-zinc-800 outline-none">
+                class="w-full flex items-start gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-zinc-800 focus:bg-gray-50 dark:focus:bg-zinc-800 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500">
                 <span class="flex-1 min-w-0">
                     <span class="block text-sm font-medium text-gray-900 dark:text-white">{{ f.label }}</span>
                     <span class="block text-xs text-gray-500 dark:text-zinc-400 truncate">{{ f.description }}<template v-if="f.sample">, e.g. {{ f.sample }}</template></span>
@@ -479,7 +479,7 @@ const tokenButton = 'inline-flex items-center gap-1 px-2 py-0.5 text-xs font-med
                 <Check v-if="used.has(f.key)" class="w-4 h-4 mt-0.5 shrink-0 text-purple-600 dark:text-purple-400" />
             </button>
             <button v-if="replacing" type="button" role="menuitem" @click="removeReplacing"
-                class="w-full flex items-center gap-2 px-3 py-2 mt-1 border-t border-gray-100 dark:border-zinc-800 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 focus:bg-red-50 dark:focus:bg-red-500/10 outline-none">
+                class="w-full flex items-center gap-2 px-3 py-2 mt-1 border-t border-gray-100 dark:border-zinc-800 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 focus:bg-red-50 dark:focus:bg-red-500/10 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500">
                 <Trash2 class="w-3.5 h-3.5" /> Remove token
             </button>
         </div>
@@ -488,10 +488,10 @@ const tokenButton = 'inline-flex items-center gap-1 px-2 py-0.5 text-xs font-med
         <div v-if="showText" class="mt-2 space-y-1">
             <textarea v-if="multiline" v-model="text" :rows="textRows" :aria-label="`${label} as text`" spellcheck="false"
                 @input="onText" @focus="textFocused = true" @blur="onTextBlur"
-                :class="['w-full px-3 py-2 font-mono text-sm rounded-lg text-gray-900 dark:text-white dark:bg-zinc-800 outline-none ring-2 ring-purple-200 dark:ring-purple-500/30 focus:ring-purple-500 resize-y', fieldBg]"></textarea>
+                :class="['w-full px-3 py-2 font-mono text-sm rounded-lg text-gray-900 dark:text-white dark:bg-zinc-800 outline-none focus:ring-2 focus:ring-purple-500 resize-y', fieldBg]"></textarea>
             <input v-else v-model="text" type="text" :aria-label="`${label} as text`" spellcheck="false"
                 @input="onText" @focus="textFocused = true" @blur="onTextBlur"
-                :class="['w-full px-3 py-1.5 font-mono text-sm rounded-lg text-gray-900 dark:text-white dark:bg-zinc-800 outline-none ring-2 ring-purple-200 dark:ring-purple-500/30 focus:ring-purple-500', fieldBg]" />
+                :class="['w-full px-3 py-1.5 font-mono text-sm rounded-lg text-gray-900 dark:text-white dark:bg-zinc-800 outline-none focus:ring-2 focus:ring-purple-500', fieldBg]" />
             <p v-if="unknown.length" class="text-[11px] text-amber-700 dark:text-amber-400">Not a token, sent as text: {{ unknown.join(', ') }}</p>
             <p v-else class="text-[11px] text-gray-500 dark:text-zinc-400">Write <code class="font-mono">{Token}</code> for a token, e.g. <code class="font-mono">{StreamerName}</code>.</p>
         </div>

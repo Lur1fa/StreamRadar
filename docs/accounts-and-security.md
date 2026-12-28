@@ -37,7 +37,7 @@ OIDC_CLIENT_SECRET=your-client-secret
 
 At the provider, use this redirect URI: `https://your-host/auth/oidc/callback`.
 
-**Who can sign in.** Only people who already have an account. Create it on the **Users** page with the e-mail address they have at the provider; the password can stay empty. With `OIDC_AUTO_PROVISION=true`, or the switch on the **Users** page, everyone your provider lets in gets a regular account on their first sign-in, so limit there who may use this client. Once an administrator has used the switch, it counts and the variable is ignored. Installations that used single sign-on before this was off by default keep it on.
+**Who can sign in.** Only people who already have an account. Create it on the **Users** page with the e-mail address they have at the provider; the password can stay empty. With `OIDC_AUTO_PROVISION=true`, or the checkbox on the **Users** page, everyone your provider lets in gets a regular account on their first sign-in, so limit there who may use this client. Once an administrator has used the switch, it counts and the variable is ignored. Installations that used single sign-on before this was off by default keep it on.
 
 The first account of an installation is an exception: it is created without this if the role mapping or `OIDC_FIRST_USER_ADMIN=true` makes it an administrator.
 

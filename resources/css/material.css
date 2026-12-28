@@ -422,14 +422,19 @@
     @supports (appearance: base-select) {
         &:is(select) {
             appearance: base-select;
-            display: inline-flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.5rem;
+            display: inline-block;
+            position: relative;
+            align-content: center;
+            overflow: hidden;
+            padding-inline-end: 2.5rem;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
         &:is(select)::picker-icon {
             content: '';
-            flex-shrink: 0;
+            position: absolute;
+            inset-inline-end: 0.75rem;
+            top: calc(50% - 0.625rem);
             width: 1.25rem;
             height: 1.25rem;
             background: currentColor;

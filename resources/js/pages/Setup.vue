@@ -41,7 +41,7 @@ function submit() {
                     </div>
                 </div>
 
-                <TextField id="setup-token" label="Setup token" v-model="form.setup_token" type="password" autocomplete="one-time-code" required class="font-mono" :error="errors.setup_token" />
+                <TextField id="setup-token" label="Setup token" v-model="form.setup_token" type="password" autocomplete="one-time-code" required :error="errors.setup_token" />
                 <TextField id="setup-name" label="Your name" v-model="form.name" autocomplete="name" required :error="errors.name" />
                 <TextField id="setup-email" label="E-mail (used to sign in)" v-model="form.email" type="email" autocomplete="username" required :error="errors.email" />
                 <p class="text-sm text-on-surface-variant">The password needs at least {{ passwordMinLength }} characters.</p>

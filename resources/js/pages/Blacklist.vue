@@ -38,7 +38,7 @@ watch(() => props.tab, () => {
 onMounted(() => setTimeout(focusInput, 100));
 
 const tabConfig = [
-    { key: 'channels', label: 'Channels', entry: 'Channel name or twitch.tv link', type: 'channel' },
+    { key: 'channels', label: 'Channels', entry: 'Channel or twitch.tv link', type: 'channel' },
     { key: 'keywords', label: 'Keywords', entry: 'Keyword to block', type: 'keyword' },
     { key: 'tags', label: 'Tags', entry: 'Tag to block', type: 'tag' },
 ];

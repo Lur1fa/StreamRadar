@@ -113,9 +113,9 @@ const firstSteps = [
         <!-- ==================== CHANNELS ==================== -->
         <template v-else>
             <form @submit.prevent="submitChannel">
-                <div class="flex gap-2">
+                <div class="flex flex-wrap gap-2">
                     <TextField
-                        label="Channel name or twitch.tv link"
+                        label="Channel or twitch.tv link"
                         id="follow-channel-login"
                         v-model="loginInput"
                         autocomplete="off"
@@ -123,7 +123,7 @@ const firstSteps = [
                         data-lpignore="true"
                         data-bwignore
                         data-form-type="other"
-                        class="min-w-0 max-w-sm flex-1"
+                        class="min-w-0 max-w-sm flex-1 basis-40"
                         :error="loginError"
                     />
                     <button

@@ -263,7 +263,7 @@ const rowClass = 'flex min-h-(--md-row) min-w-0 flex-wrap items-center gap-x-6 g
                     <TextField id="setting-global-min-avg-viewers" label="Min average viewers (TwitchTracker)" v-model="form.global_min_avg_viewers" data-field="global_min_avg_viewers" type="number" min="0" :error="form.errors.global_min_avg_viewers" />
                 </div>
                 <div>
-                    <div class="flex flex-wrap gap-1 mb-3" v-if="form.global_languages.length">
+                    <div class="chip-group mb-3" v-if="form.global_languages.length">
                         <span v-for="l in form.global_languages" :key="l" class="chip chip-value chip-on">
                             {{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" @click="removeLang(l)" :class="chipButton"><X class="h-4 w-4" aria-hidden="true" /></button>
                         </span>

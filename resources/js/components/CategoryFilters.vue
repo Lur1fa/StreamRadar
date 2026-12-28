@@ -141,7 +141,7 @@ const link = 'font-medium text-primary hover:underline';
             <TextField :id="`${uid}-minv`" label="Min viewers" v-model.number="editForm.min_viewers" autocomplete="off" type="number" min="0" placeholder="0" :error="err('min_viewers')" />
             <TextField :id="`${uid}-mina`" label="Min average (TwitchTracker)" v-model.number="editForm.min_avg_viewers" autocomplete="off" type="number" min="0" placeholder="0" :error="err('min_avg_viewers')" />
             <div>
-                <div v-if="editForm.languages.length" class="mb-3 flex flex-wrap gap-1.5">
+                <div v-if="editForm.languages.length" class="chip-group mb-3">
                     <span v-for="lang in editForm.languages" :key="lang" class="chip chip-value chip-on">{{ languageName(lang) }} <button type="button" :aria-label="`Remove ${languageName(lang)}`" :class="chipButton" @click="removeLang(lang)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
                 </div>
                 <div class="flex gap-2">
@@ -157,7 +157,7 @@ const link = 'font-medium text-primary hover:underline';
         </template>
 
         <div>
-            <div v-if="editForm.tags.length" class="mb-3 flex flex-wrap items-center gap-1.5">
+            <div v-if="editForm.tags.length" class="chip-group mb-3">
                 <span v-for="tag in editForm.tags" :key="tag" class="chip chip-value chip-on"><span class="min-w-0 break-words">{{ tag }}</span> <button type="button" :aria-label="`Remove ${tag}`" :class="chipButton" @click="removeTag(tag)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
             </div>
             <TextField label="Tags" v-model="tagInput" placeholder="Add with Enter" autocomplete="off" :error="err('tags')" @keydown.enter.prevent="addTag" />

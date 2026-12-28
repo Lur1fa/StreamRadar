@@ -115,7 +115,7 @@ watch(() => unsavedNew.value || unsavedEdit.value, (value) => emit('unsaved', va
             <TextField label="Min viewers" v-model="newForm.min_viewers" type="number" min="0" :error="newForm.errors.min_viewers" />
             <TextField label="Min average viewers (TwitchTracker)" v-model="newForm.min_avg_viewers" type="number" min="0" :error="newForm.errors.min_avg_viewers" />
             <div>
-                <div v-if="newForm.languages.length" class="flex flex-wrap gap-1 mb-3">
+                <div v-if="newForm.languages.length" class="chip-group mb-3">
                     <span v-for="l in newForm.languages" :key="l" class="chip chip-value chip-on">{{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" :class="chipButton" @click="removeNewLang(l)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
                 </div>
                 <div class="flex flex-wrap gap-2">
@@ -147,7 +147,7 @@ watch(() => unsavedNew.value || unsavedEdit.value, (value) => emit('unsaved', va
                     <TextField label="Min viewers" v-model="editForm.min_viewers" type="number" min="0" data-edit-first :error="editForm.errors.min_viewers" />
                     <TextField label="Min average viewers (TwitchTracker)" v-model="editForm.min_avg_viewers" type="number" min="0" :error="editForm.errors.min_avg_viewers" />
                     <div>
-                        <div v-if="editForm.languages.length" class="flex flex-wrap gap-1 mb-3">
+                        <div v-if="editForm.languages.length" class="chip-group mb-3">
                             <span v-for="l in editForm.languages" :key="l" class="chip chip-value chip-on">{{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" :class="chipButton" @click="removeEditLang(l)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
                         </div>
                         <div class="flex flex-wrap gap-2">

@@ -61,7 +61,7 @@ defineExpose({ add });
 </script>
 
 <template>
-    <div class="flex flex-wrap items-center gap-1.5">
+    <div class="chip-group">
         <span v-for="(p, i) in modelValue" :key="phraseText(p)" :class="['chip chip-value gap-0.5', chipTones[tone]]">
             <span :class="['mr-1 min-w-0 break-words', p.regex && 'font-mono']">{{ phraseText(p) }}</span>
             <WordSwitches :phrase="p" @toggle="toggle(i, $event)" />

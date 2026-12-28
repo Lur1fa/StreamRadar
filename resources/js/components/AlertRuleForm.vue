@@ -164,7 +164,7 @@ function submit() {
             </RuleRow>
             <RuleRow v-else label="Presets" :icon="Bookmark">
                 <div class="flex flex-wrap items-center gap-1.5">
-                    <button v-for="p in presets" :key="p.id" type="button" :class="choice(false)" :aria-label="`Add preset ${p.name}`" @click="usePreset(p)"><Plus class="h-4 w-4 shrink-0" /><span class="truncate">{{ p.name }}</span></button>
+                    <button v-for="p in presets" :key="p.id" type="button" :class="choice(false)" :aria-label="`Add preset ${p.name}`" @click="usePreset(p)"><Plus class="ml-(--md-chip-icon) h-4 w-4 shrink-0" /><span class="truncate">{{ p.name }}</span></button>
                     <span v-if="!presets?.length" :class="[note, 'sm:pt-2']">No presets yet. Fill in a rule, then choose Save as preset.</span>
                     <span role="status" class="text-xs">
                         <span v-if="canUndo" class="ml-1 inline-flex items-center gap-2">
@@ -200,12 +200,12 @@ function submit() {
                         </select>
                         <template v-if="categoryMode === 'specific'">
                             <label v-for="cat in categories" :key="cat.id" :class="choice(form.category_ids.includes(cat.id))">
-                                <input v-model="form.category_ids" type="checkbox" :value="cat.id" class="sr-only" /><Check v-if="form.category_ids.includes(cat.id)" class="h-4 w-4" aria-hidden="true" />{{ cat.name }}
+                                <input v-model="form.category_ids" type="checkbox" :value="cat.id" class="sr-only" /><Check v-if="form.category_ids.includes(cat.id)" class="ml-(--md-chip-icon) h-4 w-4" aria-hidden="true" />{{ cat.name }}
                             </label>
                         </template>
                         <template v-if="categoryMode === 'tagged'">
                             <label v-for="tag in availableTags" :key="tag" :class="choice(form.category_tags.includes(tag))">
-                                <input v-model="form.category_tags" type="checkbox" :value="tag" class="sr-only" /><Check v-if="form.category_tags.includes(tag)" class="h-4 w-4" aria-hidden="true" />{{ tag }}
+                                <input v-model="form.category_tags" type="checkbox" :value="tag" class="sr-only" /><Check v-if="form.category_tags.includes(tag)" class="ml-(--md-chip-icon) h-4 w-4" aria-hidden="true" />{{ tag }}
                             </label>
                         </template>
                         <FieldError :id="`alert-error-${variant}-categories`" class="w-full" :message="categoryError" />
@@ -256,7 +256,7 @@ function submit() {
                 <div class="space-y-2">
                     <div class="flex flex-wrap gap-2">
                         <label v-for="c in channels" :key="c.flag" :class="['chip state-layer cursor-pointer [--veil:0.05]', form[c.flag] && c.on]">
-                            <input v-model="form[c.flag]" type="checkbox" class="sr-only" /><Check v-if="form[c.flag]" class="h-4 w-4" aria-hidden="true" />{{ c.label }}
+                            <input v-model="form[c.flag]" type="checkbox" class="sr-only" /><Check v-if="form[c.flag]" class="ml-(--md-chip-icon) h-4 w-4" aria-hidden="true" />{{ c.label }}
                         </label>
                     </div>
                     <p v-if="nowhere" role="status" class="flex items-center gap-1.5 text-sm font-medium text-error">

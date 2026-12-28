@@ -41,6 +41,9 @@
     --md-shape-chip: 0.75rem;
     --md-shape-chip-on: 1rem;
     --md-shape-chip-pressed: 0.5rem;
+    /* Beside its text. An icon at the edge is pulled out by the second value. */
+    --md-chip-space: 0.75rem;
+    --md-chip-icon: -0.25rem;
     --md-shape-field: 0.75rem;
 
     --md-weight-headline: 500;
@@ -92,6 +95,8 @@
     --md-shape-chip: 0.5rem;
     --md-shape-chip-on: 0.5rem;
     --md-shape-chip-pressed: 0.5rem;
+    --md-chip-space: 1rem;
+    --md-chip-icon: -0.5rem;
     --md-shape-field: 0.25rem;
 
     --md-weight-headline: 400;

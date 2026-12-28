@@ -154,7 +154,7 @@ function clearAll() {
                 <button type="button" :class="['chip state-layer', languages.length && 'chip-on']" :aria-expanded="open === 'languages'" @click.stop="toggle('languages')">
                     <template v-if="languages.length">Languages · {{ languages.length }}</template>
                     <template v-else>Languages: any</template>
-                    <ChevronDown class="-mr-1 h-5 w-5" aria-hidden="true" />
+                    <ChevronDown class="mr-(--md-chip-icon) h-5 w-5" aria-hidden="true" />
                 </button>
                 <div v-if="open === 'languages'" :class="['absolute z-30 mt-2 menu w-60', flipped ? 'right-0' : 'left-0']">
                     <div class="max-h-72 overflow-y-auto">
@@ -176,7 +176,7 @@ function clearAll() {
                 <button type="button" :class="['chip state-layer', values.min_viewers && 'chip-on']" :aria-expanded="open === 'viewers'" @click.stop="toggle('viewers')">
                     <template v-if="values.min_viewers">{{ atLeastViewers(Number(values.min_viewers)) }}</template>
                     <template v-else>Viewers: any</template>
-                    <ChevronDown class="-mr-1 h-5 w-5" aria-hidden="true" />
+                    <ChevronDown class="mr-(--md-chip-icon) h-5 w-5" aria-hidden="true" />
                 </button>
                 <form v-if="open === 'viewers'" :class="['absolute z-30 mt-2 menu w-56', flipped ? 'right-0' : 'left-0']" @submit.prevent="applyViewers">
                     <label for="filter-min-viewers" class="block px-2 pt-2 pb-1.5 text-sm text-on-surface-variant">At least this many viewers</label>
@@ -195,7 +195,7 @@ function clearAll() {
 
             <div v-if="controls.sort && sortOptions.length" ref="sortRoot" class="relative">
                 <button ref="sortButton" type="button" class="chip state-layer" aria-haspopup="menu" :aria-expanded="sortOpen" @click="open = null; toggleSort()" @keydown="onSortButtonKey">
-                    Sort: {{ sortLabel }} <ChevronDown class="-mr-1 h-5 w-5" aria-hidden="true" />
+                    Sort: {{ sortLabel }} <ChevronDown class="mr-(--md-chip-icon) h-5 w-5" aria-hidden="true" />
                 </button>
                 <div v-if="sortOpen" ref="sortPanel" :class="['absolute z-30 mt-2 menu w-52', flipped ? 'left-0' : 'right-0']" role="menu" aria-label="Sort" @keydown="onSortKey">
                     <button v-for="o in sortOptions" :key="o.value" type="button" role="menuitemradio" :aria-checked="values.sort === o.value"
@@ -206,7 +206,7 @@ function clearAll() {
             <span v-else-if="sortNote" class="text-sm text-on-surface-variant">{{ sortNote }}</span>
 
             <button v-if="controls.group" type="button" :class="['chip state-layer', grouped && 'chip-on']" :aria-pressed="!!grouped" @click="emit('update:grouped', !grouped)">
-                <Layers class="-ml-1 h-5 w-5" aria-hidden="true" /> Group
+                <Layers class="ml-(--md-chip-icon) h-5 w-5" aria-hidden="true" /> Group
             </button>
             <slot name="actions" />
 
@@ -223,7 +223,7 @@ function clearAll() {
             <button v-for="(chip, i) in chips" :key="chip.key" type="button" data-chip :aria-label="`Remove ${chip.label}`"
                 class="chip state-layer chip-on"
                 @click="removeChip(i)">
-                {{ chip.label }} <X class="-mr-1 h-4 w-4" aria-hidden="true" />
+                {{ chip.label }} <X class="mr-(--md-chip-icon) h-4 w-4" aria-hidden="true" />
             </button>
             <button v-if="chips.length > 1" type="button" class="btn btn-text -my-1" @click="clearAll">Clear all</button>
         </div>

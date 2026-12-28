@@ -188,7 +188,7 @@ const appliesTo = 'text-xs text-on-surface-variant';
                     <template v-if="state.actions.length < MAX_ACTIONS">
                         <button v-for="p in availablePresets" :key="p.label" type="button" @click="addAction(p)"
                             class="chip state-layer">
-                            <Plus class="h-4 w-4" />{{ p.label }}
+                            <Plus class="ml-(--md-chip-icon) h-4 w-4" />{{ p.label }}
                         </button>
                     </template>
                 </div>

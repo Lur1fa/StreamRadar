@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 > [!NOTE]
-> StreamRadar is built with heavy use of AI. That includes the code, the tests and the documentation. Every change has to pass the automatic tests and my review before it is merged.
+> StreamRadar is built with heavy use of AI. That includes the code, the tests and the documentation. Every change has to pass the automatic tests and my review before it is merged. This is definitely what I would call **vibecoded**.
 
 StreamRadar is a self-hosted Twitch frontend: you watch streams through your own server, and it tells you when a category you follow has a stream that matches your rules.
 

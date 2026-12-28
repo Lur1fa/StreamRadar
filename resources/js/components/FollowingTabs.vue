@@ -18,5 +18,5 @@ const tabs = computed(() => [
 </script>
 
 <template>
-    <TabRow wrap label="Following" :tabs="tabs" />
+    <TabRow label="Following" :tabs="tabs" />
 </template>

@@ -145,6 +145,14 @@ code {
     grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 100%), 1fr));
 }
 
+/* A row that is swiped. */
+@utility scrollbar-hide {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
 /* What gets focus must not end up behind the top bar, or behind the bars at the bottom (--bottom-bar). */
 html {
     scroll-padding-block: 4rem calc(var(--bottom-bar, 0px) + 1rem);

@@ -1,19 +1,29 @@
 <script setup lang="ts">
+import { nextTick, onMounted, ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import { centerInRow } from '@/utils/centerInRow';
 
-/** The tabs of a page. Each has its own address, so Back and a reload land on the same one. */
-defineProps<{
+/** The tabs of a page, in one row that can be swiped where they have no room. Each has its own address, so Back and a reload land on the same one. */
+const props = defineProps<{
     label: string;
     tabs: readonly { label: string; href: string; active: boolean; count?: number }[];
     /** The tabs share one page: keep what is typed there and the scroll position. */
     samePage?: boolean;
-    /** Tabs without room go on a second row; otherwise the row can be swiped. */
-    wrap?: boolean;
 }>();
+
+const row = ref<HTMLElement | null>(null);
+function showActive(behavior?: ScrollBehavior) {
+    centerInRow(row.value, row.value?.querySelector<HTMLElement>('[aria-current]'), behavior);
+}
+onMounted(() => showActive('instant'));
+watch(() => props.tabs.findIndex((tab) => tab.active), async () => {
+    await nextTick();
+    showActive();
+});
 </script>
 
 <template>
-    <nav :aria-label="label" :class="['flex border-b border-outline-variant', wrap ? 'flex-wrap' : 'overflow-x-auto']">
+    <nav :aria-label="label" ref="row" class="relative flex overflow-x-auto scrollbar-hide border-b border-outline-variant">
         <Link
             v-for="tab in tabs"
             :key="tab.href"

@@ -44,15 +44,19 @@ test('a clip shows its channel and category', async ({ page }) => {
     await expect(page.getByText(CATEGORY)).toBeVisible();
 });
 
-test('all tabs of Following are in sight on a phone', async ({ page }) => {
+test('the tabs of Following stay in one row on a phone, with the open one in sight', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/following');
 
-    const tabs = page.getByRole('navigation', { name: 'Following' }).getByRole('link');
+    const row = page.getByRole('navigation', { name: 'Following' });
+    const tabs = row.getByRole('link');
     await expect(tabs).toHaveText(['Live', 'Videos', 'Clips', 'Schedule', 'Categories', 'Channels']);
-    for (const tab of await tabs.all()) {
-        const box = (await tab.boundingBox())!;
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width).toBeLessThanOrEqual(390);
-    }
+    const tops = await tabs.evaluateAll((all) => all.map((tab) => tab.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(1);
+    await expect(tabs.last()).not.toBeInViewport({ ratio: 1 });
+
+    await page.goto('/following/channels');
+    await expect(tabs.last()).toHaveAttribute('aria-current', 'page');
+    await expect(tabs.last()).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });

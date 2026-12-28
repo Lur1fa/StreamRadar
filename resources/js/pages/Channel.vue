@@ -314,7 +314,7 @@ function removeFromBlacklist() {
             </button>
         </div>
 
-        <TabRow wrap label="Channel sections" :tabs="tabs" same-page />
+        <TabRow label="Channel sections" :tabs="tabs" same-page />
 
         <template v-if="tab === 'home'">
             <section v-for="row in homeRows" :key="row.key" :aria-labelledby="`home-${row.key}`" class="space-y-3">

@@ -4,7 +4,7 @@ import { router, usePage } from '@inertiajs/vue3';
 import TabRow from '@/components/TabRow.vue';
 import { useAuth } from '@/composables/useAuth';
 import { currentSection, keepInAddress, openSection } from '@/composables/useSettingsSection';
-import { scrollBehavior } from '@/utils/motion';
+import { centerInRow } from '@/utils/centerInRow';
 
 /** The frame of the Settings pages: their tabs, for administrators, and a menu of the page's sections (each a SettingsSection in the slot), of which one shows. */
 const props = defineProps<{ sections: readonly { id: string; label: string; icon: Component }[] }>();
@@ -30,11 +30,10 @@ function afterVisit() {
     else keepInAddress();
 }
 
-// Below lg the menu is a row that can be swiped. Not scrollIntoView: that could also move the page.
+// Below lg the menu is a row that can be swiped.
 const menu = ref<HTMLElement | null>(null);
 function show(entry: HTMLElement | null | undefined) {
-    const row = menu.value;
-    if (row && entry) row.scrollTo({ left: entry.offsetLeft - (row.clientWidth - entry.offsetWidth) / 2, behavior: scrollBehavior() });
+    centerInRow(menu.value, entry);
 }
 async function showEntry() {
     await nextTick();

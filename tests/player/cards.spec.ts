@@ -81,3 +81,12 @@ for (const view of ['cards', 'rows']) {
         });
     });
 }
+
+for (const query of ['?long', '?long&compact']) {
+    test(`long titles do not make the page wider than the window, ${query}`, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(`/cards.html${query}`);
+        await expect(button(page, 'second')).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    });
+}

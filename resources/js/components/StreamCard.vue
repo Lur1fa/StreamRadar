@@ -89,7 +89,8 @@ const spokenBadges = computed(() => [
         <div class="flex min-w-0 gap-3">
             <SmartImage :src="stream.profile_image_url" kind="avatar" alt="" :label="stream.name" class="h-10 w-10 shrink-0 rounded-full" />
             <div class="min-w-0 flex-1 text-sm">
-                <Link :href="href" class="stretched block truncate type-title hover:text-primary" :title="stream.title">{{ stream.title }}<span class="sr-only">{{ spokenBadges }}</span></Link>
+                <!-- `truncate` is on a `relative` element of its own: it also cuts off the hidden text, which would make the page wider. -->
+                <Link :href="href" class="stretched block type-title hover:text-primary" :title="stream.title"><span class="relative block truncate">{{ stream.title }}<span class="sr-only">{{ spokenBadges }}</span></span></Link>
                 <p class="flex min-w-0 items-center gap-2 text-on-surface-variant">
                     <span class="truncate">{{ stream.name }}</span>
                     <LanguageBadge v-if="stream.language" :code="stream.language" />

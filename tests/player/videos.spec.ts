@@ -132,6 +132,17 @@ test.describe('on a touch screen', () => {
         await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
     });
 
+    test('Unmute brings the sound back after the volume was set to 0', async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('sr.player.volume', JSON.stringify({ volume: 0, muted: true })));
+        await new FakeRecording().serve(page);
+        await page.goto('/?video=0');
+        await expectPlaying(page);
+        await page.locator('video').tap({ position: { x: 40, y: 40 } });
+        await page.getByRole('button', { name: 'Unmute' }).tap();
+        await expect(page.locator('video')).toHaveJSProperty('volume', 1);
+        await expect(page.locator('video')).toHaveJSProperty('muted', false);
+    });
+
     for (const width of [320, 390, 800]) {
         test(`every button is large enough for a finger, ${width} pixels wide`, async ({ page }) => {
             await new FakeRecording().serve(page);

@@ -771,13 +771,14 @@ function onVolumeInput(e: Event) {
 }
 
 function toggleMute() {
-    muted.value = !muted.value;
+    muted.value = !silent.value;
+    // The slider was pulled to the left end.
+    if (!muted.value && volume.value === 0) volume.value = 1;
     applyVolume();
     showHint(muted.value ? 'Muted' : `Volume ${percent()}`);
 }
 
 function unmute() {
-    if (volume.value === 0) volume.value = 1;
     if (silent.value) toggleMute();
     container.value?.focus({ preventScroll: true });
 }
@@ -1195,8 +1196,8 @@ onBeforeUnmount(() => {
                     <Play v-else class="w-5 h-5 @min-[40rem]:h-6 @min-[40rem]:w-6" />
                 </button>
             </PlayerTooltip>
-            <PlayerTooltip v-slot="{ describedby }" :text="muted ? 'Unmute' : 'Mute'" :shortcut="letters ? SHORTCUTS.mute : undefined">
-                <button type="button" :class="controlClass" :aria-label="muted ? 'Unmute' : 'Mute'" :aria-describedby="describedby" @click="toggleMute">
+            <PlayerTooltip v-slot="{ describedby }" :text="silent ? 'Unmute' : 'Mute'" :shortcut="letters ? SHORTCUTS.mute : undefined">
+                <button type="button" :class="controlClass" :aria-label="silent ? 'Unmute' : 'Mute'" :aria-describedby="describedby" @click="toggleMute">
                     <VolumeX v-if="silent" class="w-5 h-5" />
                     <Volume2 v-else class="w-5 h-5" />
                 </button>

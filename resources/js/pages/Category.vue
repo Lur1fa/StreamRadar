@@ -332,12 +332,12 @@ function retry() {
                             <template #action>
                                 <div class="flex items-center justify-center gap-3">
                                     <button type="button" class="btn btn-filled" @click="openFilters">Open filters</button>
-                                    <Link :href="viewHref('live')" class="text-sm font-medium text-primary hover:underline">All live</Link>
+                                    <Link :href="viewHref('live')" class="text-sm leading-6 font-medium text-primary hover:underline">All live</Link>
                                 </div>
                             </template>
                         </EmptyState>
                         <EmptyState v-else :icon="Video" title="No live streams pass your filters right now">
-                            <template #action><Link :href="viewHref('live')" class="text-sm font-medium text-primary hover:underline">All live</Link></template>
+                            <template #action><Link :href="viewHref('live')" class="text-sm leading-6 font-medium text-primary hover:underline">All live</Link></template>
                         </EmptyState>
                     </template>
                 </KeptStreamList>

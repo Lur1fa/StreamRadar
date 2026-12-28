@@ -273,7 +273,7 @@ onBeforeUnmount(() => {
             <button type="button" class="btn btn-filled" @click="retry">Retry</button>
         </div>
         <div v-else class="relative flex-1 min-h-0">
-            <div v-if="disconnected" class="absolute inset-x-0 top-0 z-10 bg-tertiary-container px-4 py-1.5 text-xs text-on-tertiary-container">
+            <div v-if="disconnected" class="absolute inset-x-0 top-0 z-10 bg-tertiary-container px-3 roomy:px-4 py-1.5 text-xs text-on-tertiary-container">
                 Live chat disconnected — reconnecting…
             </div>
             <!-- A log, but silent: a busy chat would never stop talking. -->
@@ -281,7 +281,7 @@ onBeforeUnmount(() => {
                 <template v-for="(item, i) in shown" :key="item.id || undefined">
                     <ChatLine v-if="item.type === 'message'" :message="item" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :deleted="item.deleted" :highlight="highlightOf(item)" :source="roomOf(item.source_room_id)" :clickable="chat?.user_card" :tabbable="item.id === newestId" @open-user="openCard(item, $event)" />
                     <template v-else>
-                        <div class="bg-surface-container-high px-2 py-1 text-xs text-on-surface-variant">{{ item.text }}</div>
+                        <div class="rounded-lg bg-surface-container-high px-2 py-1 text-xs text-on-surface-variant">{{ item.text }}</div>
                         <ChatLine v-if="item.message" :message="item.message" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :deleted="item.deleted" :highlight="highlightOf(item.message)" :source="roomOf(item.source_room_id)" :clickable="chat?.user_card" :tabbable="item.id === newestId" @open-user="openCard(item.message, $event)" />
                     </template>
                 </template>

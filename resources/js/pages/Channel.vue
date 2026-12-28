@@ -226,7 +226,7 @@ function removeFromBlacklist() {
                 <p v-if="channel.last_broadcast" class="max-w-xl text-sm">
                     Last live {{ relativeTime(channel.last_broadcast.started_at, now) }}: {{ channel.last_broadcast.title }}
                 </p>
-                <Link :href="tabHref('videos')" preserve-state preserve-scroll class="text-sm font-medium text-primary hover:underline">Past broadcasts</Link>
+                <Link :href="tabHref('videos')" preserve-state preserve-scroll class="text-sm leading-6 font-medium text-primary hover:underline">Past broadcasts</Link>
             </div>
         </template>
 
@@ -288,7 +288,7 @@ function removeFromBlacklist() {
                     </a>
                 </div>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-surface-variant">
-                    <span v-if="stream" class="inline-flex items-center gap-1 font-semibold text-error"><Eye class="h-4 w-4" />{{ countLabel(stream.viewers, 'viewer') }}</span>
+                    <span v-if="stream" class="inline-flex items-center gap-1"><Eye class="h-4 w-4" />{{ countLabel(stream.viewers, 'viewer') }}</span>
                     <PlayerTooltip v-if="stream" v-slot="{ describedby }" :text="startedLabel" :disabled="!startedLabel">
                         <span
                             data-uptime

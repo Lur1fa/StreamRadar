@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import LogoMark from '@/components/LogoMark.vue';
+import { useColorScheme } from '@/composables/useColorScheme';
 
 /** The centred page shell of the screens shown before sign-in. */
 withDefaults(defineProps<{ title: string; subtitle: string; wide?: boolean }>(), { wide: false });
+useColorScheme();
 </script>
 
 <template>

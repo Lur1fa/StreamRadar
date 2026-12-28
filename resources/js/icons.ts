@@ -1,4 +1,5 @@
 // Material Symbols, rounded, weight 400, Apache-2.0: resources/images/material-symbols/LICENSE.
+// The names are Lucide's, which was used before, so a few differ from what the symbol shows.
 import { h, type FunctionalComponent } from 'vue';
 import { symbolPath } from '@/utils/symbol';
 import accountCircleSvg from '../images/material-symbols/account_circle.svg?raw';

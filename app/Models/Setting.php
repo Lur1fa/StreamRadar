@@ -79,6 +79,7 @@ class Setting extends Model
         'global_languages',
         'global_keywords',
         'theme',
+        'color_scheme',
         'history_retention_days',
         'language_display',
         'language_flags',
@@ -86,6 +87,9 @@ class Setting extends Model
         'chat_prefs',
         'player_prefs',
     ];
+
+    /** The colors of the interface (resources/css/schemes.css). */
+    public const COLOR_SCHEMES = ['violet', 'blue', 'teal', 'coral'];
 
     /** Everything the Settings page can read or write. */
     public const MANAGED_KEYS = [...self::SERVER_KEYS, ...self::ACCOUNT_KEYS];
@@ -105,6 +109,7 @@ class Setting extends Model
         'global_languages' => '[]',
         'global_keywords' => '[]',
         'theme' => 'system',
+        'color_scheme' => 'violet',
         'history_retention_days' => '0',
         // How stream cards and filters show a language: 'code' (EN) or 'flag' (a country flag).
         'language_display' => 'code',

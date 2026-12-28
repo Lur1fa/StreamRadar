@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { CloudOff, Lock, SearchX, TriangleAlert } from '@/icons';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { useColorScheme } from '@/composables/useColorScheme';
 import type { PageProps } from '@/types';
 
 // With the normal header for whoever is signed in.
@@ -10,6 +11,8 @@ defineOptions({ layout: (props: PageProps) => (props.auth?.user ? AppLayout : nu
 
 const props = defineProps<{ status: number }>();
 const page = usePage<PageProps>();
+// Signed out there is no layout to do it.
+useColorScheme();
 const signedIn = computed(() => !!page.props.auth?.user);
 
 const text = computed(() => ({

@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { Check } from '@/icons';
 
-/** An on/off switch. Label it with `id` and a <label for> (SettingRow does). */
-const props = defineProps<{ modelValue: boolean; id?: string; disabled?: boolean }>();
+/** An on/off switch. Name it with `aria-label`. */
+const props = defineProps<{ modelValue: boolean; disabled?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
 </script>
 
 <template>
     <button
-        :id="id"
         type="button"
         role="switch"
         :aria-checked="modelValue"

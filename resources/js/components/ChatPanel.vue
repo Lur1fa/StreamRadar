@@ -266,9 +266,9 @@ onBeforeUnmount(() => {
             <span v-for="c in chips" :key="c" class="tag">{{ c }}</span>
         </div>
 
-        <div v-if="state === 'loading'" class="p-4 text-sm text-on-surface-variant">Loading chat…</div>
-        <div v-else-if="state === 'missing'" class="p-4 text-sm text-on-surface-variant">Chat is not available for this channel.</div>
-        <div v-else-if="state === 'unavailable'" class="space-y-2 p-4 text-sm text-on-surface-variant">
+        <div v-if="state === 'loading'" class="px-3 py-4 text-sm text-on-surface-variant roomy:px-4">Loading chat…</div>
+        <div v-else-if="state === 'missing'" class="px-3 py-4 text-sm text-on-surface-variant roomy:px-4">Chat is not available for this channel.</div>
+        <div v-else-if="state === 'unavailable'" class="space-y-2 px-3 py-4 text-sm text-on-surface-variant roomy:px-4">
             <p>Chat is unavailable right now</p>
             <button type="button" class="btn btn-filled" @click="retry">Retry</button>
         </div>
@@ -277,7 +277,7 @@ onBeforeUnmount(() => {
                 Live chat disconnected — reconnecting…
             </div>
             <!-- A log, but silent: a busy chat would never stop talking. -->
-            <div ref="scroller" v-bind="lookAttrs" role="log" aria-live="off" aria-label="Chat messages" class="h-full overflow-y-auto py-1 roomy:px-2" @scroll.passive="onScroll" @wheel.passive="onWheel" @keydown="onNameKeydown">
+            <div ref="scroller" v-bind="lookAttrs" :inert="showModLog" role="log" aria-live="off" aria-label="Chat messages" class="h-full overflow-y-auto py-1 roomy:px-2" @scroll.passive="onScroll" @wheel.passive="onWheel" @keydown="onNameKeydown">
                 <template v-for="(item, i) in shown" :key="item.id || undefined">
                     <ChatLine v-if="item.type === 'message'" :message="item" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :deleted="item.deleted" :highlight="highlightOf(item)" :source="roomOf(item.source_room_id)" :clickable="chat?.user_card" :tabbable="item.id === newestId" @open-user="openCard(item, $event)" />
                     <template v-else>

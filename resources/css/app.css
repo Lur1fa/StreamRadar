@@ -102,6 +102,11 @@
     accent-color: var(--md-primary);
 }
 
+/* Long names in code break rather than make a page wider than a phone. */
+code {
+    overflow-wrap: anywhere;
+}
+
 /* Type styles. ROND rounds the letters of the large ones. */
 @utility type-headline {
     font-size: 1.75rem;
@@ -141,6 +146,18 @@
 /* What gets focus must not end up behind the top bar, or behind the bars at the bottom (--bottom-bar). */
 html {
     scroll-padding-block: 4rem calc(var(--bottom-bar, 0px) + 1rem);
+}
+/* On Settings, the row of sections is below the top bar. */
+@media (width < 64rem) and (height >= 500px) {
+    html:has(nav[data-sections]) {
+        scroll-padding-top: 8rem;
+    }
+}
+/* "New alert" floats on a phone. */
+@media (width < 40rem) {
+    html:has([data-fab]) {
+        scroll-padding-bottom: calc(var(--bottom-bar, 0px) + 5.5rem);
+    }
 }
 
 /* Borderless inputs and selects */

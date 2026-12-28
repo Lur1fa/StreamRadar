@@ -122,6 +122,7 @@ test('the filters of a category open beside the list, or from the bottom of a sm
     await sheet.getByRole('button', { name: 'Save' }).click();
     // Each load first tries Twitch a few times.
     await expect(sheet.getByRole('alert')).toBeVisible({ timeout: 8_000 });
+    await expect(sheet.locator('[aria-invalid=true]').first()).toBeFocused();
     const [viewers, average] = await Promise.all(['Min viewers', /^Min average/].map((name) => sheet.getByRole('spinbutton', { name }).boundingBox()));
     expect(viewers!.y).toBe(average!.y);
 

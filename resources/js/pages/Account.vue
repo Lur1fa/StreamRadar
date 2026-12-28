@@ -25,7 +25,6 @@ function submit() {
     });
 }
 
-const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
 </script>
 
 <template>
@@ -51,19 +50,19 @@ const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
             <form v-else @submit.prevent="submit" class="card space-y-4 p-4 sm:p-5">
                 <p class="text-sm text-on-surface-variant">Changing your password signs out all other sessions. Minimum {{ passwordMinLength }} characters.</p>
                 <div>
-                    <label for="account-current-password" :class="label">Current password</label>
+                    <label for="account-current-password" class="field-label">Current password</label>
                     <input id="account-current-password" :aria-invalid="!!errors.current_password" aria-describedby="account-current-password-error" v-model="form.current_password" type="password" autocomplete="current-password" required
                         class="field w-full" />
                     <FieldError id="account-current-password-error" :message="errors.current_password" />
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="account-password" :class="label">New password</label>
+                        <label for="account-password" class="field-label">New password</label>
                         <input id="account-password" :aria-invalid="!!errors.password" aria-describedby="account-password-error" v-model="form.password" type="password" autocomplete="new-password" required
                             class="field w-full" />
                     </div>
                     <div>
-                        <label for="account-password-confirmation" :class="label">Confirm new password</label>
+                        <label for="account-password-confirmation" class="field-label">Confirm new password</label>
                         <input id="account-password-confirmation" v-model="form.password_confirmation" type="password" autocomplete="new-password" required
                             class="field w-full" />
                     </div>

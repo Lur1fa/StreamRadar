@@ -10,7 +10,7 @@ const { question, open, settle } = useQuestion();
 
 // Another page does not answer the question of the one before it.
 const page = usePage();
-watch(() => page.url.split('?')[0], () => settle(false));
+watch(() => page.url.split(/[?#]/)[0], () => settle(false));
 
 // Takes focus first, so Enter on a just-opened dialog never confirms a destructive action.
 const cancelButton = ref<HTMLButtonElement | null>(null);

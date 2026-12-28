@@ -30,7 +30,6 @@ function submit() {
     });
 }
 
-const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
 </script>
 
 <template>
@@ -41,7 +40,7 @@ const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
                 <div v-if="flash?.success" class="text-sm text-ok text-center">{{ flash.success }}</div>
                 <FieldError large class="justify-center" :message="errors.oidc" />
 
-                <div v-if="noMethods" class="flex items-start gap-2 text-sm rounded-lg bg-tertiary-container p-3 text-on-tertiary-container">
+                <div v-if="noMethods" class="flex items-start gap-2 text-sm rounded-2xl bg-tertiary-container p-3 text-on-tertiary-container">
                     <ShieldAlert class="w-4 h-4 mt-0.5 shrink-0" />
                     <span>No sign-in method is configured. Set <code>AUTH_LOCAL_LOGIN=true</code> or configure OIDC on the server.</span>
                 </div>
@@ -66,12 +65,12 @@ const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
                 <form v-if="localLogin" @submit.prevent="submit" class="space-y-4">
                     <FieldError id="login-error" large class="justify-center" :message="errors.email" />
                     <div>
-                        <label for="login-email" :class="label">E-mail</label>
+                        <label for="login-email" class="field-label">E-mail</label>
                         <input id="login-email" :aria-invalid="!!errors.email" aria-describedby="login-error" v-model="form.email" autocomplete="username" type="email" autofocus required
                             class="field w-full" />
                     </div>
                     <div>
-                        <label for="login-password" :class="label">Password</label>
+                        <label for="login-password" class="field-label">Password</label>
                         <input id="login-password" ref="passwordInput" :aria-invalid="!!errors.email" aria-describedby="login-error" v-model="form.password" type="password" autocomplete="current-password" required
                             class="field w-full" />
                     </div>

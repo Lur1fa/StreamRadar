@@ -35,8 +35,11 @@ test('the section picked in the menu survives a reload and saving, and Back leav
     await pick(page, 'Player');
     await shown(page, 'Player');
     await expect(page).toHaveURL(/\/settings#section-player$/);
+    const width = async () => (await page.locator('#section-player').boundingBox())!.width;
+    const before = await width();
     await page.reload();
     await shown(page, 'Player');
+    expect(await width()).toBe(before);
 
     const control = page.locator('#section-player').getByRole('switch').first();
     for (let i = 0; i < 2; i++) {
@@ -69,17 +72,26 @@ test('the section menu on a phone keeps the current section in view', async ({ p
         await expect(entry).toHaveAttribute('aria-current', 'true');
         await expect(entry).toBeInViewport({ ratio: 1 });
     }
+    for (let i = 0; i < 5; i++) {
+        await page.keyboard.press('Tab');
+        await expect(page.locator(':focus')).toBeInViewport({ ratio: 1 });
+    }
 });
 
-test('a refused option in another section is shown, and what was typed stays', async ({ page }) => {
+/** The server refuses what is saved, with these errors. */
+async function refuse(page: Page, errors: Record<string, string>) {
     await page.route('**/settings', async (route) => {
         if (route.request().method() !== 'PUT') return route.fallback();
         const { component, url, version, props } = await page.evaluate(() => history.state.page);
         await route.fulfill({
             headers: { 'X-Inertia': 'true', 'Content-Type': 'application/json' },
-            json: { component, url, version, props: { ...props, errors: { 'chat.font_size': 'Too large.' } } },
+            json: { component, url, version, props: { ...props, errors } },
         });
     });
+}
+
+test('a refused option in another section is shown, and what was typed stays', async ({ page }) => {
+    await refuse(page, { 'chat.font_size': 'Too large.' });
     await page.goto('/settings#section-filters');
     await page.getByLabel('Min viewers', { exact: true }).fill('5');
     await pick(page, 'Player');
@@ -89,6 +101,57 @@ test('a refused option in another section is shown, and what was typed stays', a
     await expect(page.locator('#chat-font-size')).toBeFocused();
     await pick(page, 'Filters');
     await expect(page.getByLabel('Min viewers', { exact: true })).toHaveValue('5');
+});
+
+test('after a refused save the address still names the section', async ({ page }) => {
+    await page.goto('/settings#section-filters');
+    // Refused by the server: too high.
+    await page.getByLabel('Min viewers', { exact: true }).fill('99999999999');
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.getByRole('button', { name: /^Not saved/ })).toBeVisible();
+    await expect(page).toHaveURL(/\/settings#section-filters$/);
+});
+
+test('a refused list of chat rules is shown', async ({ page }) => {
+    await refuse(page, { 'chat.phrase_rules': 'Use at most 100 entries.' });
+    await page.goto('/settings#section-player');
+    await page.locator('#player-miniplayer').click();
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.getByRole('textbox', { name: 'New hide rules entry' })).toBeFocused();
+    await expect(page.locator('#section-chat').getByText('Use at most 100 entries.')).toBeInViewport({ ratio: 1 });
+});
+
+test('after Back and Stay the address names the section that shows', async ({ page }) => {
+    await page.goto('/settings/admin');
+    await page.getByRole('link', { name: 'Your settings' }).click();
+    await pick(page, 'Filters');
+    await page.getByLabel('Min viewers', { exact: true }).fill('5');
+    await pick(page, 'Player');
+    await page.goBack();
+    await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Stay' }).click();
+    await shown(page, 'Player');
+    await expect(page).toHaveURL(/#section-player$/);
+});
+
+test('on a phone the row of sections does not cover a field that gets the focus', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await page.goto('/settings#section-chat');
+    // Opening the page scrolls to the section.
+    await page.waitForLoadState('networkidle');
+    await page.locator('#section-chat').getByRole('button').last().focus();
+    const covered: string[] = [];
+    for (let i = 0; i < 40; i++) {
+        await page.keyboard.press('Shift+Tab');
+        const found = await page.evaluate(() => {
+            const el = document.activeElement!;
+            if (!el.closest('main section')) return null;
+            const { x, y, width } = el.getBoundingClientRect();
+            const at = document.elementFromPoint(x + width / 2, y + 4);
+            return at && (el.contains(at) || at.contains(el)) ? null : `${el.textContent} at ${Math.round(y)} behind ${at?.outerHTML.slice(0, 120)}`;
+        });
+        if (found) covered.push(found);
+    }
+    expect(covered).toEqual([]);
 });
 
 test('saving sends only what was changed', async ({ page }) => {
@@ -106,6 +169,32 @@ test('saving sends only what was changed', async ({ page }) => {
         await expect(page.getByRole('button', { name: /^Sav/ })).toBeHidden();
     }
     expect(sent).toEqual([{ player: { miniplayer: !before } }, { player: { miniplayer: before } }]);
+});
+
+test('an option changed during a save does not bring back what another device has saved', async ({ page }) => {
+    await page.goto('/settings#section-chat');
+    // As another device does, without this page noticing.
+    const store = (chat: object) => page.evaluate((body) => fetch('/settings', {
+        method: 'PUT', body, redirect: 'manual',
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)![1]) },
+    }).then(() => {}), JSON.stringify({ chat }));
+    const on = async (id: string) => (await page.locator(`#chat-${id}`).getAttribute('aria-checked')) === 'true';
+    const before = { mod_log: await on('mod-log'), user_card: await on('user-card') };
+    await store({ mod_log: !before.mod_log });
+
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/settings', async (route) => {
+        await held;
+        await route.continue();
+    });
+    await page.locator('#chat-user-card').click();
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await page.locator('#chat-paints').click();
+    answer();
+    await expect(page.locator('#chat-mod-log')).toHaveAttribute('aria-checked', String(!before.mod_log));
+    // The account is shared by every test.
+    await store(before);
 });
 
 test('a chat rule that is typed but not added is not left without a question', async ({ page }) => {
@@ -129,3 +218,16 @@ for (const width of [1280, 390]) {
         }
     });
 }
+
+test('with text at 200% the form of a webhook fits into its dialog on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/settings#section-notifications');
+    await page.getByRole('button', { name: 'Add destination' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Type').selectOption({ label: 'Webhook' });
+    await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+    const wide = await dialog.evaluate((el) => [el, ...el.querySelectorAll('*')].filter((e) => getComputedStyle(e).overflowX === 'auto' && e.scrollWidth > e.clientWidth).length);
+    expect(wide).toBe(0);
+    const add = (await dialog.getByRole('button', { name: 'Add header' }).boundingBox())!;
+    expect(add.x + add.width).toBeLessThanOrEqual(390 - 32);
+});

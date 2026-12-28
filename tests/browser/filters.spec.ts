@@ -111,9 +111,10 @@ test('the filters of a category open beside the list, or from the bottom of a sm
     await page.goto('/category/retro?name=Retro');
     await open.click();
     await expect(page.getByRole('dialog', { name: 'Category filters' })).toBeInViewport();
+    // It comes up from below the window.
+    await expect.poll(async () => { const { y, height } = (await sheet.boundingBox())!; return y + height; }).toBe(844);
     const low = (await sheet.boundingBox())!;
     expect(low.x).toBe(0);
-    expect(low.y + low.height).toBe(844);
     expect(low.height).toBeLessThanOrEqual(844 * 0.8);
 
     // The two number fields stay side by side when one is refused.

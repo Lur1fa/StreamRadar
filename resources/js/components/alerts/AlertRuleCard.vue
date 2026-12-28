@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { AlertTriangle, BellOff, CirclePause, Copy, EllipsisVertical, Pencil, Trash2 } from '@/icons';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import { iconButton } from '@/components/alerts/styles';
+import PopupTransition from '@/components/PopupTransition.vue';
 import { useMenu } from '@/composables/useMenu';
 import { destinationChannels, relativeTime } from '@/utils';
 import { describeExclude, describeOnlyIf, describeTrigger, describeWhere } from '@/utils/alertRules';
@@ -49,11 +50,13 @@ const item = 'menu-item';
             <div ref="root" class="relative ml-auto flex shrink-0 gap-2">
                 <button type="button" :class="iconButton" :data-edit="rule.id" v-tooltip="'Edit'" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil /></button>
                 <button ref="button" type="button" :class="iconButton" v-tooltip="'More actions'" :aria-label="`More actions for ${rule.name}`" aria-haspopup="menu" :aria-expanded="open" @click="toggle" @keydown="onButtonKey"><EllipsisVertical /></button>
-                <div v-if="open" ref="panel" role="menu" :class="['absolute right-0 z-20 menu w-48', up ? 'bottom-10' : 'top-10']" @keydown="onPanelKey">
-                    <button type="button" role="menuitem" :class="item" @click="pick(() => emit('duplicate'))"><Copy />Duplicate</button>
-                    <slot name="menu" :item="item" :pick="pick" />
-                    <button type="button" role="menuitem" :class="[item, 'text-error']" @click="pick(() => emit('delete'))"><Trash2 />Delete</button>
-                </div>
+                <PopupTransition>
+                    <div v-if="open" ref="panel" role="menu" :class="['absolute right-0 z-20 menu w-48', up ? 'bottom-10 [--from:0.5rem]' : 'top-10']" @keydown="onPanelKey">
+                        <button type="button" role="menuitem" :class="item" @click="pick(() => emit('duplicate'))"><Copy />Duplicate</button>
+                        <slot name="menu" :item="item" :pick="pick" />
+                        <button type="button" role="menuitem" :class="[item, 'text-error']" @click="pick(() => emit('delete'))"><Trash2 />Delete</button>
+                    </div>
+                </PopupTransition>
             </div>
         </div>
         <div v-if="editing" class="border-t border-outline-variant"><slot /></div>

@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Check, ChevronDown, LayoutGrid, List, Search, Tag, X, Layers } from '@/icons';
 import LanguageBadge from '@/components/LanguageBadge.vue';
+import PopupTransition from '@/components/PopupTransition.vue';
 import { useMenu } from '@/composables/useMenu';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
 import { atLeastViewers } from '@/utils/format';
@@ -47,7 +48,7 @@ const root = ref<HTMLElement | null>(null);
 async function toggle(menu: 'languages' | 'viewers') {
     open.value = open.value === menu ? null : menu;
     await nextTick();
-    if (open.value) root.value?.querySelector<HTMLElement>('[data-panel] input')?.focus();
+    if (open.value) root.value?.querySelector<HTMLElement>('[data-panel]:not(.popup-leave-active) input')?.focus();
 }
 function onDocumentClick(e: MouseEvent) { if (open.value && root.value && !root.value.contains(e.target as Node)) open.value = null; }
 /** The focused field goes away with its panel: focus goes back to the button that opened it. */
@@ -161,20 +162,22 @@ function clearAll() {
                     <template v-else>Languages: any</template>
                     <ChevronDown class="-mr-2" aria-hidden="true" />
                 </button>
-                <div v-if="open === 'languages'" data-panel :class="['absolute z-30 mt-2 menu w-68', flipped ? 'right-0' : 'left-0']">
-                    <div class="max-h-72 overflow-y-auto">
-                        <label v-for="code in languageChoices" :key="code" class="menu-item cursor-pointer gap-2">
-                            <input type="checkbox" class="check" :checked="languages.includes(code)" @change="toggleLanguage(code)" />
-                            <span class="w-7"><LanguageBadge :code="code" /></span>
-                            {{ languageName(code) }}
-                        </label>
+                <PopupTransition>
+                    <div v-if="open === 'languages'" data-panel :class="['absolute z-30 mt-2 menu w-68', flipped ? 'right-0' : 'left-0']">
+                        <div class="max-h-72 overflow-y-auto">
+                            <label v-for="code in languageChoices" :key="code" class="menu-item cursor-pointer gap-2">
+                                <input type="checkbox" class="check" :checked="languages.includes(code)" @change="toggleLanguage(code)" />
+                                <span class="w-7"><LanguageBadge :code="code" /></span>
+                                {{ languageName(code) }}
+                            </label>
+                        </div>
+                        <div class="mt-1 flex justify-between border-t border-outline-variant pt-1">
+                            <button v-if="usableDefaults.length" type="button" class="btn btn-text" @click="emit('change', { languages: usableDefaults })">Use my defaults</button>
+                            <span v-else></span>
+                            <button type="button" class="btn btn-text" @click="emit('change', { languages: [] })">Any language</button>
+                        </div>
                     </div>
-                    <div class="mt-1 flex justify-between border-t border-outline-variant pt-1">
-                        <button v-if="usableDefaults.length" type="button" class="btn btn-text" @click="emit('change', { languages: usableDefaults })">Use my defaults</button>
-                        <span v-else></span>
-                        <button type="button" class="btn btn-text" @click="emit('change', { languages: [] })">Any language</button>
-                    </div>
-                </div>
+                </PopupTransition>
             </div>
 
             <div v-if="controls.minViewers" class="relative">
@@ -183,13 +186,15 @@ function clearAll() {
                     <template v-else>Viewers: any</template>
                     <ChevronDown class="-mr-2" aria-hidden="true" />
                 </button>
-                <form v-if="open === 'viewers'" data-panel :class="['absolute z-30 mt-2 menu w-56', flipped ? 'right-0' : 'left-0']" @submit.prevent="applyViewers">
-                    <label for="filter-min-viewers" class="block px-2 pt-2 pb-1.5 text-sm text-on-surface-variant">At least this many viewers</label>
-                    <div class="flex gap-2 px-2 pb-2">
-                        <input id="filter-min-viewers" v-model="viewersInput" type="number" min="0" placeholder="0" autocomplete="off" class="field w-full min-w-0" />
-                        <button type="submit" class="btn btn-filled">Set</button>
-                    </div>
-                </form>
+                <PopupTransition>
+                    <form v-if="open === 'viewers'" data-panel :class="['absolute z-30 mt-2 menu w-56', flipped ? 'right-0' : 'left-0']" @submit.prevent="applyViewers">
+                        <label for="filter-min-viewers" class="block px-2 pt-2 pb-1.5 text-sm text-on-surface-variant">At least this many viewers</label>
+                        <div class="flex gap-2 px-2 pb-2">
+                            <input id="filter-min-viewers" v-model="viewersInput" type="number" min="0" placeholder="0" autocomplete="off" class="field w-full min-w-0" />
+                            <button type="submit" class="btn btn-filled">Set</button>
+                        </div>
+                    </form>
+                </PopupTransition>
             </div>
 
             <button v-if="controls.hideMature" type="button" :class="['chip state-layer', values.hide_mature && 'chip-on']" :aria-pressed="!!values.hide_mature" @click="emit('change', { hide_mature: !values.hide_mature })">
@@ -202,11 +207,13 @@ function clearAll() {
                 <button ref="sortButton" type="button" class="chip state-layer" aria-haspopup="menu" :aria-expanded="sortOpen" @click="open = null; toggleSort()" @keydown="onSortButtonKey">
                     Sort: {{ sortLabel }} <ChevronDown class="-mr-2" aria-hidden="true" />
                 </button>
-                <div v-if="sortOpen" ref="sortPanel" :class="['absolute z-30 mt-2 menu w-52', flipped ? 'left-0' : 'right-0']" role="menu" aria-label="Sort" @keydown="onSortKey">
-                    <button v-for="o in sortOptions" :key="o.value" type="button" role="menuitemradio" :aria-checked="values.sort === o.value"
-                        class="menu-item"
-                        @click="pickSort(() => emit('change', { sort: o.value }))">{{ o.label }}</button>
-                </div>
+                <PopupTransition>
+                    <div v-if="sortOpen" ref="sortPanel" :class="['absolute z-30 mt-2 menu w-52', flipped ? 'left-0' : 'right-0']" role="menu" aria-label="Sort" @keydown="onSortKey">
+                        <button v-for="o in sortOptions" :key="o.value" type="button" role="menuitemradio" :aria-checked="values.sort === o.value"
+                            class="menu-item"
+                            @click="pickSort(() => emit('change', { sort: o.value }))">{{ o.label }}</button>
+                    </div>
+                </PopupTransition>
             </div>
             <span v-else-if="sortNote" class="text-sm text-on-surface-variant">{{ sortNote }}</span>
 

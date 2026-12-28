@@ -7,6 +7,7 @@ import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
 import SeekBar from '@/components/SeekBar.vue';
 import VideoStats from '@/components/VideoStats.vue';
+import PopupTransition from '@/components/PopupTransition.vue';
 import { menuItems, moveInMenu } from '@/composables/useMenu';
 import { SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
 import { useLatency } from '@/composables/useLatency';
@@ -529,7 +530,7 @@ const menuPanel = ref<HTMLElement | null>(null);
  */
 const menuHeightClass = 'max-h-[calc(var(--player-height)-var(--row))] supports-[height:round(down,1px,1px)]:max-h-[max(min(3.25rem,calc(var(--player-height)-var(--row))),calc(round(down,var(--player-height)-var(--row)-1rem-var(--md-menu-block),2rem)+1rem+var(--md-menu-block)))]';
 /** In a narrow player, where the element around its button is `static`, a menu takes its place from the whole row. */
-const menuClass = `menu absolute bottom-full right-0 mb-2 overflow-y-auto text-sm @max-[24rem]:max-w-full ${menuHeightClass}`;
+const menuClass = `menu [--from:0.5rem] absolute bottom-full right-0 mb-2 overflow-y-auto text-sm @max-[24rem]:max-w-full ${menuHeightClass}`;
 const itemClass = 'menu-item min-h-8 px-3 py-1 font-normal';
 
 /** Larger from 40rem on, where the row has the room. Without the 48 px of other icon buttons, which would cover the seek bar. */
@@ -1226,20 +1227,22 @@ onBeforeUnmount(() => {
                             <span v-if="chapter" class="max-w-40 truncate @max-[40rem]:hidden">{{ chapter.title }}</span>
                         </button>
                     </PlayerTooltip>
-                    <ul v-if="menu === 'chapters'" ref="menuPanel" :class="[menuClass, 'w-60 @min-[20rem]:scroll-pb-4 @min-[24rem]:@max-[40rem]:-right-20']" role="menu" aria-label="Chapters">
-                        <li v-for="item in chapters" :key="item.start" role="none">
-                            <button
-                                type="button"
-                                role="menuitemradio"
-                                :aria-checked="item === chapter"
-                                :class="itemClass"
-                                @click="openChapter(item.start)"
-                            >
-                                <span class="min-w-0 flex-1 truncate">{{ item.title }}</span>
-                                <span class="text-xs tabular-nums opacity-80">{{ clock(item.start) }}</span>
-                            </button>
-                        </li>
-                    </ul>
+                    <PopupTransition>
+                        <ul v-if="menu === 'chapters'" ref="menuPanel" :class="[menuClass, 'w-60 @min-[20rem]:scroll-pb-4 @min-[24rem]:@max-[40rem]:-right-20']" role="menu" aria-label="Chapters">
+                            <li v-for="item in chapters" :key="item.start" role="none">
+                                <button
+                                    type="button"
+                                    role="menuitemradio"
+                                    :aria-checked="item === chapter"
+                                    :class="itemClass"
+                                    @click="openChapter(item.start)"
+                                >
+                                    <span class="min-w-0 flex-1 truncate">{{ item.title }}</span>
+                                    <span class="text-xs tabular-nums opacity-80">{{ clock(item.start) }}</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </PopupTransition>
                 </div>
                 <PlayerTooltip v-if="captions.available" v-slot="{ describedby }" :text="captions.shown ? 'Hide captions' : 'Show captions'">
                     <button type="button" data-captions :class="controlClass" aria-label="Captions" :aria-describedby="describedby" :aria-pressed="captions.shown" @click="captions.toggle">
@@ -1253,52 +1256,56 @@ onBeforeUnmount(() => {
                             <Settings class="w-5 h-5" />
                         </button>
                     </PlayerTooltip>
-                    <ul v-if="menu === 'settings'" ref="menuPanel" :class="[menuClass, 'w-64']" role="menu" aria-label="Settings" @click.capture="skipSecondClick">
-                        <li v-for="item in submenus" :key="item.id" role="none">
-                            <button type="button" role="menuitem" aria-haspopup="menu" :data-submenu="item.id" :class="[itemClass, 'gap-1 whitespace-nowrap']" @click="toggleMenu(item.id)">
-                                <span class="flex-1">{{ item.name }}</span>
-                                <span :class="['min-w-0 truncate tabular-nums', item.changed ? 'text-primary font-semibold' : 'text-on-surface-variant']">{{ item.now }}</span>
-                                <ChevronRight class="w-4 h-4 shrink-0 text-on-surface-variant" aria-hidden="true" />
-                            </button>
-                        </li>
-                        <!-- Where the buttons have no room for it. -->
-                        <li v-if="offersPip" role="none" class="@min-[24rem]:hidden">
-                            <button
-                                type="button"
-                                role="menuitemcheckbox"
-                                :aria-checked="pip.open"
-                                :class="[itemClass, 'justify-between pr-8 whitespace-nowrap']"
-                                @click="closeMenu(); pip.toggle()"
-                            >
-                                Picture-in-picture
-                                <span aria-hidden="true">{{ pip.open ? 'On' : 'Off' }}</span>
-                            </button>
-                        </li>
-                        <li role="none">
-                            <button type="button" role="menuitemcheckbox" :aria-checked="showStats" :class="[itemClass, 'justify-between pr-8 whitespace-nowrap']" @click="toggleStats">
-                                Video stats
-                                <span aria-hidden="true">{{ showStats ? 'On' : 'Off' }}</span>
-                            </button>
-                        </li>
-                    </ul>
-                    <ul v-if="submenu" ref="menuPanel" :class="[menuClass, 'w-64 @min-[20rem]:scroll-pt-[calc(2rem+var(--md-menu-block))] @min-[20rem]:scroll-pb-4']" role="menu" :aria-label="submenu.name" @click.capture="skipSecondClick">
-                        <!-- It stays in sight where there is room for more than itself. -->
-                        <li role="none" class="@min-[20rem]:sticky top-0 z-1 bg-(--md-menu)">
-                            <button type="button" role="menuitem" :aria-describedby="submenu.keys && keysId" :aria-label="`${submenu.name}, back to all settings`" :class="[itemClass, 'gap-1 px-2 font-semibold whitespace-nowrap']" @click="leaveSubmenu">
-                                <ChevronLeft class="w-4 h-4 shrink-0" aria-hidden="true" />{{ submenu.name }}
-                                <span v-if="submenu.keys" :id="keysId" aria-hidden="true" class="ml-auto pr-1 font-normal text-on-surface-variant">{{ submenu.keys }}</span>
-                            </button>
-                        </li>
-                        <li v-for="(choice, i) in submenu.choices" :key="i" role="none">
-                            <button
-                                type="button"
-                                role="menuitemradio"
-                                :aria-checked="choice.chosen"
-                                :class="[itemClass, 'pl-7 tabular-nums whitespace-nowrap']"
-                                @click="choice.choose"
-                            >{{ choice.label }}</button>
-                        </li>
-                    </ul>
+                    <PopupTransition>
+                        <ul v-if="menu === 'settings'" ref="menuPanel" :class="[menuClass, 'w-64']" role="menu" aria-label="Settings" @click.capture="skipSecondClick">
+                            <li v-for="item in submenus" :key="item.id" role="none">
+                                <button type="button" role="menuitem" aria-haspopup="menu" :data-submenu="item.id" :class="[itemClass, 'gap-1 whitespace-nowrap']" @click="toggleMenu(item.id)">
+                                    <span class="flex-1">{{ item.name }}</span>
+                                    <span :class="['min-w-0 truncate tabular-nums', item.changed ? 'text-primary font-semibold' : 'text-on-surface-variant']">{{ item.now }}</span>
+                                    <ChevronRight class="w-4 h-4 shrink-0 text-on-surface-variant" aria-hidden="true" />
+                                </button>
+                            </li>
+                            <!-- Where the buttons have no room for it. -->
+                            <li v-if="offersPip" role="none" class="@min-[24rem]:hidden">
+                                <button
+                                    type="button"
+                                    role="menuitemcheckbox"
+                                    :aria-checked="pip.open"
+                                    :class="[itemClass, 'justify-between pr-8 whitespace-nowrap']"
+                                    @click="closeMenu(); pip.toggle()"
+                                >
+                                    Picture-in-picture
+                                    <span aria-hidden="true">{{ pip.open ? 'On' : 'Off' }}</span>
+                                </button>
+                            </li>
+                            <li role="none">
+                                <button type="button" role="menuitemcheckbox" :aria-checked="showStats" :class="[itemClass, 'justify-between pr-8 whitespace-nowrap']" @click="toggleStats">
+                                    Video stats
+                                    <span aria-hidden="true">{{ showStats ? 'On' : 'Off' }}</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </PopupTransition>
+                    <PopupTransition>
+                        <ul v-if="submenu" ref="menuPanel" :class="[menuClass, 'w-64 @min-[20rem]:scroll-pt-[calc(2rem+var(--md-menu-block))] @min-[20rem]:scroll-pb-4']" role="menu" :aria-label="submenu.name" @click.capture="skipSecondClick">
+                            <!-- It stays in sight where there is room for more than itself. -->
+                            <li role="none" class="@min-[20rem]:sticky top-0 z-1 bg-(--md-menu)">
+                                <button type="button" role="menuitem" :aria-describedby="submenu.keys && keysId" :aria-label="`${submenu.name}, back to all settings`" :class="[itemClass, 'gap-1 px-2 font-semibold whitespace-nowrap']" @click="leaveSubmenu">
+                                    <ChevronLeft class="w-4 h-4 shrink-0" aria-hidden="true" />{{ submenu.name }}
+                                    <span v-if="submenu.keys" :id="keysId" aria-hidden="true" class="ml-auto pr-1 font-normal text-on-surface-variant">{{ submenu.keys }}</span>
+                                </button>
+                            </li>
+                            <li v-for="(choice, i) in submenu.choices" :key="i" role="none">
+                                <button
+                                    type="button"
+                                    role="menuitemradio"
+                                    :aria-checked="choice.chosen"
+                                    :class="[itemClass, 'pl-7 tabular-nums whitespace-nowrap']"
+                                    @click="choice.choose"
+                                >{{ choice.label }}</button>
+                            </li>
+                        </ul>
+                    </PopupTransition>
                 </div>
                 <PlayerTooltip v-if="offersPip" v-slot="{ describedby }" class="@max-[24rem]:hidden" :text="pip.open ? 'Exit picture-in-picture' : 'Picture-in-picture'">
                     <button type="button" :class="controlClass" aria-label="Picture-in-picture" :aria-describedby="describedby" :aria-pressed="pip.open" @click="pip.toggle">

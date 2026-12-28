@@ -167,3 +167,26 @@ test('New alert is in the page header, and on a phone above the navigation while
     await page.getByRole('link', { name: 'Presets' }).click();
     await expect(page.getByRole('button', { name: 'New preset' })).toBeInViewport({ ratio: 1 });
 });
+
+test('the line below a tab slides over from the one before', async ({ page }) => {
+    await page.goto('/following');
+    const tabs = page.getByRole('navigation', { name: 'Following' });
+    const open = async (name: string) => {
+        await tabs.getByRole('link', { name }).click();
+        await expect(tabs.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
+    };
+    await page.evaluate(() => {
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (keyframes, options) {
+            if (typeof options === 'object' && options.pseudoElement === '::before') document.documentElement.dataset.slid = this.textContent!;
+            return animate.call(this, keyframes, options);
+        };
+    });
+    const slid = () => page.evaluate(() => document.documentElement.dataset.slid);
+    await open('Channels');
+    expect(await slid()).toBe('Channels');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open('Live');
+    expect(await slid()).toBe('Channels');
+});

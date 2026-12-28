@@ -7,6 +7,7 @@ import ChatLine from '@/components/ChatLine.vue';
 import ChatPausedButton from '@/components/ChatPausedButton.vue';
 import ModLogPanel from '@/components/ModLogPanel.vue';
 import UserCard from '@/components/UserCard.vue';
+import PopupTransition from '@/components/PopupTransition.vue';
 import { useChatLook } from '@/composables/useChatLook';
 import { useChatScroll } from '@/composables/useChatScroll';
 import { usePrefs } from '@/composables/usePrefs';
@@ -288,7 +289,9 @@ onBeforeUnmount(() => {
             </div>
             <ChatPausedButton v-if="paused" :unread="unread" :reverse="reverse" @resume="toEdge" />
             <ModLogPanel v-if="showModLog" :entries="modEntries" />
-            <UserCard v-if="card" :key="card.message.login" :message="card.message" :badges="card.badges" :messages="cardMessages" :actions="cardActions" @close="closeCard" />
+            <PopupTransition>
+                <UserCard v-if="card" :key="card.message.login" :message="card.message" :badges="card.badges" :messages="cardMessages" :actions="cardActions" @close="closeCard" />
+            </PopupTransition>
         </div>
     </div>
 </template>

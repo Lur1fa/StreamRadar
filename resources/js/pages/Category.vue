@@ -243,10 +243,13 @@ function retry() {
         <TabRow label="Category sections" :tabs="tabs" same-page />
 
         <div class="lg:flex lg:items-start lg:gap-4">
-            <template v-if="followed && filtersOpen">
+            <Transition name="scrim">
                 <div v-if="asSheet" class="fixed inset-0 z-45 bg-black/40 backdrop-blur-sm" @click="filtersForm?.requestClose()"></div>
-                <!-- Beside the list, or from the bottom of a small window. Only hidden on the other tab, so what was typed is there on the way back. -->
+            </Transition>
+            <!-- Beside the list, or from the bottom of a small window. Only hidden on the other tab, so what was typed is there on the way back. -->
+            <Transition name="sheet">
                 <div
+                    v-if="followed && filtersOpen"
                     v-show="tab === 'streams'"
                     id="category-filters"
                     ref="filtersPanel"
@@ -269,7 +272,7 @@ function retry() {
                         @cancel="closeFilters"
                     />
                 </div>
-            </template>
+            </Transition>
             <div class="min-w-0 flex-1 space-y-4">
                 <div v-if="followed && tab === 'streams'" role="group" aria-label="Streams to show" class="segments">
                     <Link

@@ -1,7 +1,14 @@
+<script lang="ts">
+/** The active tab of the page that just went. Tabs with an address of their own are a new row on each page. */
+let left: { label: string; edges: Edges } | null = null;
+type Edges = { left: number; right: number };
+</script>
+
 <script setup lang="ts">
-import { nextTick, onMounted, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { centerInRow } from '@/utils/centerInRow';
+import { fadeIn, slideBefore } from '@/utils/motion';
 
 /** The tabs of a page, in one row that can be swiped where they have no room. Each has its own address, so Back and a reload land on the same one. */
 const props = defineProps<{
@@ -12,14 +19,38 @@ const props = defineProps<{
 }>();
 
 const row = ref<HTMLElement | null>(null);
-function showActive(behavior?: ScrollBehavior) {
-    centerInRow(row.value, row.value?.querySelector<HTMLElement>('[aria-current]'), behavior);
+const active = () => row.value?.querySelector<HTMLElement>('[aria-current]');
+const edges = (tab: HTMLElement): Edges => ({ left: tab.offsetLeft, right: tab.offsetLeft + tab.offsetWidth });
+/** The line below the active tab, as far inside of it as its classes put it. */
+const LINE = 12;
+
+/** The line slides over from the tab before, and what is below the tabs fades in. */
+function comeFrom(before: Edges) {
+    const tab = active();
+    if (!tab) return;
+    const now = edges(tab);
+    slideBefore(tab, { left: `${before.left - now.left + LINE}px`, right: `${now.right - before.right + LINE}px` });
+    for (let el = row.value?.nextElementSibling; el; el = el.nextElementSibling) fadeIn(el);
 }
-onMounted(() => showActive('instant'));
-watch(() => props.tabs.findIndex((tab) => tab.active), async () => {
-    await nextTick();
-    showActive();
+
+onMounted(() => {
+    centerInRow(row.value, active(), 'instant');
+    if (left?.label === props.label) comeFrom(left.edges);
 });
+watch(() => props.tabs.findIndex((tab) => tab.active), async () => {
+    const tab = active();
+    const before = tab && edges(tab);
+    await nextTick();
+    centerInRow(row.value, active());
+    if (before) comeFrom(before);
+});
+onBeforeUnmount(() => {
+    const tab = active();
+    left = tab ? { label: props.label, edges: edges(tab) } : null;
+    // The next page mounts right away. One after that has no tab to come from.
+    setTimeout(() => { left = null; });
+});
+
 /** Out of the fading edge. Only for the keyboard: under a finger the row must not move before the tap ends. */
 function showFocused({ target }: FocusEvent) {
     if ((target as HTMLElement).matches(':focus-visible')) centerInRow(row.value, target as HTMLElement);
@@ -27,7 +58,7 @@ function showFocused({ target }: FocusEvent) {
 </script>
 
 <template>
-    <nav :aria-label="label" ref="row" class="relative flex overflow-x-auto scrollbar-hide fade-edges border-b border-outline-variant" @focusin="showFocused">
+    <nav :aria-label="label" ref="row" data-tabs class="relative flex overflow-x-auto scrollbar-hide fade-edges border-b border-outline-variant" @focusin="showFocused">
         <Link
             v-for="tab in tabs"
             :key="tab.href"

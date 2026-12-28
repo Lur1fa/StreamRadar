@@ -1,3 +1,5 @@
+import { lessMotion } from '@/utils/motion';
+
 const GROW = 300;
 const FADE = 200;
 /** A finger that begins to scroll moves within this time, and presses nothing. */
@@ -15,7 +17,7 @@ function press(event: PointerEvent) {
     const layer = pressed.querySelector('[data-press-layer]') ?? pressed;
     const box = layer.getBoundingClientRect();
     const place = { '--press-x': `${event.clientX - box.left}px`, '--press-y': `${event.clientY - box.top}px` };
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = lessMotion();
     let grown: Animation | undefined;
 
     const grow = () => {

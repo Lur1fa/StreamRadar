@@ -59,9 +59,11 @@ for (const view of ['cards', 'rows']) {
             await expect(item(page, 'Pin')).toBeFocused();
 
             await expect(page.getByRole('menu')).toBeInViewport({ ratio: 1 });
-            const menu = (await page.getByRole('menu').boundingBox())!;
-            const dots = (await button(page, 'third').boundingBox())!;
-            expect(menu.y + menu.height <= dots.y + 1 || menu.y + 1 >= dots.y + dots.height, 'the menu leaves its button free').toBe(true);
+            await expect.poll(async () => {
+                const menu = (await page.getByRole('menu').boundingBox())!;
+                const dots = (await button(page, 'third').boundingBox())!;
+                return menu.y + menu.height <= dots.y + 1 || menu.y + 1 >= dots.y + dots.height;
+            }, 'the menu leaves its button free').toBe(true);
             expect(await item(page, 'Block').evaluate((el) => {
                 const { x, y, width, height } = el.getBoundingClientRect();
                 return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));

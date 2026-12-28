@@ -474,7 +474,7 @@ const smallButton = 'btn btn-tonal';
                     <button type="button" @click="requestClose"
                         class="btn btn-text">Cancel</button>
                     <button type="submit" :disabled="form.processing"
-                        class="btn btn-filled">
+                        class="btn btn-text">
                         <span v-if="form.processing" class="loading h-5 w-5" aria-hidden="true"></span>
                         Save destination
                     </button>

@@ -5,7 +5,7 @@ import FieldError from '@/components/FieldError.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import { closeForm } from '@/composables/useConfirm';
 import { useUnsaved } from '@/composables/useUnsaved';
-import { checkbox, field, primaryButton, softButton } from '@/components/alerts/styles';
+import { checkbox, field, softButton } from '@/components/alerts/styles';
 import { errorFor } from '@/utils/errors';
 import { filledParts, partsFrom, PRESET_PARTS } from '@/utils/alertPresets';
 import type { AlertPresetPart, AlertRuleFields } from '@/types';
@@ -50,7 +50,7 @@ function save() {
             <FieldError id="save-preset-parts-error" :message="errorFor(form.errors, 'parts')" />
             <div class="flex justify-end gap-2">
                 <button type="button" :class="softButton" @click="requestClose">Cancel</button>
-                <button type="submit" :disabled="form.processing || !form.name.trim() || !form.parts.length" :class="primaryButton">Save preset</button>
+                <button type="submit" :disabled="form.processing || !form.name.trim() || !form.parts.length" :class="softButton">Save preset</button>
             </div>
         </form>
     </FormDialog>

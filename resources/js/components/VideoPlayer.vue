@@ -1224,7 +1224,7 @@ onBeforeUnmount(() => {
                         </button>
                     </PlayerTooltip>
                     <ul v-if="menu === 'chapters'" ref="menuPanel" :class="[menuClass, 'w-60 @min-[20rem]:scroll-pb-4 @min-[24rem]:@max-[40rem]:-right-20']" role="menu" aria-label="Chapters">
-                        <li v-for="item in chapters" :key="item.start">
+                        <li v-for="item in chapters" :key="item.start" role="none">
                             <button
                                 type="button"
                                 role="menuitemradio"
@@ -1251,7 +1251,7 @@ onBeforeUnmount(() => {
                         </button>
                     </PlayerTooltip>
                     <ul v-if="menu === 'settings'" ref="menuPanel" :class="[menuClass, 'w-64']" role="menu" aria-label="Settings" @click.capture="skipSecondClick">
-                        <li v-for="item in submenus" :key="item.id">
+                        <li v-for="item in submenus" :key="item.id" role="none">
                             <button type="button" role="menuitem" aria-haspopup="menu" :data-submenu="item.id" :class="[itemClass, 'gap-1 whitespace-nowrap']" @click="toggleMenu(item.id)">
                                 <span class="flex-1">{{ item.name }}</span>
                                 <span :class="['min-w-0 truncate tabular-nums', item.changed ? 'text-primary font-semibold' : 'text-on-surface-variant']">{{ item.now }}</span>
@@ -1259,7 +1259,7 @@ onBeforeUnmount(() => {
                             </button>
                         </li>
                         <!-- Where the buttons have no room for it. -->
-                        <li v-if="offersPip" class="@min-[24rem]:hidden">
+                        <li v-if="offersPip" role="none" class="@min-[24rem]:hidden">
                             <button
                                 type="button"
                                 role="menuitemcheckbox"
@@ -1271,7 +1271,7 @@ onBeforeUnmount(() => {
                                 <span aria-hidden="true">{{ pip.open ? 'On' : 'Off' }}</span>
                             </button>
                         </li>
-                        <li>
+                        <li role="none">
                             <button type="button" role="menuitemcheckbox" :aria-checked="showStats" :class="[itemClass, 'justify-between pr-8 whitespace-nowrap']" @click="toggleStats">
                                 Video stats
                                 <span aria-hidden="true">{{ showStats ? 'On' : 'Off' }}</span>
@@ -1280,13 +1280,13 @@ onBeforeUnmount(() => {
                     </ul>
                     <ul v-if="submenu" ref="menuPanel" :class="[menuClass, 'w-64 @min-[20rem]:scroll-pt-9 @min-[20rem]:scroll-pb-4']" role="menu" :aria-label="submenu.name" @click.capture="skipSecondClick">
                         <!-- It stays in sight where there is room for more than itself. -->
-                        <li class="@min-[20rem]:sticky top-0 z-1 bg-surface-container-high">
+                        <li role="none" class="@min-[20rem]:sticky top-0 z-1 bg-surface-container-high">
                             <button type="button" role="menuitem" :aria-describedby="submenu.keys && keysId" :aria-label="`${submenu.name}, back to all settings`" :class="[itemClass, 'gap-1 px-2 font-semibold whitespace-nowrap']" @click="leaveSubmenu">
                                 <ChevronLeft class="w-4 h-4 shrink-0" aria-hidden="true" />{{ submenu.name }}
                                 <span v-if="submenu.keys" :id="keysId" aria-hidden="true" class="ml-auto pr-1 font-normal text-on-surface-variant">{{ submenu.keys }}</span>
                             </button>
                         </li>
-                        <li v-for="(choice, i) in submenu.choices" :key="i">
+                        <li v-for="(choice, i) in submenu.choices" :key="i" role="none">
                             <button
                                 type="button"
                                 role="menuitemradio"

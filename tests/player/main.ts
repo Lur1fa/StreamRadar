@@ -22,12 +22,13 @@ function asked() {
 /** More than the panel can show at once. */
 const modLog = Array.from({ length: 60 }, (_, i) => ({ kind: 'ban' as const, login: `viewer${i}`, duration: null, text: null, ts: 0 }));
 
-/** The player, as wide as `?width` says, with `?app` as the app shows it (`?app=mini`: with the miniplayer on, `&bar=150`: above bars that high, with a message), with `?keys=off` without the letter keys, or with `?chat` beside or above a chat (`?chat=log`: its mod log), and whether it said that the channel is offline. */
+/** The player, as wide as `?width` says and in the `?design`, with `?app` as the app shows it (`?app=mini`: with the miniplayer on, `&bar=150`: above bars that high, with a message), with `?keys=off` without the letter keys, or with `?chat` beside or above a chat (`?chat=log`: its mod log), and whether it said that the channel is offline. */
 const PlayerPage = defineComponent({
     setup() {
         const offline = ref(false);
         const query = new URLSearchParams(location.search);
         const width = Number(query.get('width') ?? 640);
+        document.documentElement.dataset.design = query.get('design') ?? 'expressive';
         const player = (page?: { theatre: boolean; toggleTheatre: () => void }) =>
             h(VideoPlayer, { ...asked(), theatre: page?.theatre, onTheatre: page?.toggleTheatre, onOffline: () => { offline.value = true; } });
 

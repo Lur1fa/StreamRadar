@@ -51,58 +51,64 @@ for (const [way, width, height] of [['sideways', 640, 360], ['upright', 412, 915
     });
 }
 
-test('a settings menu that goes on ends in the middle of an entry', async ({ page }) => {
-    const recording = new FakeRecording();
-    recording.sound = true;
-    await recording.serve(page);
-    for (const qualities of [TEN_ENTRIES, [90]]) {
-        recording.qualities = qualities;
-        for (const width of [288, 320, 358, 384, 400]) {
-            await page.goto(`/?video=0&width=${width}`);
-            await expectPlaying(page);
-            await page.getByRole('button', { name: 'Settings' }).click();
-            for (const name of ['Settings', 'Quality']) {
-                if (name === 'Quality') await page.getByRole('menuitem', { name }).click();
-                const cut = await page.getByRole('menu', { name }).evaluate((el) => {
-                    if (el.scrollHeight <= el.clientHeight) return null;
-                    const bottom = el.getBoundingClientRect().bottom;
-                    const entry = [...el.querySelectorAll('button')].map((button) => button.getBoundingClientRect()).find((box) => box.bottom > bottom)!;
-                    return (bottom - entry.top) / entry.height;
-                });
-                if (cut === null && !(name === 'Quality' && qualities === TEN_ENTRIES)) continue; // all of a short menu can fit
-                expect(cut, `${name}, ${qualities.length} qualities, ${width} px`).toBeGreaterThan(0.3);
-                expect(cut, `${name}, ${qualities.length} qualities, ${width} px`).toBeLessThan(0.7);
+for (const design of ['expressive', 'baseline']) {
+    test(`a settings menu that goes on ends in the middle of an entry in ${design}`, async ({ page }) => {
+        const recording = new FakeRecording();
+        recording.sound = true;
+        await recording.serve(page);
+        for (const qualities of [TEN_ENTRIES, [90]]) {
+            recording.qualities = qualities;
+            for (const width of [288, 320, 358, 384, 400]) {
+                await page.goto(`/?video=0&width=${width}&design=${design}`);
+                await expectPlaying(page);
+                await page.getByRole('button', { name: 'Settings' }).click();
+                for (const name of ['Settings', 'Quality']) {
+                    if (name === 'Quality') await page.getByRole('menuitem', { name }).click();
+                    const cut = await page.getByRole('menu', { name }).evaluate((el) => {
+                        if (el.scrollHeight <= el.clientHeight) return null;
+                        const bottom = el.getBoundingClientRect().bottom;
+                        const entry = [...el.querySelectorAll('button')].map((button) => button.getBoundingClientRect()).find((box) => box.bottom > bottom)!;
+                        return (bottom - entry.top) / entry.height;
+                    });
+                    if (cut === null && !(name === 'Quality' && qualities === TEN_ENTRIES)) continue; // all of a short menu can fit
+                    expect(cut, `${name}, ${qualities.length} qualities, ${width} px`).toBeGreaterThan(0.3);
+                    expect(cut, `${name}, ${qualities.length} qualities, ${width} px`).toBeLessThan(0.7);
+                }
             }
         }
-    }
-});
+    });
+}
 
-test('a menu that opens in the middle of its list shows that it goes on', async ({ page }) => {
-    const recording = new FakeRecording();
-    recording.chapters = Array.from({ length: 20 }, (_, i) => ({ start: i * 6, title: `Chapter ${i + 1}` }));
-    await recording.serve(page);
-    await page.goto('/?video=0&width=420');
-    await expectPlaying(page);
-    await openChapter(page, 'Chapter 10');
-    await page.getByRole('button', { name: /^Chapters/ }).click();
-    await expectCutEntry(page, 'Chapters');
+for (const design of ['expressive', 'baseline']) {
+    test(`a menu that opens in the middle of its list shows that it goes on in ${design}`, async ({ page }) => {
+        const recording = new FakeRecording();
+        recording.chapters = Array.from({ length: 20 }, (_, i) => ({ start: i * 6, title: `Chapter ${i + 1}` }));
+        await recording.serve(page);
+        await page.goto(`/?video=0&width=420&design=${design}`);
+        await expectPlaying(page);
+        await openChapter(page, 'Chapter 10');
+        await page.getByRole('button', { name: /^Chapters/ }).click();
+        await expectCutEntry(page, 'Chapters');
 
-    await page.goto('/?video=0&width=320');
-    await expectPlaying(page);
-    for (const speed of ['1.25×', '1.5×', '1.75×']) {
-        await openSettings(page, 'Playback speed');
-        await page.getByRole('menuitemradio', { name: speed }).click();
-        await openSettings(page, 'Playback speed');
-        await expectCutEntry(page, 'Playback speed');
-        await page.keyboard.press('Escape');
-        await page.keyboard.press('Escape');
-    }
-});
+        await page.goto(`/?video=0&width=320&design=${design}`);
+        await expectPlaying(page);
+        for (const speed of ['1.25×', '1.5×', '1.75×']) {
+            await openSettings(page, 'Playback speed');
+            await page.getByRole('menuitemradio', { name: speed }).click();
+            await openSettings(page, 'Playback speed');
+            await expectCutEntry(page, 'Playback speed');
+            await page.keyboard.press('Escape');
+            await page.keyboard.press('Escape');
+        }
+    });
+}
 
 /** An entry is cut within its text: one that is cut at its edge looks whole. */
 async function expectCutEntry(page: Page, menu: string) {
     const cuts = await page.getByRole('menu', { name: menu }).evaluate((el) => {
-        const { top, bottom } = el.getBoundingClientRect();
+        const { top: edge, bottom } = el.getBoundingClientRect();
+        // The heading of a setting covers what is behind it.
+        const top = el.querySelector('[role="menuitem"]')?.getBoundingClientRect().bottom ?? edge;
         return [...el.querySelectorAll('[role="menuitemradio"]')].map((entry) => entry.getBoundingClientRect())
             .map((box) => (Math.min(box.bottom, bottom) - Math.max(box.top, top)) / box.height);
     });
@@ -162,8 +168,7 @@ for (const design of ['expressive', 'baseline']) {
         const recording = new FakeRecording();
         recording.qualities = TEN_ENTRIES;
         await recording.serve(page);
-        await page.goto('/?video=0&width=358');
-        await page.evaluate((name) => (document.documentElement.dataset.design = name), design);
+        await page.goto(`/?video=0&width=358&design=${design}`);
         await expectPlaying(page);
         await choose(page, '360p');
 

@@ -241,7 +241,7 @@ const rowClass = 'flex min-h-16 min-w-0 flex-wrap items-center gap-x-6 gap-y-2 p
             </dl>
 
             <div class="flex flex-wrap items-center gap-3">
-                <button type="button" :disabled="syncing" class="btn btn-filled" @click="syncNow">
+                <button type="button" :disabled="syncing" class="btn btn-tonal" @click="syncNow">
                     <RefreshCw class="h-5 w-5" :class="syncing && 'animate-spin'" aria-hidden="true" />
                     {{ syncing ? 'Syncing…' : 'Sync now' }}
                 </button>

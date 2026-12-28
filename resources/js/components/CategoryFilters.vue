@@ -100,7 +100,6 @@ const filterSourceOptions = computed(() => [
     { value: 'custom', label: 'Custom' },
 ]);
 
-const label = 'mb-1.5 block text-on-surface-variant';
 const link = 'font-medium text-primary hover:underline';
 </script>
 
@@ -117,7 +116,7 @@ const link = 'font-medium text-primary hover:underline';
         </div>
 
         <div>
-            <label :for="`${uid}-source`" :class="label">Filter source</label>
+            <label :for="`${uid}-source`" class="field-label">Filter source</label>
             <select :id="`${uid}-source`" v-model="editForm.filter_source" :aria-invalid="!!err('filter_source')" :aria-describedby="`${uid}-filter_source-error`" class="field w-full">
                 <option v-for="opt in filterSourceOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
@@ -144,18 +143,18 @@ const link = 'font-medium text-primary hover:underline';
             <!-- Labels, fields and errors in shared rows, so both fields stay side by side. -->
             <div class="grid grid-cols-2 gap-x-3 *:row-span-3 *:grid *:grid-rows-subgrid">
                 <div>
-                    <label :for="`${uid}-minv`" :class="[label, 'self-end']">Min viewers</label>
+                    <label :for="`${uid}-minv`" class="field-label self-end">Min viewers</label>
                     <input :id="`${uid}-minv`" v-model.number="editForm.min_viewers" :aria-invalid="!!err('min_viewers')" :aria-describedby="`${uid}-min_viewers-error`" autocomplete="off" type="number" min="0" placeholder="0" class="field w-full" />
                     <FieldError :id="`${uid}-min_viewers-error`" :message="err('min_viewers')" />
                 </div>
                 <div>
-                    <label :for="`${uid}-mina`" :class="[label, 'self-end']">Min average <span class="text-xs">TwitchTracker</span></label>
+                    <label :for="`${uid}-mina`" class="field-label self-end">Min average <span class="text-xs">TwitchTracker</span></label>
                     <input :id="`${uid}-mina`" v-model.number="editForm.min_avg_viewers" :aria-invalid="!!err('min_avg_viewers')" :aria-describedby="`${uid}-min_avg_viewers-error`" autocomplete="off" type="number" min="0" placeholder="0" class="field w-full" />
                     <FieldError :id="`${uid}-min_avg_viewers-error`" :message="err('min_avg_viewers')" />
                 </div>
             </div>
             <div>
-                <p :class="label">Languages <span class="text-xs">any if empty</span></p>
+                <p class="field-label">Languages <span class="text-xs">any if empty</span></p>
                 <div v-if="editForm.languages.length" class="mb-2 flex flex-wrap gap-1.5">
                     <span v-for="lang in editForm.languages" :key="lang" class="chip chip-on pr-1">{{ languageName(lang) }} <button type="button" :aria-label="`Remove ${languageName(lang)}`" :class="chipButton" @click="removeLang(lang)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
                 </div>
@@ -166,13 +165,13 @@ const link = 'font-medium text-primary hover:underline';
                 <FieldError :id="`${uid}-languages-error`" :message="err('languages')" />
             </div>
             <div>
-                <p :class="label">Keywords <span class="text-xs">any if empty</span></p>
+                <p class="field-label">Keywords <span class="text-xs">any if empty</span></p>
                 <KeywordField ref="keywordField" v-model="editForm.keywords" v-model:draft="kwInput" :error="err('keywords')" />
             </div>
         </template>
 
         <div>
-            <p :class="label">Tags</p>
+            <p class="field-label">Tags</p>
             <div class="flex flex-wrap items-center gap-1.5">
                 <span v-for="tag in editForm.tags" :key="tag" class="chip chip-on pr-1"><span class="min-w-0 break-words">{{ tag }}</span> <button type="button" :aria-label="`Remove ${tag}`" :class="chipButton" @click="removeTag(tag)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
                 <input v-model="tagInput" aria-label="Add tag" :aria-invalid="!!err('tags')" :aria-describedby="`${uid}-tags-error`" autocomplete="off" placeholder="add tag" class="field w-32" @keydown.enter.prevent="addTag" />

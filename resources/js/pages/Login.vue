@@ -40,7 +40,7 @@ function submit() {
                 <div v-if="flash?.success" class="text-sm text-ok text-center">{{ flash.success }}</div>
                 <FieldError large class="justify-center" :message="errors.oidc" />
 
-                <div v-if="noMethods" class="flex items-start gap-2 text-sm rounded-lg bg-tertiary-container p-3 text-on-tertiary-container">
+                <div v-if="noMethods" class="flex items-start gap-2 text-sm rounded-2xl bg-tertiary-container p-3 text-on-tertiary-container">
                     <ShieldAlert class="w-4 h-4 mt-0.5 shrink-0" />
                     <span>No sign-in method is configured. Set <code>AUTH_LOCAL_LOGIN=true</code> or configure OIDC on the server.</span>
                 </div>

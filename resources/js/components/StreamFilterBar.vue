@@ -137,7 +137,7 @@ function clearAll() {
 <template>
     <div ref="root" class="mb-5 flex flex-col gap-2.5" @keydown="onKeydown">
         <div class="chip-group">
-            <label v-if="controls.search || controls.tag" class="search-field flex-[1_1_100%] sm:max-w-72">
+            <label v-if="controls.search || controls.tag" class="search-field min-w-0 flex-[1_1_100%] sm:max-w-72">
                 <Tag v-if="controls.tag" aria-hidden="true" />
                 <Search v-else aria-hidden="true" />
                 <span class="sr-only">{{ controls.tag ? 'Filter by tag' : 'Search streams' }}</span>

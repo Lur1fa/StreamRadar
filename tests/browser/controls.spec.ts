@@ -103,7 +103,7 @@ test('in high contrast the navigation and the top bar have an outline', async ({
     await expect(page.getByRole('banner')).toHaveCSS('outline-style', 'solid');
 });
 
-for (const path of ['/following', '/following/categories', '/alerts', '/blacklist', '/history', '/users', '/account', '/settings', '/settings/admin', '/login']) {
+for (const path of ['/following', '/following/categories', '/following/categories/all', '/alerts', '/blacklist', '/history', '/users', '/account', '/settings', '/settings/admin', '/login']) {
     test(`${path} is not wider than a phone with text at 200%`, async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 800 });
         if (path === '/login') await page.context().clearCookies();

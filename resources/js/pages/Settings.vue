@@ -301,7 +301,7 @@ const rowClass = 'flex min-h-(--md-row) min-w-0 flex-wrap items-center gap-x-6 g
                         <label v-for="color in COLOR_SCHEMES" :key="color.value" class="flex w-14 cursor-pointer flex-col items-center gap-1 rounded-lg py-1.5 text-xs font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-secondary">
                             <input v-model="form.color_scheme" type="radio" name="color_scheme" :value="color.value" data-field="color_scheme" class="peer sr-only" />
                             <!-- The clipped background leaves a gap inside the outline of the chosen color. -->
-                            <span class="size-12 rounded-[24px] border-4 border-transparent bg-clip-padding outline-2 outline-transparent forced-color-adjust-none transition-[border-radius] spatial motion-reduce:transition-none peer-checked:rounded-morph peer-checked:outline-primary forced-colors:peer-checked:outline-[HighlightText]"
+                            <span class="size-12 rounded-[24px] border-4 border-transparent bg-clip-padding outline-2 outline-transparent forced-color-adjust-none transition-[border-radius] spatial peer-checked:rounded-morph peer-checked:outline-primary forced-colors:peer-checked:outline-[HighlightText]"
                                 :style="{ backgroundColor: color.swatch }"></span>
                             {{ color.label }}
                         </label>

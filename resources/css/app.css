@@ -308,7 +308,7 @@ summary {
     .animate-pulse {
         animation: none;
     }
-    .transition-transform,
+    .spatial,
     :is(.btn, .icon-btn, .chip, .thumb, .segments > *, .row-hover, [role='switch'] > span) {
         transition: none;
     }

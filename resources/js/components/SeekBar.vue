@@ -152,7 +152,7 @@ function onInput(e: Event) {
             @input="onInput"
         />
         <!-- With a gap around the handle. -->
-        <div class="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 transition-[height] spatial motion-reduce:transition-none group-hover/bar:h-2 @min-[40rem]:h-2 @min-[40rem]:group-hover/bar:h-2.5" :style="duration > 0 ? { maskImage: `linear-gradient(90deg, #000 calc(${percent(shown)}% - 6px), transparent 0 calc(${percent(shown)}% + 6px), #000 0)` } : undefined" aria-hidden="true">
+        <div class="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 transition-[height] spatial group-hover/bar:h-2 @min-[40rem]:h-2 @min-[40rem]:group-hover/bar:h-2.5" :style="duration > 0 ? { maskImage: `linear-gradient(90deg, #000 calc(${percent(shown)}% - 6px), transparent 0 calc(${percent(shown)}% + 6px), #000 0)` } : undefined" aria-hidden="true">
             <div
                 v-for="(part, i) in parts"
                 :key="part.start"

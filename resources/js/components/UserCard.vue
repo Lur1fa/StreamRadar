@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
                     <img v-for="b in badges" :key="b.key" :src="b.url" :alt="b.title" :title="b.title" width="18" height="18" class="w-[18px] h-[18px] rounded-sm" :style="{ backgroundColor: b.color }" />
                 </div>
             </div>
-            <button ref="closeButton" type="button" aria-label="Close user card" class="icon-btn -mt-2 -mr-2" @click="emit('close')">
+            <button ref="closeButton" type="button" aria-label="Close user card" v-tooltip="'Close'" class="icon-btn -mt-2 -mr-2" @click="emit('close')">
                 <X class="h-5 w-5" />
             </button>
         </div>

@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'floating-vue/dist/style.css';
 @import './schemes.css';
 @import './designs.css';
 @import './material.css';
@@ -186,16 +187,18 @@ textarea {
     }
 }
 
-/* Floating-vue tooltip theme */
+/* Tooltips from floating-vue. */
 .v-popper--theme-tooltip .v-popper__inner {
+    min-height: 1.5rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
     background: var(--md-inverse-surface);
     color: var(--md-inverse-on-surface);
-    font-size: 12px;
-    padding: 4px 8px;
-    border-radius: 6px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
-.v-popper--theme-tooltip .v-popper__arrow-outer {
-    border-color: var(--md-inverse-surface);
+.v-popper--theme-tooltip .v-popper__arrow-container {
+    display: none;
 }
 /* More specific than the library's own fade. */
 .v-popper__popper.v-popper--theme-tooltip {

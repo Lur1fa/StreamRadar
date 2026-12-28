@@ -185,3 +185,20 @@ test('Cancel for a new user is in the form, and the focus goes there and back', 
     await page.locator('form').getByRole('button', { name: 'Cancel' }).click();
     await expect(add).toBeFocused();
 });
+
+for (const colors of ['light', 'dark']) {
+    test(`a tooltip names an icon button in the page's colors, ${colors}`, async ({ page }) => {
+        await page.addInitScript((value) => localStorage.setItem('sr.theme', JSON.stringify(value)), colors);
+        await page.goto('/following/categories/all');
+        await page.getByRole('button', { name: 'List view' }).hover();
+        const tooltip = page.locator('.v-popper__inner', { hasText: 'List view' });
+        await expect(tooltip).toBeVisible();
+        const [background, expected] = await tooltip.evaluate((el) => {
+            const probe = document.createElement('i');
+            probe.style.color = 'var(--md-inverse-surface)';
+            document.body.append(probe);
+            return [getComputedStyle(el).backgroundColor, getComputedStyle(probe).color];
+        });
+        expect(background).toBe(expected);
+    });
+}

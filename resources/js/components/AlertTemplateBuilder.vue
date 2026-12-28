@@ -114,7 +114,7 @@ const appliesTo = 'text-xs text-on-surface-variant';
                         <h3 :class="sectionLabel">Message</h3>
                         <p :class="appliesTo">ntfy · Discord · Telegram · E-mail</p>
                     </div>
-                    <button type="button" @click="resetMessage" :disabled="messageIsDefault" title="Reset to the built-in message" aria-label="Reset to the built-in message"
+                    <button type="button" @click="resetMessage" :disabled="messageIsDefault" v-tooltip="'Reset to the built-in message'" aria-label="Reset to the built-in message"
                         class="icon-btn">
                         <RotateCcw class="h-5 w-5" />
                     </button>
@@ -171,7 +171,7 @@ const appliesTo = 'text-xs text-on-surface-variant';
                             <TokenField v-model="action.label" :fields="fields" compact :label="`Button ${i + 1} label`" :invalid="!!error(`notification_template.actions.${i}.label`)" :describedby="`${uid}-action-${i}`" placeholder="Label" />
                             <TokenField v-model="action.url" :fields="fields" compact :spellcheck="false" :label="`Button ${i + 1} link`" :invalid="!!error(`notification_template.actions.${i}.url`)" :describedby="`${uid}-action-${i}`" placeholder="https://…" />
                         </div>
-                        <button type="button" @click="removeAction(i)" :aria-label="`Remove button ${i + 1}`"
+                        <button type="button" @click="removeAction(i)" v-tooltip="'Remove'" :aria-label="`Remove button ${i + 1}`"
                             class="icon-btn mt-0.5">
                             <Trash2 class="h-5 w-5" />
                         </button>

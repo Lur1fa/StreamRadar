@@ -64,6 +64,7 @@ const collapseChat = () => setCollapsed(true);
                 v-if="hasChat() && collapsed"
                 type="button"
                 data-chat-expand
+                v-tooltip="'Show chat'"
                 aria-label="Show chat"
                 class="icon-btn dark absolute top-2 right-2 hidden bg-black/72 text-[#fff] beside:inline-flex"
                 @click="setCollapsed(false)"

@@ -143,8 +143,8 @@ const field = 'field w-full';
                         <span class="tag">{{ tf.tag }}</span>
                         <p class="text-sm text-on-surface-variant mt-0.5">{{ describeFilters(tf, 'No filters') }}</p>
                     </div>
-                    <button type="button" :aria-label="`Edit filter for ${tf.tag}`" :data-edit="tf.id" class="icon-btn" @click="closeForm(unsavedEdit, () => startEdit(tf))"><Pencil class="h-5 w-5" /></button>
-                    <button type="button" :aria-label="`Delete filter for ${tf.tag}`" class="icon-btn" @click="remove(tf)"><Trash2 class="h-5 w-5" /></button>
+                    <button type="button" v-tooltip="'Edit'" :aria-label="`Edit filter for ${tf.tag}`" :data-edit="tf.id" class="icon-btn" @click="closeForm(unsavedEdit, () => startEdit(tf))"><Pencil class="h-5 w-5" /></button>
+                    <button type="button" v-tooltip="'Delete'" :aria-label="`Delete filter for ${tf.tag}`" class="icon-btn" @click="remove(tf)"><Trash2 class="h-5 w-5" /></button>
                 </div>
                 <form v-else class="space-y-2 py-2" @submit.prevent="saveEdit(tf)" @keydown.esc.prevent.stop="closeForm(unsavedEdit, () => closeEdit(tf))">
                     <span class="tag">{{ tf.tag }}</span>

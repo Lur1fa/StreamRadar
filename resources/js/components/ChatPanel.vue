@@ -249,7 +249,7 @@ onBeforeUnmount(() => {
                     type="button"
                     data-mod-log-toggle
                     aria-label="Mod log"
-                    title="Mod log"
+                    v-tooltip="'Mod log'"
                     :aria-pressed="showModLog"
                     :class="['icon-btn short:h-8 short:w-8', showModLog && 'icon-btn-tonal']"
                     @click="showModLog = !showModLog"

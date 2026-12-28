@@ -367,7 +367,7 @@ const smallButton = 'btn btn-tonal';
                                             :aria-invalid="!!err(`config.${list}.${i}`)" :aria-describedby="`destination-${list}-${i}-name-error`" :class="[input, 'sm:w-2/5']" />
                                         <input v-model="row.value" type="password" autocomplete="new-password" :placeholder="rowPlaceholder(row)" :aria-label="list === 'query' ? 'Parameter value' : 'Header value'"
                                             :aria-invalid="!!err(`secrets.${list}.${i}`)" :aria-describedby="`destination-${list}-${i}-value-error`" :class="input" />
-                                        <button type="button" @click="form.rows[list].splice(i, 1)" :aria-label="`Remove ${row.name || (list === 'query' ? 'parameter' : 'header')}`" class="icon-btn">
+                                        <button type="button" @click="form.rows[list].splice(i, 1)" v-tooltip="'Remove'" :aria-label="`Remove ${row.name || (list === 'query' ? 'parameter' : 'header')}`" class="icon-btn">
                                             <X class="h-5 w-5" />
                                         </button>
                                     </div>

@@ -15,7 +15,7 @@ const id = useId();
     <DialogFrame :show="show" :labelledby="id" :initial-focus="() => body?.querySelector<HTMLElement>('input, button')" :top="top" :class="wide ? 'max-w-2xl' : 'max-w-md'" @close="emit('close')">
         <div class="flex items-start justify-between gap-3 px-6 pt-5">
             <h2 :id="id" class="min-w-0 self-center type-section break-words">{{ title }}</h2>
-            <button type="button" aria-label="Close" class="icon-btn -mr-2" @click="emit('close')">
+            <button type="button" aria-label="Close" v-tooltip="'Close'" class="icon-btn -mr-2" @click="emit('close')">
                 <X class="h-5 w-5" />
             </button>
         </div>

@@ -121,7 +121,7 @@ const checkClass = 'inline-flex min-h-8 cursor-pointer items-center gap-2 text-s
                     </template>
                     <label v-if="toggle" :class="checkClass"><input type="checkbox" class="check" :checked="item.enabled" @change="update(i, { enabled: !item.enabled })" />On</label>
                     <ColorField v-if="color" opaque :model-value="item.color" @update:model-value="update(i, { color: $event })" />
-                    <button type="button" class="icon-btn" :aria-label="`Delete ${item[field]}`" @click="remove(i)">
+                    <button type="button" class="icon-btn" v-tooltip="'Delete'" :aria-label="`Delete ${item[field]}`" @click="remove(i)">
                         <Trash2 class="h-5 w-5" />
                     </button>
                 </div>

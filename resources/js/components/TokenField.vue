@@ -443,9 +443,9 @@ const tokenButton = 'btn btn-tonal';
                 @click="onClick" @dragstart="onDragStart" @dragover="onDragOver" @drop="onDrop" @dragend="endDrag"></div>
             <span v-if="isEmpty" aria-hidden="true" class="pointer-events-none absolute left-3 top-1 text-sm leading-7 text-on-surface-variant truncate max-w-[80%]">{{ placeholder }}</span>
             <div v-if="compact" class="flex items-center gap-0.5 p-1 shrink-0">
-                <button type="button" @click="toggleAddMenu" :aria-expanded="menuOpen" aria-haspopup="menu" title="Add token"
+                <button type="button" @click="toggleAddMenu" :aria-expanded="menuOpen" aria-haspopup="menu" v-tooltip="'Add token'" aria-label="Add token"
                     class="icon-btn h-8 w-8"><Plus class="h-5 w-5" /></button>
-                <button type="button" @click="showText = !showText" :aria-pressed="showText" :title="showText ? 'Hide text editor' : 'Edit as text'"
+                <button type="button" @click="showText = !showText" :aria-pressed="showText" v-tooltip="showText ? 'Hide text editor' : 'Edit as text'" :aria-label="showText ? 'Hide text editor' : 'Edit as text'"
                     :class="['icon-btn h-8 w-8', showText && 'text-primary']"><Braces class="h-5 w-5" /></button>
             </div>
         </div>

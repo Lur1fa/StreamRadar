@@ -11,7 +11,7 @@ const stream = (login: string): LiveStream => ({
     tags: ['one', 'two', 'three', 'four'], is_mature: false, category: null, thumbnail_url: null, profile_image_url: null,
 });
 
-/** Two cards, or rows with `?compact`. The server's answer says which channels are followed. */
+/** Three cards, or rows with `?compact`. The server's answer says which channels are followed. */
 const CardsPage = defineComponent({
     setup() {
         const page = usePage<{ followed: string[] }>();
@@ -20,7 +20,7 @@ const CardsPage = defineComponent({
         const compact = new URLSearchParams(location.search).has('compact');
         useKeepFocus(main);
 
-        return () => h('main', { ref: main, style: 'width: 640px; padding: 16px; display: grid; gap: 24px' }, ['first', 'second'].map((login) => h(StreamCard, {
+        return () => h('main', { ref: main, class: compact ? 'rows' : 'grid gap-6', style: 'max-width: 640px; padding: 16px' }, ['first', 'second', 'third'].map((login) => h(StreamCard, {
             stream: stream(login),
             compact,
             pinnable: true,

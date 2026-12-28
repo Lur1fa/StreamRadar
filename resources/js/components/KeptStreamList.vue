@@ -202,25 +202,25 @@ const sortOptions = [
 
         <!-- Grouped View -->
         <template v-else-if="isGrouped && groupedStreams.length">
-            <section v-for="group in groupedStreams" :key="group.name" class="mb-4" :aria-label="group.name">
-                <div class="w-full flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none mb-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors" @click="toggleGroup(group.name)">
-                    <SmartImage :src="sizedImage(group.boxArtUrl, 40, 54)" kind="category" :alt="group.name" class="w-8 h-10 rounded object-cover" />
-                    <span class="min-w-0" @click.stop><Link :href="categoryUrl(group.name)" class="block text-base font-bold text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 transition-colors truncate">{{ group.name }}</Link></span>
-                    <span v-if="!group.tracked" class="px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 rounded shrink-0">Not followed</span>
+            <section v-for="group in groupedStreams" :key="group.name" class="mb-6" :aria-label="group.name">
+                <div class="card mb-3 flex w-full cursor-pointer items-center gap-3 p-3 transition-colors hover:bg-surface-container" @click="toggleGroup(group.name)">
+                    <SmartImage :src="sizedImage(group.boxArtUrl, 40, 54)" kind="category" :alt="group.name" class="h-12 w-9 rounded-lg object-cover" />
+                    <span class="min-w-0" @click.stop><Link :href="categoryUrl(group.name)" class="block truncate type-title transition-colors hover:text-primary">{{ group.name }}</Link></span>
+                    <span v-if="!group.tracked" class="tag shrink-0">Not followed</span>
                     <span class="flex-1"></span>
-                    <span class="text-sm text-gray-500 dark:text-zinc-400 shrink-0">
+                    <span class="shrink-0 text-sm text-on-surface-variant">
                         {{ countLabel(group.streams.length, 'stream') }} &middot; {{ countLabel(group.streams.reduce((s, x) => s + x.viewers, 0), 'viewer') }}
                     </span>
                     <!-- The keyboard's way in; a click anywhere else on the bar works too. -->
-                    <button type="button" class="p-1 -m-1 rounded shrink-0" :aria-label="`${group.name} streams`" :aria-expanded="!collapsed[group.name]" @click.stop="toggleGroup(group.name)">
-                        <ChevronDown class="w-4 h-4 text-gray-500 dark:text-zinc-400 transition-transform duration-200" :class="{ 'rotate-180': collapsed[group.name] }" aria-hidden="true" />
+                    <button type="button" class="icon-btn -my-1" :aria-label="`${group.name} streams`" :aria-expanded="!collapsed[group.name]" @click.stop="toggleGroup(group.name)">
+                        <ChevronDown class="h-5 w-5 transition-transform duration-200" :class="{ 'rotate-180': collapsed[group.name] }" aria-hidden="true" />
                     </button>
                 </div>
                 <div v-show="!collapsed[group.name]">
-                    <div v-if="density === 'compact'" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none divide-y divide-gray-100/60 dark:divide-zinc-800/60">
+                    <div v-if="density === 'compact'" class="rows">
                         <StreamCard v-for="stream in groupVisible(group)" :key="stream.id" v-bind="cardProps(stream)" @toggle-pin="togglePin" compact />
                     </div>
-                    <div v-else class="grid grid-cards gap-4">
+                    <div v-else class="grid grid-cards gap-x-4 gap-y-6">
                         <StreamCard v-for="stream in groupVisible(group)" :key="stream.id" v-bind="cardProps(stream)" @toggle-pin="togglePin" />
                     </div>
                     <div v-if="groupHasMore(group)" class="flex justify-center mt-3">
@@ -234,10 +234,10 @@ const sortOptions = [
 
         <!-- Flat View -->
         <template v-else>
-            <div v-if="density === 'compact'" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none divide-y divide-gray-100/60 dark:divide-zinc-800/60">
+            <div v-if="density === 'compact'" class="rows">
                 <StreamCard v-for="stream in visibleStreams" :key="stream.id" v-bind="cardProps(stream)" @toggle-pin="togglePin" compact />
             </div>
-            <div v-else class="grid grid-cards gap-4">
+            <div v-else class="grid grid-cards gap-x-4 gap-y-6">
                 <StreamCard v-for="stream in visibleStreams" :key="stream.id" v-bind="cardProps(stream)" @toggle-pin="togglePin" />
             </div>
             <div v-if="hasMore" class="flex justify-center mt-6">

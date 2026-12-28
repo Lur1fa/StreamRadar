@@ -275,7 +275,7 @@ function retry() {
 
         <template v-else-if="tab === 'clips'">
             <EmptyState v-if="!clipList.items.value.length">No clips found.</EmptyState>
-            <div v-else class="grid grid-cards gap-4">
+            <div v-else class="grid grid-cards gap-x-4 gap-y-6">
                 <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" :now="now" show-broadcaster />
             </div>
             <LoadMore :loading="clipList.loading.value" :failed="clipList.failed.value" :done="clipList.done.value" @more="clipList.loadMore" />
@@ -311,10 +311,10 @@ function retry() {
 
         <template v-else>
             <EmptyState v-if="!items.length">No streams match your filters.</EmptyState>
-            <div v-else-if="density === 'compact'" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none divide-y divide-gray-100/60 dark:divide-zinc-800/60">
+            <div v-else-if="density === 'compact'" class="rows">
                 <StreamCard v-for="stream in items" :key="stream.id" :stream="stream" compact hide-category :is-tracked-channel="trackedLogins?.includes(stream.login)" />
             </div>
-            <div v-else class="grid grid-cards gap-4">
+            <div v-else class="grid grid-cards gap-x-4 gap-y-6">
                 <StreamCard v-for="stream in items" :key="stream.id" :stream="stream" hide-category :is-tracked-channel="trackedLogins?.includes(stream.login)" />
             </div>
             <LoadMore :loading="loading" :failed="failed" :done="done" @more="loadMore" />

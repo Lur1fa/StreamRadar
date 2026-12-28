@@ -63,14 +63,15 @@ const sortedCategories = computed(() => {
     <div class="space-y-6">
         <PageHeader title="Following">
             <button type="button" class="btn btn-filled" @click="showDialog = true">
-                <Plus class="h-5 w-5" /> Follow a category
+                <!-- Without room beside the title only the icon, so the tabs below stay in place. -->
+                <Plus class="h-5 w-5" /> <span class="max-[22.5rem]:sr-only">Follow a category</span>
             </button>
         </PageHeader>
 
         <FollowingTabs />
 
         <div v-if="categories.length > 1" class="flex justify-end">
-            <label class="inline-flex items-center gap-2 text-sm text-gray-600 dark:text-zinc-400">
+            <label class="inline-flex items-center gap-2 text-sm text-on-surface-variant">
                 Sort by
                 <select v-model="sort" class="field">
                     <option v-for="o in sortOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
@@ -80,19 +81,19 @@ const sortedCategories = computed(() => {
 
         <EmptyState v-if="!categories.length">
             You don't follow any categories yet.
-            <button type="button" class="font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="showDialog = true">Follow a category</button>
+            <button type="button" class="font-medium text-primary hover:underline" @click="showDialog = true">Follow a category</button>
             to see its live streams here.
         </EmptyState>
 
         <ul class="grid grid-cols-2 sm:grid-tiles gap-4 list-none p-0">
             <li>
                 <Link href="/following/categories/all" class="group block">
-                    <div class="relative aspect-[3/4] rounded-lg bg-purple-50 dark:bg-purple-500/10 flex items-center justify-center group-hover:bg-purple-100 dark:group-hover:bg-purple-500/20 transition-colors">
-                        <LayoutGrid class="w-12 h-12 text-purple-700 dark:text-purple-300" aria-hidden="true" />
-                        <span class="absolute top-2 right-2 min-w-6 text-center px-2 py-0.5 text-xs font-semibold rounded-full bg-purple-700 text-white">{{ totalMatches }}</span>
+                    <div class="thumb grid aspect-[3/4] place-items-center bg-primary-container text-on-primary-container">
+                        <LayoutGrid class="h-14 w-14" aria-hidden="true" />
+                        <span class="badge absolute top-2.5 right-2.5 bg-tertiary-container text-on-tertiary-container">{{ totalMatches }}</span>
                     </div>
-                    <p class="mt-1.5 text-sm font-medium text-gray-900 dark:text-white">All categories</p>
-                    <p class="text-xs text-gray-600 dark:text-zinc-400">Every live stream you keep</p>
+                    <p class="mt-2.5 truncate type-title group-hover:text-primary">All categories</p>
+                    <p class="text-sm text-on-surface-variant">Every live stream you keep</p>
                 </Link>
             </li>
             <li v-for="category in sortedCategories" :key="category.id">

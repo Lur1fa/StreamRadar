@@ -358,7 +358,7 @@ function removeFromBlacklist() {
 
             <template v-else-if="tab === 'videos'">
                 <EmptyState v-if="!videoList.items.value.length">No videos found.</EmptyState>
-                <div v-else class="grid grid-cards gap-4">
+                <div v-else class="grid grid-cards gap-x-4 gap-y-6">
                     <VideoTile v-for="video in videoList.items.value" :key="video.id" :video="video" :now="now" />
                 </div>
                 <LoadMore :loading="videoList.loading.value" :failed="videoList.failed.value" :done="videoList.done.value" @more="videoList.loadMore" />
@@ -366,7 +366,7 @@ function removeFromBlacklist() {
 
             <template v-else>
                 <EmptyState v-if="!clipList.items.value.length">No clips found.</EmptyState>
-                <div v-else class="grid grid-cards gap-4">
+                <div v-else class="grid grid-cards gap-x-4 gap-y-6">
                     <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" :now="now" />
                 </div>
                 <LoadMore :loading="clipList.loading.value" :failed="clipList.failed.value" :done="clipList.done.value" @more="clipList.loadMore" />

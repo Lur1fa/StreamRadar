@@ -79,13 +79,13 @@ const density = useDensity();
             />
             <EmptyState v-if="!streams?.items.length">No live channels match right now.</EmptyState>
             <template v-else>
-                <div v-if="density === 'compact'" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none divide-y divide-gray-100/60 dark:divide-zinc-800/60">
+                <div v-if="density === 'compact'" class="rows">
                     <StreamCard v-for="stream in streams.items" :key="stream.id" :stream="stream" compact :is-tracked-channel="trackedLogins?.includes(stream.login)" />
                 </div>
-                <div v-else class="grid grid-cards gap-4">
+                <div v-else class="grid grid-cards gap-x-4 gap-y-6">
                     <StreamCard v-for="stream in streams.items" :key="stream.id" :stream="stream" :is-tracked-channel="trackedLogins?.includes(stream.login)" />
                 </div>
-                <p class="text-center text-sm text-gray-500 dark:text-zinc-400">Top 30 live channels. Twitch shows no more without signing in.</p>
+                <p class="text-center text-sm text-on-surface-variant">Top 30 live channels. Twitch shows no more without signing in.</p>
             </template>
         </template>
 

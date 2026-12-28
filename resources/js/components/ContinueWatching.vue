@@ -35,28 +35,28 @@ function remove(item: ContinueItem) {
 <template>
     <section class="space-y-3" aria-label="Continue watching">
         <div class="flex items-center justify-between gap-3">
-            <h2 class="text-sm font-semibold text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Continue watching</h2>
+            <h2 class="type-section">Continue watching</h2>
             <button v-if="items.length > columns" type="button" :aria-expanded="all" class="btn btn-text" @click="all = !all">{{ all ? 'Show less' : 'Show all' }}</button>
         </div>
-        <ul ref="grid" class="grid grid-cards gap-4">
+        <ul ref="grid" class="grid grid-cards gap-x-4 gap-y-6">
             <li v-for="item in shown" :key="item.video_id" class="group relative min-w-0">
                 <Link :href="`/videos/${item.video_id}`" class="block">
-                    <div class="relative aspect-video overflow-hidden rounded-lg bg-gray-100 dark:bg-zinc-800">
-                        <SmartImage :src="sizedImage(item.thumbnail_url, 440, 248)" kind="thumbnail" alt="" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                        <span class="absolute bottom-2.5 right-1.5 px-1.5 py-0.5 text-xs font-medium rounded bg-black/75 text-white tabular-nums">{{ timeLeft(item.length - item.position) }}</span>
+                    <div class="thumb aspect-video">
+                        <SmartImage :src="sizedImage(item.thumbnail_url, 440, 248)" kind="thumbnail" alt="" class="w-full h-full object-cover" />
+                        <span class="badge absolute right-2.5 bottom-5">{{ timeLeft(item.length - item.position) }}</span>
                         <WatchProgress :value="item.position / item.length" />
                     </div>
-                    <p class="mt-1.5 text-sm font-medium text-gray-900 dark:text-white truncate" :title="item.title">{{ item.title }}</p>
-                    <p class="text-xs text-gray-500 dark:text-zinc-400 truncate">{{ item.channel_name }}</p>
+                    <p class="mt-2.5 truncate type-title group-hover:text-primary" :title="item.title">{{ item.title }}</p>
+                    <p class="truncate text-sm text-on-surface-variant">{{ item.channel_name }}</p>
                 </Link>
                 <button
                     type="button"
                     :aria-label="`Remove ${item.title} from Continue watching`"
                     title="Remove"
-                    class="absolute top-1.5 right-1.5 p-1.5 rounded-md bg-black/70 text-white hover:bg-black transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                    class="absolute top-1.5 right-1.5 grid h-8 w-8 place-items-center rounded-full bg-black/72 text-white hover:bg-black transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                     @click="remove(item)"
                 >
-                    <X class="w-4 h-4" aria-hidden="true" />
+                    <X class="h-5 w-5" aria-hidden="true" />
                 </button>
             </li>
         </ul>

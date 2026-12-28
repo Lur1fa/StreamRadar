@@ -5,7 +5,10 @@ import { test } from 'node:test';
 /** Files that use the color roles of schemes.css only, so they don't need old-colors.css. */
 const CONVERTED = [
     'components/AccountMenu.vue',
+    'components/CategoryTile.vue',
+    'components/ClipTile.vue',
     'components/ConfirmModal.vue',
+    'components/ContinueWatching.vue',
     'components/DialogFrame.vue',
     'components/EmptyState.vue',
     'components/FieldError.vue',
@@ -13,6 +16,7 @@ const CONVERTED = [
     'components/FollowButton.vue',
     'components/FollowingTabs.vue',
     'components/FormDialog.vue',
+    'components/KeptStreamList.vue',
     'components/KeywordField.vue',
     'components/LanguageBadge.vue',
     'components/LanguageSelect.vue',
@@ -23,9 +27,15 @@ const CONVERTED = [
     'components/PageHeader.vue',
     'components/PlayerSlot.vue',
     'components/SaveBar.vue',
+    'components/ScheduleDays.vue',
+    'components/SmartImage.vue',
+    'components/StreamActions.vue',
+    'components/StreamCard.vue',
     'components/TabRow.vue',
     'components/TopBar.vue',
     'components/UnavailableNotice.vue',
+    'components/VideoTile.vue',
+    'components/WatchProgress.vue',
     'components/alerts/ChipField.vue',
     'components/alerts/PhraseField.vue',
     'components/alerts/WordSwitches.vue',
@@ -33,7 +43,11 @@ const CONVERTED = [
     'components/settings/ColorField.vue',
     'components/settings/ToggleSwitch.vue',
     'layouts/AppLayout.vue',
+    'pages/Browse.vue',
     'pages/Dashboard.vue',
+    'pages/Following.vue',
+    'pages/FollowingCategories.vue',
+    'pages/Search.vue',
 ];
 const OLD = /-(?:gray|zinc|purple|indigo|red|green|emerald|amber|stone)-\d{2,3}\b|\bbg-white\b/g;
 

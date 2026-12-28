@@ -67,30 +67,30 @@ const firstSteps = [
 
         <!-- ==================== LIVE ==================== -->
         <template v-if="props.tab === 'live'">
-            <section v-if="followsNothing" aria-labelledby="first-steps" class="p-6 rounded-xl bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none">
-                <h2 id="first-steps" class="text-base font-semibold text-gray-900 dark:text-white">Get started</h2>
+            <section v-if="followsNothing" aria-labelledby="first-steps" class="card p-6">
+                <h2 id="first-steps" class="type-section">Get started</h2>
                 <ol class="mt-4 grid gap-4 sm:grid-cols-3">
-                    <li v-for="step in firstSteps" :key="step.href" class="flex flex-col items-start gap-1 rounded-lg bg-gray-50 dark:bg-zinc-800/50 p-4">
-                        <component :is="step.icon" class="w-5 h-5 text-purple-500" aria-hidden="true" />
-                        <Link :href="step.href" class="mt-1 text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline">{{ step.title }}</Link>
-                        <p class="text-xs text-gray-600 dark:text-zinc-400">{{ step.text }}</p>
+                    <li v-for="step in firstSteps" :key="step.href" class="flex flex-col items-start gap-1 rounded-2xl bg-surface-container p-4">
+                        <component :is="step.icon" class="h-6 w-6 text-primary" aria-hidden="true" />
+                        <Link :href="step.href" class="mt-1 text-sm font-medium text-primary hover:underline">{{ step.title }}</Link>
+                        <p class="text-sm text-on-surface-variant">{{ step.text }}</p>
                     </li>
                 </ol>
-                <p class="mt-4 text-sm text-gray-600 dark:text-zinc-400">Or look around first: <Link href="/browse" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Browse</Link> shows what is live on Twitch.</p>
+                <p class="mt-4 text-sm text-on-surface-variant">Or look around first: <Link href="/browse" class="font-medium text-primary hover:underline">Browse</Link> shows what is live on Twitch.</p>
             </section>
             <EmptyState v-else-if="!live?.length && !offline?.length && !unavailable" :icon="Users" title="You don't follow any channels yet">
-                <Link href="/following/channels" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Follow a channel</Link>
+                <Link href="/following/channels" class="font-medium text-primary hover:underline">Follow a channel</Link>
                 to see it here when it goes live.
             </EmptyState>
             <EmptyState v-else-if="!live?.length && !unavailable">
                 None of the channels you follow are live.
-                <Link href="/browse" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Browse live channels</Link>
+                <Link href="/browse" class="font-medium text-primary hover:underline">Browse live channels</Link>
                 to find some.
             </EmptyState>
 
             <section v-if="live?.length" class="space-y-3" aria-label="Live now">
-                <h2 class="text-sm font-semibold text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Live now ({{ live.length }})</h2>
-                <div class="grid grid-cards gap-4">
+                <h2 class="type-section">Live now ({{ live.length }})</h2>
+                <div class="grid grid-cards gap-x-4 gap-y-6">
                     <StreamCard v-for="stream in live" :key="stream.id" :stream="stream" is-tracked-channel />
                 </div>
             </section>
@@ -98,12 +98,12 @@ const firstSteps = [
             <ContinueWatching v-if="continueWatching?.length" :items="continueWatching" />
 
             <section v-if="offline?.length" class="space-y-3" aria-label="Offline">
-                <h2 class="text-sm font-semibold text-gray-500 dark:text-zinc-400 uppercase tracking-wide">{{ unavailable ? 'Channels' : 'Offline' }} ({{ offline.length }})</h2>
+                <h2 class="type-section">{{ unavailable ? 'Channels' : 'Offline' }} ({{ offline.length }})</h2>
                 <ul class="grid grid-cards gap-2">
                     <li v-for="channel in offline" :key="channel.login">
-                        <Link :href="channelUrl(channel.login)" class="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
-                            <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" class="w-9 h-9 rounded-full grayscale" />
-                            <span class="text-sm font-medium text-gray-700 dark:text-zinc-300 truncate">{{ channel.display_name }}</span>
+                        <Link :href="channelUrl(channel.login)" class="flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-surface-container">
+                            <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" class="h-10 w-10 rounded-full grayscale" />
+                            <span class="truncate text-sm font-medium">{{ channel.display_name }}</span>
                         </Link>
                     </li>
                 </ul>
@@ -144,18 +144,18 @@ const firstSteps = [
 
             <EmptyState v-if="!channels?.length" :icon="Users" title="You don't follow any channels yet">
                 Enter a channel name above, or find some in
-                <Link href="/browse" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Browse</Link>.
+                <Link href="/browse" class="font-medium text-primary hover:underline">Browse</Link>.
             </EmptyState>
 
-            <ul v-else class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none overflow-hidden divide-y divide-gray-100/60 dark:divide-zinc-800/60">
-                <li v-for="channel in channels" :key="channel.id" class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors">
+            <ul v-else class="rows">
+                <li v-for="channel in channels" :key="channel.id" class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-container">
                     <Link :href="channelUrl(channel.login)" class="shrink-0" aria-hidden="true" tabindex="-1">
-                        <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" :class="channel.is_live ? 'w-9 h-9 rounded-full' : 'w-9 h-9 rounded-full grayscale'" />
+                        <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" :class="`h-10 w-10 rounded-full ${channel.is_live ? '' : 'grayscale'}`" />
                     </Link>
                     <div class="flex-1 min-w-0">
-                        <Link :href="channelUrl(channel.login)" class="text-sm font-medium text-gray-900 dark:text-white hover:text-purple-600 dark:hover:text-purple-400 truncate">{{ channel.display_name }}</Link>
-                        <p class="text-xs text-gray-600 dark:text-zinc-400">
-                            <span v-if="channel.is_live" class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-red-600 text-white">Live</span>
+                        <Link :href="channelUrl(channel.login)" class="truncate text-sm font-medium hover:text-primary">{{ channel.display_name }}</Link>
+                        <p class="text-sm text-on-surface-variant">
+                            <span v-if="channel.is_live" class="badge bg-live text-on-live">Live</span>
                             <span v-else>Offline</span>
                         </p>
                     </div>

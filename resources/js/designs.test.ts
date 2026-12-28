@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const css = readFileSync(new URL('../css/designs.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -22,4 +22,15 @@ test('colors are set again in a dark area', () => {
     for (const selector of ['.dark', "[data-design='baseline'] .dark"]) {
         assert.deepEqual([...new Set(colors)].filter((name) => !names(selector).includes(name)), [], selector);
     }
+});
+
+// A misspelled one counts as not set, and nothing else says so.
+test('every --md- value in use is defined', () => {
+    const root = new URL('../', import.meta.url);
+    const files = readdirSync(root, { recursive: true, encoding: 'utf8' })
+        .filter((file) => /\.(css|vue|ts)$/.test(file) && !file.endsWith('.test.ts'))
+        .map((file) => readFileSync(new URL(file, root), 'utf8'));
+    const all = (pattern: RegExp) => new Set(files.flatMap((text) => [...text.matchAll(pattern)].map((match) => match[1])));
+    const defined = all(/^\s*(--md-[\w-]+):/gm);
+    assert.deepEqual([...all(/\((--md-[\w-]+)/g)].filter((name) => !defined.has(name)), []);
 });

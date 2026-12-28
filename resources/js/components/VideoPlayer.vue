@@ -1205,7 +1205,7 @@ onBeforeUnmount(() => {
                 <button
                     type="button"
                     data-latency
-                    class="state-layer focus-ring rounded-full px-2 py-0.5 text-xs font-medium tabular-nums whitespace-nowrap aria-pressed:bg-on-surface/24"
+                    class="state-layer focus-ring rounded-full px-2 py-0.5 text-xs font-medium tabular-nums whitespace-nowrap aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container"
                     :aria-label="`Latency ${latency.toFixed(1)} s, show video stats`"
                     :aria-describedby="describedby"
                     :aria-pressed="showStats"

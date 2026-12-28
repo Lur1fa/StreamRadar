@@ -42,8 +42,8 @@ function save() {
                 <FieldError id="save-preset-name-error" :message="form.errors.name" />
             </div>
             <fieldset aria-describedby="save-preset-parts-error" class="space-y-2.5">
-                <legend class="mb-2.5 text-sm text-gray-600 dark:text-zinc-400">What it fills in</legend>
-                <label v-for="p in PRESET_PARTS" :key="p.key" class="flex cursor-pointer items-center gap-2.5 text-sm text-gray-900 dark:text-zinc-100">
+                <legend class="mb-2.5 text-sm text-on-surface-variant">What it fills in</legend>
+                <label v-for="p in PRESET_PARTS" :key="p.key" class="flex cursor-pointer items-center gap-2.5 text-sm">
                     <input v-model="form.parts" type="checkbox" :value="p.key" :class="checkbox" />{{ p.label }}
                 </label>
             </fieldset>

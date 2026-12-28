@@ -45,6 +45,8 @@ export function useMenu() {
         await nextTick();
         up.value = !fitsBelow();
         await nextTick();
+        // In a low window it may fit neither way.
+        panel.value?.scrollIntoView({ block: 'nearest' });
         menuItems(panel.value)[0]?.focus();
     }
 

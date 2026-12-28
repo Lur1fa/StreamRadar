@@ -25,13 +25,13 @@ const lines = computed(() => {
 </script>
 
 <template>
-    <article class="bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
-        <div class="flex flex-wrap items-start gap-x-4 gap-y-3 p-4">
-            <div class="min-w-0 flex-1 basis-64 space-y-1 text-sm text-gray-600 dark:text-zinc-400 break-words">
-                <h2 class="font-semibold text-gray-900 dark:text-white">{{ preset.name }}</h2>
+    <article class="card">
+        <div class="flex flex-wrap items-start gap-x-4 gap-y-3 p-4 sm:p-5">
+            <div class="min-w-0 flex-1 basis-64 space-y-1 text-sm break-words text-on-surface-variant">
+                <h2 class="type-title text-on-surface">{{ preset.name }}</h2>
                 <p v-if="lines.when">{{ lines.when }}</p>
                 <p v-if="lines.onlyIf">{{ lines.onlyIf }}</p>
-                <p v-if="lines.notIf" class="flex items-start gap-1.5 text-red-700 dark:text-red-400"><BellOff aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" /><span class="min-w-0">{{ lines.notIf }}</span></p>
+                <p v-if="lines.notIf" class="flex items-start gap-1.5"><BellOff aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0 text-error" /><span class="min-w-0">{{ lines.notIf }}</span></p>
                 <p v-if="lines.sendTo">{{ lines.sendTo }}</p>
                 <p v-if="lines.notification">{{ lines.notification }}</p>
             </div>
@@ -44,6 +44,6 @@ const lines = computed(() => {
                 </span>
             </div>
         </div>
-        <div v-if="editing" class="border-t border-gray-100 dark:border-zinc-800"><slot /></div>
+        <div v-if="editing" class="border-t border-outline-variant"><slot /></div>
     </article>
 </template>

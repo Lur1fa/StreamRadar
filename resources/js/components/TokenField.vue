@@ -48,8 +48,8 @@ const isEmpty = computed(() => props.modelValue.length === 0);
 // ── DOM ⇄ blocks ────────────────────────────────────────────────────
 
 const CHIP = 'tf-chip inline-flex items-center gap-1 align-middle mx-0.5 my-px pl-1 pr-1 py-px rounded-md border text-xs font-medium leading-5 cursor-pointer select-none whitespace-nowrap '
-    + 'border-purple-200 bg-purple-50 text-purple-700 hover:border-purple-300 dark:border-purple-500/30 dark:bg-purple-500/10 dark:text-purple-300';
-const CHIP_ACTIVE = ['ring-2', 'ring-purple-500'];
+    + 'border-transparent bg-secondary-container text-on-secondary-container hover:border-outline';
+const CHIP_ACTIVE = ['ring-2', 'ring-primary'];
 const GRIP = '<svg aria-hidden="true" width="10" height="14" viewBox="0 0 10 14" class="shrink-0 opacity-50 cursor-grab"><g fill="currentColor"><circle cx="3" cy="3" r="1.1"/><circle cx="7" cy="3" r="1.1"/><circle cx="3" cy="7" r="1.1"/><circle cx="7" cy="7" r="1.1"/><circle cx="3" cy="11" r="1.1"/><circle cx="7" cy="11" r="1.1"/></g></svg>';
 const CROSS = `<svg aria-hidden="true" width="12" height="12" viewBox="0 -960 960 960" fill="currentColor"><path d="${symbolPath(closeSvg)}"/></svg>`;
 
@@ -60,7 +60,7 @@ function chip(field: AlertTemplateField): HTMLSpanElement {
     el.dataset.field = field;
     el.className = CHIP;
     el.title = `{${tokenName(field)}} · tap to change, drag to move`;
-    el.innerHTML = `${GRIP}<span data-label></span><button type="button" data-remove tabindex="-1" class="-my-0.5 -mr-1 inline-flex h-6 w-6 items-center justify-center rounded opacity-60 hover:opacity-100 hover:text-red-600 dark:hover:text-red-400">${CROSS}</button>`;
+    el.innerHTML = `${GRIP}<span data-label></span><button type="button" data-remove tabindex="-1" class="-my-0.5 -mr-1 inline-flex h-6 w-6 items-center justify-center rounded opacity-60 hover:opacity-100 hover:text-error">${CROSS}</button>`;
     el.querySelector('[data-label]')!.textContent = props.fields[field]?.label ?? field;
     el.querySelector('[data-remove]')!.setAttribute('aria-label', `Remove ${props.fields[field]?.label ?? field}`);
     return el;
@@ -441,11 +441,11 @@ const tokenButton = 'btn btn-tonal';
         <div :class="['relative flex items-start rounded-lg ring-inset',
             invalid ? 'ring-2 ring-error outline-offset-2 outline-secondary focus-within:outline-2' : 'ring-1 ring-outline focus-within:ring-2 focus-within:ring-primary']">
             <div ref="editor" contenteditable="true" role="textbox" :aria-label="label" :aria-invalid="invalid" :aria-describedby="describedby" :aria-multiline="multiline" :spellcheck="spellcheck"
-                :class="['flex-1 min-w-0 px-2.5 py-1 text-sm leading-7 text-gray-900 dark:text-white outline-none break-words',
+                :class="['flex-1 min-w-0 px-2.5 py-1 text-sm leading-7 outline-none break-words',
                     multiline ? 'whitespace-pre-wrap min-h-[4.5rem]' : 'whitespace-pre-wrap min-h-9']"
                 @input="sync" @keydown="onKeydown" @beforeinput="onBeforeInput" @paste="onPaste" @copy="onCopy($event)" @cut="onCopy($event, true)"
                 @click="onClick" @dragstart="onDragStart" @dragover="onDragOver" @drop="onDrop" @dragend="endDrag"></div>
-            <span v-if="isEmpty" aria-hidden="true" class="pointer-events-none absolute left-3 top-1 text-sm leading-7 text-gray-500 dark:text-zinc-400 truncate max-w-[80%]">{{ placeholder }}</span>
+            <span v-if="isEmpty" aria-hidden="true" class="pointer-events-none absolute left-3 top-1 text-sm leading-7 text-on-surface-variant truncate max-w-[80%]">{{ placeholder }}</span>
             <div v-if="compact" class="flex items-center gap-0.5 p-1 shrink-0">
                 <button type="button" @click="toggleAddMenu" :aria-expanded="menuOpen" aria-haspopup="menu" title="Add token"
                     class="icon-btn h-8 w-8"><Plus class="h-5 w-5" /></button>
@@ -454,11 +454,11 @@ const tokenButton = 'btn btn-tonal';
             </div>
         </div>
 
-        <div v-if="!compact" class="flex items-center gap-3 mt-1.5">
+        <div v-if="!compact" class="mt-1.5 flex flex-wrap items-center gap-x-3">
             <button type="button" @click="toggleAddMenu" :aria-expanded="menuOpen" aria-haspopup="menu" :class="tokenButton">
                 <Plus class="h-5 w-5" /> Token
             </button>
-            <span v-if="hasTokens" class="text-xs text-gray-500 dark:text-zinc-400 hidden sm:inline">Tap a token to edit it</span>
+            <span v-if="hasTokens" class="hidden text-xs text-on-surface-variant sm:inline">Tap a token to edit it</span>
             <button type="button" @click="showText = !showText" class="btn btn-text ml-auto">
                 {{ showText ? 'Hide text editor' : 'Edit as text' }}
             </button>
@@ -467,14 +467,14 @@ const tokenButton = 'btn btn-tonal';
         <!-- Token menu -->
         <div v-if="menuOpen" ref="menu" role="menu" @keydown="onMenuKeydown"
             class="absolute z-30 left-0 top-full mt-1 w-full max-w-sm max-h-72 overflow-y-auto menu">
-            <div v-if="replacing" class="px-3 pt-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400">Replace “{{ replacingLabel }}” with</div>
+            <div v-if="replacing" class="px-3 pt-1.5 pb-1 text-xs font-semibold text-on-surface-variant">Replace “{{ replacingLabel }}” with</div>
             <button v-for="f in fieldList" :key="f.key" type="button" role="menuitem" @click="choose(f.key)"
                 class="menu-item">
                 <span class="flex-1 min-w-0">
-                    <span class="block text-sm font-medium text-gray-900 dark:text-white">{{ f.label }}</span>
-                    <span class="block text-xs text-gray-500 dark:text-zinc-400 truncate">{{ f.description }}<template v-if="f.sample">, e.g. {{ f.sample }}</template></span>
+                    <span class="block text-sm font-medium">{{ f.label }}</span>
+                    <span class="block truncate text-xs text-on-surface-variant">{{ f.description }}<template v-if="f.sample">, e.g. {{ f.sample }}</template></span>
                 </span>
-                <Check v-if="used.has(f.key)" class="w-4 h-4 mt-0.5 shrink-0 text-purple-600 dark:text-purple-400" />
+                <Check v-if="used.has(f.key)" class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             </button>
             <button v-if="replacing" type="button" role="menuitem" @click="removeReplacing"
                 class="menu-item text-error">
@@ -490,8 +490,8 @@ const tokenButton = 'btn btn-tonal';
             <input v-else v-model="text" type="text" :aria-label="`${label} as text`" spellcheck="false"
                 @input="onText" @focus="textFocused = true" @blur="onTextBlur"
                 class="field w-full font-mono" />
-            <p v-if="unknown.length" class="text-[11px] text-amber-700 dark:text-amber-400">Not a token, sent as text: {{ unknown.join(', ') }}</p>
-            <p v-else class="text-[11px] text-gray-500 dark:text-zinc-400">Write <code class="font-mono">{Token}</code> for a token, e.g. <code class="font-mono">{StreamerName}</code>.</p>
+            <p v-if="unknown.length" class="text-xs text-tertiary">Not a token, sent as text: {{ unknown.join(', ') }}</p>
+            <p v-else class="text-xs text-on-surface-variant">Write <code class="font-mono">{Token}</code> for a token, e.g. <code class="font-mono">{StreamerName}</code>.</p>
         </div>
     </div>
 </template>

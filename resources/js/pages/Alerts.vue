@@ -15,6 +15,7 @@ import { pillButton } from '@/components/alerts/styles';
 import { closeForm, confirmed } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useNow } from '@/composables/useNow';
+import { floatBottom, miniHeight } from '@/composables/usePlayerHost';
 import { useUnsaved } from '@/composables/useUnsaved';
 import { destinationChannels } from '@/utils';
 import { ALL_PARTS, applyPreset, partsFrom, RERUN_WORDS } from '@/utils/alertPresets';
@@ -139,6 +140,8 @@ const presetForm = useForm({ ...blankRule(), parts: [] as AlertPresetPart[] });
 /** The preset being edited, or a new one. */
 const editingPreset = ref<number | 'new' | null>(null);
 const unsavedPreset = useUnsaved(presetForm, () => editingPreset.value);
+/** A form is open in this tab. */
+const editing = computed(() => (props.tab === 'rules' ? showForm.value || editingId.value !== null : editingPreset.value !== null));
 useLeaveGuard(computed(() => unsavedRule.value || unsavedEdit.value || unsavedPreset.value));
 
 function editPreset(preset: AlertPreset | null) {
@@ -191,16 +194,18 @@ const formProps = computed(() => ({
     <Head title="Alerts" />
 
     <PageHeader title="Alerts">
-        <button type="button" data-new class="btn btn-filled" @click="tab === 'rules' ? closeForm(unsavedEdit, () => openForm()) : editingPreset !== 'new' && closeForm(unsavedPreset, () => editPreset(null))">
+        <!-- On a phone it floats above the navigation and the miniplayer, unless a form is open. -->
+        <button type="button" data-new :class="['btn btn-filled max-sm:fixed max-sm:right-4 max-sm:bottom-(--fab-bottom) max-sm:z-20 max-sm:min-h-14 max-sm:rounded-2xl max-sm:bg-primary-container max-sm:px-5 max-sm:text-base max-sm:text-on-primary-container max-sm:shadow-3', editing && 'max-sm:hidden']"
+            :style="{ '--fab-bottom': `calc(${floatBottom} + ${miniHeight ? miniHeight + 32 : 16}px)` }" @click="tab === 'rules' ? closeForm(unsavedEdit, () => openForm()) : editingPreset !== 'new' && closeForm(unsavedPreset, () => editPreset(null))">
             <Plus class="h-5 w-5" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
         </button>
     </PageHeader>
     <TabRow label="Alerts" :tabs="tabs" same-page class="mt-3 mb-5" />
 
-    <div>
+    <div class="max-sm:pb-20">
         <template v-if="tab === 'rules'">
-            <div v-if="showForm" class="mb-4 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
-                <h2 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New alert</h2>
+            <div v-if="showForm" class="card mb-4">
+                <h2 class="border-b border-outline-variant px-4 py-3.5 type-section sm:px-6">New alert</h2>
                 <AlertRuleForm :form="form" variant="create" v-bind="formProps" :presets="alertPresets" @submit="submit" @cancel="closeForm(unsavedRule, () => { showForm = false; })" @save-preset="presetSource = $event" />
             </div>
 
@@ -218,8 +223,8 @@ const formProps = computed(() => ({
         </template>
 
         <template v-else>
-            <div v-if="editingPreset === 'new'" class="mb-4 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
-                <h2 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New preset</h2>
+            <div v-if="editingPreset === 'new'" class="card mb-4">
+                <h2 class="border-b border-outline-variant px-4 py-3.5 type-section sm:px-6">New preset</h2>
                 <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" @submit="savePreset" @cancel="closeForm(unsavedPreset, () => { editingPreset = null; })" />
             </div>
 

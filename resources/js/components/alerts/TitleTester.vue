@@ -24,10 +24,10 @@ const verdict = computed(() => {
 <template>
     <div class="space-y-2">
         <input :id="id" v-model="title" type="text" autocomplete="off" placeholder="[RERUN] Finals, day 2" :class="[field, 'w-full']" @keydown.enter.prevent />
-        <p role="status" :class="['flex items-center gap-1.5 text-sm font-medium', !verdict && 'sr-only', verdict?.ok ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400']">
+        <p role="status" :class="['flex items-center gap-1.5 text-sm font-medium', !verdict && 'sr-only', verdict?.ok ? 'text-ok' : 'text-error']">
             <template v-if="verdict"><component :is="verdict.ok ? BellRing : BellOff" aria-hidden="true" class="h-4 w-4 shrink-0" />{{ verdict.text }}</template>
         </p>
-        <p class="text-xs text-gray-500 dark:text-zinc-400">
+        <p class="text-xs text-on-surface-variant">
             Capitals and fancy letters are ignored: “rerun” also finds RERUN and 𝗥𝗘𝗥𝗨𝗡. On each word, <b class="font-semibold">Aa</b> makes capitals count and <b class="font-semibold">ab</b> skips longer words like “prerunning”. For a regular expression, write it between slashes: /^re-?run/.
         </p>
     </div>

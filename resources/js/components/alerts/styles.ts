@@ -1,6 +1,6 @@
 /** Classes the alert rule form's parts share. */
 export const field = 'field';
-export const select = 'field font-medium';
+export const select = 'field max-w-full font-medium';
 export const checkbox = 'check';
 export const note = 'text-sm text-on-surface-variant';
 export const softButton = 'btn btn-text';

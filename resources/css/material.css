@@ -573,7 +573,9 @@
         animation: pulse 2s ease-in-out infinite;
     }
     @media (forced-colors: active) {
+        /* It is a background, which the browser would take away. */
         forced-color-adjust: none;
+        color: CanvasText;
     }
 }
 @keyframes loading-turn { to { rotate: 360deg; } }

@@ -1103,7 +1103,7 @@ onBeforeUnmount(() => {
         <p role="status" class="sr-only">{{ loadingStatus }}</p>
         <p role="status" class="sr-only">{{ sleepStatus }}</p>
         <div v-if="loading && !failed && !waitsForAds" aria-hidden="true" class="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <span class="loading h-(--md-loading) w-(--md-loading) text-on-surface/80"></span>
+            <span class="loading h-(--md-loading) w-(--md-loading) text-on-surface/80 forced-colors:text-white"></span>
         </div>
 
         <div v-if="soundOnly" data-sound-only :class="['absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm font-medium text-on-surface-variant pointer-events-none', !mini && (hint || mutedPart) && '@max-[36rem]:invisible']">

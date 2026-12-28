@@ -207,7 +207,7 @@ const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
         <!-- Sync -->
         <SettingsSection id="sync" label="Background sync">
             <div class="rows">
-                <SettingRow label="Sync in the background" description="Finds the streams of all accounts." for="setting-auto-sync">
+                <SettingRow label="Enabled" for="setting-auto-sync">
                     <ToggleSwitch id="setting-auto-sync" v-model="form.auto_sync_enabled" />
                 </SettingRow>
                 <SettingRow v-if="form.auto_sync_enabled" label="Sync frequency" for="setting-sync-frequency-minutes" :error="form.errors.sync_frequency_minutes">
@@ -216,7 +216,7 @@ const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
                     <span class="text-on-surface-variant">minutes</span>
                 </SettingRow>
                 <SettingRow label="Categories per account" description="The most categories one account can follow. Every sync asks Twitch for each of them. Accounts that already follow more keep theirs." for="setting-max-categories" :error="form.errors.max_categories_per_account">
-                    <input id="setting-max-categories" aria-describedby="setting-max-categories-error" v-model="form.max_categories_per_account" data-field="max_categories_per_account" :aria-invalid="!!form.errors.max_categories_per_account" type="number" min="1" max="1000" step="1" placeholder="No limit" class="field w-32" />
+                    <input id="setting-max-categories" aria-describedby="setting-max-categories-hint setting-max-categories-error" v-model="form.max_categories_per_account" data-field="max_categories_per_account" :aria-invalid="!!form.errors.max_categories_per_account" type="number" min="1" max="1000" step="1" placeholder="No limit" class="field w-32" />
                 </SettingRow>
             </div>
         </SettingsSection>

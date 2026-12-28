@@ -46,11 +46,32 @@ test('Discard restores what was saved and empties what was half typed', async ({
     await expect(discard).toBeHidden();
 });
 
+test('Discard on History and Admin settings brings back what is saved', async ({ page }) => {
+    const discard = page.getByRole('button', { name: 'Discard' });
+    const confirm = () => page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
+
+    await page.goto('/history');
+    const days = page.getByLabel('Keep history:');
+    const before = await days.inputValue();
+    await days.selectOption('365');
+    await discard.click();
+    await confirm();
+    await expect(days).toHaveValue(before);
+
+    await page.goto('/settings/admin');
+    await page.getByLabel('SMTP password').fill('typed');
+    await discard.click();
+    await confirm();
+    await expect(page.getByLabel('SMTP password')).toHaveValue('');
+});
+
 test('in high contrast a switch that is on differs from one that is off', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/settings');
     const background = (checked: boolean) => page.getByRole('switch', { checked }).first().evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(await background(true)).not.toBe(await background(false));
+    await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCSS('outline-style', 'solid');
+    await expect(page.getByRole('banner')).toHaveCSS('outline-style', 'solid');
 });
 
 for (const path of ['/following', '/following/categories', '/alerts', '/blacklist', '/history', '/users', '/account', '/settings', '/settings/admin']) {

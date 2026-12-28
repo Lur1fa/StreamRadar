@@ -45,7 +45,7 @@ const searchIcon = 'pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -trans
 </script>
 
 <template>
-    <header class="sticky max-[20rem]:static top-0 z-40 bg-surface">
+    <header data-bar class="sticky max-[20rem]:static top-0 z-40 bg-surface">
         <!-- 3.5rem high, which the player and chat count on. With a very large browser font it wraps on a phone, and then scrolls away to leave room. -->
         <div class="flex min-h-14 flex-wrap items-center gap-1 px-2 py-1 min-[380px]:gap-2 min-[380px]:px-3 sm:gap-4 sm:px-6">
             <LogoLink :class="{ 'sm:hidden': !withLinks }" />

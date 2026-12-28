@@ -10,6 +10,7 @@ const destinations = useDestinations();
 <template>
     <nav
         aria-label="Main"
+        data-bar
         class="fixed inset-x-0 bottom-0 z-40 flex bg-surface-container pb-[env(safe-area-inset-bottom,0px)]
             sm:sticky sm:inset-x-auto sm:top-0 sm:bottom-auto sm:h-dvh sm:w-22 sm:shrink-0 sm:flex-col sm:items-center sm:gap-2 sm:overflow-y-auto sm:py-3 short:sm:gap-0 short:sm:py-2"
     >

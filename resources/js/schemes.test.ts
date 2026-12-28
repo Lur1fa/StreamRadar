@@ -10,6 +10,9 @@ const SHARED = ['live', 'on-live', 'ok', 'warn'];
 const SURFACES = ['surface', 'surface-container-lowest', 'surface-container-low', 'surface-container', 'surface-container-high', 'surface-container-highest'];
 
 const css = readFileSync(new URL('../css/schemes.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const material = readFileSync(new URL('../css/material.css', import.meta.url), 'utf8');
+/** The strongest `--veil`, of btn-text and menu-item. */
+const VEIL = Math.max(...[...material.matchAll(/--veil: ([\d.]+);/g)].map((match) => Number(match[1])));
 const COLORS = [...css.matchAll(/^\[data-color='(\w+)'\] \{/gm)].map((match) => match[1]);
 const blocks = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selectors, body]) => ({
     selectors: selectors.split(',').map((s) => s.trim()),
@@ -55,9 +58,9 @@ for (const { name, roles } of schemes) {
                 assert.ok(contrast(roles[text], roles[surface]) >= 4.5, `${text} on ${surface}`);
             }
             assert.ok(contrast(roles.outline, roles[surface]) >= 3, `outline on ${surface}`);
-            // Under the pointer or with the focus: `--veil` of btn-text and menu-item.
+            // Under the pointer or with the focus.
             for (const text of ['on-surface', 'primary', 'error']) {
-                assert.ok(contrast(roles[text], veiled(roles[surface], roles[text], 0.05)) >= 4.5, `${text} on ${surface} with a veil`);
+                assert.ok(contrast(roles[text], veiled(roles[surface], roles[text], VEIL)) >= 4.5, `${text} on ${surface} with a veil`);
             }
         }
         for (const fill of ['primary', 'secondary', 'tertiary', 'error', 'primary-container', 'secondary-container', 'tertiary-container', 'error-container', 'live']) {

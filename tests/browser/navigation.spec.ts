@@ -14,6 +14,12 @@ for (const [width, height] of [[1280, 800], [836, 376]]) {
         for (const name of ['Following', 'Browse', 'Alerts']) {
             await expect(main(page).getByRole('link', { name, exact: true })).toBeInViewport({ ratio: 1 });
         }
+
+        await page.goto('/settings');
+        await page.getByLabel('Min viewers', { exact: true }).fill('7');
+        const save = page.getByRole('button', { name: 'Save settings' });
+        await expect(save).toBeVisible();
+        expect((await box(page, page.locator('.fixed', { has: save }))).x).toBe(88);
     });
 }
 

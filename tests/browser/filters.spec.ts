@@ -127,6 +127,13 @@ test('the filters of a category open beside the list, or from the bottom of a sm
     await expect(tag).toBeFocused();
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByRole('dialog', { name: 'Category filters' })).toBeVisible();
+    // The message lies on the dimmed page, not on the fields.
+    await page.getByRole('button', { name: 'Sync now' }).click();
+    const message = page.locator('[role=status], [role=alert]').filter({ has: page.getByRole('button', { name: 'Close message' }) });
+    await expect(message).toBeVisible({ timeout: 8000 });
+    const [above, below] = [(await message.boundingBox())!, (await sheet.boundingBox())!];
+    expect(above.y + above.height).toBeLessThanOrEqual(below.y);
+    await message.getByRole('button', { name: 'Close message' }).click();
     await tag.fill('cozy');
     // Beside the sheet, on the dimmed page.
     await page.mouse.click(195, 100);

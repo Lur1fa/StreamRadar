@@ -1202,7 +1202,7 @@ onBeforeUnmount(() => {
                 </button>
             </PlayerTooltip>
             <PlayerTooltip v-slot="{ describedby }" class="min-w-0" text="Volume">
-                <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" :style="{ '--p': `${(muted ? 0 : volume) * 100}%` }" class="slider h-7 w-24 min-w-0 @max-[28rem]:w-16" @input="onVolumeInput" />
+                <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" :style="{ '--p': `${(muted ? 0 : volume) * 100}%` }" class="slider h-7 [--handle-height:1.75rem] [--track-height:0.75rem] w-24 min-w-0 @max-[28rem]:w-16" @input="onVolumeInput" />
             </PlayerTooltip>
 
             <PlayerTooltip v-if="atLive && latency !== null && prefs?.latency_readout" v-slot="{ describedby }" text="Latency to broadcaster">

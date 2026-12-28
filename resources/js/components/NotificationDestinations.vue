@@ -257,12 +257,13 @@ const smallButton = 'btn btn-tonal';
                             <Pencil class="h-5 w-5" />
                         </button>
                         <button type="button" @click="remove(d)" v-tooltip="'Delete'" :aria-label="`Delete ${d.name}`"
-                            class="icon-btn text-error">
+                            class="icon-btn">
                             <Trash2 class="h-5 w-5" />
                         </button>
                     </div>
                 </div>
-                <p v-if="results[d.id]" role="status" :class="['text-xs mt-2', results[d.id].success ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400']">{{ results[d.id].message }}</p>
+                <p v-if="results[d.id]?.success" role="status" class="mt-2 text-xs text-ok">{{ results[d.id].message }}</p>
+                <FieldError v-else :message="results[d.id]?.message" />
             </li>
         </ul>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue';
+import FieldError from '@/components/FieldError.vue';
 
 /** The button below a list. It stands right after the element whose children are the entries. */
 const props = defineProps<{
@@ -31,7 +32,7 @@ watch(() => props.done, async (done) => {
 
 <template>
     <div v-if="!done" ref="root" class="flex flex-col items-center gap-3 py-4">
-        <p v-if="failed" role="alert" class="text-sm text-error">Could not load more. Try again.</p>
+        <FieldError v-if="failed" large message="Could not load more. Try again." />
         <!-- Not `disabled`, which would drop the keyboard focus. -->
         <button
             type="button"

@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { Radio, RefreshCw, Filter, MessageSquare, MonitorPlay, X, Plus, Bell, Palette } from '@/icons';
+import { chipButton } from '@/components/alerts/styles';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import LanguageSelect from '@/components/LanguageSelect.vue';
 import KeywordField from '@/components/KeywordField.vue';
@@ -245,7 +246,8 @@ onMounted(loadSyncStatus);
                     <RefreshCw class="h-5 w-5" :class="syncing && 'animate-spin'" aria-hidden="true" />
                     {{ syncing ? 'Syncing…' : 'Sync now' }}
                 </button>
-                <p v-if="syncMessage" :role="syncMessage.ok ? 'status' : 'alert'" class="text-xs" :class="syncMessage.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'">{{ syncMessage.text }}</p>
+                <p v-if="syncMessage?.ok" role="status" class="text-xs text-ok">{{ syncMessage.text }}</p>
+                <FieldError v-else :message="syncMessage?.text" />
             </div>
         </div>
 
@@ -274,8 +276,8 @@ onMounted(loadSyncStatus);
                 <div>
                     <label for="setting-languages" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Languages</label>
                     <div class="flex flex-wrap gap-1 mb-2" v-if="form.global_languages.length">
-                        <span v-for="l in form.global_languages" :key="l" class="chip chip-on">
-                            {{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" @click="removeLang(l)" class="-mr-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors hover:bg-current/10"><X class="w-3 h-3" aria-hidden="true" /></button>
+                        <span v-for="l in form.global_languages" :key="l" class="chip chip-on pr-1">
+                            {{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" @click="removeLang(l)" :class="chipButton"><X class="h-4 w-4" aria-hidden="true" /></button>
                         </span>
                     </div>
                     <div class="flex gap-2 [&>:first-child]:min-w-0">

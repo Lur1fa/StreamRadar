@@ -347,7 +347,7 @@ const sections = [
                 </button>
                 <input ref="importFileInput" type="file" accept=".json" class="hidden" @change="chooseImport" />
             </div>
-            <p v-if="backupError" role="alert" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ backupError }}</p>
+            <FieldError large class="mt-3" :message="backupError" />
         </div>
     </SettingsLayout>
 

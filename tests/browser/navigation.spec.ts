@@ -157,7 +157,8 @@ test('New alert is in the page header, and on a phone above the navigation while
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(add).toHaveCount(1);
     const at = async () => { const { x, y, width, height } = await box(page, add); return [x + width, y + height]; };
-    expect(await at()).toEqual([374, 844 - 64 - 16]);
+    // The height of the navigation is known a moment after the resize.
+    await expect.poll(at).toEqual([374, 844 - 64 - 16]);
     await add.click();
     await expect(add).toBeHidden();
     await page.getByRole('button', { name: 'Cancel' }).click();

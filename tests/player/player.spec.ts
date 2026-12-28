@@ -422,7 +422,7 @@ test('the sleep timer pauses, unless the viewer wants to keep playing', async ({
     await expect(notice).toBeVisible();
     await page.getByRole('button', { name: 'Keep playing' }).click();
     await expect(notice).toHaveCount(0);
-    await expect(page.getByText('Sleep timer off')).toBeVisible();
+    await expect(page.getByText('Sleep timer off', { exact: true })).toBeVisible();
     await page.clock.fastForward('02:00');
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
 

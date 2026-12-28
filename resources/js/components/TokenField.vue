@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Braces, Check, Plus, Trash2 } from '@/icons';
+import { moveInMenu } from '@/composables/useMenu';
 import type { AlertTemplateBlock, AlertTemplateField, AlertTemplateFields } from '@/types';
 import { blocksToText, mergeBlocks, textToBlocks, tokenName, unknownTokens } from '@/utils/alertTemplate';
 import { symbolPath } from '@/utils/symbol';
@@ -380,13 +381,8 @@ function removeReplacing() {
 }
 
 function onMenuKeydown(e: KeyboardEvent) {
-    const items = [...(menu.value?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
-    const index = items.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        const next = (index + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
-        items[next]?.focus();
-    } else if (e.key === 'Escape') {
+    if (moveInMenu(e, menu.value)) return;
+    if (e.key === 'Escape') {
         e.preventDefault();
         closeMenu();
         editor.value?.focus({ preventScroll: true });

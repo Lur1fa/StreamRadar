@@ -68,6 +68,8 @@ test('the notification of a rule takes tokens by keyboard', async ({ page }) => 
 
     // Taking a token out leaves the focus in the text.
     await tokens.click();
+    await page.getByRole('menuitem').first().press('End');
+    await expect(page.getByRole('menuitem', { name: 'Remove token' })).toBeFocused();
     await page.getByRole('menuitem', { name: 'Remove token' }).press('Enter');
     await expect(tokens).toHaveCount(0);
     await expect(message).toBeFocused();

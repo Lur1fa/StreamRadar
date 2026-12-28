@@ -69,7 +69,7 @@ const collapseChat = () => setCollapsed(true);
                 class="icon-btn dark absolute top-2 right-2 hidden bg-black/72 text-[#fff] beside:inline-flex"
                 @click="setCollapsed(false)"
             >
-                <ChevronsLeft class="h-5 w-5" />
+                <ChevronsLeft />
             </button>
         </section>
 

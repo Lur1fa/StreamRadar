@@ -162,13 +162,13 @@ async function remove(u: AuthUser) {
                     </select>
 
                     <button v-if="u.has_password" @click="editPassword(resettingId === u.id ? null : u.id)" class="icon-btn" v-tooltip="'Set new password'" :aria-label="`Set a new password for ${u.name}`" :aria-expanded="resettingId === u.id">
-                        <KeyRound class="h-5 w-5" />
+                        <KeyRound />
                     </button>
                     <button @click="toggleDisabled(u)" :disabled="u.id === me?.id" class="icon-btn" v-tooltip="u.disabled ? 'Enable account' : 'Disable account'" :aria-label="`${u.disabled ? 'Enable' : 'Disable'} ${u.name}`">
-                        <ShieldCheck v-if="u.disabled" class="h-5 w-5" /><Ban v-else class="h-5 w-5" />
+                        <ShieldCheck v-if="u.disabled" /><Ban v-else />
                     </button>
                     <button @click="remove(u)" :disabled="u.id === me?.id" class="icon-btn" v-tooltip="'Delete'" :aria-label="`Delete ${u.name}`">
-                        <Trash2 class="h-5 w-5" />
+                        <Trash2 />
                     </button>
                 </div>
 

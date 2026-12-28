@@ -39,6 +39,7 @@
     transition:
         border-radius var(--md-spatial-time) var(--md-spatial-ease),
         background-color var(--md-effects-time) var(--md-effects-ease),
+        box-shadow var(--md-effects-time) var(--md-effects-ease),
         color var(--md-effects-time) var(--md-effects-ease);
 }
 
@@ -68,8 +69,19 @@
         border-radius: var(--md-shape-pressed);
     }
     &:is(:disabled, [aria-disabled='true']) {
-        opacity: 0.5;
+        @apply text-on-surface/38;
         cursor: not-allowed;
+    }
+}
+/* A button with a color of its own: a shadow under the pointer, gray while it is disabled. */
+@utility raised {
+    @media (hover: hover) {
+        &:hover:not(:active, :disabled, [aria-disabled='true']) {
+            box-shadow: var(--shadow-1);
+        }
+    }
+    &:is(:disabled, [aria-disabled='true']) {
+        @apply bg-on-surface/10;
     }
 }
 
@@ -102,15 +114,17 @@
     }
 }
 @utility btn-filled {
+    @apply raised;
     background-color: var(--md-primary);
     color: var(--md-on-primary);
 }
 @utility btn-tonal {
+    @apply raised;
     background-color: var(--md-secondary-container);
     color: var(--md-on-secondary-container);
 }
 @utility btn-outlined {
-    border: 1px solid var(--md-outline);
+    border: 1px solid var(--md-outline-variant);
     color: var(--md-on-surface-variant);
 }
 @utility btn-text {
@@ -121,6 +135,7 @@
 }
 /* Pale red with dark text, unlike btn-filled in every color, coral too. */
 @utility btn-danger {
+    @apply raised;
     background-color: var(--md-error-container);
     color: var(--md-on-error-container);
 }
@@ -130,11 +145,16 @@
     width: 2.5rem;
     height: 2.5rem;
     color: var(--md-on-surface-variant);
+    > :where(svg) {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
     &[aria-pressed='true']:not(:active) {
         border-radius: var(--md-shape-selected);
     }
 }
 @utility icon-btn-tonal {
+    @apply raised;
     background-color: var(--md-secondary-container);
     color: var(--md-on-secondary-container);
 }
@@ -175,8 +195,8 @@
         min-height: 2.5rem;
         padding: 0.25rem 1rem;
         border-radius: 0.5rem;
-        background-color: var(--md-surface-container-highest);
-        color: var(--md-on-surface-variant);
+        background-color: var(--md-secondary-container);
+        color: var(--md-on-secondary-container);
         font-size: 0.875rem;
         line-height: 1.25rem;
         font-weight: var(--md-weight-title);
@@ -342,7 +362,8 @@
         }
     }
     &:disabled {
-        opacity: 0.5;
+        @apply text-on-surface/38;
+        box-shadow: inset 0 0 0 1px --alpha(var(--md-on-surface) / 12%);
         cursor: not-allowed;
     }
     /* The list of a select has no background of its own in some browsers. */

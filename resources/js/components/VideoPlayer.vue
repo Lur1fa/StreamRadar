@@ -1182,7 +1182,7 @@ onBeforeUnmount(() => {
                         type="button"
                         data-go-live
                         :aria-disabled="!canGoLive"
-                        :class="['btn h-7 min-h-0 w-20 gap-1.5 px-0 text-xs font-bold before:hidden aria-disabled:cursor-default aria-disabled:opacity-100 @max-[16rem]:h-5', canGoLive ? 'btn-tonal' : 'bg-live text-on-live']"
+                        :class="['btn h-7 min-h-0 w-20 gap-1.5 px-0 text-xs font-bold before:hidden aria-disabled:cursor-default aria-disabled:bg-live aria-disabled:text-on-live @max-[16rem]:h-5', canGoLive && 'btn-tonal']"
                         @click="canGoLive && goLive()"
                     ><span class="h-2 w-2 rounded-full bg-current" aria-hidden="true"></span>{{ canGoLive ? 'Go live' : 'LIVE' }}</button>
                 </template>

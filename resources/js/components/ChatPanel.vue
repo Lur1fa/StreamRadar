@@ -254,7 +254,7 @@ onBeforeUnmount(() => {
                     :class="['icon-btn short:h-8 short:w-8', showModLog && 'icon-btn-tonal']"
                     @click="showModLog = !showModLog"
                 >
-                    <ShieldCheck class="h-5 w-5" />
+                    <ShieldCheck />
                 </button>
                 <slot name="actions" />
             </template>

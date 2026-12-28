@@ -168,7 +168,7 @@ const types = Object.keys(typeConfig);
         <template v-for="link in events.links" :key="link.label">
             <component :is="link.url ? 'a' : 'span'" :href="link.url || undefined" :aria-current="link.active ? 'page' : undefined"
                 @click.prevent="link.url && router.get(link.url, {}, { preserveState: true })"
-                :class="['btn', link.active ? 'btn-filled' : 'btn-text', !link.url && 'opacity-50 cursor-default']"
+                :class="['btn', link.active ? 'btn-filled' : 'btn-text', !link.url && 'text-on-surface/38 cursor-default']"
                 v-html="link.label" />
         </template>
     </div>

@@ -185,8 +185,8 @@ const sortOptions = [
                 <button v-if="isGrouped" type="button" @click="toggleAll" :aria-label="allCollapsed ? 'Expand all' : 'Collapse all'"
                     class="icon-btn icon-btn-tonal"
                     v-tooltip="allCollapsed ? 'Expand all' : 'Collapse all'">
-                    <ChevronsUpDown v-if="allCollapsed" class="h-5 w-5" />
-                    <ChevronsDownUp v-else class="h-5 w-5" />
+                    <ChevronsUpDown v-if="allCollapsed" />
+                    <ChevronsDownUp v-else />
                 </button>
             </template>
         </StreamFilterBar>
@@ -214,7 +214,7 @@ const sortOptions = [
                     </div>
                     <!-- The keyboard's way in; a click anywhere else on the bar works too. -->
                     <button type="button" class="icon-btn -my-1" v-tooltip="collapsed[group.name] ? 'Expand' : 'Collapse'" :aria-label="`${group.name} streams`" :aria-expanded="!collapsed[group.name]" @click.stop="toggleGroup(group.name)">
-                        <ChevronDown class="h-5 w-5 transition-transform spatial" :class="{ 'rotate-180': collapsed[group.name] }" aria-hidden="true" />
+                        <ChevronDown class="transition-transform spatial" :class="{ 'rotate-180': collapsed[group.name] }" aria-hidden="true" />
                     </button>
                 </div>
                 <div v-show="!collapsed[group.name]">

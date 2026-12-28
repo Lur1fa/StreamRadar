@@ -66,7 +66,7 @@ watch(() => props.flash, present, { immediate: true, deep: true });
                 <span class="py-2">{{ message }}</span>
                 <button v-if="undo" type="button" class="btn px-3 text-inverse-primary after:hidden focus-visible:outline-current" @click="runUndo">Undo</button>
                 <button type="button" v-tooltip="'Close message'" aria-label="Close message" class="icon-btn ml-auto text-current focus-visible:-outline-offset-2 focus-visible:outline-current" @click="visible = false">
-                    <X class="h-5 w-5" />
+                    <X />
                 </button>
             </div>
         </div>

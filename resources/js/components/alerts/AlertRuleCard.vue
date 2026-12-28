@@ -47,8 +47,8 @@ const item = 'menu-item';
                 </p>
             </div>
             <div ref="root" class="relative ml-auto flex shrink-0">
-                <button type="button" :class="iconButton" :data-edit="rule.id" v-tooltip="'Edit'" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="h-5 w-5" /></button>
-                <button ref="button" type="button" :class="iconButton" v-tooltip="'More actions'" :aria-label="`More actions for ${rule.name}`" aria-haspopup="menu" :aria-expanded="open" @click="toggle" @keydown="onButtonKey"><EllipsisVertical class="h-5 w-5" /></button>
+                <button type="button" :class="iconButton" :data-edit="rule.id" v-tooltip="'Edit'" :aria-label="`Edit ${rule.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil /></button>
+                <button ref="button" type="button" :class="iconButton" v-tooltip="'More actions'" :aria-label="`More actions for ${rule.name}`" aria-haspopup="menu" :aria-expanded="open" @click="toggle" @keydown="onButtonKey"><EllipsisVertical /></button>
                 <div v-if="open" ref="panel" role="menu" :class="['absolute right-0 z-20 menu w-48', up ? 'bottom-10' : 'top-10']" @keydown="onPanelKey">
                     <button type="button" role="menuitem" :class="item" @click="pick(() => emit('duplicate'))"><Copy />Duplicate</button>
                     <slot name="menu" :item="item" :pick="pick" />

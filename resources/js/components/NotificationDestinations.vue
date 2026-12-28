@@ -244,16 +244,16 @@ const smallButton = 'btn btn-tonal';
                     <div class="flex items-center gap-0.5 shrink-0">
                         <button type="button" @click="test(d)" :disabled="testing === d.id" v-tooltip="'Send a test alert'" :aria-label="`Send a test alert to ${d.name}`"
                             class="icon-btn">
-                            <span v-if="testing === d.id" class="loading h-5 w-5" aria-hidden="true"></span>
-                            <Send v-else class="h-5 w-5" />
+                            <span v-if="testing === d.id" class="loading" aria-hidden="true"></span>
+                            <Send v-else />
                         </button>
                         <button type="button" @click="openEdit(d)" v-tooltip="'Edit'" :aria-label="`Edit ${d.name}`"
                             class="icon-btn">
-                            <Pencil class="h-5 w-5" />
+                            <Pencil />
                         </button>
                         <button type="button" @click="remove(d)" v-tooltip="'Delete'" :aria-label="`Delete ${d.name}`"
                             class="icon-btn">
-                            <Trash2 class="h-5 w-5" />
+                            <Trash2 />
                         </button>
                     </div>
                 </div>
@@ -273,7 +273,7 @@ const smallButton = 'btn btn-tonal';
                                 <input id="destination-name" aria-describedby="destination-name-error" v-model="form.name" type="text" maxlength="100" :placeholder="suggestedName" :aria-invalid="!!err('name')" :class="input" />
                                 <button type="button" @click="form.name = suggestedName" v-tooltip="'Suggest a name'" aria-label="Suggest a name"
                                     class="icon-btn">
-                                    <WandSparkles class="h-5 w-5" />
+                                    <WandSparkles />
                                 </button>
                             </div>
                             <FieldError id="destination-name-error" :message="err('name')" />
@@ -368,7 +368,7 @@ const smallButton = 'btn btn-tonal';
                                         <input v-model="row.value" type="password" autocomplete="new-password" :placeholder="rowPlaceholder(row)" :aria-label="list === 'query' ? 'Parameter value' : 'Header value'"
                                             :aria-invalid="!!err(`secrets.${list}.${i}`)" :aria-describedby="`destination-${list}-${i}-value-error`" :class="input" />
                                         <button type="button" @click="form.rows[list].splice(i, 1)" v-tooltip="'Remove'" :aria-label="`Remove ${row.name || (list === 'query' ? 'parameter' : 'header')}`" class="icon-btn">
-                                            <X class="h-5 w-5" />
+                                            <X />
                                         </button>
                                     </div>
                                     <FieldError :id="`destination-${list}-${i}-name-error`" :message="err(`config.${list}.${i}`)" />

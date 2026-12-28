@@ -83,8 +83,8 @@ const searchIcon = 'pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -trans
                     :aria-expanded="searchOpen"
                     @click="searchOpen ? (searchOpen = false) : openSearch()"
                 >
-                    <X v-if="searchOpen" class="h-6 w-6" />
-                    <Search v-else class="h-6 w-6" />
+                    <X v-if="searchOpen" />
+                    <Search v-else />
                 </button>
                 <AccountMenu />
             </div>

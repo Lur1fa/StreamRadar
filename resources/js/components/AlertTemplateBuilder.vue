@@ -116,7 +116,7 @@ const appliesTo = 'text-xs text-on-surface-variant';
                     </div>
                     <button type="button" @click="resetMessage" :disabled="messageIsDefault" v-tooltip="'Reset to the built-in message'" aria-label="Reset to the built-in message"
                         class="icon-btn">
-                        <RotateCcw class="h-5 w-5" />
+                        <RotateCcw />
                     </button>
                 </div>
 
@@ -173,7 +173,7 @@ const appliesTo = 'text-xs text-on-surface-variant';
                         </div>
                         <button type="button" @click="removeAction(i)" v-tooltip="'Remove'" :aria-label="`Remove button ${i + 1}`"
                             class="icon-btn mt-0.5">
-                            <Trash2 class="h-5 w-5" />
+                            <Trash2 />
                         </button>
                     </div>
                     <FieldError v-if="error(`notification_template.actions.${i}`)" :id="`${uid}-action-${i}`" :message="error(`notification_template.actions.${i}`)" />

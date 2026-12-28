@@ -88,7 +88,7 @@ onBeforeUnmount(() => {
                 </div>
             </div>
             <button ref="closeButton" type="button" aria-label="Close user card" v-tooltip="'Close'" class="icon-btn -mt-2 -mr-2" @click="emit('close')">
-                <X class="h-5 w-5" />
+                <X />
             </button>
         </div>
 

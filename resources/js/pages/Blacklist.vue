@@ -145,7 +145,7 @@ function removeRule(rule: BlacklistRule) {
             </div>
             <span class="hidden shrink-0 text-sm text-on-surface-variant sm:block">{{ formatDate(item.created_at, { year: 'numeric', month: 'short', day: 'numeric' }) }}</span>
             <button type="button" v-tooltip="'Unblock'" :aria-label="`Unblock ${nameOf(item)}`" @click="removeRule(item)" class="icon-btn">
-                <Trash2 class="h-5 w-5" />
+                <Trash2 />
             </button>
         </div>
     </TransitionGroup>

@@ -107,7 +107,7 @@ const link = 'font-medium text-primary hover:underline';
     <div ref="root" class="flex flex-col gap-5 text-sm">
         <div class="flex items-center justify-between gap-2">
             <h2 class="type-section">Filters</h2>
-            <button type="button" class="icon-btn -mr-2" aria-label="Close filters" v-tooltip="'Close'" @click="requestClose"><X class="h-5 w-5" aria-hidden="true" /></button>
+            <button type="button" class="icon-btn -mr-2" aria-label="Close filters" v-tooltip="'Close'" @click="requestClose"><X aria-hidden="true" /></button>
         </div>
 
         <div class="rows">

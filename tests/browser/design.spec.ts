@@ -15,6 +15,8 @@ async function save(page: Page) {
 
 /** What every element on the page looks like, as soon as nothing changes anymore. */
 async function look(page: Page) {
+    // Only text that is on the page asks for its font.
+    await page.waitForLoadState('networkidle');
     await page.evaluate(() => document.fonts.ready.then(() => {}));
     await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState === 'finished'));
     return page.evaluate(() => [...document.querySelectorAll('body, body *')].map((element) => {

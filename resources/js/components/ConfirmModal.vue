@@ -22,11 +22,11 @@ const destructive = computed(() => question.value?.destructive !== false);
     <DialogFrame :show="open" :labelledby="`${id}-title`" :describedby="question?.message ? `${id}-message` : undefined" :initial-focus="() => cancelButton" above class="max-w-sm" @close="settle(false)">
         <div class="p-6">
             <AlertTriangle aria-hidden="true" :class="['mx-auto mb-4 h-6 w-6', destructive ? 'text-error' : 'text-secondary']" />
-            <h2 :id="`${id}-title`" class="type-section text-center break-words">{{ question?.title }}</h2>
+            <h2 :id="`${id}-title`" class="type-dialog text-center break-words">{{ question?.title }}</h2>
             <p v-if="question?.message" :id="`${id}-message`" class="mt-3 text-sm text-on-surface-variant">{{ question?.message }}</p>
             <div class="mt-6 flex flex-wrap justify-end gap-2">
                 <button ref="cancelButton" type="button" class="btn btn-text" @click="settle(false)">{{ question?.cancelLabel ?? 'Cancel' }}</button>
-                <button type="button" :class="['btn', destructive ? 'btn-danger' : 'btn-filled']" @click="settle(true)">{{ question?.confirmLabel }}</button>
+                <button type="button" :class="['btn btn-text', destructive && 'text-error']" @click="settle(true)">{{ question?.confirmLabel }}</button>
             </div>
         </div>
     </DialogFrame>

@@ -109,7 +109,7 @@ code {
     overflow-wrap: anywhere;
 }
 
-/* Headline medium and display small, title large and title medium of Material's type scale. ROND rounds the letters of the large ones. */
+/* Headline medium and display small, headline small, title large and title medium of Material's type scale. ROND rounds the letters of the large ones. */
 @utility type-headline {
     font-size: 1.75rem;
     line-height: 2.25rem;
@@ -119,6 +119,12 @@ code {
         font-size: 2.25rem;
         line-height: 2.75rem;
     }
+}
+@utility type-dialog {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: var(--md-weight-headline);
+    font-variation-settings: 'ROND' 100;
 }
 @utility type-section {
     font-size: 1.375rem;
@@ -278,6 +284,24 @@ textarea {
     opacity: 0;
 }
 
+/* The panel of a dialog comes down a little while it fades in. */
+.dialog-enter-active {
+    @apply motion-enter;
+    > [role='dialog'] {
+        transition: translate var(--md-enter);
+    }
+}
+.dialog-leave-active {
+    @apply motion-leave;
+}
+.dialog-enter-from,
+.dialog-leave-to {
+    opacity: 0;
+}
+.dialog-enter-from > [role='dialog'] {
+    translate: 0 -2rem;
+}
+
 /* The sheet comes from the edge it is at: the bottom, or the side of a wide window. */
 .sheet-enter-active,
 .scrim-enter-active {
@@ -393,7 +417,7 @@ summary {
         transition: none;
     }
     /* What comes and goes only fades. */
-    :is(.motion-enter, .motion-enter-small, .motion-leave, .list-enter-active, .popup-enter-active, .sheet-enter-active, .sheet-leave-active) {
+    :is(.motion-enter, .motion-enter-small, .motion-leave, .list-enter-active, .popup-enter-active, .sheet-enter-active, .sheet-leave-active, .dialog-enter-active > [role='dialog']) {
         translate: none !important;
     }
     .sheet-enter-from,

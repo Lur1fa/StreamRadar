@@ -263,8 +263,11 @@ const smallButton = 'btn btn-tonal';
         </ul>
 
         <!-- Add / edit dialog -->
-        <FormDialog :show="showDialog" :title="editing ? 'Edit destination' : 'New destination'" wide @close="requestClose">
-            <form novalidate @submit.prevent="submit">
+        <FormDialog :show="showDialog" :title="editing ? 'Edit destination' : 'New destination'" wide full @close="requestClose">
+            <template #action>
+                <button type="submit" form="destination-form" :disabled="form.processing" class="btn btn-text ml-auto sm:hidden">Save</button>
+            </template>
+            <form id="destination-form" novalidate @submit.prevent="submit">
                 <div class="space-y-5">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
@@ -459,7 +462,7 @@ const smallButton = 'btn btn-tonal';
                     <FieldError v-for="message in otherErrors" :key="message" :message="message" />
                 </div>
 
-                <div class="mt-5 flex justify-end gap-2">
+                <div class="mt-5 flex justify-end gap-2 max-sm:hidden">
                     <button type="button" @click="requestClose"
                         class="btn btn-text">Cancel</button>
                     <button type="submit" :disabled="form.processing"

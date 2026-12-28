@@ -38,15 +38,15 @@ async function fakeChannel(page: Page, ready: (query: URLSearchParams) => Promis
         const { pathname, search, searchParams } = new URL(request.url());
         await ready(searchParams);
         const tab = searchParams.get('tab');
-        const html = await (await page.request.get('/following')).text();
+        const html = await (await page.request.get('/account')).text();
         const [, json] = html.match(/<script data-page[^>]*>(.*?)<\/script>/s)!;
-        const following = JSON.parse(json);
+        const account = JSON.parse(json);
         const channel = JSON.stringify({
             component: 'Channel',
             url: pathname + search,
-            version: following.version,
+            version: account.version,
             props: {
-                ...following.props,
+                ...account.props,
                 channel: { id: '1', login: 'twitch', display_name: 'Twitch', profile_image_url: null, followers: 5, stream: null },
                 tab,
                 about: null,

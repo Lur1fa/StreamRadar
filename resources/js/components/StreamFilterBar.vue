@@ -158,7 +158,7 @@ function clearAll() {
                 </button>
                 <div v-if="open === 'languages'" :class="['absolute z-30 mt-2 menu w-60', flipped ? 'right-0' : 'left-0']">
                     <div class="max-h-72 overflow-y-auto">
-                        <label v-for="code in languageChoices" :key="code" class="menu-item min-h-10 cursor-pointer gap-2">
+                        <label v-for="code in languageChoices" :key="code" class="menu-item cursor-pointer gap-2">
                             <input type="checkbox" class="check" :checked="languages.includes(code)" @change="toggleLanguage(code)" />
                             <span class="w-7"><LanguageBadge :code="code" /></span>
                             {{ languageName(code) }}

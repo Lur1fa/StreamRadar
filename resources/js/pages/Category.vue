@@ -255,7 +255,7 @@ function retry() {
                     :aria-modal="asSheet || undefined"
                     :data-sheet="asSheet || undefined"
                     aria-label="Category filters"
-                    class="bg-surface-container-low px-6 pt-4 pb-6 outline-none lg:order-last lg:w-90 lg:shrink-0 lg:rounded-3xl max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-45 max-lg:max-h-[80dvh] max-lg:overflow-y-auto max-lg:rounded-t-[1.75rem] max-lg:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] max-lg:shadow-3"
+                    class="bg-surface-container-low px-6 pt-4 pb-6 outline-none lg:order-last lg:w-90 lg:shrink-0 lg:rounded-card max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-45 max-lg:max-h-[80dvh] max-lg:overflow-y-auto max-lg:rounded-t-[1.75rem] max-lg:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] max-lg:shadow-3"
                     @keydown.esc.stop="asSheet || filtersForm?.requestClose()"
                 >
                     <CategoryFilters

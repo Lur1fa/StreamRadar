@@ -22,7 +22,7 @@ useModalFocus(() => props.show, { panel, initialFocus: () => props.initialFocus(
 
 <template>
     <Teleport to="body">
-        <Transition enter-active-class="transition ease-out duration-150" enter-from-class="opacity-0" leave-active-class="transition ease-in duration-100" leave-to-class="opacity-0">
+        <Transition enter-active-class="motion-enter" enter-from-class="opacity-0" leave-active-class="motion-leave" leave-to-class="opacity-0">
             <div v-if="show" :class="['fixed inset-0 flex justify-center p-4', above ? 'z-60' : 'z-50', top ? 'items-start pt-24' : 'items-center']">
                 <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" @click="emit('close')" />
                 <div ref="panel" role="dialog" aria-modal="true" :aria-labelledby="labelledby" :aria-describedby="describedby" v-bind="$attrs"

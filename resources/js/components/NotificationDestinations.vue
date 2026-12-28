@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
-import { AlertCircle, Plus, Send, Pencil, Trash2, X, WandSparkles, Loader2 } from '@/icons';
+import { AlertCircle, Plus, Send, Pencil, Trash2, X, WandSparkles } from '@/icons';
 import FormDialog from '@/components/FormDialog.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
@@ -244,7 +244,7 @@ const smallButton = 'btn btn-tonal';
                     <div class="flex items-center gap-0.5 shrink-0">
                         <button type="button" @click="test(d)" :disabled="testing === d.id" v-tooltip="'Send a test alert'" :aria-label="`Send a test alert to ${d.name}`"
                             class="icon-btn">
-                            <Loader2 v-if="testing === d.id" class="h-5 w-5 animate-spin" />
+                            <span v-if="testing === d.id" class="loading h-5 w-5" aria-hidden="true"></span>
                             <Send v-else class="h-5 w-5" />
                         </button>
                         <button type="button" @click="openEdit(d)" v-tooltip="'Edit'" :aria-label="`Edit ${d.name}`"
@@ -464,7 +464,7 @@ const smallButton = 'btn btn-tonal';
                         class="btn btn-text">Cancel</button>
                     <button type="submit" :disabled="form.processing"
                         class="btn btn-filled">
-                        <Loader2 v-if="form.processing" class="h-5 w-5 animate-spin" />
+                        <span v-if="form.processing" class="loading h-5 w-5" aria-hidden="true"></span>
                         Save destination
                     </button>
                 </div>

@@ -1,0 +1,164 @@
+/*
+ * What the two designs of Material 3 define differently, for the design an account can choose. The
+ * values are those of m3.material.io. Where the structure differs too, a class in material.css has a
+ * `baseline` or `expressive` part. Both designs define every name here, designs.test.ts checks it.
+ */
+@custom-variant expressive (&:where(:root:not([data-design='baseline']) *));
+@custom-variant baseline (&:where([data-design='baseline'] *));
+
+/* Springs that overshoot, corners that change when something is pressed or chosen, stronger titles. */
+:root,
+[data-design='expressive'] {
+    /* Shape, size and place. */
+    --md-spatial-ease: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+    --md-spatial-time: 350ms;
+    /* The same for pictures, which are larger. */
+    --md-spatial-large: 500ms cubic-bezier(0.38, 1.21, 0.22, 1);
+    /* Color and opacity. */
+    --md-effects-ease: cubic-bezier(0.34, 0.8, 0.34, 1);
+    --md-effects-time: 200ms;
+    /* What comes and goes. Only small things overshoot: a bar would come off the edge of the window. */
+    --md-enter: 300ms cubic-bezier(0.34, 0.88, 0.34, 1);
+    --md-enter-small: 500ms cubic-bezier(0.38, 1.21, 0.22, 1);
+    --md-leave: 150ms cubic-bezier(0.31, 0.94, 0.34, 1);
+
+    --md-shape-card: 1.25rem;
+    --md-shape-thumb: 1.25rem;
+    --md-shape-thumb-hover: 2rem;
+    /* A list and its entries. */
+    --md-shape-list: 1rem;
+    --md-shape-entry: 0.25rem;
+    --md-list-gap: 2px;
+    /* Buttons while they are pressed, those that are on, and those that change between two states. */
+    --md-shape-pressed: 0.5rem;
+    --md-shape-selected: 0.75rem;
+    --md-shape-morph: 1rem;
+    --md-shape-chip: 0.75rem;
+    --md-shape-chip-on: 1rem;
+    --md-shape-chip-pressed: 0.5rem;
+    --md-shape-field: 0.75rem;
+
+    --md-weight-headline: 500;
+    --md-weight-title: 600;
+
+    --md-button-space: 1rem;
+    --md-button-space-icon: 1rem;
+    --md-button-space-text: 1rem;
+
+    --md-shape-menu: 1rem;
+    --md-shape-menu-item: 0.25rem;
+    --md-shape-menu-end: 0.75rem;
+    --md-menu-block: 0.25rem;
+    --md-menu-inline: 0.25rem;
+    --md-menu-item-height: 2.75rem;
+    --md-menu-item-space: 1rem;
+    --md-menu-icon: 1.25rem;
+
+    --md-nav-bar: 4rem;
+    --md-nav-rail: 6rem;
+    --md-nav-indicator: 3.5rem;
+    --md-nav-active-weight: 600;
+}
+
+/* Easing curves without overshoot, corners that stay, regular titles. */
+[data-design='baseline'] {
+    --md-spatial-ease: cubic-bezier(0.2, 0, 0, 1);
+    --md-spatial-time: 200ms;
+    --md-spatial-large: 300ms cubic-bezier(0.2, 0, 0, 1);
+    --md-effects-ease: cubic-bezier(0.2, 0, 0, 1);
+    --md-effects-time: 200ms;
+    --md-enter: 400ms cubic-bezier(0.05, 0.7, 0.1, 1);
+    --md-enter-small: 400ms cubic-bezier(0.05, 0.7, 0.1, 1);
+    --md-leave: 200ms cubic-bezier(0.3, 0, 0.8, 0.15);
+
+    --md-shape-card: 0.75rem;
+    --md-shape-thumb: 0.75rem;
+    --md-shape-thumb-hover: 0.75rem;
+    --md-shape-list: 0.75rem;
+    --md-shape-entry: 0px;
+    --md-list-gap: 1px;
+    /* At least half of the largest button, so round. */
+    --md-shape-pressed: 1.75rem;
+    --md-shape-selected: 1.75rem;
+    --md-shape-morph: 1.75rem;
+    --md-shape-chip: 0.5rem;
+    --md-shape-chip-on: 0.5rem;
+    --md-shape-chip-pressed: 0.5rem;
+    --md-shape-field: 0.25rem;
+
+    --md-weight-headline: 400;
+    --md-weight-title: 500;
+
+    --md-button-space: 1.5rem;
+    --md-button-space-icon: 1rem;
+    --md-button-space-text: 0.75rem;
+
+    --md-shape-menu: 0.25rem;
+    --md-shape-menu-item: 0px;
+    --md-shape-menu-end: 0px;
+    --md-menu-block: 0.5rem;
+    --md-menu-inline: 0px;
+    --md-menu-item-height: 3rem;
+    --md-menu-item-space: 0.75rem;
+    --md-menu-icon: 1.5rem;
+
+    --md-nav-bar: 5rem;
+    --md-nav-rail: 5rem;
+    --md-nav-indicator: 4rem;
+    --md-nav-active-weight: 700;
+}
+
+/*
+ * Their colors. A variable takes the colors of the place it is set in, so a dark area on a light
+ * page, such as the player, sets them again.
+ */
+:root,
+.dark {
+    --md-list-line: transparent;
+    --md-menu: var(--md-surface-container-low);
+    --md-menu-on: var(--md-tertiary-container);
+    --md-on-menu-on: var(--md-on-tertiary-container);
+    --md-field: var(--md-surface-container);
+    --md-nav-active: var(--md-secondary);
+}
+[data-design='baseline'],
+[data-design='baseline'] .dark {
+    --md-list-line: var(--md-outline-variant);
+    --md-menu: var(--md-surface-container);
+    --md-menu-on: var(--md-secondary-container);
+    --md-on-menu-on: var(--md-on-secondary-container);
+    --md-field: transparent;
+    --md-nav-active: var(--md-on-surface);
+}
+
+/* As Tailwind classes: rounded-card, font-semibold, and every transition without a curve of its own. */
+@theme inline {
+    --radius-card: var(--md-shape-card);
+    --radius-thumb: var(--md-shape-thumb);
+    --radius-list: var(--md-shape-list);
+    --radius-entry: var(--md-shape-entry);
+    --radius-morph: var(--md-shape-morph);
+    --radius-field: var(--md-shape-field);
+    --font-weight-semibold: var(--md-weight-title);
+    --default-transition-duration: var(--md-effects-time);
+    --default-transition-timing-function: var(--md-effects-ease);
+}
+
+/* With a transition of a shape, a size or a place. */
+@utility spatial {
+    --tw-duration: var(--md-spatial-time);
+    --tw-ease: var(--md-spatial-ease);
+    transition-duration: var(--md-spatial-time);
+    transition-timing-function: var(--md-spatial-ease);
+}
+
+/* For the enter and leave classes of a <Transition>. */
+@utility motion-enter {
+    transition: opacity var(--md-enter), translate var(--md-enter);
+}
+@utility motion-enter-small {
+    transition: opacity var(--md-enter), translate var(--md-enter-small);
+}
+@utility motion-leave {
+    transition: opacity var(--md-leave), translate var(--md-leave);
+}

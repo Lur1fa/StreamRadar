@@ -207,12 +207,12 @@ const rowClass = 'flex min-h-16 min-w-0 flex-wrap items-center gap-x-6 gap-y-2 p
     <SettingsLayout :sections="sections">
         <!-- The account's own streams -->
         <SettingsSection id="streams" label="Your streams" description="The background sync keeps them up to date. Sync now refreshes the streams of your account at once.">
-            <dl class="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-0.5 overflow-hidden rounded-[1.25rem] text-sm sm:grid-cols-3" data-testid="sync-status">
-                <div class="min-w-0 rounded-sm bg-surface-container-low px-4 py-3">
+            <dl class="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-(--md-list-gap) overflow-hidden rounded-list text-sm sm:grid-cols-3" data-testid="sync-status">
+                <div class="min-w-0 entry px-4 py-3">
                     <dt class="text-on-surface-variant">Last sync</dt>
                     <dd class="text-base font-semibold break-words">{{ syncStatus ? formatWhen(syncStatus.last_sync_at) : '-' }}</dd>
                 </div>
-                <div class="min-w-0 rounded-sm bg-surface-container-low px-4 py-3">
+                <div class="min-w-0 entry px-4 py-3">
                     <dt class="text-on-surface-variant">Last result</dt>
                     <dd class="text-base font-semibold break-words">
                         <template v-if="syncStatus?.last_result">
@@ -222,19 +222,19 @@ const rowClass = 'flex min-h-16 min-w-0 flex-wrap items-center gap-x-6 gap-y-2 p
                         <template v-else>-</template>
                     </dd>
                 </div>
-                <div class="min-w-0 rounded-sm bg-surface-container-low px-4 py-3">
+                <div class="min-w-0 entry px-4 py-3">
                     <dt class="text-on-surface-variant">Next sync</dt>
                     <dd class="text-base font-semibold break-words">{{ nextSyncLabel }}</dd>
                 </div>
-                <div class="min-w-0 rounded-sm bg-surface-container-low px-4 py-3">
+                <div class="min-w-0 entry px-4 py-3">
                     <dt class="text-on-surface-variant">Categories synced</dt>
                     <dd class="text-base font-semibold break-words">{{ syncStatus ? syncStatus.categories_scanned.toLocaleString() : '-' }}</dd>
                 </div>
-                <div class="min-w-0 rounded-sm bg-surface-container-low px-4 py-3">
+                <div class="min-w-0 entry px-4 py-3">
                     <dt class="text-on-surface-variant">Channels synced</dt>
                     <dd class="text-base font-semibold break-words">{{ syncStatus ? syncStatus.channels_scanned.toLocaleString() : '-' }}</dd>
                 </div>
-                <div class="min-w-0 rounded-sm bg-surface-container-low px-4 py-3">
+                <div class="min-w-0 entry px-4 py-3">
                     <dt class="text-on-surface-variant">Streams kept</dt>
                     <dd class="text-base font-semibold break-words">{{ syncStatus ? syncStatus.streams_kept.toLocaleString() : '-' }}</dd>
                 </div>
@@ -242,7 +242,7 @@ const rowClass = 'flex min-h-16 min-w-0 flex-wrap items-center gap-x-6 gap-y-2 p
 
             <div class="flex flex-wrap items-center gap-3">
                 <button type="button" :disabled="syncing" class="btn btn-tonal" @click="syncNow">
-                    <RefreshCw class="h-5 w-5" :class="syncing && 'animate-spin'" aria-hidden="true" />
+                    <span v-if="syncing" class="loading h-5 w-5" aria-hidden="true"></span><RefreshCw v-else class="h-5 w-5" aria-hidden="true" />
                     {{ syncing ? 'Syncing…' : 'Sync now' }}
                 </button>
                 <p v-if="syncMessage?.ok" role="status" class="text-sm text-ok">{{ syncMessage.text }}</p>
@@ -298,7 +298,7 @@ const rowClass = 'flex min-h-16 min-w-0 flex-wrap items-center gap-x-6 gap-y-2 p
                         <label v-for="color in COLOR_SCHEMES" :key="color.value" class="flex w-14 cursor-pointer flex-col items-center gap-1 rounded-lg py-1.5 text-xs font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-secondary">
                             <input v-model="form.color_scheme" type="radio" name="color_scheme" :value="color.value" data-field="color_scheme" class="peer sr-only" />
                             <!-- The clipped background leaves a gap inside the outline of the chosen color. -->
-                            <span class="size-12 rounded-[24px] border-4 border-transparent bg-clip-padding outline-2 outline-transparent forced-color-adjust-none transition-[border-radius] motion-reduce:transition-none peer-checked:rounded-2xl peer-checked:outline-primary forced-colors:peer-checked:outline-[HighlightText]"
+                            <span class="size-12 rounded-[24px] border-4 border-transparent bg-clip-padding outline-2 outline-transparent forced-color-adjust-none transition-[border-radius] spatial motion-reduce:transition-none peer-checked:rounded-morph peer-checked:outline-primary forced-colors:peer-checked:outline-[HighlightText]"
                                 :style="{ backgroundColor: color.swatch }"></span>
                             {{ color.label }}
                         </label>

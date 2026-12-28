@@ -60,7 +60,7 @@ watch(bottomBar, (height) => document.documentElement.style.setProperty('--botto
             </main>
 
             <!-- As high as the navigation at the bottom of phones. -->
-            <div v-if="!flush && !theatreLayout" ref="navRoom" aria-hidden="true" class="h-[calc(4rem+env(safe-area-inset-bottom,0px))] shrink-0 sm:hidden"></div>
+            <div v-if="!flush && !theatreLayout" ref="navRoom" aria-hidden="true" class="h-[calc(var(--md-nav-bar)+env(safe-area-inset-bottom,0px))] shrink-0 sm:hidden"></div>
         </div>
 
         <AppPlayer />

@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './schemes.css';
+@import './designs.css';
 @import './material.css';
 
 @custom-variant dark (&:is(.dark *));
@@ -111,7 +112,7 @@ code {
 @utility type-headline {
     font-size: 1.75rem;
     line-height: 2.25rem;
-    font-weight: 600;
+    font-weight: var(--md-weight-headline);
     font-variation-settings: 'ROND' 100;
     @variant sm {
         font-size: 2.25rem;
@@ -121,13 +122,13 @@ code {
 @utility type-section {
     font-size: 1.25rem;
     line-height: 1.75rem;
-    font-weight: 600;
+    font-weight: var(--md-weight-headline);
     font-variation-settings: 'ROND' 100;
 }
 @utility type-title {
     font-size: 1rem;
     line-height: 1.375rem;
-    font-weight: 600;
+    font-weight: var(--md-weight-title);
 }
 
 /*
@@ -196,20 +197,25 @@ textarea {
 .v-popper--theme-tooltip .v-popper__arrow-outer {
     border-color: var(--md-inverse-surface);
 }
+/* More specific than the library's own fade. */
+.v-popper__popper.v-popper--theme-tooltip {
+    transition-duration: var(--md-effects-time);
+    transition-timing-function: var(--md-effects-ease);
+}
 [data-tooltips-dismissed] .v-popper--theme-tooltip {
     visibility: hidden !important;
 }
 
 /* List transitions */
 .list-enter-active {
-    transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+    @apply motion-enter-small;
 }
 .list-leave-active {
-    transition: opacity 0.15s ease-in;
+    @apply motion-leave;
 }
 .list-enter-from {
     opacity: 0;
-    transform: translateY(-8px);
+    translate: 0 -8px;
 }
 .list-leave-to {
     opacity: 0;
@@ -299,16 +305,16 @@ summary {
     [data-chat-lines] :is([data-emote], [data-emote-stack]) {
         animation: none !important;
     }
-    /* A spinner fades instead of turning, so it still says that something is going on. */
-    .animate-spin {
-        animation: pulse 2s ease-in-out infinite;
-    }
     .animate-pulse {
         animation: none;
     }
     .transition-transform,
-    :is(.btn, .icon-btn, .chip, .thumb, .segments > *, [role='switch'] > span) {
+    :is(.btn, .icon-btn, .chip, .thumb, .segments > *, .row-hover, [role='switch'] > span) {
         transition: none;
+    }
+    /* What comes and goes only fades. */
+    :is(.motion-enter, .motion-enter-small, .motion-leave, .list-enter-active) {
+        translate: none !important;
     }
 }
 

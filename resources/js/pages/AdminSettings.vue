@@ -166,7 +166,7 @@ const sections = [
                 </ul>
                 <details class="group">
                     <summary class="flex min-h-10 cursor-pointer items-center gap-1 rounded-lg focus-ring text-sm font-medium text-on-surface-variant select-none">
-                        <ChevronDown class="w-4 h-4 transition-transform -rotate-90 group-open:rotate-0" /> Advanced
+                        <ChevronDown class="w-4 h-4 transition-transform spatial -rotate-90 group-open:rotate-0" /> Advanced
                     </summary>
                     <div class="space-y-4 mt-3">
                         <p class="text-xs text-on-surface-variant">Only change these if Twitch rotates its public values and the connection test fails. Empty means the built-in default. Test connection tries what you type here before you save it.</p>

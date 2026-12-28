@@ -182,7 +182,7 @@ const link = 'font-medium text-primary hover:underline';
         <div class="flex flex-wrap gap-2">
             <button type="button" :disabled="editForm.processing" class="btn btn-filled" @click="save">Save</button>
             <button type="button" class="btn btn-text" @click="requestClose">Cancel</button>
-            <button type="button" :aria-disabled="syncing" class="btn btn-outlined ml-auto" @click="syncNow"><RefreshCw :class="['h-5 w-5', syncing && 'animate-spin']" aria-hidden="true" /> Sync now</button>
+            <button type="button" :aria-disabled="syncing" class="btn btn-outlined ml-auto" @click="syncNow"><span v-if="syncing" class="loading h-5 w-5" aria-hidden="true"></span><RefreshCw v-else class="h-5 w-5" aria-hidden="true" /> Sync now</button>
         </div>
     </div>
 </template>

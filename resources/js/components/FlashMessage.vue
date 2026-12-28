@@ -42,10 +42,10 @@ watch(() => props.flash, present, { immediate: true, deep: true });
 
 <template>
     <Transition
-        enter-active-class="transition ease-out duration-300"
+        enter-active-class="motion-enter-small"
         enter-from-class="translate-y-2 opacity-0"
         enter-to-class="translate-y-0 opacity-100"
-        leave-active-class="transition ease-in duration-200"
+        leave-active-class="motion-leave"
         leave-from-class="translate-y-0 opacity-100"
         leave-to-class="translate-y-2 opacity-0"
     >

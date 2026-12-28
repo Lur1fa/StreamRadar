@@ -46,7 +46,7 @@ const spokenBadges = computed(() => [
 
 <template>
     <!-- List view: one row -->
-    <div v-if="compact" :class="['flex min-h-16 flex-wrap items-center gap-x-3 px-4 py-2 transition-colors hover:bg-surface-container', isPinned && 'outline-2 -outline-offset-2 outline-tertiary']">
+    <div v-if="compact" :class="['flex min-h-16 flex-wrap items-center gap-x-3 row-hover px-4 py-2', isPinned && 'outline-2 -outline-offset-2 outline-tertiary']">
         <Link :href="href" class="shrink-0" aria-hidden="true" tabindex="-1">
             <SmartImage :src="stream.profile_image_url" kind="avatar" alt="" :label="stream.name" class="h-10 w-10 rounded-full" />
         </Link>

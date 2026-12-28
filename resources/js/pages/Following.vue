@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Bell, LayoutGrid, Loader2, Plus, UserPlus, Users } from '@/icons';
+import { Bell, LayoutGrid, Plus, UserPlus, Users } from '@/icons';
 import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -101,7 +101,7 @@ const firstSteps = [
                 <h2 class="type-section">{{ unavailable ? 'Channels' : 'Offline' }} ({{ offline.length }})</h2>
                 <ul class="grid grid-cards gap-2">
                     <li v-for="channel in offline" :key="channel.login">
-                        <Link :href="channelUrl(channel.login)" class="flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-surface-container">
+                        <Link :href="channelUrl(channel.login)" class="flex items-center gap-3 rounded-list p-2 transition-colors hover:bg-surface-container">
                             <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" class="h-10 w-10 rounded-full grayscale" />
                             <span class="truncate text-sm font-semibold">{{ channel.display_name }}</span>
                         </Link>
@@ -134,7 +134,7 @@ const firstSteps = [
                         :disabled="adding || !loginInput.trim()"
                         class="btn btn-filled"
                     >
-                        <Loader2 v-if="adding" class="h-5 w-5 animate-spin" aria-hidden="true" />
+                        <span v-if="adding" class="loading h-5 w-5" aria-hidden="true"></span>
                         <Plus v-else class="h-5 w-5" aria-hidden="true" />
                         Follow
                     </button>
@@ -148,7 +148,7 @@ const firstSteps = [
             </EmptyState>
 
             <ul v-else class="rows">
-                <li v-for="channel in channels" :key="channel.id" class="flex flex-wrap items-center gap-x-3 px-4 py-3 transition-colors hover:bg-surface-container">
+                <li v-for="channel in channels" :key="channel.id" class="flex flex-wrap items-center gap-x-3 row-hover px-4 py-3">
                     <Link :href="channelUrl(channel.login)" class="shrink-0" aria-hidden="true" tabindex="-1">
                         <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" :class="`h-10 w-10 rounded-full ${channel.is_live ? '' : 'grayscale'}`" />
                     </Link>

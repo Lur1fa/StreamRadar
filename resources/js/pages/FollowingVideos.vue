@@ -60,7 +60,7 @@ function retry() {
 
             <div v-if="videos === undefined" role="status" class="grid grid-cards gap-x-4 gap-y-6">
                 <span class="sr-only">Loading videos</span>
-                <div v-for="i in 8" :key="i" class="aspect-video animate-pulse rounded-[1.25rem] bg-surface-container-highest" aria-hidden="true"></div>
+                <div v-for="i in 8" :key="i" class="aspect-video animate-pulse rounded-thumb bg-surface-container-highest" aria-hidden="true"></div>
             </div>
 
             <UnavailableNotice v-else-if="videos === null" @retry="retry" />

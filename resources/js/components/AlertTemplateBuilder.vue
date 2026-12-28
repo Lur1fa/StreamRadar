@@ -100,8 +100,8 @@ const appliesTo = 'text-xs text-on-surface-variant';
 <template>
     <div class="space-y-4">
         <button type="button" @click="open = !open" :aria-expanded="open"
-            class="btn btn-text -ml-4">
-            <ChevronDown class="h-5 w-5 transition-transform" :class="{ 'rotate-180': open }" />
+            class="btn btn-text -ml-(--md-button-space-text)">
+            <ChevronDown class="h-5 w-5 transition-transform spatial" :class="{ 'rotate-180': open }" />
             {{ open ? 'Hide notification options' : 'Customize notification' }}
             <span v-if="customized && !open" class="h-1.5 w-1.5 rounded-full bg-primary"></span>
         </button>

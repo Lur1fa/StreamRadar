@@ -60,7 +60,7 @@ const buttonClass = 'icon-btn text-on-surface';
         ref="box"
         data-miniplayer
         aria-label="Miniplayer"
-        class="fixed right-4 z-30 w-[260px] overflow-hidden rounded-3xl bg-surface-container-high text-on-surface shadow-3 sm:w-[360px]"
+        class="fixed right-4 z-30 w-[260px] overflow-hidden rounded-card bg-surface-container-high text-on-surface shadow-3 sm:w-[360px]"
         :style="{ bottom: `calc(1rem + ${floatBottom})` }"
     >
         <div class="relative aspect-video bg-black">

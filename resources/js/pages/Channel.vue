@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch, type Ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { Eye, Clock, ExternalLink, Users } from 'lucide-vue-next';
+import { Eye, Clock, ExternalLink, Users } from '@/icons';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
@@ -12,6 +12,7 @@ import FollowButton from '@/components/FollowButton.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
 import ReplayChatPanel from '@/components/ReplayChatPanel.vue';
 import VideoTile from '@/components/VideoTile.vue';
+import ChoiceChips from '@/components/ChoiceChips.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import ChannelAbout from '@/components/ChannelAbout.vue';
@@ -75,7 +76,7 @@ const session = computed(() => {
     };
 });
 
-const SWAP_BUTTON = '-my-1 px-2 py-1 rounded font-medium normal-case tracking-normal text-purple-700 hover:bg-purple-50 dark:text-purple-300 dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500';
+const SWAP_BUTTON = 'btn btn-text px-2 short:min-h-8';
 
 // While the stream is rewound, the chat replays the moment on screen, unless the viewer wants the live chat.
 const rewound = ref<RewindState | null>(null);
@@ -177,8 +178,12 @@ const clipList = usePagedList<ClipItem>(
     (cursor) => fetchPage('clips', new URLSearchParams({ cursor, ...(props.clipFilters ?? {}) })),
 );
 
+// Choices the server hasn't answered yet, sent along with the next one.
+let pending: Record<string, string> = {};
+onBeforeUnmount(router.on('finish', ({ detail: { visit } }) => { if (!visit.interrupted && !visit.async) pending = {}; }));
 function setFilters(query: Record<string, string>) {
-    router.get(channelUrl(props.channel.login), { tab: props.tab, ...query } as RequestPayload, { replace: true, preserveScroll: true, preserveState: true });
+    pending = { ...pending, ...query };
+    router.get(channelUrl(props.channel.login), { tab: props.tab, ...(props.tab === 'videos' ? props.videoFilters : {}), ...pending } as RequestPayload, { replace: true, preserveScroll: true, preserveState: true });
 }
 
 function retry() {
@@ -215,13 +220,14 @@ function removeFromBlacklist() {
                 @seeked="onSeeked"
                 @rewind="onRewind"
             />
-            <div v-else class="aspect-video flex flex-col items-center justify-center gap-3 px-6 text-center text-zinc-300">
-                <SmartImage :src="avatar" kind="avatar" alt="" :label="channel.display_name" class="w-16 h-16 rounded-full opacity-80" />
-                <p class="text-lg font-semibold text-white">{{ channel.display_name }} is offline</p>
-                <p v-if="channel.last_broadcast" class="max-w-xl text-sm">
-                    Last live {{ relativeTime(channel.last_broadcast.started_at, now) }}: {{ channel.last_broadcast.title }}
-                </p>
-                <Link :href="tabHref('videos')" preserve-state preserve-scroll class="text-sm font-medium text-purple-300 hover:underline">Past broadcasts</Link>
+            <div v-else class="flex flex-wrap items-center gap-x-4 gap-y-3 bg-surface-container px-6 py-4 sm:mx-6 sm:rounded-panel">
+                <div class="min-w-0 flex-1 basis-40">
+                    <p class="type-section">{{ channel.display_name }} is offline</p>
+                    <p v-if="channel.last_broadcast" class="text-sm break-words text-on-surface-variant">
+                        Last live {{ relativeTime(channel.last_broadcast.started_at, now) }}: {{ channel.last_broadcast.title }}
+                    </p>
+                </div>
+                <Link :href="tabHref('videos')" preserve-state preserve-scroll class="btn btn-tonal">Past broadcasts</Link>
             </div>
         </template>
 
@@ -257,72 +263,73 @@ function removeFromBlacklist() {
                 kind="avatar"
                 alt=""
                 :label="channel.display_name"
-                :class="`w-16 h-16 shrink-0 rounded-full${stream ? ' ring-2 ring-red-600 ring-offset-2 ring-offset-gray-50 dark:ring-offset-zinc-950' : ''}`"
+                :class="`h-16 w-16 shrink-0 rounded-full${stream ? ' ring-3 ring-live ring-offset-3 ring-offset-surface' : ''}`"
             />
 
-            <div class="min-w-0 flex-1 basis-64">
+            <div class="flex min-w-0 flex-1 basis-64 flex-col">
                 <div class="flex flex-wrap items-center gap-2">
-                    <h1 class="text-lg font-semibold text-gray-900 dark:text-white">{{ channel.display_name }}</h1>
-                    <span v-if="stream" class="px-2 py-0.5 text-xs font-bold bg-red-600 text-white rounded">LIVE</span>
-                    <span v-if="stream?.is_mature" class="px-2 py-0.5 text-xs font-bold bg-red-900 text-red-200 rounded">Mature</span>
+                    <h1 :class="stream ? 'type-title' : 'type-section'">{{ channel.display_name }}</h1>
+                    <span v-if="stream" class="badge bg-live text-on-live">Live</span>
+                    <span v-if="stream?.is_mature" class="badge bg-error-container text-on-error-container">Mature</span>
                 </div>
-                <p v-if="stream" class="text-sm font-medium text-gray-800 dark:text-zinc-200 break-words">{{ stream.title }}</p>
-                <div v-if="stream" class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
-                    <Link v-if="stream.category" :href="categoryUrl(stream.category.name)" class="text-sm font-medium text-purple-700 dark:text-purple-400 hover:underline">{{ stream.category.name }}</Link>
-                    <span v-for="tag in stream.tags" :key="tag" class="px-1.5 py-0.5 text-[11px] font-medium bg-gray-200 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded">{{ tag }}</span>
+                <!-- Seen first, but read after the main heading. -->
+                <p v-if="stream" class="order-first type-section break-words">{{ stream.title }}</p>
+                <div v-if="stream" class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Link v-if="stream.category" :href="categoryUrl(stream.category.name)" class="mr-1 text-sm leading-6 font-medium text-primary hover:underline">{{ stream.category.name }}</Link>
+                    <span v-for="tag in stream.tags" :key="tag" class="tag">{{ tag }}</span>
                 </div>
             </div>
 
             <div class="flex flex-col items-start @min-[41rem]:items-end gap-2">
                 <div class="flex flex-wrap items-center gap-2">
                     <FollowButton :channel="{ login: channel.login, name: channel.display_name }" :followed="tracked" />
-                    <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-purple-700 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-500/10 transition-colors">
-                        <ExternalLink class="w-4 h-4" />
+                    <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="btn btn-text">
+                        <ExternalLink class="h-5 w-5" />
                         Open on Twitch
                     </a>
                 </div>
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 dark:text-zinc-400">
-                    <span v-if="stream" class="inline-flex items-center gap-1 font-semibold text-red-700 dark:text-red-400"><Eye class="w-3.5 h-3.5" />{{ countLabel(stream.viewers, 'viewer') }}</span>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-surface-variant">
+                    <span v-if="stream" class="inline-flex items-center gap-1"><Eye class="h-4 w-4" />{{ countLabel(stream.viewers, 'viewer') }}</span>
                     <PlayerTooltip v-if="stream" v-slot="{ describedby }" :text="startedLabel" :disabled="!startedLabel">
                         <span
                             data-uptime
-                            class="inline-flex items-center gap-1 rounded tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                            class="inline-flex items-center gap-1 focus-ring rounded tabular-nums"
                             :tabindex="startedLabel ? 0 : undefined"
                             :aria-describedby="startedLabel ? describedby : undefined"
-                        ><Clock class="w-3.5 h-3.5" />{{ uptime }}</span>
+                        ><Clock class="h-4 w-4" />{{ uptime }}</span>
                     </PlayerTooltip>
-                    <span class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ countLabel(channel.followers, 'follower') }}</span>
+                    <span class="inline-flex items-center gap-1"><Users class="h-4 w-4" />{{ countLabel(channel.followers, 'follower') }}</span>
                 </div>
             </div>
         </header>
 
-        <div v-if="blacklistRuleId !== null" class="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
+        <div v-if="blacklistRuleId !== null" class="flex flex-wrap items-center gap-3 rounded-2xl bg-tertiary-container px-4 py-3 text-sm text-on-tertiary-container">
             <p class="min-w-0 flex-1">You have blocked this channel. It is hidden from browsing and search.</p>
             <button
                 type="button"
                 :disabled="removing"
-                class="shrink-0 px-3 py-1.5 text-sm font-medium rounded-lg bg-amber-700 text-white hover:bg-amber-600 disabled:opacity-50 transition-colors"
+                class="btn btn-filled"
                 @click="removeFromBlacklist"
             >
                 Unblock
             </button>
         </div>
 
-        <TabRow wrap label="Channel sections" :tabs="tabs" same-page />
+        <TabRow label="Channel sections" :tabs="tabs" same-page />
 
         <template v-if="tab === 'home'">
             <section v-for="row in homeRows" :key="row.key" :aria-labelledby="`home-${row.key}`" class="space-y-3">
-                <div class="flex items-center justify-between gap-3">
-                    <h2 :id="`home-${row.key}`" class="text-base font-semibold text-gray-900 dark:text-white">{{ row.title }}</h2>
-                    <Link :href="tabHref(row.key)" preserve-state preserve-scroll class="text-sm font-medium text-purple-700 dark:text-purple-400 hover:underline">View all</Link>
+                <div class="flex flex-wrap items-center justify-between gap-x-3">
+                    <h2 :id="`home-${row.key}`" class="type-section">{{ row.title }}</h2>
+                    <Link :href="tabHref(row.key)" preserve-state preserve-scroll class="btn btn-text">View all</Link>
                 </div>
-                <div v-if="row.items === undefined" role="status" class="grid grid-cols-2 @min-[45rem]:max-2xl:grid-cols-3 2xl:grid-cols-6 gap-4">
+                <div v-if="row.items === undefined" role="status" class="grid grid-cols-2 @min-[45rem]:max-xl:grid-cols-3 xl:grid-cols-6 gap-x-4 gap-y-6">
                     <span class="sr-only">Loading {{ row.title.toLowerCase() }}</span>
-                    <div v-for="i in 6" :key="i" class="aspect-video rounded-lg bg-gray-200 dark:bg-zinc-800 animate-pulse" aria-hidden="true"></div>
+                    <div v-for="i in 6" :key="i" class="aspect-video animate-pulse rounded-thumb bg-surface-container-highest" aria-hidden="true"></div>
                 </div>
                 <UnavailableNotice v-else-if="row.items === null" @retry="reloadHome" />
-                <p v-else-if="!row.items.length" class="text-sm text-gray-600 dark:text-zinc-400">{{ row.empty }}</p>
-                <div v-else class="grid grid-cols-2 @min-[45rem]:max-2xl:grid-cols-3 2xl:grid-cols-6 gap-4">
+                <p v-else-if="!row.items.length" class="text-sm text-on-surface-variant">{{ row.empty }}</p>
+                <div v-else class="grid grid-cols-2 @min-[45rem]:max-xl:grid-cols-3 xl:grid-cols-6 gap-x-4 gap-y-6">
                     <template v-if="row.key === 'videos'">
                         <VideoTile v-for="video in (row.items as VideoItem[])" :key="video.id" :video="video" :now="now" />
                     </template>
@@ -340,25 +347,19 @@ function removeFromBlacklist() {
         <ChannelSchedule v-else-if="tab === 'schedule'" :segments="about === undefined ? undefined : (about?.schedule ?? null)" :name="channel.display_name" @retry="reloadAbout" />
 
         <template v-else>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-4">
                 <template v-if="tab === 'videos' && videoFilters">
-                    <select :value="videoFilters.type" aria-label="Video type" class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none" @change="setFilters({ type: ($event.target as HTMLSelectElement).value, sort: videoFilters.sort })">
-                        <option v-for="o in videoTypes" :key="o.value" :value="o.value">{{ o.label }}</option>
-                    </select>
-                    <select :value="videoFilters.sort" aria-label="Sort videos" class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none" @change="setFilters({ type: videoFilters.type, sort: ($event.target as HTMLSelectElement).value })">
-                        <option v-for="o in videoSorts" :key="o.value" :value="o.value">{{ o.label }}</option>
-                    </select>
+                    <ChoiceChips label="Video type" :model-value="videoFilters.type" :options="videoTypes" @update:model-value="setFilters({ type: $event })" />
+                    <ChoiceChips label="Sort videos" :model-value="videoFilters.sort" :options="videoSorts" @update:model-value="setFilters({ sort: $event })" />
                 </template>
-                <select v-else-if="tab === 'clips' && clipFilters" :value="clipFilters.period" aria-label="Clip period" class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none" @change="setFilters({ period: ($event.target as HTMLSelectElement).value })">
-                    <option v-for="o in clipPeriods" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
+                <ChoiceChips v-else-if="tab === 'clips' && clipFilters" label="Clip period" :model-value="clipFilters.period" :options="clipPeriods" @update:model-value="setFilters({ period: $event })" />
             </div>
 
             <UnavailableNotice v-if="tabUnavailable" @retry="retry" />
 
             <template v-else-if="tab === 'videos'">
                 <EmptyState v-if="!videoList.items.value.length">No videos found.</EmptyState>
-                <div v-else class="grid grid-cards gap-4">
+                <div v-else class="grid grid-cards gap-x-4 gap-y-6">
                     <VideoTile v-for="video in videoList.items.value" :key="video.id" :video="video" :now="now" />
                 </div>
                 <LoadMore :loading="videoList.loading.value" :failed="videoList.failed.value" :done="videoList.done.value" @more="videoList.loadMore" />
@@ -366,7 +367,7 @@ function removeFromBlacklist() {
 
             <template v-else>
                 <EmptyState v-if="!clipList.items.value.length">No clips found.</EmptyState>
-                <div v-else class="grid grid-cards gap-4">
+                <div v-else class="grid grid-cards gap-x-4 gap-y-6">
                     <ClipTile v-for="clip in clipList.items.value" :key="clip.id" :clip="clip" :now="now" />
                 </div>
                 <LoadMore :loading="clipList.loading.value" :failed="clipList.failed.value" :done="clipList.done.value" @more="clipList.loadMore" />

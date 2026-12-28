@@ -24,7 +24,9 @@ Below the player are the channel's title, category and **Follow** button, and th
 
 About and Home load after the player, so a slow answer from Twitch doesn't hold up the stream.
 
-Chat is to the right of the player in windows at least 1024 pixels wide. If the window is wider than high, such as on a phone held sideways, 640 pixels are enough. Otherwise chat is below.
+Chat is to the right of the player in windows at least 840 pixels wide. If the window is wider than high, such as on a phone held sideways, 600 pixels are enough. Otherwise chat is below.
+
+The menu button at the top left opens the navigation, which other pages have at the side or at the bottom.
 
 **Theatre mode** hides everything but the player and chat. The browser remembers it, and whether chat is collapsed, for channels, past broadcasts and clips together.
 
@@ -43,6 +45,8 @@ Chat is to the right of the player in windows at least 1024 pixels wide. If the 
 | Alt+T | Theatre mode |
 | Esc | Close the menu, then leave theatre mode |
 
+On touch screens, videos play at full volume and the device's own keys set how loud they are.
+
 Media keys, headset buttons and the system's media controls play, pause and seek too.
 
 The keys K, M, F, < and > can be turned off under **Settings → Player**.
@@ -55,7 +59,7 @@ The gear button opens the player's settings: quality, playback speed (videos onl
 
 **Video stats** in the settings menu opens a panel with resolution, bitrate, buffer, latency, dropped frames and source. A captions button appears when the broadcaster sends captions.
 
-**Picture-in-picture** shows the video in a window of its own above other windows. The button is missing in browsers that don't let a page open that window, such as Firefox before version 153. In very narrow players it is in the settings menu.
+**Picture-in-picture** shows the video in a window of its own above other windows. The button is missing in browsers that don't let a page open that window, such as Firefox before version 153. On a phone and in very narrow players it is in the settings menu. On a phone, theatre mode is there too.
 
 ## Rewinding a live stream
 

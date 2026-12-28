@@ -72,6 +72,41 @@ test('a valid import is applied', function () {
         ->and(AlertRule::where('name', 'Good')->exists())->toBeTrue();
 });
 
+test('a backup restores the color and the design', function () {
+    $this->post('/settings/import', ['file' => importFile(['settings' => ['color_scheme' => 'coral', 'design' => 'baseline']])])
+        ->assertRedirect()->assertSessionHas('success');
+
+    expect(getAccountSetting('color_scheme'))->toBe('coral')
+        ->and(getAccountSetting('design'))->toBe('baseline');
+});
+
+test('a color or design that is not offered is left out of an import, and the person is told', function (string $key, string $choice, string $name) {
+    setAccountSetting($key, $choice);
+
+    $this->post('/settings/import', ['file' => importFile(['settings' => [$key => 'pink', 'theme' => 'light']])])
+        ->assertRedirect()->assertSessionHas('success', fn (string $message) => str_contains($message, "Ignored the {$name} \"pink\", which this version does not offer."));
+
+    expect(getAccountSetting($key))->toBe($choice)
+        ->and(getAccountSetting('theme'))->toBe('light');
+})->with([['color_scheme', 'teal', 'color'], ['design', 'baseline', 'design']]);
+
+test('a backup without a color or design keeps the chosen ones', function () {
+    setAccountSetting('color_scheme', 'blue');
+    setAccountSetting('design', 'baseline');
+
+    $this->post('/settings/import', ['file' => importFile(['settings' => ['theme' => 'light']])])->assertSessionHas('success');
+
+    expect(getAccountSetting('color_scheme'))->toBe('blue')
+        ->and(getAccountSetting('design'))->toBe('baseline');
+});
+
+test('an exported backup contains the color and the design', function () {
+    setAccountSetting('color_scheme', 'coral');
+    setAccountSetting('design', 'baseline');
+
+    $this->get('/settings/export')->assertOk()->assertJsonPath('settings.color_scheme', 'coral')->assertJsonPath('settings.design', 'baseline');
+});
+
 test('languages and blocked channels nothing on Twitch can match are left out, and the person is told', function () {
     $this->post('/settings/import', ['file' => importFile([
         'categories' => [

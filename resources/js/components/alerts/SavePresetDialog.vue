@@ -3,9 +3,10 @@ import { watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import FieldError from '@/components/FieldError.vue';
 import FormDialog from '@/components/FormDialog.vue';
+import TextField from '@/components/TextField.vue';
 import { closeForm } from '@/composables/useConfirm';
 import { useUnsaved } from '@/composables/useUnsaved';
-import { checkbox, field, primaryButton, softButton } from '@/components/alerts/styles';
+import { checkbox, field, softButton } from '@/components/alerts/styles';
 import { errorFor } from '@/utils/errors';
 import { filledParts, partsFrom, PRESET_PARTS } from '@/utils/alertPresets';
 import type { AlertPresetPart, AlertRuleFields } from '@/types';
@@ -37,20 +38,17 @@ function save() {
 <template>
     <FormDialog :show="!!source" title="Save as preset" @close="requestClose">
         <form class="space-y-4" @submit.prevent="save">
-            <div>
-                <input v-model="form.name" :aria-invalid="!!form.errors.name" aria-describedby="save-preset-name-error" type="text" maxlength="100" aria-label="Preset name" placeholder="Preset name" autocomplete="off" :class="[field, 'w-full']" />
-                <FieldError id="save-preset-name-error" :message="form.errors.name" />
-            </div>
+            <TextField label="Preset name" v-model="form.name" maxlength="100" autocomplete="off" :error="form.errors.name" />
             <fieldset aria-describedby="save-preset-parts-error" class="space-y-2.5">
-                <legend class="mb-2.5 text-sm text-gray-600 dark:text-zinc-400">What it fills in</legend>
-                <label v-for="p in PRESET_PARTS" :key="p.key" class="flex cursor-pointer items-center gap-2.5 text-sm text-gray-900 dark:text-zinc-100">
+                <legend class="mb-2.5 text-sm text-on-surface-variant">What it fills in</legend>
+                <label v-for="p in PRESET_PARTS" :key="p.key" class="flex cursor-pointer items-center gap-2.5 text-sm">
                     <input v-model="form.parts" type="checkbox" :value="p.key" :class="checkbox" />{{ p.label }}
                 </label>
             </fieldset>
             <FieldError id="save-preset-parts-error" :message="errorFor(form.errors, 'parts')" />
             <div class="flex justify-end gap-2">
                 <button type="button" :class="softButton" @click="requestClose">Cancel</button>
-                <button type="submit" :disabled="form.processing || !form.name.trim() || !form.parts.length" :class="primaryButton">Save preset</button>
+                <button type="submit" :disabled="form.processing || !form.name.trim() || !form.parts.length" :class="softButton">Save preset</button>
             </div>
         </form>
     </FormDialog>

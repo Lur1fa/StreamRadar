@@ -1,21 +1,32 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { Radio, RefreshCw, Filter, MessageSquare, MonitorPlay, X, Plus, Bell, Eye } from 'lucide-vue-next';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import { Head, usePage } from '@inertiajs/vue3';
+import { Radio, RefreshCw, Filter, MessageSquare, MonitorPlay, X, Plus, Bell, Palette } from '@/icons';
+import { chipButton } from '@/components/alerts/styles';
 import LanguageBadge from '@/components/LanguageBadge.vue';
-import LanguageSelect from '@/components/LanguageSelect.vue';
+import LanguageOptions from '@/components/LanguageOptions.vue';
 import KeywordField from '@/components/KeywordField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import NotificationDestinations from '@/components/NotificationDestinations.vue';
 import FieldError from '@/components/FieldError.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import TagFilterManager from '@/components/TagFilterManager.vue';
+import TextField from '@/components/TextField.vue';
 import ChatSettings from '@/components/settings/ChatSettings.vue';
 import PlayerSettings from '@/components/settings/PlayerSettings.vue';
+import SettingRow from '@/components/settings/SettingRow.vue';
+import SettingsGroup from '@/components/settings/SettingsGroup.vue';
 import SettingsLayout from '@/components/settings/SettingsLayout.vue';
+import SettingsSection from '@/components/settings/SettingsSection.vue';
+import { useSavedForm } from '@/composables/useSavedForm';
 import { useSettingsErrors } from '@/composables/useSettingsErrors';
+import { openSectionOf } from '@/composables/useSettingsSection';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useChipInput } from '@/composables/useChipInput';
+import { COLOR_SCHEMES, previewColorScheme, savedColorScheme } from '@/composables/useColorScheme';
+import { DESIGNS, previewDesign, savedDesign } from '@/composables/useDesign';
+import { changedSince } from '@/utils/savedForm';
 import { parseJson, requestErrorMessage } from '@/utils';
 import { dateLocale } from '@/utils/dateLocale';
 import { getJson, postJson } from '@/utils/getJson';
@@ -49,19 +60,28 @@ const stored = () => ({
     global_min_avg_viewers: value('global_min_avg_viewers'),
     global_languages: parseJson<string[]>(value('global_languages'), []),
     global_keywords: parseJson<TitleWord[]>(value('global_keywords'), []),
+    color_scheme: savedColorScheme.value,
+    design: savedDesign.value,
     language_display: value('language_display') === 'flag' ? 'flag' : 'code',
     // Chosen flags, default ones left out.
     language_flags: parseJson<Record<string, string>>(value('language_flags'), {}),
     chat: page.props.prefs!.chat,
     player: page.props.prefs!.player,
 });
-const form = useForm(stored());
 
 /** Lists and maps, which the server stores as JSON text. */
 const JSON_KEYS = ['global_languages', 'global_keywords', 'language_flags'];
 
-form.transform((data) => Object.fromEntries(Object.entries(data)
-    .map(([key, entry]) => [key, JSON_KEYS.includes(key) ? JSON.stringify(entry) : entry])) as any);
+const { form, save } = useSavedForm('/settings', stored, (changes, saved) => Object.fromEntries(Object.entries(changes).map(([key, entry]) => {
+    // Of these, only the options that were changed.
+    if (key === 'chat' || key === 'player') return [key, changedSince(saved[key] as Record<string, any>, entry as Record<string, any>)];
+    return [key, JSON_KEYS.includes(key) ? JSON.stringify(entry) : entry];
+})));
+
+// The chosen color and design show at once; leaving the page brings the saved ones back.
+watch(() => form.color_scheme, previewColorScheme, { immediate: true });
+watch(() => form.design, previewDesign, { immediate: true });
+onBeforeUnmount(() => { previewColorScheme(); previewDesign(); });
 
 function chooseFlag(language: string, country: string) {
     const next = { ...form.language_flags };
@@ -79,10 +99,12 @@ const kwInput = ref('');
 const keywordField = ref<InstanceType<typeof KeywordField> | null>(null);
 const isFormDirty = computed(() => form.isDirty || !!langInput.value.trim() || !!kwInput.value.trim());
 
-// These two save on their own, but leaving loses their input just the same.
+// The first two save on their own, but leaving loses their input just the same.
 const unsavedTagFilter = ref(false);
 const unsavedDestination = ref(false);
-useLeaveGuard(computed(() => isFormDirty.value || unsavedTagFilter.value || unsavedDestination.value));
+// Chat rules too: what is typed there is only saved once it is added.
+const unsavedRule = ref(false);
+useLeaveGuard(computed(() => isFormDirty.value || unsavedTagFilter.value || unsavedDestination.value || unsavedRule.value));
 
 /** Change some chat or player options in the form; their old errors no longer apply. */
 function changePrefs<K extends keyof Prefs>(kind: K, patch: Partial<Prefs[K]>) {
@@ -95,17 +117,28 @@ function changePrefs<K extends keyof Prefs>(kind: K, patch: Partial<Prefs[K]>) {
 const FIELD_LABELS: Record<string, string> = {
     global_min_viewers: 'Min viewers', global_min_avg_viewers: 'Min average viewers',
     global_languages: 'Languages', global_keywords: 'Keywords',
-    language_display: 'Language display', language_flags: 'Flags',
+    color_scheme: 'Color', design: 'Design', language_display: 'Language display', language_flags: 'Flags',
 };
 const { errorList, scrollToFirstError } = useSettingsErrors(() => form.errors, FIELD_LABELS);
 
-function saveSettings() {
+async function saveSettings() {
     addLang();
-    if (keywordField.value?.add() === false) return;
-    form.put('/settings', {
-        preserveScroll: true,
-        onError: () => { scrollToFirstError(); },
-    });
+    if (keywordField.value?.add() === false) {
+        const field = document.getElementById('setting-keywords')!;
+        await openSectionOf(field);
+        field.focus();
+        return;
+    }
+    save(scrollToFirstError);
+}
+
+/** Changes with Discard, so that lists with a half typed entry or its error start fresh. */
+const discarded = ref(0);
+function discard() {
+    form.resetAndClearErrors();
+    langInput.value = '';
+    kwInput.value = '';
+    discarded.value++;
 }
 
 // Background sync status
@@ -161,161 +194,156 @@ function formatWhen(iso: string | null | undefined): string {
 const sections = [
     { id: 'streams', label: 'Your streams', icon: Radio },
     { id: 'filters', label: 'Filters', icon: Filter },
-    { id: 'display', label: 'Display', icon: Eye },
+    { id: 'display', label: 'Display', icon: Palette },
     { id: 'chat', label: 'Chat', icon: MessageSquare },
     { id: 'player', label: 'Player', icon: MonitorPlay },
     { id: 'notifications', label: 'Notifications', icon: Bell },
 ];
 
 onMounted(loadSyncStatus);
+
+const rowClass = 'flex min-h-(--md-row) min-w-0 flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-5';
 </script>
 
 <template>
     <Head title="Settings" />
-    <h1 class="sr-only">Settings</h1>
+    <PageHeader title="Settings" class="mb-3" />
 
     <SettingsLayout :sections="sections">
         <!-- The account's own streams -->
-        <div id="section-streams" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
-            <div class="flex items-center gap-2 mb-1">
-                <Radio class="w-5 h-5 text-purple-500" />
-                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Your streams</h2>
-            </div>
-            <p class="text-xs text-gray-500 dark:text-zinc-400">The background sync keeps them up to date. Sync now refreshes the streams of your account at once.</p>
-            <dl class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm" data-testid="sync-status">
-                <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
-                    <dt class="text-xs text-gray-500 dark:text-zinc-400">Last sync</dt>
-                    <dd class="font-medium text-gray-900 dark:text-white">{{ syncStatus ? formatWhen(syncStatus.last_sync_at) : '-' }}</dd>
+        <SettingsSection id="streams" label="Your streams" description="The background sync keeps them up to date. Sync now refreshes the streams of your account at once.">
+            <dl class="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-(--md-list-gap) overflow-hidden rounded-list text-sm sm:grid-cols-3" data-testid="sync-status">
+                <div class="min-w-0 entry px-4 py-3">
+                    <dt class="text-on-surface-variant">Last sync</dt>
+                    <dd class="text-base font-semibold break-words">{{ syncStatus ? formatWhen(syncStatus.last_sync_at) : '-' }}</dd>
                 </div>
-                <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
-                    <dt class="text-xs text-gray-500 dark:text-zinc-400">Last result</dt>
-                    <dd class="font-medium text-gray-900 dark:text-white">
+                <div class="min-w-0 entry px-4 py-3">
+                    <dt class="text-on-surface-variant">Last result</dt>
+                    <dd class="text-base font-semibold break-words">
                         <template v-if="syncStatus?.last_result">
-                            <span :class="{ ok: 'text-green-700 dark:text-green-400', partial: 'text-amber-700 dark:text-amber-400', failed: 'text-red-600 dark:text-red-400' }[syncStatus.last_result.status]">{{ { ok: 'OK', partial: 'Partial', failed: 'Failed' }[syncStatus.last_result.status] }}</span>
-                            <span class="block text-xs font-normal text-gray-500 dark:text-zinc-400">{{ syncStatus.last_result.message }}</span>
+                            <span :class="{ ok: 'text-ok', partial: 'text-tertiary', failed: 'text-error' }[syncStatus.last_result.status]">{{ { ok: 'OK', partial: 'Partial', failed: 'Failed' }[syncStatus.last_result.status] }}</span>
+                            <span class="block text-xs font-normal text-on-surface-variant">{{ syncStatus.last_result.message }}</span>
                         </template>
                         <template v-else>-</template>
                     </dd>
                 </div>
-                <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
-                    <dt class="text-xs text-gray-500 dark:text-zinc-400">Next sync</dt>
-                    <dd class="font-medium text-gray-900 dark:text-white">{{ nextSyncLabel }}</dd>
+                <div class="min-w-0 entry px-4 py-3">
+                    <dt class="text-on-surface-variant">Next sync</dt>
+                    <dd class="text-base font-semibold break-words">{{ nextSyncLabel }}</dd>
                 </div>
-                <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
-                    <dt class="text-xs text-gray-500 dark:text-zinc-400">Categories synced</dt>
-                    <dd class="font-medium text-gray-900 dark:text-white">{{ syncStatus ? syncStatus.categories_scanned.toLocaleString() : '-' }}</dd>
+                <div class="min-w-0 entry px-4 py-3">
+                    <dt class="text-on-surface-variant">Categories synced</dt>
+                    <dd class="text-base font-semibold break-words">{{ syncStatus ? syncStatus.categories_scanned.toLocaleString() : '-' }}</dd>
                 </div>
-                <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
-                    <dt class="text-xs text-gray-500 dark:text-zinc-400">Channels synced</dt>
-                    <dd class="font-medium text-gray-900 dark:text-white">{{ syncStatus ? syncStatus.channels_scanned.toLocaleString() : '-' }}</dd>
+                <div class="min-w-0 entry px-4 py-3">
+                    <dt class="text-on-surface-variant">Channels synced</dt>
+                    <dd class="text-base font-semibold break-words">{{ syncStatus ? syncStatus.channels_scanned.toLocaleString() : '-' }}</dd>
                 </div>
-                <div class="p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
-                    <dt class="text-xs text-gray-500 dark:text-zinc-400">Streams kept</dt>
-                    <dd class="font-medium text-gray-900 dark:text-white">{{ syncStatus ? syncStatus.streams_kept.toLocaleString() : '-' }}</dd>
+                <div class="min-w-0 entry px-4 py-3">
+                    <dt class="text-on-surface-variant">Streams kept</dt>
+                    <dd class="text-base font-semibold break-words">{{ syncStatus ? syncStatus.streams_kept.toLocaleString() : '-' }}</dd>
                 </div>
             </dl>
 
-            <div class="mt-4 flex items-center gap-3">
-                <button type="button" @click="syncNow" :disabled="syncing"
-                    class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50 transition-colors">
-                    <RefreshCw class="w-4 h-4" :class="syncing && 'animate-spin'" aria-hidden="true" />
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="button" :disabled="syncing" class="btn btn-tonal" @click="syncNow">
+                    <span v-if="syncing" class="loading h-5 w-5" aria-hidden="true"></span><RefreshCw v-else class="h-5 w-5" aria-hidden="true" />
                     {{ syncing ? 'Syncing…' : 'Sync now' }}
                 </button>
-                <p v-if="syncMessage" :role="syncMessage.ok ? 'status' : 'alert'" class="text-xs" :class="syncMessage.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'">{{ syncMessage.text }}</p>
+                <p v-if="syncMessage?.ok" role="status" class="text-sm text-ok">{{ syncMessage.text }}</p>
+                <FieldError v-else :message="syncMessage?.text" />
             </div>
-        </div>
+        </SettingsSection>
 
         <!-- Global Filters -->
-        <div id="section-filters" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
-            <div class="flex items-center gap-2 mb-1">
-                <Filter class="w-5 h-5 text-purple-500" />
-                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Filters</h2>
-            </div>
-            <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Your default filters, applied to your categories that use global settings, and filters for tags.</p>
-            <div class="space-y-4">
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label for="setting-global-min-viewers" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Min viewers</label>
-                        <input id="setting-global-min-viewers" aria-describedby="setting-global-min-viewers-error" v-model="form.global_min_viewers" :data-field="'global_min_viewers'" :aria-invalid="!!form.errors.global_min_viewers" type="number" min="0"
-                            class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                        <FieldError id="setting-global-min-viewers-error" :message="form.errors.global_min_viewers" />
-                    </div>
-                    <div>
-                        <label for="setting-global-min-avg-viewers" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Min average viewers <span class="font-normal text-gray-500 dark:text-zinc-400">TwitchTracker</span></label>
-                        <input id="setting-global-min-avg-viewers" aria-describedby="setting-global-min-avg-viewers-error" v-model="form.global_min_avg_viewers" :data-field="'global_min_avg_viewers'" :aria-invalid="!!form.errors.global_min_avg_viewers" type="number" min="0"
-                            class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                        <FieldError id="setting-global-min-avg-viewers-error" :message="form.errors.global_min_avg_viewers" />
-                    </div>
+        <SettingsSection id="filters" label="Filters" description="Your default filters, applied to your categories that use global settings, and filters for tags.">
+            <div class="card space-y-4 p-4 sm:p-5">
+                <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4">
+                    <TextField id="setting-global-min-viewers" label="Min viewers" v-model="form.global_min_viewers" data-field="global_min_viewers" type="number" min="0" :error="form.errors.global_min_viewers" />
+                    <TextField id="setting-global-min-avg-viewers" label="Min average viewers (TwitchTracker)" v-model="form.global_min_avg_viewers" data-field="global_min_avg_viewers" type="number" min="0" :error="form.errors.global_min_avg_viewers" />
                 </div>
                 <div>
-                    <label for="setting-languages" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Languages</label>
-                    <div class="flex flex-wrap gap-1 mb-2" v-if="form.global_languages.length">
-                        <span v-for="l in form.global_languages" :key="l" class="inline-flex max-w-full items-center gap-1 px-2 py-0.5 text-xs bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 rounded-full">
-                            {{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" @click="removeLang(l)" class="-my-1 -mr-1.5 p-1.5 rounded-full hover:text-red-500"><X class="w-3 h-3" aria-hidden="true" /></button>
+                    <div class="chip-group mb-3" v-if="form.global_languages.length">
+                        <span v-for="l in form.global_languages" :key="l" class="chip chip-value chip-on">
+                            {{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" @click="removeLang(l)" :class="chipButton"><X class="h-4 w-4" aria-hidden="true" /></button>
                         </span>
                     </div>
-                    <div class="flex gap-2 [&>:first-child]:min-w-0">
-                        <LanguageSelect id="setting-languages" aria-describedby="setting-languages-error" data-field="global_languages" :aria-invalid="!!errorFor(form.errors, 'global_languages')" v-model="langInput" none="Choose a language" :without="form.global_languages" @keydown.enter.prevent="addLang"
-                            class="flex-1 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                        <button @click="addLang" class="px-3 py-2 text-sm bg-gray-100 dark:bg-zinc-800 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 flex items-center gap-1"><Plus class="w-3 h-3" /> Add</button>
+                    <div class="flex flex-wrap gap-2">
+                        <TextField as="select" id="setting-languages" data-field="global_languages" label="Languages" v-model="langInput" class="min-w-0 flex-1 basis-40" :error="errorFor(form.errors, 'global_languages')" @keydown.enter.prevent="addLang">
+                            <LanguageOptions :none="form.global_languages.length ? 'Add another' : 'Any language'" :without="form.global_languages" />
+                        </TextField>
+                        <button @click="addLang" class="btn btn-tonal self-start mt-2"><Plus class="h-5 w-5" /> Add</button>
                     </div>
-                    <FieldError id="setting-languages-error" :message="errorFor(form.errors, 'global_languages')" />
                 </div>
                 <div>
-                    <label for="setting-keywords" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Keywords</label>
-                    <KeywordField ref="keywordField" id="setting-keywords" data-field="global_keywords" v-model="form.global_keywords" v-model:draft="kwInput" :error="errorFor(form.errors, 'global_keywords')" />
+                    <KeywordField :key="`keywords-${discarded}`" ref="keywordField" id="setting-keywords" data-field="global_keywords" v-model="form.global_keywords" v-model:draft="kwInput" :error="errorFor(form.errors, 'global_keywords')" />
                 </div>
             </div>
-            <div class="mt-6 pt-5 border-t border-gray-100 dark:border-zinc-800">
-                <TagFilterManager :tag-filters="tagFilters" :available-tags="availableTags" @unsaved="unsavedTagFilter = $event" />
-            </div>
-        </div>
+            <TagFilterManager :tag-filters="tagFilters" :available-tags="availableTags" @unsaved="unsavedTagFilter = $event" />
+        </SettingsSection>
 
         <!-- Display -->
-        <div id="section-display" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
-            <div class="flex items-center gap-2 mb-1">
-                <Eye class="w-5 h-5 text-purple-500" />
-                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Display</h2>
-            </div>
-            <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">How stream cards and filter menus look for you.</p>
-            <fieldset>
-                <legend class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-2">Show a stream's language as</legend>
-                <div class="flex flex-wrap gap-2">
-                    <label v-for="option in ([['code', 'Language code'], ['flag', 'Country flag']] as const)" :key="option[0]"
-                        :class="['flex items-center gap-2 px-3 py-2 text-sm rounded-lg cursor-pointer ring-1 transition-colors', form.language_display === option[0] ? 'ring-purple-500 bg-purple-50 text-purple-800 dark:bg-purple-500/10 dark:text-purple-200' : 'ring-gray-200 text-gray-700 hover:bg-gray-50 dark:ring-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800']">
-                        <input v-model="form.language_display" type="radio" name="language_display" :value="option[0]" class="text-purple-600 focus:ring-purple-500" />
-                        {{ option[1] }}
-                        <span class="inline-flex items-center gap-1" aria-hidden="true"><LanguageBadge code="en" :display="option[0]" :country="form.language_flags.en ?? flagChoices.en?.[0]" /><LanguageBadge code="de" :display="option[0]" :country="form.language_flags.de ?? flagChoices.de?.[0]" /></span>
-                    </label>
-                </div>
-                <p class="mt-2 text-xs text-gray-500 dark:text-zinc-400">A flag stands for a country, not a language, so codes are the default. Hover either to see the language's name.</p>
-            </fieldset>
-            <div v-if="form.language_display === 'flag'" class="mt-5">
-                <p class="text-xs font-medium text-gray-600 dark:text-zinc-400">Flag for languages spoken in several countries</p>
-                <div class="mt-2 divide-y divide-gray-100 dark:divide-zinc-800">
-                    <fieldset v-for="(countries, language) in flagChoices" :key="language" class="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
-                        <legend class="float-left w-28 text-sm text-gray-800 dark:text-zinc-200">{{ languageName(String(language)) }}</legend>
+        <SettingsSection id="display" label="Display" description="How StreamRadar looks for you. Light or dark is in the account menu, for each device.">
+            <SettingsGroup>
+                <fieldset :class="rowClass">
+                    <legend class="float-left type-title">Color</legend>
+                    <div class="ml-auto flex flex-wrap gap-1">
+                        <label v-for="color in COLOR_SCHEMES" :key="color.value" class="flex w-14 cursor-pointer flex-col items-center gap-1 rounded-lg py-1.5 text-xs font-medium has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-secondary">
+                            <input v-model="form.color_scheme" type="radio" name="color_scheme" :value="color.value" data-field="color_scheme" class="peer sr-only" />
+                            <!-- The clipped background leaves a gap inside the outline of the chosen color. -->
+                            <span class="size-12 rounded-[24px] border-4 border-transparent bg-clip-padding outline-2 outline-transparent forced-color-adjust-none transition-[border-radius] spatial peer-checked:rounded-morph peer-checked:outline-primary forced-colors:peer-checked:outline-[HighlightText]"
+                                :style="{ backgroundColor: color.swatch }"></span>
+                            {{ color.label }}
+                        </label>
+                    </div>
+                </fieldset>
+                <fieldset :class="rowClass" aria-describedby="design-hint">
+                    <legend class="float-left type-title">Design</legend>
+                    <p id="design-hint" class="basis-full text-sm text-on-surface-variant">Expressive has rounder shapes and springy movement. Baseline is plainer and calmer.</p>
+                    <div class="segments">
+                        <label v-for="design in DESIGNS" :key="design.value">
+                            <input v-model="form.design" type="radio" name="design" :value="design.value" data-field="design" class="sr-only" />
+                            {{ design.label }}
+                        </label>
+                    </div>
+                </fieldset>
+            </SettingsGroup>
+            <SettingsGroup label="Stream cards">
+                <fieldset :class="rowClass" aria-describedby="language-display-hint">
+                    <legend class="float-left type-title">Show a stream's language as</legend>
+                    <p id="language-display-hint" class="basis-full text-sm text-on-surface-variant">A flag stands for a country, not a language, so codes are the default. Hover either to see the language's name.</p>
+                    <div class="segments">
+                        <label v-for="option in ([['code', 'Language code'], ['flag', 'Country flag']] as const)" :key="option[0]">
+                            <input v-model="form.language_display" type="radio" name="language_display" :value="option[0]" class="sr-only" />
+                            {{ option[1] }}
+                            <span class="inline-flex items-center gap-1 [&_abbr]:text-current [&_abbr]:ring-current" aria-hidden="true"><LanguageBadge code="en" :display="option[0]" :country="form.language_flags.en ?? flagChoices.en?.[0]" /><LanguageBadge code="de" :display="option[0]" :country="form.language_flags.de ?? flagChoices.de?.[0]" /></span>
+                        </label>
+                    </div>
+                </fieldset>
+            </SettingsGroup>
+            <SettingsGroup v-if="form.language_display === 'flag'" label="Flag for languages spoken in several countries">
+                <fieldset v-for="(countries, language) in flagChoices" :key="language" :class="rowClass">
+                    <legend class="float-left type-title">{{ languageName(String(language)) }}</legend>
+                    <div class="ml-auto flex flex-wrap gap-1">
                         <label v-for="country in countries" :key="country" v-tooltip="regionName(country.toUpperCase())"
-                            :class="['flex items-center p-1.5 rounded-md cursor-pointer ring-1 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-500', (form.language_flags[language] ?? countries[0]) === country ? 'ring-purple-500 bg-purple-50 dark:bg-purple-500/10' : 'ring-transparent hover:bg-gray-50 dark:hover:bg-zinc-800']">
+                            :class="['flex min-h-10 min-w-12 cursor-pointer items-center justify-center rounded-lg border-2 px-2 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-secondary', (form.language_flags[language] ?? countries[0]) === country ? 'border-primary bg-secondary-container' : 'border-transparent']">
                             <input type="radio" class="sr-only" :name="`flag-${language}`" :value="country" :checked="(form.language_flags[language] ?? countries[0]) === country" :aria-label="regionName(country.toUpperCase())" @change="chooseFlag(String(language), country)" />
                             <LanguageBadge :code="String(language)" display="flag" :country="country" :size="20" />
                         </label>
-                    </fieldset>
-                </div>
-            </div>
-        </div>
+                    </div>
+                </fieldset>
+            </SettingsGroup>
+        </SettingsSection>
 
         <!-- Chat: the account's chat options -->
-        <ChatSettings :chat="form.chat" :errors="(form.errors as Record<string, string>)" @change="changePrefs('chat', $event)" />
+        <ChatSettings :key="`chat-${discarded}`" :chat="form.chat" :errors="(form.errors as Record<string, string>)" @change="changePrefs('chat', $event)" @unsaved="unsavedRule = $event" />
 
         <!-- Player: the account's player options -->
         <PlayerSettings :player="form.player" :errors="(form.errors as Record<string, string>)" @change="changePrefs('player', $event)" />
 
         <!-- Notifications: the account's alert destinations -->
-        <div id="section-notifications" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
-            <NotificationDestinations :destinations="destinations" :types="destinationTypes" :email-available="emailAvailable" @unsaved="unsavedDestination = $event" />
-        </div>
+        <NotificationDestinations :destinations="destinations" :types="destinationTypes" :email-available="emailAvailable" @unsaved="unsavedDestination = $event" />
     </SettingsLayout>
 
-    <SaveBar :show="isFormDirty || errorList.length > 0" :saving="form.processing" :errors="errorList" @save="saveSettings" @show-error="scrollToFirstError" />
+    <SaveBar :show="isFormDirty || errorList.length > 0" :saving="form.processing" :errors="errorList" @save="saveSettings" @discard="discard" @show-error="scrollToFirstError" />
 </template>

@@ -274,7 +274,7 @@ class ConfigImportService
                     unset($settings[$key]);
                 }
             }
-            $settings = $this->dropUnknownLanguages($settings);
+            $settings = $this->dropUnknownLooks($this->dropUnknownLanguages($settings));
             $validated['settings'] = Validator::make($settings, UpdateSettingsRequest::settingRules())->validate();
         }
 
@@ -363,6 +363,25 @@ class ConfigImportService
         $settings['global_languages'] = json_encode(array_values($kept));
         if ($unknown !== []) {
             $this->warnings[] = 'Ignored language codes Twitch does not accept: '.implode(', ', array_map(fn ($code) => is_scalar($code) ? (string) $code : 'invalid', $unknown)).'.';
+        }
+
+        return $settings;
+    }
+
+    /**
+     * The settings of a backup, without a color or design this version does not offer, so that the account keeps its own.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array<string, mixed>
+     */
+    private function dropUnknownLooks(array $settings): array
+    {
+        foreach (['color_scheme' => ['color', Setting::COLOR_SCHEMES], 'design' => ['design', Setting::DESIGNS]] as $key => [$name, $choices]) {
+            $value = $settings[$key] ?? null;
+            if ($value !== null && ! in_array($value, $choices, true)) {
+                unset($settings[$key]);
+                $this->warnings[] = "Ignored the {$name} \"{$value}\", which this version does not offer.";
+            }
         }
 
         return $settings;

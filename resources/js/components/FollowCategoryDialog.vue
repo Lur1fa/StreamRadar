@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { Search, Loader2, Plus, Check } from 'lucide-vue-next';
+import { Search, Plus, Check } from '@/icons';
+import FieldError from '@/components/FieldError.vue';
 import { followCategory } from '@/composables/useFollow';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
 import { requestErrorMessage, sizedImage } from '@/utils';
@@ -75,32 +76,31 @@ watch(() => props.show, (shown) => {
 
 <template>
     <FormDialog :show="show" title="Follow a category" top @close="emit('close')">
-        <div class="relative">
-            <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <div class="search-field [--search:var(--md-surface-container-highest)]">
+            <Search aria-hidden="true" />
             <input v-model="searchQuery" aria-label="Search Twitch categories" autocomplete="off" type="text" placeholder="Search Twitch categories…"
-                class="w-full pl-9 pr-10 py-2.5 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-400 focus:ring-2 focus:ring-purple-500 outline-none"
                 @input="onSearch" @keydown="onKeydown" />
-            <Loader2 v-if="searching" class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-500 animate-spin" />
+            <span v-if="searching" class="loading text-primary" aria-hidden="true"></span>
         </div>
-        <div v-if="searchError" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ searchError }}</div>
+        <FieldError large :message="searchError" />
         <div v-if="searchResults.length > 0" class="space-y-1 max-h-96 overflow-y-auto">
             <div v-for="(result, idx) in searchResults" :key="result.id"
-                :class="['flex items-center gap-3 p-2.5 rounded-lg transition-colors', idx === highlightedIndex ? 'bg-purple-50 dark:bg-purple-500/10' : 'hover:bg-gray-50 dark:hover:bg-zinc-800/60']"
+                :class="['flex items-center gap-3 rounded-list p-2.5 transition-colors', idx === highlightedIndex && 'bg-surface-container-highest']"
                 @mouseenter="highlightedIndex = idx">
-                <SmartImage :src="sizedImage(result.box_art_url, 40, 54)" kind="category" alt="" class="w-8 h-10 rounded object-cover shrink-0" />
-                <span class="flex-1 text-sm font-medium text-gray-900 dark:text-white truncate">{{ result.name }}</span>
+                <SmartImage :src="sizedImage(result.box_art_url, 40, 54)" kind="category" alt="" class="h-12 w-9 shrink-0 rounded-lg object-cover" />
+                <span class="flex-1 truncate text-sm font-semibold">{{ result.name }}</span>
                 <button v-if="!result.is_tracked" type="button" :disabled="following === result.id"
-                    class="shrink-0 px-3 py-1 text-xs font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1 disabled:opacity-50"
+                    class="btn btn-filled"
                     @click="follow(result)">
-                    <Loader2 v-if="following === result.id" class="w-3 h-3 animate-spin" />
-                    <Plus v-else class="w-3 h-3" /> Follow
+                    <span v-if="following === result.id" class="loading h-5 w-5" aria-hidden="true"></span>
+                    <Plus v-else class="h-5 w-5" /> Follow
                 </button>
-                <span v-else class="shrink-0 px-3 py-1 text-xs font-medium text-green-700 dark:text-green-400 flex items-center gap-1"><Check class="w-3 h-3" /> Following</span>
+                <span v-else class="flex shrink-0 items-center gap-1 px-3 py-1 text-sm font-medium text-ok"><Check class="h-4 w-4" /> Following</span>
             </div>
         </div>
-        <div v-else-if="searchQuery.length >= 2 && !searching && !searchError" class="text-center text-sm text-gray-500 dark:text-zinc-400">No categories found.</div>
-        <p v-if="searchResults.length > 0" class="text-[11px] text-gray-500 dark:text-zinc-400">
-            <kbd class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 text-[10px]">↑↓</kbd> navigate, <kbd class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 text-[10px]">Enter</kbd> follow
+        <div v-else-if="searchQuery.length >= 2 && !searching && !searchError" class="text-center text-sm text-on-surface-variant">No categories found.</div>
+        <p v-if="searchResults.length > 0" class="text-xs text-on-surface-variant">
+            <kbd class="rounded bg-surface-container-highest px-1 py-0.5">↑↓</kbd> navigate, <kbd class="rounded bg-surface-container-highest px-1 py-0.5">Enter</kbd> follow
         </p>
     </FormDialog>
 </template>

@@ -25,14 +25,16 @@ export default defineConfig({
             APP_URL: url,
             DB_CONNECTION: 'sqlite',
             DB_DATABASE: `${import.meta.dirname}/${database}`,
-            CACHE_STORE: 'file',
+            CACHE_STORE: 'database',
             SESSION_DRIVER: 'file',
             SESSION_SECURE_COOKIE: 'false',
             QUEUE_CONNECTION: 'sync',
             BROADCAST_CONNECTION: 'null',
             MAIL_MAILER: 'array',
             HTTPS_PROXY: 'http://127.0.0.1:9',
+            https_proxy: 'http://127.0.0.1:9', // Some tools read only this one, and it comes first.
             NO_PROXY: '',
+            no_proxy: '',
         },
     },
 });

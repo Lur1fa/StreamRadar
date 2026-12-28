@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compileRule, makeHideFilter, makeHighlighter, ruleError, type PhraseRule } from './chatRules.ts';
+import { compileRule, highlightStyle, makeHideFilter, makeHighlighter, ruleError, type PhraseRule } from './chatRules.ts';
 
 const rule = (pattern: string, extra: Partial<PhraseRule & { enabled: boolean }> = {}) => ({
     pattern,
@@ -100,4 +100,11 @@ test('highlight order is users, badges, phrases', () => {
 test('highlights can be switched off', () => {
     const highlight = makeHighlighter(prefs({ highlights: false, highlight_users: [{ login: 'viewer', color: '#ff0000' }] }));
     assert.equal(highlight({ login: 'viewer', text: '', badges: [] }), null);
+});
+
+test('a highlight takes colors with and without alpha and variables', () => {
+    const look = (color: string, share: number) => ({ borderLeft: `3px solid ${color}`, backgroundColor: `color-mix(in srgb, ${color} ${share}%, transparent)` });
+    assert.deepEqual(highlightStyle('#ff0000'), look('#ff0000', 20));
+    assert.deepEqual(highlightStyle('#ff000080'), look('#ff0000', 20));
+    assert.deepEqual(highlightStyle('var(--md-primary)'), look('var(--md-primary)', 15));
 });

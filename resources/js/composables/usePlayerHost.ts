@@ -1,4 +1,4 @@
-import { nextTick, readonly, ref, shallowRef } from 'vue';
+import { computed, nextTick, readonly, ref, shallowRef } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { usePrefs } from '@/composables/usePrefs';
 import { claim, keepsPlaying, type PlayerSession } from '@/utils/playerSession';
@@ -68,8 +68,13 @@ const player = shallowRef<PlayerHandle | null>(null);
 
 /** Height of the open miniplayer, else 0: the page keeps this much room at the bottom. */
 export const miniHeight = ref(0);
-/** Height of a bar fixed to the bottom of the page, which the miniplayer sits above. */
-export const bottomBar = ref(0);
+/** Heights of the bars fixed to the bottom of the page: the navigation on phones and the save bar above it. */
+export const navBarHeight = ref(0);
+export const saveBarHeight = ref(0);
+/** Both, which the miniplayer and messages sit above. */
+export const bottomBar = computed(() => navBarHeight.value + saveBarHeight.value);
+/** The lower edge for what floats above the bars, or above the home indicator of a phone, as a CSS length. */
+export const floatBottom = computed(() => (bottomBar.value ? `${bottomBar.value}px` : 'env(safe-area-inset-bottom, 0px)'));
 
 let host: HTMLDivElement | null = null;
 let dock: HTMLElement | null = null;

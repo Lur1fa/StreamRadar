@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AlertRule;
 use App\Models\BlacklistRule;
 use App\Models\Category;
@@ -12,6 +13,7 @@ use App\Services\Twitch\TwitchHealthCheck;
 use App\Services\Watch\PlayerTypes;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 test('GET /settings returns 200 with settings', function () {
     $this->get('/settings')
@@ -401,6 +403,75 @@ test('the language display is an account setting every page receives', function 
 test('the language display only takes code or flag', function () {
     $this->from('/settings')->put('/settings', ['language_display' => 'emoji'])->assertSessionHasErrors('language_display');
 });
+
+// The setting, its name on the page and in <html>, a choice and the default.
+dataset('looks', [
+    'color' => ['color_scheme', 'color', 'teal', 'violet'],
+    'design' => ['design', 'design', 'baseline', 'expressive'],
+]);
+
+test('the color and the design are account settings that are in the page from the start', function (string $key, string $name, string $choice, string $default) {
+    $this->get('/following')->assertSee("data-{$name}=\"{$default}\"", false);
+
+    $this->put('/settings', [$key => $choice])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(getAccountSetting($key))->toBe($choice);
+    $this->get('/following')->assertSee("data-{$name}=\"{$choice}\"", false)
+        ->assertInertia(fn ($page) => $page->where("display.{$name}", $choice));
+})->with('looks');
+
+test('only the offered colors and designs are saved', function (string $key) {
+    $this->from('/settings')->put('/settings', [$key => 'pink'])->assertSessionHasErrors($key);
+})->with('looks');
+
+// A choice that one of these files lacks would show the default, or be refused when it is saved.
+test('the server, the settings page and the styles have the same colors and designs', function (string $file, string $pattern, array $choices) {
+    preg_match_all($pattern, file_get_contents(resource_path($file)), $found);
+
+    expect(array_values(array_unique($found[1])))->toBe($choices);
+})->with([
+    ['js/composables/useColorScheme.ts', "/value: '(\w+)'/", Setting::COLOR_SCHEMES],
+    ['css/schemes.css', "/^\[data-color='(\w+)'\] \{/m", Setting::COLOR_SCHEMES],
+    ['js/composables/useDesign.ts', "/value: '(\w+)'/", Setting::DESIGNS],
+    ['css/designs.css', "/^\[data-design='(\w+)'\] \{/m", Setting::DESIGNS],
+]);
+
+test('the color and the design belong to one account and signed-out pages have the default', function (string $key, string $name, string $choice, string $default) {
+    setAccountSetting($key, $choice);
+
+    $this->actingAs(regularUser())->get('/following')->assertSee("data-{$name}=\"{$default}\"", false);
+
+    auth()->logout();
+    $this->get('/login')->assertSee("data-{$name}=\"{$default}\"", false);
+})->with('looks');
+
+test('a stored color or design that is not offered shows the default', function (string $key, string $name, string $choice, string $default, string $stored) {
+    setAccountSetting($key, $stored);
+
+    $this->get('/following')->assertSee("data-{$name}=\"{$default}\"", false)
+        ->assertInertia(fn ($page) => $page->where("display.{$name}", $default));
+})->with('looks')->with(['pink', '"><script>alert(1)</script>', '']);
+
+test('error pages show the color and the design of the signed-in account', function (string $key, string $name, string $choice, string $default, string $url, int $status) {
+    setAccountSetting($key, $choice);
+    config(['app.debug' => false]);
+    Route::middleware('web')->get('/boom', fn () => throw new RuntimeException('boom'));
+    Route::middleware('web')->get('/forbidden', fn () => abort(403));
+
+    $this->get($url)->assertStatus($status)->assertSee("data-{$name}=\"{$choice}\"", false)
+        ->assertInertia(fn ($page) => $page->component('Error')->where("display.{$name}", $choice));
+})->with('looks')->with([['/nope', 404], ['/forbidden', 403], ['/boom', 500]]);
+
+test('a partial reload carries the color and the design too', function (string $key, string $name, string $choice) {
+    setAccountSetting($key, $choice);
+
+    $this->get('/following/clips', [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'FollowingClips',
+        'X-Inertia-Partial-Data' => 'clips',
+    ])->assertOk()->assertJsonPath("props.display.{$name}", $choice)->assertJsonMissingPath('props.auth');
+})->with('looks');
 
 test('flag choices are saved and shared', function () {
     $this->put('/settings', ['language_flags' => json_encode(['en' => 'us', 'pt' => 'pt'])])->assertRedirect()->assertSessionHasNoErrors();

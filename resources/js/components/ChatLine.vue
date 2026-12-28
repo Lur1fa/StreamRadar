@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { tokenize } from '@/utils/chat';
+import { highlightStyle } from '@/utils/chatRules';
 import { effectStyle, FX } from '@/utils/emoteEffects';
 import { formatTimestamp, nameParts } from '@/utils/chatFormat';
 import { paintStyle } from '@/utils/paint';
@@ -21,7 +22,7 @@ const props = defineProps<{
     alt?: boolean;
     /** Removed by a moderator, a timeout or a ban; shown as the deleted-message option says. */
     deleted?: boolean;
-    /** Highlight color of the first matching highlight rule. */
+    /** Color of the first matching highlight rule, or of the open card's user: a hex or CSS color. */
     highlight?: string | null;
     /** The other channel a Shared Chat message comes from. */
     source?: ChatRoom;
@@ -87,9 +88,6 @@ const time = computed(() => {
 });
 const deletedStyle = computed(() => (props.deleted ? (chat.value?.deleted_style ?? 'delete') : null));
 const revealed = ref(false);
-const highlightStyle = computed(() =>
-    props.highlight ? { borderLeft: `3px solid ${props.highlight.slice(0, 7)}`, backgroundColor: `${props.highlight.slice(0, 7)}33` } : undefined,
-);
 
 /** /me text: colored italic (as Twitch), italic only, or like any other message. */
 const meStyle = computed(() => (props.message.action ? (chat.value?.me_style ?? 'colored') : null));
@@ -99,13 +97,13 @@ const meStyle = computed(() => (props.message.action ? (chat.value?.me_style ?? 
     <div
         data-chat-line
         :data-alt="alt ? '' : undefined"
-        :class="['px-2 break-words text-gray-800 dark:text-zinc-200', deletedStyle === 'dimmed' ? 'opacity-50' : '', deletedStyle === 'strikethrough' ? 'line-through' : '']"
-        :style="highlightStyle"
+        :class="['rounded-lg px-2 break-words text-on-surface', deletedStyle === 'dimmed' ? 'opacity-50' : '', deletedStyle === 'strikethrough' ? 'line-through' : '']"
+        :style="highlight ? highlightStyle(highlight) : undefined"
     >
-        <div v-if="message.reply" class="text-xs text-gray-500 dark:text-zinc-400 truncate">
+        <div v-if="message.reply" class="text-xs text-on-surface-variant truncate">
             Replying to @{{ message.reply.login }}: {{ message.reply.text }}
         </div>
-        <span v-if="time" class="mr-1.5 text-xs tabular-nums text-gray-500 dark:text-zinc-400">{{ time }}</span>
+        <span v-if="time" class="mr-1.5 text-xs tabular-nums text-on-surface-variant">{{ time }}</span>
         <img
             v-if="source?.avatar"
             data-shared-source
@@ -143,14 +141,14 @@ const meStyle = computed(() => (props.message.action ? (chat.value?.me_style ?? 
             type="button"
             data-chat-name
             :tabindex="tabbable ? 0 : -1"
-            class="inline font-semibold break-words text-left rounded hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            class="inline font-semibold break-words text-left rounded hover:underline focus-ring"
             :style="{ color }"
             @click="emit('open-user', [...badgeUrls, ...extraBadges])"
         ><span v-for="(n, i) in names" :key="i" :style="n.style">{{ n.text }}</span></button><span v-else class="font-semibold"><span v-for="(n, i) in names" :key="i" :style="n.style">{{ n.text }}</span></span><span v-if="!message.action">: </span><template v-else>{{ ' ' }}</template>
         <button
             v-if="deletedStyle === 'hidden' && !revealed"
             type="button"
-            class="italic text-gray-500 dark:text-zinc-400 hover:underline"
+            class="italic text-on-surface-variant hover:underline"
             title="Show the deleted message"
             @click="revealed = true"
         >message deleted</button>

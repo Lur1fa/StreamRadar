@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { CloudOff, Lock, SearchX, TriangleAlert } from 'lucide-vue-next';
+import { CloudOff, Lock, SearchX, TriangleAlert } from '@/icons';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { useColorScheme } from '@/composables/useColorScheme';
+import { useDesign } from '@/composables/useDesign';
 import type { PageProps } from '@/types';
 
 // With the normal header for whoever is signed in.
@@ -10,6 +12,9 @@ defineOptions({ layout: (props: PageProps) => (props.auth?.user ? AppLayout : nu
 
 const props = defineProps<{ status: number }>();
 const page = usePage<PageProps>();
+// Signed out there is no layout to do it.
+useColorScheme();
+useDesign();
 const signedIn = computed(() => !!page.props.auth?.user);
 
 const text = computed(() => ({
@@ -23,18 +28,18 @@ function retry() {
     window.location.reload();
 }
 
-const button = 'px-4 py-2 text-sm font-medium rounded-lg transition-colors';
-const plain = 'bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700';
-const main = 'bg-purple-600 text-white hover:bg-purple-700';
+const button = 'btn';
+const plain = 'btn-tonal';
+const main = 'btn-filled';
 </script>
 
 <template>
     <Head :title="text.title" />
 
     <div class="flex flex-col items-center px-4 py-20 text-center">
-        <component :is="text.icon" class="w-16 h-16 text-gray-300 dark:text-zinc-700" :stroke-width="1" aria-hidden="true" />
-        <h1 class="mt-4 text-xl font-semibold text-gray-900 dark:text-white">{{ text.title }}</h1>
-        <p class="mt-2 max-w-md text-sm text-gray-600 dark:text-zinc-400">{{ text.body }}</p>
+        <component :is="text.icon" class="h-16 w-16 text-on-surface-variant" aria-hidden="true" />
+        <h1 class="mt-4 type-section">{{ text.title }}</h1>
+        <p class="mt-2 max-w-md text-sm text-on-surface-variant">{{ text.body }}</p>
         <div class="mt-6 flex flex-wrap justify-center gap-3">
             <button v-if="canRetry" type="button" :class="[button, main]" @click="retry">Try again</button>
             <template v-if="signedIn">
@@ -43,6 +48,6 @@ const main = 'bg-purple-600 text-white hover:bg-purple-700';
             </template>
             <a v-else href="/" :class="[button, canRetry ? plain : main]">Go to StreamRadar</a>
         </div>
-        <p class="mt-8 text-xs text-gray-500 dark:text-zinc-400">Error {{ status }}</p>
+        <p class="mt-8 text-sm text-on-surface-variant">Error {{ status }}</p>
     </div>
 </template>

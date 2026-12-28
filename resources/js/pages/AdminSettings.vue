@@ -1,14 +1,19 @@
 <script setup lang="ts">
 import { ref, computed, nextTick } from 'vue';
-import { Head, useForm, router, Link } from '@inertiajs/vue3';
-import { Key, RefreshCw, Check, ChevronDown, Mail, X, Lock, Download, Upload } from 'lucide-vue-next';
+import { Head, router, Link } from '@inertiajs/vue3';
+import { Key, RefreshCw, Check, ChevronDown, Mail, X, Lock, Download, Upload } from '@/icons';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FieldError from '@/components/FieldError.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import SecretHint from '@/components/SecretHint.vue';
 import SaveBar from '@/components/SaveBar.vue';
+import TextField from '@/components/TextField.vue';
+import SettingRow from '@/components/settings/SettingRow.vue';
 import SettingsLayout from '@/components/settings/SettingsLayout.vue';
+import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { confirmed } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
+import { useSavedForm } from '@/composables/useSavedForm';
 import { useSettingsErrors } from '@/composables/useSettingsErrors';
 import { describeBackup } from '@/utils/backup';
 import { requestErrorMessage } from '@/utils';
@@ -44,14 +49,8 @@ const stored = () => ({
     mail_from_name: value('mail_from_name'),
     clear_secrets: [] as string[],
 });
-const form = useForm(stored());
+const { form, reload, save } = useSavedForm('/settings', stored);
 useLeaveGuard(computed(() => form.isDirty));
-
-/** Show the stored values again, after an import changed them. */
-function reloadForm() {
-    form.defaults(stored());
-    form.reset();
-}
 
 // Secrets are never sent to the browser. The server only tells us whether a
 // value is stored (`<key>_set`) and a mask (`<key>_masked`). Leaving a secret
@@ -70,13 +69,6 @@ const FIELD_LABELS: Record<string, string> = {
     mail_from_address: 'From address', mail_from_name: 'From name',
 };
 const { errorList, scrollToFirstError } = useSettingsErrors(() => form.errors, FIELD_LABELS);
-
-function saveSettings() {
-    form.put('/settings', {
-        preserveScroll: true,
-        onError: () => { scrollToFirstError(); },
-    });
-}
 
 const testing = ref(false);
 const testResult = ref<{ success: boolean; message: string; checks?: { check: string; ok: boolean; detail: string }[] } | null>(null);
@@ -131,7 +123,7 @@ async function chooseImport(e: Event) {
     router.post('/settings/import', formData as any, {
         preserveScroll: true,
         forceFormData: true,
-        onSuccess: ({ props: { flash } }) => { if ((flash as Flash).success) nextTick(reloadForm); },
+        onSuccess: ({ props: { flash } }) => { if ((flash as Flash).success) nextTick(() => reload()); },
         onError: (errors) => { backupError.value = `Nothing was imported. ${Object.values(errors)[0] ?? ''}`; },
     });
 }
@@ -143,208 +135,127 @@ const sections = [
     { id: 'auth', label: 'Access', icon: Lock },
     { id: 'backup', label: 'Backup', icon: Download },
 ];
+
 </script>
 
 <template>
     <Head title="Admin settings" />
-    <h1 class="sr-only">Admin settings</h1>
+    <PageHeader title="Settings" class="mb-3" />
 
     <SettingsLayout :sections="sections">
-        <p class="text-sm text-gray-600 dark:text-zinc-400">These settings apply to all accounts. Only administrators can see and change them.</p>
+        <p class="mb-4 text-sm text-on-surface-variant">These settings apply to all accounts. Only administrators can see and change them.</p>
 
         <!-- Twitch connection -->
-        <div id="section-twitch" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
-            <div class="flex items-center gap-2 mb-4">
-                <Key class="w-5 h-5 text-purple-500" />
-                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Twitch connection</h2>
-            </div>
-            <div class="space-y-4">
-                <p class="text-sm text-gray-600 dark:text-zinc-400">StreamRadar uses Twitch's public website API. No account or keys needed.</p>
-                <div class="flex items-center gap-3">
-                    <button @click="testTwitch" :disabled="testing"
-                        class="px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 disabled:opacity-50 transition-colors">
+        <SettingsSection id="twitch" label="Twitch connection" description="StreamRadar uses Twitch's public website API. No account or keys needed.">
+            <div class="card space-y-4 p-4 sm:p-5">
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="button" :disabled="testing" class="btn btn-tonal" @click="testTwitch">
                         {{ testing ? 'Testing…' : 'Test connection' }}
                     </button>
-                    <span v-if="testResult && !testResult.checks?.length" :class="testResult.success ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'" class="text-sm">{{ testResult.message }}</span>
+                    <template v-if="testResult && !testResult.checks?.length">
+                        <span v-if="testResult.success" class="text-sm text-ok">{{ testResult.message }}</span>
+                        <FieldError v-else large :message="testResult.message" />
+                    </template>
                 </div>
                 <ul v-if="testResult?.checks?.length" class="space-y-1">
                     <li v-for="c in testResult.checks" :key="c.check" class="flex items-center gap-2 text-sm">
-                        <Check v-if="c.ok" class="w-4 h-4 text-green-600 dark:text-green-400" />
-                        <X v-else class="w-4 h-4 text-red-600 dark:text-red-400" />
-                        <span class="font-medium text-gray-900 dark:text-white">{{ CHECK_LABELS[c.check] ?? c.check }}</span>
-                        <span :class="c.ok ? 'text-gray-500 dark:text-zinc-400' : 'text-red-600 dark:text-red-400'">{{ c.detail }}</span>
+                        <Check v-if="c.ok" class="w-4 h-4 text-ok" />
+                        <X v-else class="w-4 h-4 text-error" />
+                        <span class="font-medium text-on-surface">{{ CHECK_LABELS[c.check] ?? c.check }}</span>
+                        <span :class="c.ok ? 'text-on-surface-variant' : 'text-error'">{{ c.detail }}</span>
                     </li>
                 </ul>
                 <details class="group">
-                    <summary class="flex items-center gap-1 cursor-pointer text-sm font-medium text-gray-600 dark:text-zinc-400 select-none">
-                        <ChevronDown class="w-4 h-4 transition-transform -rotate-90 group-open:rotate-0" /> Advanced
+                    <summary class="flex min-h-10 cursor-pointer items-center gap-1 rounded-lg focus-ring text-sm font-medium text-on-surface-variant select-none">
+                        <ChevronDown class="w-4 h-4 transition-transform spatial -rotate-90 group-open:rotate-0" /> Advanced
                     </summary>
                     <div class="space-y-4 mt-3">
-                        <p class="text-xs text-gray-500 dark:text-zinc-400">Only change these if Twitch rotates its public values and the connection test fails. Empty means the built-in default. Test connection tries what you type here before you save it.</p>
-                        <div>
-                            <label for="setting-twitch-gql-client-id" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Client ID</label>
-                            <div class="flex gap-2">
-                                <input id="setting-twitch-gql-client-id" aria-describedby="setting-twitch-gql-client-id-error" v-model="form.twitch_gql_client_id" :data-field="'twitch_gql_client_id'" :aria-invalid="!!form.errors.twitch_gql_client_id" type="text" :placeholder="twitchDefaults.client_id"
-                                    class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                                <button type="button" @click="form.twitch_gql_client_id = ''" class="px-3 py-2 text-xs font-medium whitespace-nowrap bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">Reset to default</button>
-                            </div>
-                            <FieldError id="setting-twitch-gql-client-id-error" :message="form.errors.twitch_gql_client_id" />
+                        <p class="text-xs text-on-surface-variant">Only change these if Twitch rotates its public values and the connection test fails. Empty means the built-in default. Test connection tries what you type here before you save it.</p>
+                        <div class="flex flex-wrap gap-2 sm:flex-nowrap">
+                            <TextField id="setting-twitch-gql-client-id" label="Client ID" v-model="form.twitch_gql_client_id" data-field="twitch_gql_client_id" class="w-full" :placeholder="twitchDefaults.client_id" show-placeholder :error="form.errors.twitch_gql_client_id" />
+                            <button type="button" @click="form.twitch_gql_client_id = ''" class="btn btn-tonal whitespace-nowrap self-start sm:mt-2">Reset to default</button>
                         </div>
-                        <div>
-                            <label for="setting-twitch-playback-hash" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Playback hash</label>
-                            <div class="flex gap-2">
-                                <input id="setting-twitch-playback-hash" aria-describedby="setting-twitch-playback-hash-error" v-model="form.twitch_playback_hash" :data-field="'twitch_playback_hash'" :aria-invalid="!!form.errors.twitch_playback_hash" type="text" :placeholder="twitchDefaults.playback_hash"
-                                    class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                                <button type="button" @click="form.twitch_playback_hash = ''" class="px-3 py-2 text-xs font-medium whitespace-nowrap bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">Reset to default</button>
-                            </div>
-                            <FieldError id="setting-twitch-playback-hash-error" :message="form.errors.twitch_playback_hash" />
+                        <div class="flex flex-wrap gap-2 sm:flex-nowrap">
+                            <TextField id="setting-twitch-playback-hash" label="Playback hash" v-model="form.twitch_playback_hash" data-field="twitch_playback_hash" class="w-full" :placeholder="twitchDefaults.playback_hash" show-placeholder :error="form.errors.twitch_playback_hash" />
+                            <button type="button" @click="form.twitch_playback_hash = ''" class="btn btn-tonal whitespace-nowrap self-start sm:mt-2">Reset to default</button>
                         </div>
-                        <div>
-                            <label for="setting-twitch-player-types" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Player types (ad avoidance)</label>
-                            <div class="flex gap-2">
-                                <input id="setting-twitch-player-types" aria-describedby="setting-twitch-player-types-error" v-model="form.twitch_player_types" :data-field="'twitch_player_types'" :aria-invalid="!!form.errors.twitch_player_types" type="text" :placeholder="twitchDefaults.player_types"
-                                    class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                                <button type="button" @click="form.twitch_player_types = ''" class="px-3 py-2 text-xs font-medium whitespace-nowrap bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">Reset to default</button>
-                            </div>
-                            <p class="mt-1 text-xs text-gray-500 dark:text-zinc-400">Tried in order for live streams; a type that shows ads is skipped for up to an hour. site/web is always the last resort.</p>
-                            <FieldError id="setting-twitch-player-types-error" :message="form.errors.twitch_player_types" />
+                        <div class="flex flex-wrap gap-2 sm:flex-nowrap">
+                            <TextField id="setting-twitch-player-types" label="Player types (ad avoidance)" v-model="form.twitch_player_types" data-field="twitch_player_types" class="w-full" :placeholder="twitchDefaults.player_types" show-placeholder :error="form.errors.twitch_player_types" hint="Tried in order for live streams; a type that shows ads is skipped for up to an hour. site/web is always the last resort." />
+                            <button type="button" @click="form.twitch_player_types = ''" class="btn btn-tonal whitespace-nowrap self-start sm:mt-2">Reset to default</button>
                         </div>
                     </div>
                 </details>
             </div>
-        </div>
+        </SettingsSection>
 
         <!-- Sync -->
-        <div id="section-sync" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div class="flex items-center gap-2">
-                    <RefreshCw class="w-5 h-5 text-purple-500" />
-                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Background sync</h2>
-                </div>
-                <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" v-model="form.auto_sync_enabled" class="rounded text-purple-600 focus:ring-purple-500 bg-white dark:bg-zinc-800" />
-                    <span class="text-xs font-medium text-gray-500 dark:text-zinc-400">Enabled</span>
-                </label>
+        <SettingsSection id="sync" label="Background sync">
+            <div class="rows">
+                <SettingRow label="Enabled" for="setting-auto-sync">
+                    <input id="setting-auto-sync" v-model="form.auto_sync_enabled" type="checkbox" class="check" />
+                </SettingRow>
+                <SettingRow v-if="form.auto_sync_enabled" label="Sync frequency" for="setting-sync-frequency-minutes" :error="form.errors.sync_frequency_minutes">
+                    <span class="text-on-surface-variant">every</span>
+                    <input id="setting-sync-frequency-minutes" aria-describedby="setting-sync-frequency-minutes-error" v-model="form.sync_frequency_minutes" data-field="sync_frequency_minutes" :aria-invalid="!!form.errors.sync_frequency_minutes" type="number" min="1" max="1440" step="1" class="field w-24" />
+                    <span class="text-on-surface-variant">minutes</span>
+                </SettingRow>
+                <SettingRow label="Categories per account" description="The most categories one account can follow. Every sync asks Twitch for each of them. Accounts that already follow more keep theirs." for="setting-max-categories" :error="form.errors.max_categories_per_account">
+                    <input id="setting-max-categories" aria-describedby="setting-max-categories-hint setting-max-categories-error" v-model="form.max_categories_per_account" data-field="max_categories_per_account" :aria-invalid="!!form.errors.max_categories_per_account" type="number" min="1" max="1000" step="1" placeholder="No limit" class="field w-32" />
+                </SettingRow>
             </div>
-            <div v-if="form.auto_sync_enabled">
-                <label for="setting-sync-frequency-minutes" class="block mb-1 text-xs font-medium text-gray-600 dark:text-zinc-400">Sync frequency</label>
-                <div class="flex items-center gap-2 text-sm text-gray-700 dark:text-zinc-300">
-                    every
-                    <input id="setting-sync-frequency-minutes" aria-describedby="setting-sync-frequency-minutes-error" v-model="form.sync_frequency_minutes" :data-field="'sync_frequency_minutes'" :aria-invalid="!!form.errors.sync_frequency_minutes" type="number" min="1" max="1440" step="1"
-                        class="w-24 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    minutes
-                </div>
-                <FieldError id="setting-sync-frequency-minutes-error" :message="form.errors.sync_frequency_minutes" />
-            </div>
-            <div class="mt-4">
-                <label for="setting-max-categories" class="block mb-1 text-xs font-medium text-gray-600 dark:text-zinc-400">Categories per account</label>
-                <input id="setting-max-categories" aria-describedby="setting-max-categories-hint setting-max-categories-error" v-model="form.max_categories_per_account" :data-field="'max_categories_per_account'" :aria-invalid="!!form.errors.max_categories_per_account" type="number" min="1" max="1000" step="1" placeholder="No limit"
-                    class="w-32 px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                <p id="setting-max-categories-hint" class="mt-1 text-xs text-gray-500 dark:text-zinc-400">The most categories one account can follow. Every sync asks Twitch for each of them. Accounts that already follow more keep theirs.</p>
-                <FieldError id="setting-max-categories-error" :message="form.errors.max_categories_per_account" />
-            </div>
-        </div>
+        </SettingsSection>
 
         <!-- Mail server -->
-        <div id="section-mail" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
-            <div class="flex items-center gap-2 mb-1">
-                <Mail class="w-5 h-5 text-purple-500" />
-                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Mail server</h2>
-            </div>
-            <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Every account's e-mail destinations are sent through this SMTP server. Save, then use the test button of an e-mail destination to try it.</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <SettingsSection id="mail" label="Mail server" description="Every account's e-mail destinations are sent through this SMTP server. Save, then use the test button of an e-mail destination to try it.">
+            <div class="card grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5">
+                <TextField id="setting-smtp-host" label="SMTP host" v-model="form.smtp_host" data-field="smtp_host" placeholder="smtp.example.com" :error="form.errors.smtp_host" />
+                <TextField id="setting-smtp-port" label="SMTP port" v-model="form.smtp_port" data-field="smtp_port" placeholder="587" :error="form.errors.smtp_port" />
+                <TextField as="select" id="setting-smtp-encryption" label="Encryption" v-model="form.smtp_encryption" :error="form.errors.smtp_encryption">
+                    <option value="tls">STARTTLS (usually port 587)</option>
+                    <option value="ssl">TLS (usually port 465)</option>
+                    <option value="">Only if the server offers it</option>
+                </TextField>
+                <TextField id="setting-smtp-username" label="SMTP username" v-model="form.smtp_username" data-field="smtp_username" :error="form.errors.smtp_username" />
                 <div>
-                    <label for="setting-smtp-host" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">SMTP host</label>
-                    <input id="setting-smtp-host" aria-describedby="setting-smtp-host-error" v-model="form.smtp_host" :data-field="'smtp_host'" :aria-invalid="!!form.errors.smtp_host" type="text" placeholder="smtp.example.com"
-                        class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <FieldError id="setting-smtp-host-error" :message="form.errors.smtp_host" />
-                </div>
-                <div>
-                    <label for="setting-smtp-port" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">SMTP port</label>
-                    <input id="setting-smtp-port" aria-describedby="setting-smtp-port-error" v-model="form.smtp_port" :data-field="'smtp_port'" :aria-invalid="!!form.errors.smtp_port" type="text" placeholder="587"
-                        class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <FieldError id="setting-smtp-port-error" :message="form.errors.smtp_port" />
-                </div>
-                <div>
-                    <label for="setting-smtp-encryption" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Encryption</label>
-                    <select id="setting-smtp-encryption" aria-describedby="setting-smtp-encryption-error" v-model="form.smtp_encryption"
-                        class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 outline-none focus:ring-2 focus:ring-purple-500">
-                        <option value="tls">STARTTLS (usually port 587)</option>
-                        <option value="ssl">TLS (usually port 465)</option>
-                        <option value="">Only if the server offers it</option>
-                    </select>
-                    <FieldError id="setting-smtp-encryption-error" :message="form.errors.smtp_encryption" />
-                </div>
-                <div>
-                    <label for="setting-smtp-username" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">SMTP username</label>
-                    <input id="setting-smtp-username" aria-describedby="setting-smtp-username-error" v-model="form.smtp_username" :data-field="'smtp_username'" :aria-invalid="!!form.errors.smtp_username" type="text"
-                        class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <FieldError id="setting-smtp-username-error" :message="form.errors.smtp_username" />
-                </div>
-                <div>
-                    <label for="setting-smtp-password" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">SMTP password</label>
-                    <input id="setting-smtp-password" aria-describedby="setting-smtp-password-error" v-model="form.smtp_password" :data-field="'smtp_password'" :aria-invalid="!!form.errors.smtp_password" type="password" autocomplete="new-password" :placeholder="secretSet('smtp_password') ? 'Leave empty to keep the stored password' : ''"
-                        class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <FieldError id="setting-smtp-password-error" :message="form.errors.smtp_password" />
+                    <TextField id="setting-smtp-password" label="SMTP password" v-model="form.smtp_password" data-field="smtp_password" type="password" autocomplete="new-password" :placeholder="secretSet('smtp_password') ? 'Leave empty to keep the stored password' : ''" :show-placeholder="secretSet('smtp_password')" :error="form.errors.smtp_password" />
                     <SecretHint :stored="secretSet('smtp_password')" :removing="form.clear_secrets.includes('smtp_password')" :mask="secretMask('smtp_password')" @remove="clearSecret('smtp_password')" @undo="undoClear('smtp_password')" />
                 </div>
-                <div>
-                    <label for="setting-mail-from-address" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">From address</label>
-                    <input id="setting-mail-from-address" aria-describedby="setting-mail-from-address-error" v-model="form.mail_from_address" :data-field="'mail_from_address'" :aria-invalid="!!form.errors.mail_from_address" type="email" placeholder="noreply@example.com"
-                        class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <FieldError id="setting-mail-from-address-error" :message="form.errors.mail_from_address" />
-                </div>
-                <div>
-                    <label for="setting-mail-from-name" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">From name</label>
-                    <input id="setting-mail-from-name" aria-describedby="setting-mail-from-name-error" v-model="form.mail_from_name" :data-field="'mail_from_name'" :aria-invalid="!!form.errors.mail_from_name" type="text" placeholder="StreamRadar"
-                        class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <FieldError id="setting-mail-from-name-error" :message="form.errors.mail_from_name" />
-                </div>
+                <TextField id="setting-mail-from-address" label="From address" v-model="form.mail_from_address" data-field="mail_from_address" type="email" placeholder="noreply@example.com" :error="form.errors.mail_from_address" />
+                <TextField id="setting-mail-from-name" label="From name" v-model="form.mail_from_name" data-field="mail_from_name" placeholder="StreamRadar" :error="form.errors.mail_from_name" />
             </div>
-        </div>
+        </SettingsSection>
 
         <!-- Access / Auth -->
-        <div id="section-auth" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
-            <div class="flex items-center gap-2 mb-4">
-                <Lock class="w-5 h-5 text-purple-500" />
-                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Access</h2>
-            </div>
-            <div class="space-y-3 text-xs text-gray-500 dark:text-zinc-400">
+        <SettingsSection id="auth" label="Access">
+            <div class="card space-y-3 p-4 text-on-surface-variant sm:p-5">
                 <p>
                     Signing in is always required. Accounts and roles are managed on the
-                    <Link href="/users" class="text-purple-600 dark:text-purple-400 underline">Users</Link> page;
-                    change your own password under <Link href="/account" class="text-purple-600 dark:text-purple-400 underline">Account</Link>.
-                    Single sign-on (OpenID Connect) is configured on the server through <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400">OIDC_*</code> environment variables.
+                    <Link href="/users" class="text-primary underline">Users</Link> page;
+                    change your own password under <Link href="/account" class="text-primary underline">Account</Link>.
+                    Single sign-on (OpenID Connect) is configured on the server through <code class="rounded bg-surface-container-high px-1 py-0.5 text-sm break-words">OIDC_*</code> environment variables.
                 </p>
                 <p>
                     Outbound webhooks may only target public internet addresses. Private hosts explicitly allowed via
-                    <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400">WEBHOOK_ALLOWED_HOSTS</code>:
+                    <code class="rounded bg-surface-container-high px-1 py-0.5 text-sm break-words">WEBHOOK_ALLOWED_HOSTS</code>:
                     <span class="font-mono">{{ webhookAllowedHosts.length ? webhookAllowedHosts.join(', ') : 'none' }}</span>
                 </p>
             </div>
-        </div>
+        </SettingsSection>
 
         <!-- Backup -->
-        <div id="section-backup" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
-            <div class="flex items-center gap-2 mb-4">
-                <Download class="w-5 h-5 text-purple-500" />
-                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Backup</h2>
-            </div>
-            <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Export or import the installation settings and your own account's settings, followed categories, channels, block list, alerts and alert destinations. Other accounts' data is not included. Secrets are never exported, so an imported destination may need its token or URL again.</p>
-            <div class="flex gap-3">
-                <button @click="exportConfig"
-                    class="px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors flex items-center gap-1.5">
-                    <Download class="w-4 h-4" /> Export
+        <SettingsSection id="backup" label="Backup" description="Export or import the installation settings and your own account's settings, followed categories, channels, block list, alerts and alert destinations. Other accounts' data is not included. Secrets are never exported, so an imported destination may need its token or URL again.">
+            <div class="flex flex-wrap gap-3">
+                <button type="button" class="btn btn-tonal" @click="exportConfig">
+                    <Download class="h-5 w-5" /> Export
                 </button>
-                <button @click="triggerImport"
-                    class="px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors flex items-center gap-1.5">
-                    <Upload class="w-4 h-4" /> Import
+                <button type="button" class="btn btn-tonal" @click="triggerImport">
+                    <Upload class="h-5 w-5" /> Import
                 </button>
                 <input ref="importFileInput" type="file" accept=".json" class="hidden" @change="chooseImport" />
             </div>
-            <p v-if="backupError" role="alert" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ backupError }}</p>
-        </div>
+            <FieldError large class="mt-3" :message="backupError" />
+        </SettingsSection>
     </SettingsLayout>
 
-    <SaveBar :show="form.isDirty || errorList.length > 0" :saving="form.processing" :errors="errorList" @save="saveSettings" @show-error="scrollToFirstError" />
+    <SaveBar :show="form.isDirty || errorList.length > 0" :saving="form.processing" :errors="errorList" @save="save(scrollToFirstError)" @discard="form.resetAndClearErrors()" @show-error="scrollToFirstError" />
 </template>

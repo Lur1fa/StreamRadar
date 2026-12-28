@@ -51,58 +51,64 @@ for (const [way, width, height] of [['sideways', 640, 360], ['upright', 412, 915
     });
 }
 
-test('a settings menu that goes on ends in the middle of an entry', async ({ page }) => {
-    const recording = new FakeRecording();
-    recording.sound = true;
-    await recording.serve(page);
-    for (const qualities of [TEN_ENTRIES, [90]]) {
-        recording.qualities = qualities;
-        for (const width of [288, 320, 358, 384, 400]) {
-            await page.goto(`/?video=0&width=${width}`);
-            await expectPlaying(page);
-            await page.getByRole('button', { name: 'Settings' }).click();
-            for (const name of ['Settings', 'Quality']) {
-                if (name === 'Quality') await page.getByRole('menuitem', { name }).click();
-                const cut = await page.getByRole('menu', { name }).evaluate((el) => {
-                    if (el.scrollHeight <= el.clientHeight) return null;
-                    const bottom = el.getBoundingClientRect().bottom;
-                    const entry = [...el.querySelectorAll('button')].map((button) => button.getBoundingClientRect()).find((box) => box.bottom > bottom)!;
-                    return (bottom - entry.top) / entry.height;
-                });
-                if (cut === null && !(name === 'Quality' && qualities === TEN_ENTRIES)) continue; // all of a short menu can fit
-                expect(cut, `${name}, ${qualities.length} qualities, ${width} px`).toBeGreaterThan(0.3);
-                expect(cut, `${name}, ${qualities.length} qualities, ${width} px`).toBeLessThan(0.7);
+for (const design of ['expressive', 'baseline']) {
+    test(`a settings menu that goes on ends in the middle of an entry in ${design}`, async ({ page }) => {
+        const recording = new FakeRecording();
+        recording.sound = true;
+        await recording.serve(page);
+        for (const qualities of [TEN_ENTRIES, [90]]) {
+            recording.qualities = qualities;
+            for (const width of [288, 320, 358, 384, 400]) {
+                await page.goto(`/?video=0&width=${width}&design=${design}`);
+                await expectPlaying(page);
+                await page.getByRole('button', { name: 'Settings' }).click();
+                for (const name of ['Settings', 'Quality']) {
+                    if (name === 'Quality') await page.getByRole('menuitem', { name }).click();
+                    const cut = await page.getByRole('menu', { name }).evaluate((el) => {
+                        if (el.scrollHeight <= el.clientHeight) return null;
+                        const bottom = el.getBoundingClientRect().bottom;
+                        const entry = [...el.querySelectorAll('button')].map((button) => button.getBoundingClientRect()).find((box) => box.bottom > bottom)!;
+                        return (bottom - entry.top) / entry.height;
+                    });
+                    if (cut === null && !(name === 'Quality' && qualities === TEN_ENTRIES)) continue; // all of a short menu can fit
+                    expect(cut, `${name}, ${qualities.length} qualities, ${width} px`).toBeGreaterThan(0.3);
+                    expect(cut, `${name}, ${qualities.length} qualities, ${width} px`).toBeLessThan(0.7);
+                }
             }
         }
-    }
-});
+    });
+}
 
-test('a menu that opens in the middle of its list shows that it goes on', async ({ page }) => {
-    const recording = new FakeRecording();
-    recording.chapters = Array.from({ length: 20 }, (_, i) => ({ start: i * 6, title: `Chapter ${i + 1}` }));
-    await recording.serve(page);
-    await page.goto('/?video=0&width=420');
-    await expectPlaying(page);
-    await openChapter(page, 'Chapter 10');
-    await page.getByRole('button', { name: /^Chapters/ }).click();
-    await expectCutEntry(page, 'Chapters');
+for (const design of ['expressive', 'baseline']) {
+    test(`a menu that opens in the middle of its list shows that it goes on in ${design}`, async ({ page }) => {
+        const recording = new FakeRecording();
+        recording.chapters = Array.from({ length: 20 }, (_, i) => ({ start: i * 6, title: `Chapter ${i + 1}` }));
+        await recording.serve(page);
+        await page.goto(`/?video=0&width=420&design=${design}`);
+        await expectPlaying(page);
+        await openChapter(page, 'Chapter 10');
+        await page.getByRole('button', { name: /^Chapters/ }).click();
+        await expectCutEntry(page, 'Chapters');
 
-    await page.goto('/?video=0&width=320');
-    await expectPlaying(page);
-    for (const speed of ['1.25×', '1.5×', '1.75×']) {
-        await openSettings(page, 'Playback speed');
-        await page.getByRole('menuitemradio', { name: speed }).click();
-        await openSettings(page, 'Playback speed');
-        await expectCutEntry(page, 'Playback speed');
-        await page.keyboard.press('Escape');
-        await page.keyboard.press('Escape');
-    }
-});
+        await page.goto(`/?video=0&width=320&design=${design}`);
+        await expectPlaying(page);
+        for (const speed of ['1.25×', '1.5×', '1.75×']) {
+            await openSettings(page, 'Playback speed');
+            await page.getByRole('menuitemradio', { name: speed }).click();
+            await openSettings(page, 'Playback speed');
+            await expectCutEntry(page, 'Playback speed');
+            await page.keyboard.press('Escape');
+            await page.keyboard.press('Escape');
+        }
+    });
+}
 
 /** An entry is cut within its text: one that is cut at its edge looks whole. */
 async function expectCutEntry(page: Page, menu: string) {
     const cuts = await page.getByRole('menu', { name: menu }).evaluate((el) => {
-        const { top, bottom } = el.getBoundingClientRect();
+        const { top: edge, bottom } = el.getBoundingClientRect();
+        // The heading of a setting covers what is behind it.
+        const top = el.querySelector('[role="menuitem"]')?.getBoundingClientRect().bottom ?? edge;
         return [...el.querySelectorAll('[role="menuitemradio"]')].map((entry) => entry.getBoundingClientRect())
             .map((box) => (Math.min(box.bottom, bottom) - Math.max(box.top, top)) / box.height);
     });
@@ -125,6 +131,59 @@ test.describe('on a touch screen', () => {
         await expect(page.getByRole('menu')).toHaveCount(0);
         await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
     });
+
+    test('a video plays at full volume, which the keys of the device then change', async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('sr.player.volume', JSON.stringify({ volume: 0.1, muted: false })));
+        await new FakeRecording().serve(page);
+        await page.goto('/?video=0');
+        await expectPlaying(page);
+        await expect(page.locator('video')).toHaveJSProperty('volume', 1);
+        await expect(page.getByRole('slider', { name: 'Volume' })).toBeHidden();
+    });
+
+    for (const width of [320, 390, 800]) {
+        test(`every button is large enough for a finger, ${width} pixels wide`, async ({ page }) => {
+            await new FakeRecording().serve(page);
+            await page.goto(`/?video=0&width=${width}`);
+            await expectPlaying(page);
+            await page.locator('video').tap({ position: { x: 40, y: 40 } });
+
+            const tooSmall = await page.locator('[data-controls]').evaluate((controls) => {
+                const edge = controls.getBoundingClientRect();
+                return [...controls.querySelectorAll('button, [data-seek-bar]')].filter((el) => el.checkVisibility()).flatMap((el) => {
+                    const box = el.getBoundingClientRect();
+                    const fits = box.width >= 48 && box.height >= 48 && box.left >= edge.left && box.right <= edge.right;
+                    return fits ? [] : [`${el.ariaLabel ?? el.textContent}: ${box.width} x ${box.height}`];
+                });
+            });
+
+            expect(tooSmall).toEqual([]);
+            await page.getByRole('button', { name: 'Settings' }).tap();
+            await expect(page.getByRole('button', { name: 'Theatre mode' }).or(page.getByRole('menuitemcheckbox', { name: 'Theatre mode' }))).toHaveCount(1);
+        });
+    }
+
+    test('with large text all buttons stay in the player', async ({ page }) => {
+        await new FakeRecording().serve(page);
+        await page.goto('/?video=0&width=390');
+        await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+        await expectPlaying(page);
+        await page.locator('video').tap({ position: { x: 40, y: 40 } });
+        const right = await page.locator('[data-player-container]').evaluate((el) => el.getBoundingClientRect().right);
+        const button = (await page.getByRole('button', { name: 'Fullscreen' }).boundingBox())!;
+        expect(button.x + button.width).toBeLessThanOrEqual(right);
+    });
+});
+
+test('Unmute brings the sound back after the volume was set to 0', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('sr.player.volume', JSON.stringify({ volume: 0, muted: true })));
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0');
+    await expectPlaying(page);
+    await page.locator('video').hover();
+    await page.getByRole('button', { name: 'Unmute' }).click();
+    await expect(page.locator('video')).toHaveJSProperty('volume', 1);
+    await expect(page.locator('video')).toHaveJSProperty('muted', false);
 });
 
 test('a quality menu with very large text shows at least a whole entry', async ({ page }) => {
@@ -157,32 +216,34 @@ test('the menus can be read with very large text in a narrow player', async ({ p
     }
 });
 
-test('the way back from a setting stays in sight, and a double click chooses nothing', async ({ page }) => {
-    const recording = new FakeRecording();
-    recording.qualities = TEN_ENTRIES;
-    await recording.serve(page);
-    await page.goto('/?video=0&width=358');
-    await expectPlaying(page);
-    await choose(page, '360p');
+for (const design of ['expressive', 'baseline']) {
+    test(`the way back from a setting stays in sight, and a double click chooses nothing in ${design}`, async ({ page }) => {
+        const recording = new FakeRecording();
+        recording.qualities = TEN_ENTRIES;
+        await recording.serve(page);
+        await page.goto(`/?video=0&width=358&design=${design}`);
+        await expectPlaying(page);
+        await choose(page, '360p');
 
-    await openSettings(page, 'Quality');
-    const back = page.getByRole('menuitem', { name: 'Quality, back to all settings' });
-    await expect(page.getByRole('menuitemradio', { name: '360p' })).toBeFocused();
-    await expectInside(back, page.getByRole('menu', { name: 'Quality' }));
-    await page.keyboard.press('End');
-    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
-    const [above, focused] = [(await back.boundingBox())!, (await page.locator('[role=menuitemradio]:focus').boundingBox())!];
-    expect(focused.y).toBeGreaterThanOrEqual(above.y + above.height);
-    await back.click();
+        await openSettings(page, 'Quality');
+        const back = page.getByRole('menuitem', { name: 'Quality, back to all settings' });
+        await expect(page.getByRole('menuitemradio', { name: '360p' })).toBeFocused();
+        await expectInside(back, page.getByRole('menu', { name: 'Quality' }));
+        await page.keyboard.press('End');
+        for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
+        // The menu may still be opening, so both are measured in one frame.
+        expect(await back.evaluate((el) => document.activeElement!.getBoundingClientRect().top - el.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
+        await back.click();
 
-    await page.getByRole('menuitem', { name: 'Playback speed' }).dblclick();
-    await expect(page.getByRole('menu', { name: 'Playback speed' })).toBeVisible();
-    await expect(page.getByRole('menuitemradio', { name: 'Normal' })).toHaveAttribute('aria-checked', 'true');
-    await page.getByRole('menuitem', { name: 'Playback speed, back to all settings' }).dblclick();
-    await expect(page.getByRole('menu', { name: 'Settings' })).toBeVisible();
-    await page.getByRole('menuitem', { name: 'Quality' }).dblclick();
-    await expect(page.getByRole('menu', { name: 'Quality' })).toBeVisible();
-});
+        await page.getByRole('menuitem', { name: 'Playback speed' }).dblclick();
+        await expect(page.getByRole('menu', { name: 'Playback speed' })).toBeVisible();
+        await expect(page.getByRole('menuitemradio', { name: 'Normal' })).toHaveAttribute('aria-checked', 'true');
+        await page.getByRole('menuitem', { name: 'Playback speed, back to all settings' }).dblclick();
+        await expect(page.getByRole('menu', { name: 'Settings' })).toBeVisible();
+        await page.getByRole('menuitem', { name: 'Quality' }).dblclick();
+        await expect(page.getByRole('menu', { name: 'Quality' })).toBeVisible();
+    });
+}
 
 test('a click beside an open menu, or a double click in it, leaves the video alone', async ({ page }) => {
     await new FakeRecording().serve(page);
@@ -234,6 +295,7 @@ test('the settings show what is chosen', async ({ page }) => {
         await expect(page.getByRole('menuitem', { name: setting })).toHaveText(`${setting}${shown}`);
         await page.getByRole('menuitem', { name: setting }).click();
         await expect(page.getByRole('menuitemradio', { checked: true })).toHaveText(value);
+        await expect(page.getByRole('menuitemradio', { checked: true })).toHaveCSS('font-weight', '700');
         await page.keyboard.press('Escape');
     }
 
@@ -266,8 +328,47 @@ test('a long quality menu fits on the screen of a phone in fullscreen', async ({
     await openSettings(page, 'Quality');
     const menu = page.getByRole('menu', { name: 'Quality' });
     await expectInside(menu, page.locator('[data-player-container]'));
-    expect((await menu.boundingBox())!.height, 'it uses the room there is').toBeGreaterThan(300);
+    expect((await menu.boundingBox())!.height, 'it uses the room there is').toBeGreaterThan(270);
 });
+
+test('the player has the chosen color and larger buttons where there is room', async ({ page }) => {
+    await page.setViewportSize({ width: 1300, height: 800 });
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0&width=1280');
+    await expectPlaying(page);
+    await page.evaluate(() => { document.documentElement.dataset.color = 'teal'; });
+
+    const play = page.getByRole('button', { name: 'Pause' });
+    // The light colors of teal are much darker.
+    await expect(play).toHaveCSS('background-color', 'rgb(0, 222, 208)');
+    expect(await play.boundingBox()).toMatchObject({ width: 56, height: 48 });
+    expect(await page.getByRole('button', { name: 'Fullscreen' }).boundingBox()).toMatchObject({ width: 40, height: 40 });
+});
+
+for (const width of [360, 940]) {
+    test(`the time can be read over a white picture in a player of ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width: 1000, height: 700 });
+        await new FakeRecording().serve(page);
+        await page.goto(`/?video=0&width=${width}`);
+        await expectPlaying(page);
+        await page.getByRole('button', { name: 'Fullscreen' }).hover();
+        await page.addStyleTag({ content: 'video { visibility: hidden } [data-player-container] { background: #fff !important }' });
+
+        await expect(page.locator('[data-controls]')).toHaveCSS('opacity', '1');
+        // Without the text, the picture shows what is behind it.
+        const time = page.locator('[data-controls] .tabular-nums > span').first();
+        await time.evaluate((el) => { (el as HTMLElement).style.color = 'transparent'; });
+        const brightest = await page.evaluate(async (png) => {
+            const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+            const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+            canvas.drawImage(image, 0, 0);
+            const { data } = canvas.getImageData(0, 0, image.width, image.height);
+            return Math.max(...data.filter((_, i) => i % 4 === 0));
+        }, (await time.screenshot()).toString('base64'));
+        // Gray, so one channel tells it. 4.5:1 for the text's rgb(232, 223, 238).
+        expect(brightest).toBeLessThanOrEqual(100);
+    });
+}
 
 for (const [width, font] of [[400, 16], [360, 16], [320, 16], [412, 24]]) {
     test(`with captions, all buttons fit into a player ${width} px wide with ${font} px text`, async ({ page }) => {

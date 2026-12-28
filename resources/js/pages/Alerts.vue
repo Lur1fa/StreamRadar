@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, watch } from 'vue';
+import { ref, computed, nextTick, watch, type VNode } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Plus, Bell, Bookmark } from 'lucide-vue-next';
+import { Plus, Bell, Bookmark } from '@/icons';
+import PageHeader from '@/components/PageHeader.vue';
 import TabRow from '@/components/TabRow.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -14,6 +15,7 @@ import { pillButton } from '@/components/alerts/styles';
 import { closeForm, confirmed } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useNow } from '@/composables/useNow';
+import { floatBottom, miniHeight } from '@/composables/usePlayerHost';
 import { useUnsaved } from '@/composables/useUnsaved';
 import { destinationChannels } from '@/utils';
 import { ALL_PARTS, applyPreset, partsFrom, RERUN_WORDS } from '@/utils/alertPresets';
@@ -90,8 +92,16 @@ const tabs = computed(() => [
 const showForm = ref(false);
 const form = useForm(blankRule());
 
+/** A form that was just opened takes the focus to its title: on a phone it can be far above the button. */
+let opening = false;
+function focusTitle({ el }: VNode) {
+    if (opening) (el as HTMLElement).focus();
+    opening = false;
+}
+
 function openForm(preset?: AlertPreset) {
     if (showForm.value && !preset) return;
+    opening = true;
     Object.assign(form, blankRule());
     if (preset) applyPreset(form, preset, categoryIds.value);
     form.clearErrors();
@@ -138,6 +148,8 @@ const presetForm = useForm({ ...blankRule(), parts: [] as AlertPresetPart[] });
 /** The preset being edited, or a new one. */
 const editingPreset = ref<number | 'new' | null>(null);
 const unsavedPreset = useUnsaved(presetForm, () => editingPreset.value);
+/** A form is open in this tab. */
+const editing = computed(() => (props.tab === 'rules' ? showForm.value || editingId.value !== null : editingPreset.value !== null));
 useLeaveGuard(computed(() => unsavedRule.value || unsavedEdit.value || unsavedPreset.value));
 
 function editPreset(preset: AlertPreset | null) {
@@ -145,6 +157,7 @@ function editPreset(preset: AlertPreset | null) {
     if (preset) applyPreset(presetForm, preset, categoryIds.value);
     presetForm.name = preset?.name ?? '';
     presetForm.clearErrors();
+    opening = !preset;
     editingPreset.value = preset?.id ?? 'new';
 }
 
@@ -189,18 +202,19 @@ const formProps = computed(() => ({
 <template>
     <Head title="Alerts" />
 
-    <div class="flex items-center justify-between gap-3">
-        <h1 class="text-lg font-semibold text-gray-900 dark:text-white">Alerts</h1>
-        <button type="button" data-new class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5" @click="tab === 'rules' ? closeForm(unsavedEdit, () => openForm()) : editingPreset !== 'new' && closeForm(unsavedPreset, () => editPreset(null))">
-            <Plus class="w-4 h-4" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
+    <PageHeader title="Alerts">
+        <!-- On a phone it floats above the navigation and the miniplayer, unless a form is open. -->
+        <button type="button" data-new :data-fab="!editing || undefined" :class="['btn btn-filled max-sm:fixed max-sm:right-4 max-sm:bottom-(--fab-bottom) max-sm:z-20 max-sm:fab', editing && 'max-sm:hidden']"
+            :style="{ '--fab-bottom': `calc(${floatBottom} + ${miniHeight ? miniHeight + 32 : 16}px)` }" @click="tab === 'rules' ? closeForm(unsavedEdit, () => openForm()) : editingPreset !== 'new' && closeForm(unsavedPreset, () => editPreset(null))">
+            <Plus class="h-5 w-5" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
         </button>
-    </div>
+    </PageHeader>
     <TabRow label="Alerts" :tabs="tabs" same-page class="mt-3 mb-5" />
 
-    <div>
+    <div class="max-sm:pb-20">
         <template v-if="tab === 'rules'">
-            <div v-if="showForm" class="mb-4 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
-                <h2 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New alert</h2>
+            <div v-if="showForm" class="card mb-4">
+                <h2 tabindex="-1" class="rounded-t-xl border-b border-outline-variant px-4 py-3.5 type-section sm:px-6" @vue:mounted="focusTitle">New alert</h2>
                 <AlertRuleForm :form="form" variant="create" v-bind="formProps" :presets="alertPresets" @submit="submit" @cancel="closeForm(unsavedRule, () => { showForm = false; })" @save-preset="presetSource = $event" />
             </div>
 
@@ -210,7 +224,7 @@ const formProps = computed(() => ({
                 <AlertRuleCard v-for="rule in alertRules" :key="rule.id" :rule="rule" :categories="categories" :channels="channels" :now="now" :editing="editingId === rule.id"
                     @edit="closeForm(unsavedRule || unsavedEdit, () => { editingId === rule.id ? editingId = null : startEdit(rule); })" @toggle="toggleActive(rule)" @duplicate="duplicateRule(rule)" @delete="deleteRule(rule)">
                     <template #menu="{ item, pick }">
-                        <button type="button" role="menuitem" :class="item" @click="pick(() => { presetSource = fieldsOf(rule); })"><Bookmark class="w-4 h-4" />Save as preset</button>
+                        <button type="button" role="menuitem" :class="item" @click="pick(() => { presetSource = fieldsOf(rule); })"><Bookmark />Save as preset</button>
                     </template>
                     <AlertRuleForm :form="editForm" variant="edit" v-bind="formProps" :lost-categories="rule.lost_category !== null" :presets="alertPresets" @submit="saveEdit(rule)" @cancel="closeForm(unsavedEdit, () => { editingId = null; })" @save-preset="presetSource = $event" />
                 </AlertRuleCard>
@@ -218,14 +232,14 @@ const formProps = computed(() => ({
         </template>
 
         <template v-else>
-            <div v-if="editingPreset === 'new'" class="mb-4 bg-white dark:bg-zinc-900 rounded-xl shadow-sm dark:shadow-none">
-                <h2 class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">New preset</h2>
+            <div v-if="editingPreset === 'new'" class="card mb-4">
+                <h2 tabindex="-1" class="rounded-t-xl border-b border-outline-variant px-4 py-3.5 type-section sm:px-6" @vue:mounted="focusTitle">New preset</h2>
                 <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" @submit="savePreset" @cancel="closeForm(unsavedPreset, () => { editingPreset = null; })" />
             </div>
 
             <EmptyState v-if="alertPresets.length === 0 && editingPreset !== 'new'" :icon="Bookmark" title="No presets">
                 A preset fills in part of a rule. Create one here, or from any rule.
-                <template #action><button type="button" :class="pillButton" @click="addRerunPreset"><Plus class="h-3.5 w-3.5" />Add “No reruns”</button></template>
+                <template #action><button type="button" :class="pillButton" @click="addRerunPreset"><Plus class="h-5 w-5" />Add “No reruns”</button></template>
             </EmptyState>
 
             <TransitionGroup v-else name="list" tag="div" class="space-y-3">

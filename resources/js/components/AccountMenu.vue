@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted } from 'vue';
-import { Bell, ShieldBan, Clock, Settings, Users, UserCircle, LogOut, Sun, Moon, Monitor } from 'lucide-vue-next';
+import { ShieldBan, Clock, Settings, Users, UserCircle, LogOut, Sun, Moon, Monitor } from '@/icons';
 import { useAuth } from '@/composables/useAuth';
 import { useMenu } from '@/composables/useMenu';
 import { useTheme } from '@/composables/useTheme';
 import type { PageProps } from '@/types';
+import PopupTransition from '@/components/PopupTransition.vue';
 
 const page = usePage<PageProps>();
 const { user, isAdmin } = useAuth();
@@ -25,8 +26,6 @@ const themes = [
 let offNavigate: (() => void) | undefined;
 onMounted(() => { offNavigate = router.on('navigate', () => close()); });
 onBeforeUnmount(() => offNavigate?.());
-
-const itemClass = 'flex w-full items-center gap-2.5 px-3 py-2 text-sm text-left text-gray-700 hover:bg-gray-100 focus:bg-gray-100 focus:outline-none dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus:bg-zinc-800';
 </script>
 
 <template>
@@ -38,73 +37,56 @@ const itemClass = 'flex w-full items-center gap-2.5 px-3 py-2 text-sm text-left 
             :aria-expanded="open"
             aria-controls="account-menu"
             aria-label="Account menu"
-            class="flex h-8 w-8 items-center justify-center rounded-full bg-purple-600 text-sm font-semibold text-white hover:bg-purple-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900"
+            class="icon-btn text-sm font-semibold"
             @click="toggle"
             @keydown="onButtonKey"
         >
-            {{ initial }}
+            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-on-primary">{{ initial }}</span>
         </button>
 
-        <div
-            v-if="open"
-            id="account-menu"
-            ref="panel"
-            role="menu"
-            aria-label="Account"
-            class="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
-            @keydown="onPanelKey"
-        >
-            <div class="px-3 py-2.5 border-b border-gray-100 dark:border-zinc-800">
-                <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">{{ user?.name }}</p>
-                <p class="text-xs capitalize text-gray-600 dark:text-zinc-400">{{ user?.role }}</p>
-            </div>
-
-            <div class="py-1">
-                <Link href="/alerts" role="menuitem" :class="itemClass"><Bell class="h-4 w-4" /> Alerts</Link>
-                <Link href="/blacklist" role="menuitem" :class="itemClass"><ShieldBan class="h-4 w-4" /> Blocked</Link>
-                <Link href="/history" role="menuitem" :class="itemClass"><Clock class="h-4 w-4" /> History</Link>
-            </div>
-
-            <div class="py-1 border-t border-gray-100 dark:border-zinc-800">
-                <Link href="/settings" role="menuitem" :class="itemClass"><Settings class="h-4 w-4" /> Settings</Link>
-                <Link v-if="isAdmin" href="/users" role="menuitem" :class="itemClass"><Users class="h-4 w-4" /> Users</Link>
-                <Link href="/account" role="menuitem" :class="itemClass"><UserCircle class="h-4 w-4" /> Account</Link>
-            </div>
-
-            <div class="px-3 py-2 border-t border-gray-100 dark:border-zinc-800">
-                <p id="account-menu-theme" class="mb-1.5 text-xs font-medium text-gray-600 dark:text-zinc-400">Theme</p>
-                <div role="group" aria-labelledby="account-menu-theme" class="flex gap-1 rounded-lg bg-gray-100 p-0.5 dark:bg-zinc-800">
-                    <button
-                        v-for="t in themes"
-                        :key="t.value"
-                        type="button"
-                        role="menuitemradio"
-                        :aria-checked="theme === t.value"
-                        :class="[
-                            'flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500',
-                            theme === t.value
-                                ? 'bg-white text-gray-900 shadow-sm dark:bg-zinc-700 dark:text-white'
-                                : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-zinc-200',
-                        ]"
-                        @click="setTheme(t.value)"
-                    >
-                        <component :is="t.icon" class="h-3.5 w-3.5" /> {{ t.label }}
-                    </button>
+        <PopupTransition>
+            <div
+                v-if="open"
+                id="account-menu"
+                ref="panel"
+                role="menu"
+                aria-label="Account"
+                class="absolute right-0 top-full z-50 mt-1 menu max-h-[calc(100dvh-4rem)] w-76 max-w-[calc(100vw-1rem)] divide-y divide-outline-variant overflow-y-auto"
+                @keydown="onPanelKey"
+            >
+                <div class="px-(--md-menu-item-space) py-2">
+                    <p class="truncate type-title">{{ user?.name }}</p>
+                    <p class="text-xs capitalize text-on-surface-variant">{{ user?.role }}</p>
                 </div>
-            </div>
 
-            <div class="py-1 border-t border-gray-100 dark:border-zinc-800">
-                <button type="button" role="menuitem" :class="itemClass" @click="router.post('/logout')">
-                    <LogOut class="h-4 w-4" /> Sign out
-                </button>
-            </div>
+                <div class="py-1">
+                    <Link href="/blacklist" role="menuitem" class="menu-item"><ShieldBan /> Blocked</Link>
+                    <Link href="/history" role="menuitem" class="menu-item"><Clock /> History</Link>
+                    <Link href="/settings" role="menuitem" class="menu-item"><Settings /> Settings</Link>
+                    <Link v-if="isAdmin" href="/users" role="menuitem" class="menu-item"><Users /> Users</Link>
+                    <Link href="/account" role="menuitem" class="menu-item"><UserCircle /> Account</Link>
+                </div>
 
-            <p class="px-3 py-2 border-t border-gray-100 text-xs text-gray-600 dark:border-zinc-800 dark:text-zinc-400">
-                StreamRadar
-                <a v-if="app?.version_url" :href="app.version_url" role="menuitem" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-900 dark:hover:text-zinc-200">{{ app.version }}</a>
-                <template v-else>{{ app?.version }}</template> ·
-                <a :href="app?.repository" role="menuitem" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-900 dark:hover:text-zinc-200">Repository</a>
-            </p>
-        </div>
+                <div class="px-(--md-menu-item-space) py-3">
+                    <p id="account-menu-theme" class="mb-2 text-xs font-medium text-on-surface-variant">Theme</p>
+                    <div role="group" aria-labelledby="account-menu-theme" class="segments flex *:px-2">
+                        <button v-for="t in themes" :key="t.value" type="button" role="menuitemradio" :aria-checked="theme === t.value" @click="setTheme(t.value)">
+                            <component :is="t.icon" class="h-5 w-5" /> {{ t.label }}
+                        </button>
+                    </div>
+                </div>
+
+                <div class="py-1">
+                    <button type="button" role="menuitem" class="menu-item" @click="router.post('/logout')"><LogOut /> Sign out</button>
+                </div>
+
+                <p class="px-(--md-menu-item-space) py-2 text-xs text-on-surface-variant">
+                    StreamRadar
+                    <a v-if="app?.version_url" :href="app.version_url" role="menuitem" target="_blank" rel="noopener noreferrer" class="underline hover:text-on-surface">{{ app.version }}</a>
+                    <template v-else>{{ app?.version }}</template> ·
+                    <a :href="app?.repository" role="menuitem" target="_blank" rel="noopener noreferrer" class="underline hover:text-on-surface">Repository</a>
+                </p>
+            </div>
+        </PopupTransition>
     </div>
 </template>

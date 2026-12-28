@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { Maximize2, Pause, Play, Volume2, VolumeX, X } from 'lucide-vue-next';
+import { Maximize2, Pause, Play, Volume2, VolumeX, X } from '@/icons';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import { useElementHeight } from '@/composables/useElementHeight';
 import { useMediaKeys } from '@/composables/useMediaKeys';
 import { useSavedPosition } from '@/composables/useSavedPosition';
 import { usePrefs } from '@/composables/usePrefs';
 import {
-    bottomBar, closePlayer, emitToPage, hostElement, miniHeight, playerOffline, setDock, setPlayer, usePlayerHost, type PlayerHandle,
+    closePlayer, emitToPage, floatBottom, hostElement, miniHeight, playerOffline, setDock, setPlayer, usePlayerHost, type PlayerHandle,
 } from '@/composables/usePlayerHost';
 
 /** The app's player, and the miniplayer it plays in while no page shows it. */
@@ -51,7 +51,7 @@ onBeforeUnmount(() => {
     setDock(null);
 });
 
-const buttonClass = 'grid h-10 w-10 shrink-0 place-items-center rounded-lg text-gray-700 hover:bg-gray-100 dark:text-zinc-200 dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500';
+const buttonClass = 'icon-btn text-on-surface';
 </script>
 
 <template>
@@ -60,43 +60,43 @@ const buttonClass = 'grid h-10 w-10 shrink-0 place-items-center rounded-lg text-
         ref="box"
         data-miniplayer
         aria-label="Miniplayer"
-        class="fixed right-4 z-30 w-[260px] overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-black/10 sm:w-[360px] dark:bg-zinc-900 dark:ring-white/15"
-        :style="{ bottom: `calc(1rem + ${bottomBar}px + env(safe-area-inset-bottom, 0px))` }"
+        class="fixed right-4 z-30 w-[260px] overflow-hidden rounded-panel bg-surface-container-high text-on-surface shadow-3 sm:w-[360px]"
+        :style="{ bottom: `calc(1rem + ${floatBottom})` }"
     >
         <div class="relative aspect-video bg-black">
             <div ref="dock"></div>
             <template v-if="mini && session">
-                <div v-if="wentOffline" role="status" class="absolute inset-0 flex items-center justify-center bg-black/75 px-4 text-center text-sm font-semibold text-white">{{ session.name }} went offline</div>
+                <div v-if="wentOffline" role="status" class="absolute inset-0 flex items-center justify-center bg-black/75 px-4 text-center text-sm font-semibold text-[#fff]">{{ session.name }} went offline</div>
                 <Link
                     v-else
                     :href="session.href"
                     :aria-label="backLabel"
-                    class="absolute inset-0 flex items-center justify-center gap-2 bg-black/55 text-sm font-semibold text-white opacity-0 transition-opacity hover:opacity-100 focus:outline-none focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-400"
+                    class="absolute inset-0 flex items-center justify-center gap-2 bg-black/55 text-sm font-semibold text-[#fff] opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:-outline-offset-4 focus-visible:outline-[#fff]"
                 >
-                    <Maximize2 class="h-4 w-4" aria-hidden="true" />{{ backLabel }}
+                    <Maximize2 class="h-5 w-5" aria-hidden="true" />{{ backLabel }}
                 </Link>
             </template>
         </div>
         <template v-if="mini && session">
-            <div v-if="!session.live" class="h-1 bg-gray-300 dark:bg-zinc-700" aria-hidden="true"><div class="h-full bg-purple-500" :style="{ width: `${progress}%` }"></div></div>
-            <div v-if="player?.sleepNotice && !player.failed && !wentOffline" data-sleep-notice class="flex flex-wrap items-center justify-between px-3 pt-1.5 text-sm text-gray-900 dark:text-white">
+            <div v-if="!session.live" class="h-1 bg-secondary-container" aria-hidden="true"><div class="h-full bg-primary" :style="{ width: `${progress}%` }"></div></div>
+            <div v-if="player?.sleepNotice && !player.failed && !wentOffline" data-sleep-notice class="flex flex-wrap items-center justify-between px-4 pt-1.5 text-sm">
                 <span class="py-1 tabular-nums">{{ player.sleepNotice }}</span>
-                <button v-if="player.pausesSoon" type="button" class="rounded-md px-2 py-1 font-semibold text-purple-700 hover:bg-gray-100 dark:text-purple-300 dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500" @click="player.keepPlaying()">Keep playing</button>
+                <button v-if="player.pausesSoon" type="button" class="btn btn-text" @click="player.keepPlaying()">Keep playing</button>
             </div>
-            <div class="flex items-center gap-0.5 p-1.5">
-                <button v-if="!wentOffline" type="button" :class="buttonClass" :aria-label="player?.playing ? 'Pause' : 'Play'" @click="player?.togglePlay()">
-                    <Pause v-if="player?.playing" class="h-5 w-5" />
-                    <Play v-else class="h-5 w-5" />
+            <div class="flex items-center gap-0.5 p-2">
+                <button v-if="!wentOffline" type="button" :class="buttonClass" v-tooltip="player?.playing ? 'Pause' : 'Play'" :aria-label="player?.playing ? 'Pause' : 'Play'" @click="player?.togglePlay()">
+                    <Pause v-if="player?.playing" />
+                    <Play v-else />
                 </button>
                 <div class="min-w-0 flex-1 px-1">
-                    <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">{{ session.name }}</p>
-                    <p class="truncate text-xs text-gray-600 dark:text-zinc-400" :title="session.title">{{ session.title }}</p>
+                    <p class="truncate text-sm font-semibold">{{ session.name }}</p>
+                    <p class="truncate text-xs text-on-surface-variant" :title="session.title">{{ session.title }}</p>
                 </div>
-                <button v-if="!wentOffline" type="button" :class="buttonClass" :aria-label="player?.silent ? 'Unmute' : 'Mute'" @click="player?.toggleMute()">
-                    <VolumeX v-if="player?.silent" class="h-5 w-5" />
-                    <Volume2 v-else class="h-5 w-5" />
+                <button v-if="!wentOffline" type="button" :class="buttonClass" v-tooltip="player?.silent ? 'Unmute' : 'Mute'" :aria-label="player?.silent ? 'Unmute' : 'Mute'" @click="player?.toggleMute()">
+                    <VolumeX v-if="player?.silent" />
+                    <Volume2 v-else />
                 </button>
-                <button type="button" :class="buttonClass" aria-label="Close miniplayer" @click="close"><X class="h-5 w-5" /></button>
+                <button type="button" :class="buttonClass" v-tooltip="'Close miniplayer'" aria-label="Close miniplayer" @click="close"><X /></button>
             </div>
         </template>
     </section>

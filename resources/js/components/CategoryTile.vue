@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { BellOff, Eye } from 'lucide-vue-next';
+import { BellOff, Eye } from '@/icons';
 import { categoryUrl, countLabel, sizedImage } from '@/utils';
 import type { CategoryItem } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';
@@ -35,25 +35,25 @@ const matchLine = computed(() => {
         :href="href ?? categoryUrl(category.name, category.slug)"
         class="group block"
     >
-        <div class="relative aspect-[3/4] overflow-hidden rounded-lg bg-gray-100 dark:bg-zinc-800">
+        <div class="thumb aspect-[3/4]">
             <SmartImage
                 :src="sizedImage(category.box_art_url, 285, 380)"
                 kind="category"
                 alt=""
-                :class="`w-full h-full object-cover group-hover:scale-105 transition-transform ${paused ? 'opacity-60' : ''}`"
+                :class="`h-full w-full object-cover ${paused ? 'opacity-50 grayscale' : ''}`"
             />
-            <span v-if="notificationsOff" class="absolute top-2 left-2 inline-flex items-center p-1 rounded-full bg-zinc-900 text-zinc-100" title="Notifications off">
+            <span v-if="notificationsOff" class="badge absolute top-2.5 left-2.5" title="Notifications off">
                 <BellOff class="w-3.5 h-3.5" aria-hidden="true" /><span class="sr-only">Notifications off</span>
             </span>
-            <span v-if="paused" class="absolute top-2 right-2 px-2 py-0.5 text-xs font-semibold rounded-full bg-zinc-900 text-zinc-100">Paused</span>
-            <span v-else-if="matches !== undefined" class="absolute top-2 right-2 min-w-6 text-center px-2 py-0.5 text-xs font-semibold rounded-full bg-purple-700 text-white">{{ matches }}</span>
+            <span v-if="paused" class="badge absolute top-2.5 right-2.5">Paused</span>
+            <span v-else-if="matches !== undefined" class="badge absolute top-2.5 right-2.5 bg-tertiary-container text-on-tertiary-container">{{ matches }}</span>
         </div>
-        <p class="mt-1.5 text-sm font-medium text-gray-900 dark:text-white truncate" :title="category.name">{{ category.name }}</p>
+        <p class="mt-2.5 truncate type-title group-hover:text-primary" :title="category.name">{{ category.name }}</p>
         <template v-if="matches !== undefined">
-            <p v-if="!paused" class="text-xs text-gray-600 dark:text-zinc-400">{{ matchLine }}</p>
+            <p v-if="!paused" class="text-sm text-on-surface-variant">{{ matchLine }}</p>
         </template>
-        <p v-else-if="category.viewers !== undefined" class="inline-flex items-center gap-1 text-xs text-gray-600 dark:text-zinc-400">
-            <Eye class="w-3.5 h-3.5" />{{ countLabel(category.viewers, 'viewer') }}
+        <p v-else-if="category.viewers !== undefined" class="inline-flex max-w-full items-center gap-1 text-sm text-on-surface-variant">
+            <Eye class="h-4 w-4 shrink-0" />{{ countLabel(category.viewers, 'viewer') }}
         </p>
     </Link>
 </template>

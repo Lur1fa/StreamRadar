@@ -41,4 +41,5 @@ export function useUserCard(scroller: Ref<HTMLElement | null>) {
     return { card, openCard, closeCard, onNameKeydown, isCardUser };
 }
 
-export const CARD_HIGHLIGHT = '#9147ff';
+/** The chosen color. */
+export const CARD_HIGHLIGHT = 'var(--md-primary)';

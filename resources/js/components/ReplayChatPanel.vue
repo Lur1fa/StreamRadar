@@ -11,6 +11,7 @@ import ChatHeader from '@/components/ChatHeader.vue';
 import ChatLine from '@/components/ChatLine.vue';
 import ChatPausedButton from '@/components/ChatPausedButton.vue';
 import UserCard from '@/components/UserCard.vue';
+import PopupTransition from '@/components/PopupTransition.vue';
 import { useChatLook } from '@/composables/useChatLook';
 import { useChatScroll } from '@/composables/useChatScroll';
 import { usePrefs } from '@/composables/usePrefs';
@@ -273,20 +274,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div role="region" aria-label="Chat replay" class="flex flex-col h-full bg-white dark:bg-zinc-900 overflow-hidden">
+    <div role="region" aria-label="Chat replay" class="flex flex-col h-full overflow-hidden bg-surface-container-low">
         <ChatHeader>
             <slot name="title">Chat replay</slot>
             <template #actions><slot name="actions" /></template>
         </ChatHeader>
 
-        <div v-if="unavailable" role="status" class="px-3 py-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">Chat replay unavailable</div>
+        <div v-if="unavailable" role="status" class="bg-tertiary-container px-3 roomy:px-4 py-1.5 text-xs text-on-tertiary-container">Chat replay unavailable</div>
 
         <div class="relative flex-1 min-h-0">
-            <div ref="scroller" v-bind="lookAttrs" role="log" aria-live="off" aria-label="Chat messages" data-replay-scroller class="h-full overflow-y-auto py-1" @scroll.passive="onScroll" @wheel.passive="onWheel" @keydown="onNameKeydown">
+            <div ref="scroller" v-bind="lookAttrs" role="log" aria-live="off" aria-label="Chat messages" data-replay-scroller class="h-full overflow-y-auto py-1 roomy:px-2" @scroll.passive="onScroll" @wheel.passive="onWheel" @keydown="onNameKeydown">
                 <ChatLine v-for="(m, i) in shown" :key="m.id" :message="m" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :highlight="isCardUser(m.login) ? CARD_HIGHLIGHT : highlighter(m)" :clickable="chat?.user_card" :tabbable="m.id === newestId" @open-user="openCard(m, $event)" />
             </div>
             <ChatPausedButton v-if="paused" :unread="unread" :reverse="reverse" @resume="toEdge" />
-            <UserCard v-if="card" :key="card.message.login" :message="card.message" :badges="card.badges" :messages="cardMessages" :actions="[]" replay @close="closeCard" />
+            <PopupTransition>
+                <UserCard v-if="card" :key="card.message.login" :message="card.message" :badges="card.badges" :messages="cardMessages" :actions="[]" replay @close="closeCard" />
+            </PopupTransition>
         </div>
     </div>
 </template>

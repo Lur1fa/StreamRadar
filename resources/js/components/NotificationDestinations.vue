@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
+import { ref, reactive, computed, watch, nextTick } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
-import { Bell, Plus, Send, Pencil, Trash2, X, WandSparkles, Loader2 } from 'lucide-vue-next';
+import { AlertCircle, Plus, Send, Pencil, Trash2, X, WandSparkles } from '@/icons';
 import FormDialog from '@/components/FormDialog.vue';
-import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
+import SettingsSection from '@/components/settings/SettingsSection.vue';
 import FieldError from '@/components/FieldError.vue';
+import TextField from '@/components/TextField.vue';
 import { useAuth } from '@/composables/useAuth';
 import { closeForm, confirmed } from '@/composables/useConfirm';
 import { useNow } from '@/composables/useNow';
@@ -41,6 +42,7 @@ function defaultConfig(type: DestinationType): Record<string, string> {
 type Row = { name: string; value: string; original: string | null };
 
 const showDialog = ref(false);
+const destinationForm = ref<HTMLFormElement | null>(null);
 const editing = ref<NotificationDestination | null>(null);
 const form = useForm({
     name: '',
@@ -159,7 +161,14 @@ const suggestedName = computed(() => {
 
 function submit() {
     if (!form.name.trim()) form.name = suggestedName.value;
-    const options = { preserveScroll: true, onSuccess: () => { showDialog.value = false; } };
+    const options = {
+        preserveScroll: true,
+        onSuccess: () => { showDialog.value = false; },
+        onError: async () => {
+            await nextTick();
+            destinationForm.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+        },
+    };
     if (editing.value) form.put(`/settings/destinations/${editing.value.id}`, options);
     else form.post('/settings/destinations', options);
 }
@@ -205,174 +214,135 @@ function savedSecrets(d: NotificationDestination): string {
     return names.join(', ');
 }
 
-const label = 'block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1';
-const input = 'w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-400';
-const hint = 'text-[11px] text-gray-500 dark:text-zinc-400 mt-1';
-const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors';
+const input = 'field w-full';
+const hint = 'mt-1 px-4 text-xs text-on-surface-variant';
+const undoHint = 'mt-1 px-4 text-xs text-tertiary';
+const smallButton = 'btn btn-tonal';
 </script>
 
 <template>
-    <div>
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-1">
-            <div class="flex items-center gap-2">
-                <Bell class="w-5 h-5 text-purple-500" />
-                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Notifications</h2>
-            </div>
-            <button type="button" @click="openCreate"
-                class="px-3.5 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1.5">
-                <Plus class="w-4 h-4" /> Add destination
-            </button>
-        </div>
-        <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Where your alerts go. Each alert rule picks the types it sends to; every enabled destination of that type receives it. Changes to destinations are saved right away, without Save settings.</p>
+    <SettingsSection id="notifications" label="Notifications" description="Where your alerts go. Each alert rule picks the types it sends to; every enabled destination of that type receives it. Changes to destinations are saved right away, without Save settings.">
+        <template #actions>
+            <button type="button" class="btn btn-filled" @click="openCreate"><Plus class="h-5 w-5" /> Add destination</button>
+        </template>
 
-        <div v-if="destinations.length === 0" class="py-8 text-center rounded-lg border border-dashed border-gray-200 dark:border-zinc-800">
-            <p class="text-sm text-gray-500 dark:text-zinc-400">No destinations yet.</p>
-            <p class="text-xs text-gray-500 dark:text-zinc-400 mt-1">Add ntfy, a webhook, e-mail, Telegram or Discord.</p>
+        <div v-if="destinations.length === 0" class="card px-4 py-8 text-center">
+            <p class="type-title">No destinations yet.</p>
+            <p class="mt-1 text-sm text-on-surface-variant">Add ntfy, a webhook, e-mail, Telegram or Discord.</p>
         </div>
 
-        <ul v-else class="space-y-3">
-            <li v-for="d in destinations" :key="d.id" class="rounded-lg border border-gray-200 dark:border-zinc-800 p-4">
-                <div class="flex items-start justify-between gap-3">
-                    <div class="min-w-0">
+        <ul v-else class="rows">
+            <li v-for="d in destinations" :key="d.id" class="flex min-h-(--md-row) flex-col justify-center px-4 py-3 sm:px-5">
+                <div class="flex flex-wrap items-start justify-between gap-x-3">
+                    <div class="min-w-0 flex-1 basis-40">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="font-semibold text-gray-900 dark:text-white break-all">{{ d.name }}</span>
-                            <span v-if="d.enabled" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400">Enabled</span>
-                            <span v-else class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400">Disabled</span>
-                            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-zinc-300">{{ typeLabel(d.type) }}</span>
-                            <span v-if="d.missing.length" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400">Incomplete</span>
+                            <span class="type-title break-all">{{ d.name }}</span>
+                            <span v-if="d.enabled" class="tag text-ok">Enabled</span>
+                            <span v-else class="tag">Disabled</span>
+                            <span class="tag">{{ typeLabel(d.type) }}</span>
+                            <span v-if="d.missing.length" class="tag text-tertiary">Incomplete</span>
                         </div>
-                        <p v-if="d.updated_at" class="text-xs text-gray-500 dark:text-zinc-400 mt-1.5">Updated {{ formatDate(d.updated_at) }}</p>
-                        <p v-if="savedSecrets(d)" class="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">Saved secrets: {{ savedSecrets(d) }}</p>
-                        <p v-if="d.missing.length" class="text-xs text-amber-700 dark:text-amber-400 mt-0.5">Missing: {{ d.missing.map(k => LABELS[k] ?? k).join(', ') }}</p>
-                        <p v-if="d.failure && !results[d.id]?.success" class="text-xs text-red-600 dark:text-red-400 mt-0.5 break-words">Last alert not delivered ({{ relativeTime(d.failure.at, now) }}): {{ d.failure.message }}</p>
+                        <p v-if="d.updated_at" class="text-xs text-on-surface-variant mt-1.5">Updated {{ formatDate(d.updated_at) }}</p>
+                        <p v-if="savedSecrets(d)" class="text-xs text-on-surface-variant mt-0.5">Saved secrets: {{ savedSecrets(d) }}</p>
+                        <p v-if="d.missing.length" class="text-xs text-tertiary mt-0.5">Missing: {{ d.missing.map(k => LABELS[k] ?? k).join(', ') }}</p>
+                        <p v-if="d.failure && !results[d.id]?.success" class="mt-0.5 flex items-start gap-1 text-xs text-error">
+                            <AlertCircle class="h-4 w-4 shrink-0" aria-hidden="true" /><span class="min-w-0 break-words">Last alert not delivered ({{ relativeTime(d.failure.at, now) }}): {{ d.failure.message }}</span>
+                        </p>
                     </div>
-                    <div class="flex items-center gap-0.5 shrink-0">
+                    <div class="flex items-center gap-2 shrink-0">
                         <button type="button" @click="test(d)" :disabled="testing === d.id" v-tooltip="'Send a test alert'" :aria-label="`Send a test alert to ${d.name}`"
-                            class="p-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-50 transition-colors">
-                            <Loader2 v-if="testing === d.id" class="w-4 h-4 animate-spin" />
-                            <Send v-else class="w-4 h-4" />
+                            class="icon-btn">
+                            <span v-if="testing === d.id" class="loading" aria-hidden="true"></span>
+                            <Send v-else />
                         </button>
                         <button type="button" @click="openEdit(d)" v-tooltip="'Edit'" :aria-label="`Edit ${d.name}`"
-                            class="p-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
-                            <Pencil class="w-4 h-4" />
+                            class="icon-btn">
+                            <Pencil />
                         </button>
                         <button type="button" @click="remove(d)" v-tooltip="'Delete'" :aria-label="`Delete ${d.name}`"
-                            class="p-2 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
-                            <Trash2 class="w-4 h-4" />
+                            class="icon-btn">
+                            <Trash2 />
                         </button>
                     </div>
                 </div>
-                <p v-if="results[d.id]" role="status" :class="['text-xs mt-2', results[d.id].success ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400']">{{ results[d.id].message }}</p>
+                <p v-if="results[d.id]?.success" role="status" class="mt-2 text-xs text-ok">{{ results[d.id].message }}</p>
+                <FieldError v-else :message="results[d.id]?.message" />
             </li>
         </ul>
 
         <!-- Add / edit dialog -->
-        <FormDialog :show="showDialog" :title="editing ? 'Edit destination' : 'New destination'" wide @close="requestClose">
-            <form novalidate @submit.prevent="submit">
+        <FormDialog :show="showDialog" :title="editing ? 'Edit destination' : 'New destination'" wide full @close="requestClose">
+            <template #action>
+                <button type="submit" form="destination-form" :disabled="form.processing" class="btn btn-text ml-auto sm:hidden">Save</button>
+            </template>
+            <form id="destination-form" ref="destinationForm" novalidate @submit.prevent="submit">
                 <div class="space-y-5">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="destination-name" :class="label">Name</label>
-                            <div class="flex gap-2">
-                                <input id="destination-name" aria-describedby="destination-name-error" v-model="form.name" type="text" maxlength="100" :placeholder="suggestedName" :aria-invalid="!!err('name')" :class="input" />
-                                <button type="button" @click="form.name = suggestedName" v-tooltip="'Suggest a name'" aria-label="Suggest a name"
-                                    class="px-2.5 rounded-lg bg-gray-50 dark:bg-zinc-800 text-purple-600 dark:text-purple-400 hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors">
-                                    <WandSparkles class="w-4 h-4" />
-                                </button>
-                            </div>
-                            <FieldError id="destination-name-error" :message="err('name')" />
+                        <div class="flex gap-2">
+                            <TextField id="destination-name" label="Name" v-model="form.name" class="flex-1" maxlength="100" :placeholder="suggestedName" :error="err('name')" />
+                            <button type="button" @click="form.name = suggestedName" v-tooltip="'Suggest a name'" aria-label="Suggest a name" class="icon-btn self-start mt-2">
+                                <WandSparkles />
+                            </button>
                         </div>
-                        <div>
-                            <label for="destination-type" :class="label">Type</label>
-                            <select id="destination-type" aria-describedby="destination-type-error" :value="form.type" @change="changeType(($event.target as HTMLSelectElement).value as DestinationType)" :class="input">
-                                <option v-for="t in types" :key="t.value" :value="t.value">{{ t.label }}</option>
-                            </select>
-                            <FieldError id="destination-type-error" :message="err('type')" />
-                        </div>
+                        <TextField as="select" id="destination-type" label="Type" :model-value="form.type" @update:model-value="changeType($event as DestinationType)" :error="err('type')">
+                            <option v-for="t in types" :key="t.value" :value="t.value">{{ t.label }}</option>
+                        </TextField>
                     </div>
 
                     <label class="inline-flex items-center gap-3 cursor-pointer select-none">
-                        <ToggleSwitch v-model="form.enabled" />
-                        <span class="text-sm font-medium text-gray-700 dark:text-zinc-300">Enabled</span>
+                        <input v-model="form.enabled" type="checkbox" class="check" />
+                        <span class="text-sm font-medium text-on-surface">Enabled</span>
                     </label>
 
-                    <div class="rounded-xl border border-gray-200 dark:border-zinc-800 p-4 space-y-4">
+                    <div class="space-y-4 rounded-2xl border border-outline-variant p-4">
                         <!-- ntfy -->
                         <template v-if="form.type === 'ntfy'">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <TextField id="destination-server-url" label="Server URL" v-model="form.config.server_url" type="url" autocomplete="off" placeholder="https://ntfy.sh" :error="err('config.server_url')" />
+                                <TextField id="destination-topic" label="Topic" v-model="form.config.topic" autocomplete="off" placeholder="streamradar" :error="err('config.topic')" />
                                 <div>
-                                    <label for="destination-server-url" :class="label">Server URL</label>
-                                    <input id="destination-server-url" aria-describedby="destination-server-url-error" v-model="form.config.server_url" type="url" autocomplete="off" placeholder="https://ntfy.sh" :aria-invalid="!!err('config.server_url')" :class="input" />
-                                    <FieldError id="destination-server-url-error" :message="err('config.server_url')" />
+                                    <TextField id="destination-access-token" label="Access token" v-model="form.secrets.access_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('access_token', 'tk_…')" :show-placeholder="stored('access_token')" :error="err('secrets.access_token')" />
+                                    <p v-if="stored('access_token')" :class="hint"><button type="button" @click="removeSecret('access_token')" class="text-error underline">Remove token</button></p>
+                                    <p v-else-if="removable('access_token')" :class="undoHint">Removed on save · <button type="button" @click="undoRemove('access_token')" class="underline">undo</button></p>
                                 </div>
+                                <TextField id="destination-username" label="Username" v-model="form.config.username" autocomplete="off" :error="err('config.username')" />
                                 <div>
-                                    <label for="destination-topic" :class="label">Topic</label>
-                                    <input id="destination-topic" aria-describedby="destination-topic-error" v-model="form.config.topic" type="text" autocomplete="off" placeholder="streamradar" :aria-invalid="!!err('config.topic')" :class="input" />
-                                    <FieldError id="destination-topic-error" :message="err('config.topic')" />
+                                    <TextField id="destination-password" label="Password" v-model="form.secrets.password" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('password')" :show-placeholder="stored('password')" :error="err('secrets.password')" />
+                                    <p v-if="stored('password')" :class="hint"><button type="button" @click="removeNtfyLogin" class="text-error underline">Remove username and password</button></p>
+                                    <p v-else-if="removable('password')" :class="undoHint">Removed on save · <button type="button" @click="undoRemoveNtfyLogin" class="underline">undo</button></p>
                                 </div>
-                                <div>
-                                    <label for="destination-access-token" :class="label">Access token</label>
-                                    <input id="destination-access-token" aria-describedby="destination-access-token-error" v-model="form.secrets.access_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('access_token', 'tk_…')" :aria-invalid="!!err('secrets.access_token')" :class="input" />
-                                    <FieldError id="destination-access-token-error" :message="err('secrets.access_token')" />
-                                    <p v-if="stored('access_token')" :class="hint"><button type="button" @click="removeSecret('access_token')" class="text-red-600 dark:text-red-400 hover:underline">Remove token</button></p>
-                                    <p v-else-if="removable('access_token')" class="text-[11px] text-amber-700 dark:text-amber-400 mt-1">Removed on save · <button type="button" @click="undoRemove('access_token')" class="hover:underline">undo</button></p>
-                                </div>
-                                <div>
-                                    <label for="destination-username" :class="label">Username</label>
-                                    <input id="destination-username" aria-describedby="destination-username-error" v-model="form.config.username" type="text" autocomplete="off" :aria-invalid="!!err('config.username')" :class="input" />
-                                    <FieldError id="destination-username-error" :message="err('config.username')" />
-                                </div>
-                                <div>
-                                    <label for="destination-password" :class="label">Password</label>
-                                    <input id="destination-password" aria-describedby="destination-password-error" v-model="form.secrets.password" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('password')" :aria-invalid="!!err('secrets.password')" :class="input" />
-                                    <FieldError id="destination-password-error" :message="err('secrets.password')" />
-                                    <p v-if="stored('password')" :class="hint"><button type="button" @click="removeNtfyLogin" class="text-red-600 dark:text-red-400 hover:underline">Remove username and password</button></p>
-                                    <p v-else-if="removable('password')" class="text-[11px] text-amber-700 dark:text-amber-400 mt-1">Removed on save · <button type="button" @click="undoRemoveNtfyLogin" class="hover:underline">undo</button></p>
-                                </div>
-                                <div>
-                                    <label for="destination-title-prefix" :class="label">Title prefix</label>
-                                    <input id="destination-title-prefix" aria-describedby="destination-title-prefix-error" v-model="form.config.title_prefix" type="text" maxlength="64" placeholder="StreamRadar" :aria-invalid="!!err('config.title_prefix')" :class="input" />
-                                    <FieldError id="destination-title-prefix-error" :message="err('config.title_prefix')" />
-                                </div>
+                                <TextField id="destination-title-prefix" label="Title prefix" v-model="form.config.title_prefix" maxlength="64" placeholder="StreamRadar" :error="err('config.title_prefix')" />
                             </div>
-                            <p class="text-xs text-gray-500 dark:text-zinc-400">For a protected topic, use an access token (sent as an <code>Authorization: Bearer</code> header) or a username and password. The token wins if both are set.</p>
+                            <p class="text-xs text-on-surface-variant">For a protected topic, use an access token (sent as an <code>Authorization: Bearer</code> header) or a username and password. The token wins if both are set.</p>
                         </template>
 
                         <!-- Webhook -->
                         <template v-else-if="form.type === 'webhook'">
                             <div class="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-4">
-                                <div>
-                                    <label for="destination-method" :class="label">Method</label>
-                                    <select id="destination-method" aria-describedby="destination-method-error" v-model="form.config.method" :class="input">
-                                        <option value="POST">POST</option>
-                                        <option value="PUT">PUT</option>
-                                        <option value="PATCH">PATCH</option>
-                                    </select>
-                                    <FieldError id="destination-method-error" :message="err('config.method')" />
-                                </div>
-                                <div>
-                                    <label for="destination-webhook-url" :class="label">URL</label>
-                                    <input id="destination-webhook-url" aria-describedby="destination-webhook-url-error" v-model="form.secrets.url" type="url" autocomplete="off" :placeholder="secretPlaceholder('url', 'https://example.com/hook')" :aria-invalid="!!err('secrets.url')" :class="input" />
-                                    <FieldError id="destination-webhook-url-error" :message="err('secrets.url')" />
-                                </div>
+                                <TextField as="select" id="destination-method" label="Method" v-model="form.config.method" :error="err('config.method')">
+                                    <option value="POST">POST</option>
+                                    <option value="PUT">PUT</option>
+                                    <option value="PATCH">PATCH</option>
+                                </TextField>
+                                <TextField id="destination-webhook-url" label="URL" v-model="form.secrets.url" type="url" autocomplete="off" :placeholder="secretPlaceholder('url', 'https://example.com/hook')" :show-placeholder="stored('url')" :error="err('secrets.url')" />
                             </div>
 
                             <div v-for="list in (['query', 'headers'] as const)" :key="list">
-                                <div class="flex items-center justify-between mb-1.5">
-                                    <span class="text-xs font-medium text-gray-600 dark:text-zinc-400">{{ list === 'query' ? 'Query parameters' : 'Headers' }}</span>
+                                <div class="mb-1.5 flex flex-wrap items-center justify-between gap-x-2">
+                                    <span class="text-sm font-medium text-on-surface-variant">{{ list === 'query' ? 'Query parameters' : 'Headers' }}</span>
                                     <button type="button" @click="form.rows[list].push({ name: '', value: '', original: null })" :disabled="form.rows[list].length >= 20" :class="smallButton">
                                         {{ list === 'query' ? 'Add query' : 'Add header' }}
                                     </button>
                                 </div>
-                                <p v-if="form.rows[list].length === 0" class="text-xs text-gray-500 dark:text-zinc-400">{{ list === 'query' ? 'No query parameters.' : 'No headers.' }}</p>
+                                <p v-if="form.rows[list].length === 0" class="text-xs text-on-surface-variant">{{ list === 'query' ? 'No query parameters.' : 'No headers.' }}</p>
                                 <div v-for="(row, i) in form.rows[list]" :key="i" class="mb-2">
                                     <div class="flex gap-2">
                                         <input v-model="row.name" type="text" autocomplete="off" :placeholder="list === 'query' ? 'Name' : 'Header'" :aria-label="list === 'query' ? 'Parameter name' : 'Header name'"
                                             :aria-invalid="!!err(`config.${list}.${i}`)" :aria-describedby="`destination-${list}-${i}-name-error`" :class="[input, 'sm:w-2/5']" />
                                         <input v-model="row.value" type="password" autocomplete="new-password" :placeholder="rowPlaceholder(row)" :aria-label="list === 'query' ? 'Parameter value' : 'Header value'"
                                             :aria-invalid="!!err(`secrets.${list}.${i}`)" :aria-describedby="`destination-${list}-${i}-value-error`" :class="input" />
-                                        <button type="button" @click="form.rows[list].splice(i, 1)" :aria-label="`Remove ${row.name || (list === 'query' ? 'parameter' : 'header')}`" class="px-2 rounded-lg text-gray-500 dark:text-zinc-400 hover:text-red-500 hover:bg-gray-50 dark:hover:bg-zinc-800">
-                                            <X class="w-4 h-4" />
+                                        <button type="button" @click="form.rows[list].splice(i, 1)" v-tooltip="'Remove'" :aria-label="`Remove ${row.name || (list === 'query' ? 'parameter' : 'header')}`" class="icon-btn">
+                                            <X />
                                         </button>
                                     </div>
                                     <FieldError :id="`destination-${list}-${i}-name-error`" :message="err(`config.${list}.${i}`)" />
@@ -382,98 +352,64 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label for="destination-auth" :class="label">Authentication</label>
-                                    <select id="destination-auth" v-model="form.config.auth" :class="input">
-                                        <option value="none">None</option>
-                                        <option value="basic">Basic (username and password)</option>
-                                        <option value="bearer">Bearer token</option>
-                                    </select>
-                                </div>
+                                <TextField as="select" id="destination-auth" label="Authentication" v-model="form.config.auth">
+                                    <option value="none">None</option>
+                                    <option value="basic">Basic (username and password)</option>
+                                    <option value="bearer">Bearer token</option>
+                                </TextField>
                             </div>
                             <div v-if="form.config.auth === 'basic'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label for="destination-auth-username" :class="label">Username</label>
-                                    <input id="destination-auth-username" aria-describedby="destination-auth-username-error" v-model="form.config.auth_username" type="text" autocomplete="off" :aria-invalid="!!err('config.auth_username')" :class="input" />
-                                    <FieldError id="destination-auth-username-error" :message="err('config.auth_username')" />
-                                </div>
-                                <div>
-                                    <label for="destination-auth-password" :class="label">Password</label>
-                                    <input id="destination-auth-password" aria-describedby="destination-auth-password-error" v-model="form.secrets.auth_password" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('auth_password')" :aria-invalid="!!err('secrets.auth_password')" :class="input" />
-                                    <FieldError id="destination-auth-password-error" :message="err('secrets.auth_password')" />
-                                </div>
+                                <TextField id="destination-auth-username" label="Username" v-model="form.config.auth_username" autocomplete="off" :error="err('config.auth_username')" />
+                                <TextField id="destination-auth-password" label="Password" v-model="form.secrets.auth_password" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('auth_password')" :show-placeholder="stored('auth_password')" :error="err('secrets.auth_password')" />
                             </div>
                             <div v-else-if="form.config.auth === 'bearer'">
-                                <label for="destination-auth-token" :class="label">Token</label>
-                                <input id="destination-auth-token" aria-describedby="destination-auth-token-error" v-model="form.secrets.auth_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('auth_token')" :aria-invalid="!!err('secrets.auth_token')" :class="input" />
-                                <FieldError id="destination-auth-token-error" :message="err('secrets.auth_token')" />
+                                <TextField id="destination-auth-token" label="Token" v-model="form.secrets.auth_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('auth_token')" :show-placeholder="stored('auth_token')" :error="err('secrets.auth_token')" />
                             </div>
-                            <p class="text-xs text-gray-500 dark:text-zinc-400">Each batch of alerts is sent as JSON: <code>{"event": "stream.alerts.batch", "count": …, "alerts": [...]}</code>.</p>
+                            <p class="text-xs text-on-surface-variant">Each batch of alerts is sent as JSON: <code>{"event": "stream.alerts.batch", "count": …, "alerts": [...]}</code>.</p>
                         </template>
 
                         <!-- Email -->
                         <template v-else-if="form.type === 'email'">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label for="destination-to" :class="label">To address(es)</label>
-                                    <input id="destination-to" aria-describedby="destination-to-error" v-model="form.config.to" type="text" autocomplete="off" placeholder="you@example.com" :aria-invalid="!!err('config.to')" :class="input" />
-                                    <FieldError id="destination-to-error" v-if="err('config.to')" :message="err('config.to')" />
-                                    <p v-else :class="hint">Separate several addresses with commas.</p>
-                                </div>
-                                <div>
-                                    <label for="destination-subject-prefix" :class="label">Subject prefix</label>
-                                    <input id="destination-subject-prefix" aria-describedby="destination-subject-prefix-error" v-model="form.config.subject_prefix" type="text" maxlength="64" placeholder="[StreamRadar]" :aria-invalid="!!err('config.subject_prefix')" :class="input" />
-                                    <FieldError id="destination-subject-prefix-error" :message="err('config.subject_prefix')" />
-                                </div>
+                                <TextField id="destination-to" label="To address(es)" v-model="form.config.to" autocomplete="off" placeholder="you@example.com" :error="err('config.to')" hint="Separate several addresses with commas." />
+                                <TextField id="destination-subject-prefix" label="Subject prefix" v-model="form.config.subject_prefix" maxlength="64" placeholder="[StreamRadar]" :error="err('config.subject_prefix')" />
                             </div>
-                            <p v-if="!emailAvailable" class="text-xs text-amber-700 dark:text-amber-400">
+                            <p v-if="!emailAvailable" class="text-xs text-tertiary">
                                 {{ isAdmin ? 'No mail server is set up yet. Set it up under Admin settings → Mail server.' : 'E-mail delivery is not set up on this server yet. Ask an administrator.' }}
                             </p>
-                            <p v-else class="text-xs text-gray-500 dark:text-zinc-400">Sent through the mail server {{ isAdmin ? 'under Admin settings → Mail server' : 'an administrator set up' }}.</p>
+                            <p v-else class="text-xs text-on-surface-variant">Sent through the mail server {{ isAdmin ? 'under Admin settings → Mail server' : 'an administrator set up' }}.</p>
                         </template>
 
                         <!-- Telegram -->
                         <template v-else-if="form.type === 'telegram'">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label for="destination-bot-token" :class="label">Bot token</label>
-                                    <input id="destination-bot-token" aria-describedby="destination-bot-token-error" v-model="form.secrets.bot_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('bot_token', 'From @BotFather')" :aria-invalid="!!err('secrets.bot_token')" :class="input" />
-                                    <FieldError id="destination-bot-token-error" :message="err('secrets.bot_token')" />
-                                </div>
-                                <div>
-                                    <label for="destination-chat-id" :class="label">Chat ID</label>
-                                    <input id="destination-chat-id" aria-describedby="destination-chat-id-error" v-model="form.config.chat_id" type="text" inputmode="numeric" autocomplete="off" placeholder="123456789" :aria-invalid="!!err('config.chat_id')" :class="input" />
-                                    <FieldError id="destination-chat-id-error" :message="err('config.chat_id')" />
-                                </div>
+                                <TextField id="destination-bot-token" label="Bot token" v-model="form.secrets.bot_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('bot_token', 'From @BotFather')" :show-placeholder="stored('bot_token')" :error="err('secrets.bot_token')" />
+                                <TextField id="destination-chat-id" label="Chat ID" v-model="form.config.chat_id" inputmode="numeric" autocomplete="off" placeholder="123456789" :error="err('config.chat_id')" />
                             </div>
-                            <p class="text-xs text-gray-500 dark:text-zinc-400">Create a bot via <strong>@BotFather</strong>, send /start to it, then enter your numeric chat ID.</p>
+                            <p class="text-xs text-on-surface-variant">Create a bot via <strong>@BotFather</strong>, send /start to it, then enter your numeric chat ID.</p>
                         </template>
 
                         <!-- Discord -->
                         <template v-else>
-                            <div>
-                                <label for="destination-discord-url" :class="label">Webhook URL</label>
-                                <input id="destination-discord-url" aria-describedby="destination-discord-url-error" v-model="form.secrets.webhook_url" type="url" autocomplete="off" :placeholder="secretPlaceholder('webhook_url', 'https://discord.com/api/webhooks/…')" :aria-invalid="!!err('secrets.webhook_url')" :class="input" />
-                                <FieldError id="destination-discord-url-error" :message="err('secrets.webhook_url')" />
-                            </div>
-                            <p class="text-xs text-gray-500 dark:text-zinc-400">In Discord: Server Settings &rarr; Integrations &rarr; Webhooks &rarr; New Webhook, then copy its URL.</p>
+                            <TextField id="destination-discord-url" label="Webhook URL" v-model="form.secrets.webhook_url" type="url" autocomplete="off" :placeholder="secretPlaceholder('webhook_url', 'https://discord.com/api/webhooks/…')" :show-placeholder="stored('webhook_url')" :error="err('secrets.webhook_url')" />
+                            <p class="text-xs text-on-surface-variant">In Discord: Server Settings &rarr; Integrations &rarr; Webhooks &rarr; New Webhook, then copy its URL.</p>
                         </template>
                     </div>
 
                     <FieldError v-for="message in otherErrors" :key="message" :message="message" />
                 </div>
 
-                <div class="mt-5 flex justify-end gap-2">
+                <div class="mt-5 flex justify-end gap-2 max-sm:hidden">
                     <button type="button" @click="requestClose"
-                        class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
+                        class="btn btn-text">Cancel</button>
                     <button type="submit" :disabled="form.processing"
-                        class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center gap-1.5">
-                        <Loader2 v-if="form.processing" class="w-4 h-4 animate-spin" />
+                        class="btn btn-text">
+                        <span v-if="form.processing" class="loading h-5 w-5" aria-hidden="true"></span>
                         Save destination
                     </button>
                 </div>
             </form>
         </FormDialog>
 
-    </div>
+    </SettingsSection>
 </template>

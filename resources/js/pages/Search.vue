@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { Eye, ArrowRight } from 'lucide-vue-next';
+import { Eye, ArrowRight } from '@/icons';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import CategoryTile from '@/components/CategoryTile.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import LoadMore from '@/components/LoadMore.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import { useDensity } from '@/composables/useDensity';
 import { usePagedList } from '@/composables/usePagedList';
 import { countLabel, channelUrl } from '@/utils';
@@ -72,7 +73,7 @@ function retry() {
 
 <template>
     <Head :title="q ? `Search: ${q}` : 'Search'" />
-    <h1 class="sr-only">{{ q ? `Search results for “${q}”` : 'Search' }}</h1>
+    <PageHeader :title="q ? `Search results for “${q}”` : 'Search'" class="mb-6" />
 
     <div class="space-y-8">
         <EmptyState v-if="!q">
@@ -83,14 +84,14 @@ function retry() {
             <Link
                 v-if="exactChannel"
                 :href="channelUrl(exactChannel.login)"
-                class="flex items-center justify-between gap-2 p-3 rounded-lg bg-purple-50 dark:bg-purple-500/10 text-sm font-medium text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-500/20 transition-colors"
+                class="flex items-center justify-between gap-2 state-layer rounded-card bg-secondary-container p-4 text-sm font-semibold text-on-secondary-container"
             >
                 <span class="truncate">Go to channel {{ exactChannel.display_name }}</span>
-                <ArrowRight class="w-4 h-4 shrink-0" />
+                <ArrowRight class="h-5 w-5 shrink-0" />
             </Link>
 
             <section class="space-y-3" aria-labelledby="search-streams">
-                <h2 id="search-streams" class="text-base font-semibold text-gray-900 dark:text-white">Live streams</h2>
+                <h2 id="search-streams" class="type-section">Live streams</h2>
                 <UnavailableNotice v-if="streams.unavailable" @retry="retry" />
                 <template v-else>
                     <StreamFilterBar
@@ -102,11 +103,11 @@ function retry() {
                         v-model:density="density"
                         @change="applyStreamFilters"
                     />
-                    <p v-if="!streamList.items.value.length" class="text-sm text-gray-500 dark:text-zinc-400">No live streams found.</p>
-                    <div v-else-if="density === 'compact'" class="rounded-xl overflow-hidden bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none divide-y divide-gray-100/60 dark:divide-zinc-800/60">
+                    <p v-if="!streamList.items.value.length" class="text-sm text-on-surface-variant">No live streams found.</p>
+                    <div v-else-if="density === 'compact'" class="rows">
                         <StreamCard v-for="stream in streamList.items.value" :key="stream.id" :stream="stream" compact :is-tracked-channel="trackedLogins?.includes(stream.login)" />
                     </div>
-                    <div v-else class="grid grid-cards gap-4">
+                    <div v-else class="grid grid-cards gap-x-4 gap-y-6">
                         <StreamCard v-for="stream in streamList.items.value" :key="stream.id" :stream="stream" :is-tracked-channel="trackedLogins?.includes(stream.login)" />
                     </div>
                 </template>
@@ -114,21 +115,21 @@ function retry() {
             </section>
 
             <section class="space-y-3" aria-labelledby="search-channels">
-                <h2 id="search-channels" class="text-base font-semibold text-gray-900 dark:text-white">Channels</h2>
+                <h2 id="search-channels" class="type-section">Channels</h2>
                 <UnavailableNotice v-if="channels.unavailable" @retry="retry" />
-                <p v-else-if="!channelList.items.value.length" class="text-sm text-gray-500 dark:text-zinc-400">No channels found.</p>
+                <p v-else-if="!channelList.items.value.length" class="text-sm text-on-surface-variant">No channels found.</p>
                 <ul v-else class="grid grid-cards gap-2">
                     <li v-for="channel in channelList.items.value" :key="channel.id">
-                        <Link :href="channelUrl(channel.login)" class="flex items-center gap-3 p-2 rounded-lg bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
+                        <Link :href="channelUrl(channel.login)" class="card flex items-center gap-3 p-3 transition-colors hover:bg-surface-container">
                             <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" class="w-10 h-10 rounded-full object-cover shrink-0" />
                             <span class="min-w-0 flex-1">
-                                <span class="block text-sm font-medium text-gray-900 dark:text-white truncate">{{ channel.display_name }}</span>
-                                <span v-if="channel.live" class="flex items-center gap-1 text-xs text-gray-500 dark:text-zinc-400">
-                                    <span class="px-1 rounded bg-red-600 text-white text-[10px] font-semibold leading-4">LIVE</span>
-                                    <Eye class="w-3.5 h-3.5" />{{ countLabel(channel.viewers ?? 0, 'viewer') }}
+                                <span class="block truncate text-sm font-semibold">{{ channel.display_name }}</span>
+                                <span v-if="channel.live" class="flex items-center gap-1.5 text-sm text-on-surface-variant">
+                                    <span class="badge bg-live text-on-live">Live</span>
+                                    <Eye class="h-4 w-4" />{{ countLabel(channel.viewers ?? 0, 'viewer') }}
                                     <span v-if="channel.category" class="truncate">· {{ channel.category }}</span>
                                 </span>
-                                <span v-else class="block text-xs text-gray-500 dark:text-zinc-400">Offline</span>
+                                <span v-else class="block text-sm text-on-surface-variant">Offline</span>
                             </span>
                         </Link>
                     </li>
@@ -137,10 +138,10 @@ function retry() {
             </section>
 
             <section class="space-y-3" aria-labelledby="search-categories">
-                <h2 id="search-categories" class="text-base font-semibold text-gray-900 dark:text-white">Categories</h2>
+                <h2 id="search-categories" class="type-section">Categories</h2>
                 <UnavailableNotice v-if="categories.unavailable" @retry="retry" />
-                <p v-else-if="!categoryList.items.value.length" class="text-sm text-gray-500 dark:text-zinc-400">No categories found.</p>
-                <div v-else class="grid grid-cols-3 sm:grid-tiles gap-4">
+                <p v-else-if="!categoryList.items.value.length" class="text-sm text-on-surface-variant">No categories found.</p>
+                <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(max(4rem,25%),1fr))] sm:grid-tiles gap-4">
                     <CategoryTile v-for="category in categoryList.items.value" :key="category.id" :category="category" />
                 </div>
                 <LoadMore v-if="!categories.unavailable" :loading="categoryList.loading.value" :failed="categoryList.failed.value" :done="categoryList.done.value" @more="categoryList.loadMore" />

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const TOP_BAR = 56;
+const TOP_BAR = 64;
 
 async function box(page: Page, part: 'player' | 'chat' | 'info') {
     const found = await page.getByTestId(part).boundingBox();
@@ -25,7 +25,7 @@ for (const [device, width, height] of [
         const player = await box(page, 'player');
         const chat = await box(page, 'chat');
         expect(chat.x).toBeGreaterThanOrEqual(player.x + player.width);
-        expect(chat.x + chat.width).toBeCloseTo(width, 0);
+        expect(chat.x + chat.width).toBeCloseTo(width >= 840 && height >= 500 ? width - 8 : width, 0);
         expect(chat.y).toBe(player.y);
         expect(player.y + player.height).toBeLessThanOrEqual(height);
     });
@@ -44,12 +44,39 @@ for (const [device, width, height] of [
     });
 }
 
-for (const [width, height, chat] of [[640, 360, 240], [1024, 1366, 340], [1366, 620, 340]] as const) {
+for (const [width, height, chat] of [[640, 360, 240], [1024, 1366, 316], [1366, 620, 316], [1366, 480, 340]] as const) {
     test(`the chat is ${chat} px wide in a ${width}x${height} window`, async ({ page }) => {
         await open(page, width, height);
 
         expect((await page.locator('[data-chat-slot]').boundingBox())!.width).toBe(chat);
         if (height >= 500) expect((await box(page, 'info')).y, 'the info starts inside the window').toBeLessThan(height);
+    });
+}
+
+for (const [width, height] of [[1280, 800], [1920, 1080]] as const) {
+    test(`a ${width}x${height} window has gaps around player and chat, which take nothing from the player`, async ({ page }) => {
+        await open(page, width, height);
+
+        const player = await box(page, 'player');
+        const chat = (await page.locator('[data-chat-slot]').boundingBox())!;
+        expect(player).toMatchObject({ x: 8, y: TOP_BAR, width: width - 340 });
+        expect(chat).toMatchObject({ x: width - 324, y: TOP_BAR, width: 316 });
+        const { y, height: tall } = await box(page, 'chat');
+        expect(y + tall).toBe(height - 8);
+        // In line with the logo, also without the chat.
+        expect((await box(page, 'info')).x).toBe(24);
+
+        // With a larger font in the browser too.
+        await page.evaluate(() => { document.documentElement.style.fontSize = '20px'; });
+        expect(await box(page, 'player')).toMatchObject({ x: 8, width: width - 340 });
+        await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+
+        await page.getByRole('button', { name: 'Collapse chat' }).click();
+        expect((await page.getByRole('region', { name: 'Player' }).boundingBox())).toMatchObject({ x: 0, width });
+        expect((await box(page, 'info')).x).toBe(24);
+        await page.getByRole('button', { name: 'Show chat' }).click();
+        await page.getByRole('button', { name: 'Theatre' }).click();
+        expect((await page.locator('[data-chat-slot]').boundingBox())!.width).toBe(340);
     });
 }
 

@@ -110,9 +110,9 @@ try {
     if (mini) {
         // Sets the option in Settings and gives what it was.
         const setMini = async (on) => {
-            await page.goto(new URL('/settings', origin).href);
+            await page.goto(new URL('/settings#section-player', origin).href);
             const toggle = page.locator('#player-miniplayer');
-            const was = (await toggle.getAttribute('aria-checked')) === 'true';
+            const was = await toggle.isChecked();
             if (was !== on) {
                 await toggle.click();
                 await page.click('text="Save settings"');
@@ -134,6 +134,7 @@ try {
                 return { same: video !== null && video === window.smoke?.video, time: video?.currentTime ?? 0, pauses: window.smoke?.pauses };
             }, place);
 
+            await page.click('button[aria-label="Menu"]');
             await page.click('nav[aria-label="Main"] a[href="/following"]');
             await page.waitForURL((u) => u.pathname === '/following', { timeout: 30000 });
             const from = await look('[data-miniplayer]');

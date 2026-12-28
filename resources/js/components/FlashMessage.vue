@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
-import { CheckCircle, AlertCircle, X } from 'lucide-vue-next';
-import { bottomBar, miniHeight } from '@/composables/usePlayerHost';
+import { CheckCircle, AlertCircle, X } from '@/icons';
+import { floatBottom, miniHeight } from '@/composables/usePlayerHost';
 import type { Flash } from '@/types';
 
 const props = defineProps<{ flash: Flash }>();
@@ -24,8 +24,8 @@ let timeout: ReturnType<typeof setTimeout>;
 function show() {
     visible.value = true;
     clearTimeout(timeout);
-    // An error stays until it is closed.
-    if (type.value === 'success') timeout = setTimeout(() => { visible.value = false; }, undo.value ? 10_000 : 5000);
+    // An error and a message with a button stay until they are closed or another one comes.
+    if (type.value === 'success' && !undo.value) timeout = setTimeout(() => { visible.value = false; }, 5000);
 }
 
 const page = usePage();
@@ -42,29 +42,31 @@ watch(() => props.flash, present, { immediate: true, deep: true });
 
 <template>
     <Transition
-        enter-active-class="transition ease-out duration-300"
+        enter-active-class="motion-enter-small"
         enter-from-class="translate-y-2 opacity-0"
         enter-to-class="translate-y-0 opacity-100"
-        leave-active-class="transition ease-in duration-200"
+        leave-active-class="motion-leave"
         leave-from-class="translate-y-0 opacity-100"
         leave-to-class="translate-y-2 opacity-0"
     >
-        <!-- Above the save bar and the miniplayer. -->
-        <div v-if="visible" :role="type === 'success' ? 'status' : 'alert'" class="fixed right-6 z-50 max-w-sm" :style="{ bottom: `${bottomBar + (miniHeight ? miniHeight + 32 : 24)}px` }">
-            <div
-                :class="[
-                    'rounded-xl px-4 py-3 shadow-lg text-sm font-medium flex items-center gap-2',
-                    type === 'success'
-                        ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                        : 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300'
-                ]"
-            >
-                <CheckCircle v-if="type === 'success'" class="w-5 h-5 shrink-0" />
-                <AlertCircle v-else class="w-5 h-5 shrink-0" />
-                <span>{{ message }}</span>
-                <button v-if="undo" type="button" class="shrink-0 px-1 font-semibold underline underline-offset-2 hover:no-underline" @click="runUndo">Undo</button>
-                <button type="button" aria-label="Close message" @click="visible = false" class="ml-auto p-0.5 hover:opacity-70">
-                    <X class="w-4 h-4" />
+        <!-- Above the bars, the miniplayer and a floating button, in low windows beside the miniplayer. At the top where that has no room, or a sheet or the player's buttons take the lower part. The miniplayer is 260 px wide, from sm on 360 px. -->
+        <div
+            v-if="visible"
+            :role="type === 'success' ? 'status' : 'alert'"
+            :class="[
+                'fixed inset-x-6 mx-auto w-fit max-w-2xl bottom-[calc(var(--above)+var(--floor)+var(--fab,0rem))] z-50 max-sm:[html:has([data-fab])_&]:[--fab:4rem] [html:has([data-sheet])_&]:top-2 [html:has([data-sheet])_&]:bottom-auto',
+                miniHeight > 0 ? 'short:max-[35rem]:top-2 short:max-[35rem]:bottom-auto short:min-[35rem]:right-[292px] short:min-[35rem]:bottom-[calc(1rem+var(--floor))] short:sm:right-[392px]' : 'short:[html:has([data-player-container])_&]:top-2 short:[html:has([data-player-container])_&]:bottom-auto',
+            ]"
+            :style="{ '--above': `${miniHeight ? miniHeight + 32 : 24}px`, '--floor': floatBottom }"
+        >
+            <!-- An error looks like one: it stays, and what was asked for didn't happen. -->
+            <div :class="['flex min-h-12 items-center gap-2 rounded-sm py-1 pr-1 pl-4 text-sm font-medium shadow-3', type === 'success' ? 'bg-inverse-surface text-inverse-on-surface' : 'bg-error-container text-on-error-container']">
+                <CheckCircle v-if="type === 'success'" class="h-5 w-5 shrink-0" />
+                <AlertCircle v-else class="h-5 w-5 shrink-0" />
+                <span class="py-2">{{ message }}</span>
+                <button v-if="undo" type="button" class="btn px-3 text-inverse-primary after:hidden focus-visible:outline-current" @click="runUndo">Undo</button>
+                <button type="button" v-tooltip="'Close message'" aria-label="Close message" class="icon-btn ml-auto text-current focus-visible:-outline-offset-3 focus-visible:outline-current" @click="visible = false">
+                    <X />
                 </button>
             </div>
         </div>

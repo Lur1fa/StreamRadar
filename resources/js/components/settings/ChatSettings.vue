@@ -1,20 +1,23 @@
 <script setup lang="ts">
-import { MessageSquare } from 'lucide-vue-next';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import SettingRow from '@/components/settings/SettingRow.vue';
-import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
+import SettingsGroup from '@/components/settings/SettingsGroup.vue';
+import SettingsSection from '@/components/settings/SettingsSection.vue';
 import ColorField from '@/components/settings/ColorField.vue';
+import TextField from '@/components/TextField.vue';
 import RuleList from '@/components/settings/RuleList.vue';
-import { ref } from 'vue';
+import { filled } from '@/utils/slider';
 import type { ChatPrefs } from '@/types';
 
-/** The Chat card of Settings. Changes go into the page's form and are stored with the save bar. */
+/** The Chat section of Settings. Changes go into the page's form and are stored with the save bar. */
 const props = defineProps<{ chat: ChatPrefs; /** Server errors, keyed like `chat.font_size`. */ errors: Record<string, string> }>();
-const emit = defineEmits<{ change: [patch: Partial<ChatPrefs>] }>();
+const emit = defineEmits<{ change: [patch: Partial<ChatPrefs>]; /** Something is typed for a list but not added yet. */ unsaved: [value: boolean] }>();
 
 function set<K extends keyof ChatPrefs>(key: K, value: ChatPrefs[K]) {
     emit('change', { [key]: value } as Partial<ChatPrefs>);
 }
 
+const on = (e: Event) => (e.target as HTMLInputElement).checked;
 const num = (e: Event) => Number((e.target as HTMLInputElement).value);
 const str = <T extends string>(e: Event) => (e.target as HTMLSelectElement).value as T;
 const err = (key: keyof ChatPrefs) => props.errors[`chat.${key}`];
@@ -33,24 +36,22 @@ function readBadges(): [string, string][] {
     }
 }
 
-const selectClass = 'px-2 py-1 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500';
-const rangeClass = 'w-36 accent-purple-500';
-const valueClass = 'w-20 whitespace-nowrap text-right text-sm tabular-nums text-gray-600 dark:text-zinc-400';
-const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400';
+/** The lists with a half typed entry. */
+const typed = reactive<Record<string, boolean>>({});
+const unsaved = computed(() => Object.values(typed).some(Boolean) || !!manualBadge.value.trim());
+watch(unsaved, (value) => emit('unsaved', value));
+onBeforeUnmount(() => emit('unsaved', false));
+
+const selectClass = 'field max-w-full';
+const rangeClass = 'slider w-36 min-w-0';
+const valueClass = 'w-20 whitespace-nowrap text-right text-sm tabular-nums text-on-surface-variant';
 </script>
 
 <template>
-    <div id="section-chat" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
-        <div class="flex items-center gap-2 mb-1">
-            <MessageSquare class="w-5 h-5 text-purple-500" />
-            <h2 class="text-lg font-bold text-gray-900 dark:text-white">Chat</h2>
-        </div>
-        <p class="text-xs text-gray-500 dark:text-zinc-400">How chat looks on channel and video pages. These options follow your account to every device.</p>
-
-        <div class="divide-y divide-gray-100 dark:divide-zinc-800">
-            <h3 :class="subheadClass">Text and lines</h3>
+    <SettingsSection id="chat" label="Chat" description="How chat looks on channel and video pages. These options follow your account to every device.">
+        <SettingsGroup label="Text and lines">
             <SettingRow label="Font size" description="How large chat text is." for="chat-font-size" :error="err('font_size')">
-                <input id="chat-font-size" :aria-invalid="!!err('font_size')" aria-describedby="chat-font-size-error" type="range" min="10" max="24" step="1" :value="chat.font_size" :class="rangeClass" @input="set('font_size', num($event))" />
+                <input id="chat-font-size" :aria-invalid="!!err('font_size')" aria-describedby="chat-font-size-error" type="range" min="10" max="24" step="1" :value="chat.font_size" :class="rangeClass" :style="filled(chat.font_size, 10, 24)" @input="set('font_size', num($event))" />
                 <span :class="valueClass">{{ chat.font_size }} px</span>
             </SettingRow>
             <SettingRow label="Line spacing" description="Space between chat lines." for="chat-line-spacing">
@@ -61,25 +62,25 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 </select>
             </SettingRow>
             <SettingRow label="Message separators" description="A thin line between messages." for="chat-separators">
-                <ToggleSwitch id="chat-separators" :model-value="chat.separators" @update:model-value="set('separators', $event)" />
+                <input id="chat-separators" type="checkbox" class="check" :checked="chat.separators" @change="set('separators', on($event))" />
             </SettingRow>
             <SettingRow label="Separator color" for="chat-separator-color" :disabled="!chat.separators" :error="err('separator_color')">
                 <ColorField id="chat-separator-color" :aria-invalid="!!err('separator_color')" aria-describedby="chat-separator-color-error" :model-value="chat.separator_color" :disabled="!chat.separators" @update:model-value="set('separator_color', $event)" />
             </SettingRow>
             <SettingRow label="Alternating backgrounds" description="Every other message gets a background, for easier reading." for="chat-alternating">
-                <ToggleSwitch id="chat-alternating" :model-value="chat.alternating" @update:model-value="set('alternating', $event)" />
+                <input id="chat-alternating" type="checkbox" class="check" :checked="chat.alternating" @change="set('alternating', on($event))" />
             </SettingRow>
             <SettingRow label="Background color" for="chat-alternating-color" :disabled="!chat.alternating" :error="err('alternating_color')">
                 <ColorField id="chat-alternating-color" :aria-invalid="!!err('alternating_color')" aria-describedby="chat-alternating-color-error" :model-value="chat.alternating_color" :disabled="!chat.alternating" @update:model-value="set('alternating_color', $event)" />
             </SettingRow>
             <SettingRow label="Hide scrollbar" description="Chat still scrolls with the wheel or touch." for="chat-hide-scrollbar">
-                <ToggleSwitch id="chat-hide-scrollbar" :model-value="chat.hide_scrollbar" @update:model-value="set('hide_scrollbar', $event)" />
+                <input id="chat-hide-scrollbar" type="checkbox" class="check" :checked="chat.hide_scrollbar" @change="set('hide_scrollbar', on($event))" />
             </SettingRow>
             <SettingRow label="Newest messages on top" description="Reverses the chat so new messages appear at the top." for="chat-reverse">
-                <ToggleSwitch id="chat-reverse" :model-value="chat.reverse" @update:model-value="set('reverse', $event)" />
+                <input id="chat-reverse" type="checkbox" class="check" :checked="chat.reverse" @change="set('reverse', on($event))" />
             </SettingRow>
-
-            <h3 :class="subheadClass">Timestamps and names</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Timestamps and names">
             <SettingRow label="Timestamps" description="Show when each message was sent." for="chat-timestamps">
                 <select id="chat-timestamps" :class="selectClass" :value="chat.timestamps" @change="set('timestamps', str($event))">
                     <option value="hide">Hide</option>
@@ -87,7 +88,7 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 </select>
             </SettingRow>
             <SettingRow label="Show seconds" for="chat-timestamp-seconds" :disabled="chat.timestamps === 'hide'">
-                <ToggleSwitch id="chat-timestamp-seconds" :model-value="chat.timestamp_seconds" :disabled="chat.timestamps === 'hide'" @update:model-value="set('timestamp_seconds', $event)" />
+                <input id="chat-timestamp-seconds" type="checkbox" class="check" :checked="chat.timestamp_seconds" :disabled="chat.timestamps === 'hide'" @change="set('timestamp_seconds', on($event))" />
             </SettingRow>
             <SettingRow label="Time format" description="Browser default follows your language settings." for="chat-timestamp-format">
                 <select id="chat-timestamp-format" :class="selectClass" :value="chat.timestamp_format" @change="set('timestamp_format', str($event))">
@@ -110,18 +111,18 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                     <option value="login">Login</option>
                 </select>
             </SettingRow>
-
-            <h3 :class="subheadClass">Emotes</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Emotes">
             <SettingRow label="Emote spacing" description="Space around emotes. Below zero, emotes overlap and lines stay shorter." for="chat-emote-spacing" :error="err('emote_spacing')">
-                <input id="chat-emote-spacing" :aria-invalid="!!err('emote_spacing')" aria-describedby="chat-emote-spacing-error" type="range" min="-0.5" max="0.5" step="0.125" :value="chat.emote_spacing" :class="rangeClass" @input="set('emote_spacing', num($event))" />
+                <input id="chat-emote-spacing" :aria-invalid="!!err('emote_spacing')" aria-describedby="chat-emote-spacing-error" type="range" min="-0.5" max="0.5" step="0.125" :value="chat.emote_spacing" :class="rangeClass" :style="filled(chat.emote_spacing, -0.5, 0.5)" @input="set('emote_spacing', num($event))" />
                 <span :class="valueClass">{{ chat.emote_spacing }} rem</span>
             </SettingRow>
             <SettingRow label="Emote size" description="How large emotes are, as a multiple of their normal size." for="chat-emote-scale" :error="err('emote_scale')">
-                <input id="chat-emote-scale" :aria-invalid="!!err('emote_scale')" aria-describedby="chat-emote-scale-error" type="range" min="0.5" max="3" step="0.25" :value="chat.emote_scale" :class="rangeClass" @input="set('emote_scale', num($event))" />
+                <input id="chat-emote-scale" :aria-invalid="!!err('emote_scale')" aria-describedby="chat-emote-scale-error" type="range" min="0.5" max="3" step="0.25" :value="chat.emote_scale" :class="rangeClass" :style="filled(chat.emote_scale, 0.5, 3)" @input="set('emote_scale', num($event))" />
                 <span :class="valueClass">{{ chat.emote_scale }}×</span>
             </SettingRow>
             <SettingRow label="Emote effects" description="Stack zero-width emotes on the emote before them, and apply FrankerFaceZ effects such as ffzSpin." for="chat-emote-effects">
-                <ToggleSwitch id="chat-emote-effects" :model-value="chat.emote_effects" @update:model-value="set('emote_effects', $event)" />
+                <input id="chat-emote-effects" type="checkbox" class="check" :checked="chat.emote_effects" @change="set('emote_effects', on($event))" />
             </SettingRow>
             <SettingRow label="Emote image format" description="Used for 7TV emotes in chats you open from now on." for="chat-emote-format">
                 <select id="chat-emote-format" :class="selectClass" :value="chat.emote_format" @change="set('emote_format', str($event))">
@@ -143,43 +144,43 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                     <option value="hidden">Hidden</option>
                 </select>
             </SettingRow>
-
-            <h3 :class="subheadClass">Shared Chat</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Shared Chat">
             <SettingRow label="Hide shared chat messages" description="Hide messages that come from other channels during a Shared Chat." for="chat-hide-shared">
-                <ToggleSwitch id="chat-hide-shared" :model-value="chat.hide_shared" @update:model-value="set('hide_shared', $event)" />
+                <input id="chat-hide-shared" type="checkbox" class="check" :checked="chat.hide_shared" @change="set('hide_shared', on($event))" />
             </SettingRow>
             <SettingRow label="Shared chat indicator" description="Show the source channel's avatar on those messages." for="chat-shared-indicator" :disabled="chat.hide_shared">
-                <ToggleSwitch id="chat-shared-indicator" :model-value="chat.shared_indicator" :disabled="chat.hide_shared" @update:model-value="set('shared_indicator', $event)" />
+                <input id="chat-shared-indicator" type="checkbox" class="check" :checked="chat.shared_indicator" :disabled="chat.hide_shared" @change="set('shared_indicator', on($event))" />
             </SettingRow>
-
-            <h3 :class="subheadClass">Users and moderation</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Users and moderation">
             <SettingRow label="User card" description="Click a name to see the user's details and their messages in this session." for="chat-user-card">
-                <ToggleSwitch id="chat-user-card" :model-value="chat.user_card" @update:model-value="set('user_card', $event)" />
+                <input id="chat-user-card" type="checkbox" class="check" :checked="chat.user_card" @change="set('user_card', on($event))" />
             </SettingRow>
             <SettingRow label="Remember user messages" description="Keep recent messages per user in this tab for the user card." for="chat-store-messages" :disabled="!chat.user_card">
-                <ToggleSwitch id="chat-store-messages" :model-value="chat.store_user_messages" :disabled="!chat.user_card" @update:model-value="set('store_user_messages', $event)" />
+                <input id="chat-store-messages" type="checkbox" class="check" :checked="chat.store_user_messages" :disabled="!chat.user_card" @change="set('store_user_messages', on($event))" />
             </SettingRow>
             <SettingRow label="Highlight the open card's user" for="chat-highlight-card-user" :disabled="!chat.user_card">
-                <ToggleSwitch id="chat-highlight-card-user" :model-value="chat.highlight_card_user" :disabled="!chat.user_card" @update:model-value="set('highlight_card_user', $event)" />
+                <input id="chat-highlight-card-user" type="checkbox" class="check" :checked="chat.highlight_card_user" :disabled="!chat.user_card" @change="set('highlight_card_user', on($event))" />
             </SettingRow>
             <SettingRow label="Mod log" description="A panel with recent timeouts, bans, deletions and moderator messages. Moderator names are not available." for="chat-mod-log">
-                <ToggleSwitch id="chat-mod-log" :model-value="chat.mod_log" @update:model-value="set('mod_log', $event)" />
+                <input id="chat-mod-log" type="checkbox" class="check" :checked="chat.mod_log" @change="set('mod_log', on($event))" />
             </SettingRow>
-
-            <h3 :class="subheadClass">Badges</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Badges">
             <SettingRow label="FrankerFaceZ badges" description="Shown after the Twitch badges." for="chat-badges-ffz">
-                <ToggleSwitch id="chat-badges-ffz" :model-value="chat.badges_ffz" @update:model-value="set('badges_ffz', $event)" />
+                <input id="chat-badges-ffz" type="checkbox" class="check" :checked="chat.badges_ffz" @change="set('badges_ffz', on($event))" />
             </SettingRow>
             <SettingRow label="Chatterino badges" for="chat-badges-chatterino">
-                <ToggleSwitch id="chat-badges-chatterino" :model-value="chat.badges_chatterino" @update:model-value="set('badges_chatterino', $event)" />
+                <input id="chat-badges-chatterino" type="checkbox" class="check" :checked="chat.badges_chatterino" @change="set('badges_chatterino', on($event))" />
             </SettingRow>
             <SettingRow label="7TV badges" for="chat-badges-7tv">
-                <ToggleSwitch id="chat-badges-7tv" :model-value="chat.badges_7tv" @update:model-value="set('badges_7tv', $event)" />
+                <input id="chat-badges-7tv" type="checkbox" class="check" :checked="chat.badges_7tv" @change="set('badges_7tv', on($event))" />
             </SettingRow>
-
-            <h3 :class="subheadClass">7TV cosmetics</h3>
+        </SettingsGroup>
+        <SettingsGroup label="7TV cosmetics">
             <SettingRow label="Name paints" description="Show 7TV name paints." for="chat-paints">
-                <ToggleSwitch id="chat-paints" :model-value="chat.paints" @update:model-value="set('paints', $event)" />
+                <input id="chat-paints" type="checkbox" class="check" :checked="chat.paints" @change="set('paints', on($event))" />
             </SettingRow>
             <SettingRow label="Paint on localized names" description="Which name is painted when both are shown." for="chat-paint-name" :disabled="!chat.paints || chat.localized_names !== 'both'">
                 <select id="chat-paint-name" :class="selectClass" :value="chat.paint_name" :disabled="!chat.paints || chat.localized_names !== 'both'" @change="set('paint_name', str($event))">
@@ -195,31 +196,32 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 </select>
             </SettingRow>
             <SettingRow label="7TV avatars" description="Show animated 7TV avatars on channel pages and user cards." for="chat-avatars-7tv">
-                <ToggleSwitch id="chat-avatars-7tv" :model-value="chat.avatars_7tv" @update:model-value="set('avatars_7tv', $event)" />
+                <input id="chat-avatars-7tv" type="checkbox" class="check" :checked="chat.avatars_7tv" @change="set('avatars_7tv', on($event))" />
             </SettingRow>
-
-            <h3 :class="subheadClass">Filtering</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Filtering">
             <SettingRow label="Hide phrases" description="Hide messages that match your rules or an enabled preset." for="chat-phrase-hiding">
-                <ToggleSwitch id="chat-phrase-hiding" :model-value="chat.phrase_hiding" @update:model-value="set('phrase_hiding', $event)" />
+                <input id="chat-phrase-hiding" type="checkbox" class="check" :checked="chat.phrase_hiding" @change="set('phrase_hiding', on($event))" />
             </SettingRow>
             <SettingRow label="Preset: Drops spam" description="Hides messages that are only !drop, !drops or !claim." for="chat-preset-drops" :disabled="!chat.phrase_hiding">
-                <ToggleSwitch id="chat-preset-drops" :model-value="chat.preset_drops" :disabled="!chat.phrase_hiding" @update:model-value="set('preset_drops', $event)" />
+                <input id="chat-preset-drops" type="checkbox" class="check" :checked="chat.preset_drops" :disabled="!chat.phrase_hiding" @change="set('preset_drops', on($event))" />
             </SettingRow>
             <SettingRow label="Preset: Chaos Mod" description="Hides messages that are only a number from 1 to 8." for="chat-preset-chaos" :disabled="!chat.phrase_hiding">
-                <ToggleSwitch id="chat-preset-chaos" :model-value="chat.preset_chaos" :disabled="!chat.phrase_hiding" @update:model-value="set('preset_chaos', $event)" />
+                <input id="chat-preset-chaos" type="checkbox" class="check" :checked="chat.preset_chaos" :disabled="!chat.phrase_hiding" @change="set('preset_chaos', on($event))" />
             </SettingRow>
             <RuleList
                 :model-value="chat.phrase_rules"
                 field="pattern"
                 toggle
                 label="Hide rules"
-                placeholder="Word or phrase"
+                entry-label="Word or phrase"
                 :errors="errors"
                 path="chat.phrase_rules"
+                @unsaved="typed['chat.phrase_rules'] = $event"
                 @update:model-value="set('phrase_rules', $event as ChatPrefs['phrase_rules'])"
             />
-
-            <h3 :class="subheadClass">Deleted messages</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Deleted messages">
             <SettingRow label="Deleted messages" description="How messages removed by moderators, timeouts and bans are shown." for="chat-deleted-style">
                 <select id="chat-deleted-style" :class="selectClass" :value="chat.deleted_style" @change="set('deleted_style', str($event))">
                     <option value="delete">Remove</option>
@@ -229,19 +231,20 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                     <option value="keep">Keep as is</option>
                 </select>
             </SettingRow>
-
-            <h3 :class="subheadClass">Highlights</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Highlights">
             <SettingRow label="Highlights" description="Color messages by phrase, badge or user." for="chat-highlights">
-                <ToggleSwitch id="chat-highlights" :model-value="chat.highlights" @update:model-value="set('highlights', $event)" />
+                <input id="chat-highlights" type="checkbox" class="check" :checked="chat.highlights" @change="set('highlights', on($event))" />
             </SettingRow>
             <RuleList
                 :model-value="chat.highlight_phrases"
                 field="pattern"
                 color
                 label="Phrases"
-                placeholder="Word or phrase"
+                entry-label="Word or phrase"
                 :errors="errors"
                 path="chat.highlight_phrases"
+                @unsaved="typed['chat.highlight_phrases'] = $event"
                 @update:model-value="set('highlight_phrases', $event as ChatPrefs['highlight_phrases'])"
             />
             <RuleList
@@ -249,19 +252,24 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 field="badge"
                 color
                 label="Badges"
-                placeholder="set/version"
                 :errors="errors"
                 path="chat.highlight_badges"
                 @update:model-value="set('highlight_badges', $event as ChatPrefs['highlight_badges'])"
             >
                 <template #add="{ add }">
-                    <select v-model="pickedBadge" :class="selectClass" :disabled="!knownBadges.length" aria-label="Badge to highlight">
-                        <option value="" disabled>{{ knownBadges.length ? 'Pick a badge' : 'Open a chat to pick its badges' }}</option>
-                        <option v-for="[key] in knownBadges" :key="key" :value="key">{{ key }}</option>
-                    </select>
-                    <button type="button" class="px-2.5 py-1 text-sm rounded-lg bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 disabled:opacity-50" :disabled="!pickedBadge" @click="add(pickedBadge); pickedBadge = ''">Add badge</button>
-                    <input v-model="manualBadge" type="text" placeholder="set/version" aria-label="Badge, typed as set/version" :class="[selectClass, 'w-32']" @keydown.enter.prevent="add(manualBadge); manualBadge = ''" />
-                    <button type="button" class="px-2.5 py-1 text-sm rounded-lg bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700" @click="add(manualBadge); manualBadge = ''">Add manually</button>
+                    <div class="flex max-w-full flex-col gap-3 sm:items-end">
+                        <div class="flex max-w-full items-center gap-2">
+                            <TextField as="select" v-model="pickedBadge" label="Badge to highlight" class="w-56 min-w-0" :disabled="!knownBadges.length">
+                                <option value="" disabled>{{ knownBadges.length ? 'Pick a badge' : 'Open a chat first' }}</option>
+                                <option v-for="[key] in knownBadges" :key="key" :value="key">{{ key }}</option>
+                            </TextField>
+                            <button type="button" class="btn btn-tonal" :disabled="!pickedBadge" @click="add(pickedBadge); pickedBadge = ''">Add badge</button>
+                        </div>
+                        <div class="flex max-w-full items-center gap-2">
+                            <TextField v-model="manualBadge" label="Badge as set/version" placeholder="subscriber/12" class="w-56 min-w-0" @keydown.enter.prevent="add(manualBadge); manualBadge = ''" />
+                            <button type="button" class="btn btn-tonal" @click="add(manualBadge); manualBadge = ''">Add manually</button>
+                        </div>
+                    </div>
                 </template>
             </RuleList>
             <RuleList
@@ -269,11 +277,12 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 field="login"
                 color
                 label="Users"
-                placeholder="login"
+                entry-label="Login"
                 :errors="errors"
                 path="chat.highlight_users"
+                @unsaved="typed['chat.highlight_users'] = $event"
                 @update:model-value="set('highlight_users', $event as ChatPrefs['highlight_users'])"
             />
-        </div>
-    </div>
+        </SettingsGroup>
+    </SettingsSection>
 </template>

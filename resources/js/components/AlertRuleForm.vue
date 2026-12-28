@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { AlertTriangle, BellOff, BellRing, Bookmark, Check, ListFilter, MessageSquare, Pencil, Plus, Send, Type } from 'lucide-vue-next';
+import { AlertTriangle, BellOff, BellRing, Bookmark, Check, ListFilter, MessageSquare, Pencil, Plus, Send, Type } from '@/icons';
 import { Link } from '@inertiajs/vue3';
 import AlertTemplateBuilder from '@/components/AlertTemplateBuilder.vue';
 import FieldError from '@/components/FieldError.vue';
-import LanguageSelect from '@/components/LanguageSelect.vue';
+import LanguageOptions from '@/components/LanguageOptions.vue';
 import ChipField from '@/components/alerts/ChipField.vue';
 import PhraseField from '@/components/alerts/PhraseField.vue';
 import RuleLine from '@/components/alerts/RuleLine.vue';
 import RuleRow from '@/components/alerts/RuleRow.vue';
 import TitleTester from '@/components/alerts/TitleTester.vue';
-import { checkbox, choice, field, fieldBg, note, pillButton, primaryButton, select, softButton } from '@/components/alerts/styles';
+import { checkbox, choice, field, note, primaryButton, select, softButton } from '@/components/alerts/styles';
 import { destinationChannels, distinctTags } from '@/utils';
 import { errorFor } from '@/utils/errors';
 import { scrollBehavior } from '@/utils/motion';
@@ -155,21 +155,21 @@ function submit() {
 </script>
 
 <template>
-    <form ref="root" class="px-5" @submit.prevent="submit">
-        <div class="divide-y divide-gray-100 dark:divide-zinc-800">
+    <form ref="root" @submit.prevent="submit">
+        <div class="divide-y divide-outline-variant">
             <RuleRow v-if="isPreset" label="Preset name" :icon="Bookmark" for="alert-preset-name">
                 <input id="alert-preset-name" :aria-invalid="!!err('name')" :aria-describedby="`alert-error-${variant}-name`" v-model="form.name" type="text" maxlength="100" placeholder="No reruns" autocomplete="off" :class="[field, 'w-full max-w-md']" />
                 <FieldError :id="`alert-error-${variant}-name`" :message="err('name')" />
-                <p class="mt-2 text-xs text-gray-500 dark:text-zinc-400">Tick what this preset fills in. The rest of a rule stays as it is.</p>
+                <p class="mt-2 text-sm text-on-surface-variant">Tick what this preset fills in. The rest of a rule stays as it is.</p>
             </RuleRow>
             <RuleRow v-else label="Presets" :icon="Bookmark">
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <button v-for="p in presets" :key="p.id" type="button" :class="[pillButton, 'max-w-full']" :aria-label="`Add preset ${p.name}`" @click="usePreset(p)"><Plus class="h-3 w-3 shrink-0" /><span class="truncate">{{ p.name }}</span></button>
-                    <span v-if="!presets?.length" :class="[note, 'sm:pt-1.5']">No presets yet. Fill in a rule, then choose Save as preset.</span>
+                <div class="chip-group">
+                    <button v-for="p in presets" :key="p.id" type="button" :class="choice(false)" :aria-label="`Add preset ${p.name}`" @click="usePreset(p)"><Plus class="-ml-2" /><span class="truncate">{{ p.name }}</span></button>
+                    <span v-if="!presets?.length" :class="[note, 'sm:pt-2']">No presets yet. Fill in a rule, then choose Save as preset.</span>
                     <span role="status" class="text-xs">
                         <span v-if="canUndo" class="ml-1 inline-flex items-center gap-2">
-                            <span class="inline-flex items-center gap-1 text-green-700 dark:text-green-400"><Check class="h-3.5 w-3.5" />Added {{ applied?.name }}</span>
-                            <button type="button" class="font-medium text-purple-700 dark:text-purple-300 hover:underline" @click="undoPreset">Undo</button>
+                            <span class="inline-flex items-center gap-1 text-ok"><Check class="h-3.5 w-3.5" />Added {{ applied?.name }}</span>
+                            <button type="button" class="font-medium text-primary underline" @click="undoPreset">Undo</button>
                         </span>
                     </span>
                 </div>
@@ -187,11 +187,11 @@ function submit() {
                         <FieldError :id="`alert-error-${variant}-streamer-login`" class="w-full" :message="err('streamer_login')" />
                     </div>
                     <!-- One of the two stays on. -->
-                    <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-700 dark:text-zinc-300">
+                    <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
                         <label class="inline-flex cursor-pointer items-center gap-2"><input v-model="form.notify_on_stream_start" type="checkbox" :disabled="!form.notify_on_category_change" :class="checkbox" />goes live</label>
                         <label class="inline-flex cursor-pointer items-center gap-2"><input v-model="form.notify_on_category_change" type="checkbox" :disabled="!form.notify_on_stream_start" :class="checkbox" />changes game or category</label>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="chip-group">
                         <span :class="note">in</span>
                         <select v-model="categoryMode" :aria-invalid="!!categoryError" :aria-describedby="`alert-error-${variant}-categories`" aria-label="Categories" :class="select">
                             <option value="any">any category</option>
@@ -200,12 +200,12 @@ function submit() {
                         </select>
                         <template v-if="categoryMode === 'specific'">
                             <label v-for="cat in categories" :key="cat.id" :class="choice(form.category_ids.includes(cat.id))">
-                                <input v-model="form.category_ids" type="checkbox" :value="cat.id" class="sr-only" /><Check v-if="form.category_ids.includes(cat.id)" class="h-3 w-3" aria-hidden="true" />{{ cat.name }}
+                                <input v-model="form.category_ids" type="checkbox" :value="cat.id" class="sr-only" /><Check v-if="form.category_ids.includes(cat.id)" class="-ml-2" aria-hidden="true" />{{ cat.name }}
                             </label>
                         </template>
                         <template v-if="categoryMode === 'tagged'">
                             <label v-for="tag in availableTags" :key="tag" :class="choice(form.category_tags.includes(tag))">
-                                <input v-model="form.category_tags" type="checkbox" :value="tag" class="sr-only" /><Check v-if="form.category_tags.includes(tag)" class="h-3 w-3" aria-hidden="true" />{{ tag }}
+                                <input v-model="form.category_tags" type="checkbox" :value="tag" class="sr-only" /><Check v-if="form.category_tags.includes(tag)" class="-ml-2" aria-hidden="true" />{{ tag }}
                             </label>
                         </template>
                         <FieldError :id="`alert-error-${variant}-categories`" class="w-full" :message="categoryError" />
@@ -225,11 +225,13 @@ function submit() {
                         <FieldError :id="`alert-error-${variant}-min-avg-viewers`" class="w-full" :message="err('min_avg_viewers')" />
                     </RuleLine>
                     <RuleLine label="Language">
-                        <LanguageSelect v-model="form.language" :aria-invalid="!!err('language')" :aria-describedby="`alert-error-${variant}-language`" none="any" aria-label="Language" :class="select" />
+                        <select v-model="form.language" :aria-invalid="!!err('language')" :aria-describedby="`alert-error-${variant}-language`" aria-label="Language" :class="select">
+                            <LanguageOptions none="any" :current="form.language" />
+                        </select>
                         <FieldError :id="`alert-error-${variant}-language`" class="w-full" :message="err('language')" />
                     </RuleLine>
                     <RuleLine label="Title contains">
-                        <PhraseField ref="titleField" v-model="form.keywords" :error="err('keywords')" :whole-word="false" tone="amber" label="Title contains" placeholder="any title" />
+                        <PhraseField ref="titleField" v-model="form.keywords" :error="err('keywords')" :whole-word="false" tone="only" label="Title contains" placeholder="any title" />
                     </RuleLine>
                 </div>
             </RuleRow>
@@ -254,19 +256,18 @@ function submit() {
 
             <RuleRow label="Send to" :icon="Send" :included="included('send_to')" @update:included="include('send_to', $event)">
                 <div class="space-y-2">
-                    <div class="flex flex-wrap gap-2">
-                        <label v-for="c in channels" :key="c.flag" :class="['inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors border has-focus-visible:ring-2 has-focus-visible:ring-purple-500',
-                            form[c.flag] ? c.on : `${fieldBg} dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 border-gray-500 dark:border-zinc-500`]">
-                            <input v-model="form[c.flag]" type="checkbox" class="sr-only" /><Check v-if="form[c.flag]" class="h-3.5 w-3.5" aria-hidden="true" />{{ c.label }}
+                    <div class="chip-group">
+                        <label v-for="c in channels" :key="c.flag" :class="choice(!!form[c.flag])">
+                            <input v-model="form[c.flag]" type="checkbox" class="sr-only" /><Check v-if="form[c.flag]" class="-ml-2" aria-hidden="true" />{{ c.label }}
                         </label>
                     </div>
-                    <p v-if="nowhere" role="status" class="flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-400">
-                        <AlertTriangle class="w-3.5 h-3.5 shrink-0" />
+                    <p v-if="nowhere" role="status" class="flex items-center gap-1.5 text-sm font-medium text-error">
+                        <AlertTriangle class="h-4 w-4 shrink-0" />
                         <span v-if="readyTypes.length">Nothing is chosen, so this alert won’t reach you.</span>
                         <span v-else>You have no destination yet, so this alert won’t reach you. <Link href="/settings#section-notifications" class="underline">Add a destination</Link></span>
                     </p>
-                    <p v-for="c in missing" :key="c.flag" class="flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-400">
-                        <AlertTriangle class="w-3.5 h-3.5 shrink-0" />
+                    <p v-for="c in missing" :key="c.flag" class="flex items-center gap-1.5 text-sm font-medium text-error">
+                        <AlertTriangle class="h-4 w-4 shrink-0" />
                         <span>{{ c.value === 'email' ? 'No enabled e-mail destination, or no mail server yet.' : `No enabled ${c.label} destination.` }} <Link href="/settings#section-notifications" class="underline">Open settings</Link></span>
                     </p>
                 </div>
@@ -275,7 +276,7 @@ function submit() {
             <RuleRow label="Notification" :icon="MessageSquare" :included="included('notification')" @update:included="include('notification', $event)">
                 <div class="sm:pt-2">
                     <AlertTemplateBuilder v-model="form.notification_template" :fields="templateFields" :default-message="templateDefaultMessage"
-                        :errors="errors" :field-bg="fieldBg" />
+                        :errors="errors" />
                 </div>
             </RuleRow>
 
@@ -285,11 +286,11 @@ function submit() {
             </RuleRow>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 py-4 border-t border-gray-100 dark:border-zinc-800">
+        <div class="flex flex-wrap items-center gap-2 border-t border-outline-variant px-4 py-4 sm:px-6">
             <FieldError v-for="message in otherErrors" :key="message" class="w-full" :message="message" />
             <button type="submit" :disabled="form.processing" :class="primaryButton">{{ { create: 'Create alert', edit: 'Save', preset: 'Save preset' }[variant] }}</button>
             <button type="button" :class="softButton" @click="emit('cancel')">Cancel</button>
-            <button v-if="!isPreset" type="button" :class="[softButton, 'inline-flex items-center gap-1.5 sm:ml-auto']" @click="emit('savePreset', { ...form, ...tidied() })"><Bookmark class="h-4 w-4" />Save as preset</button>
+            <button v-if="!isPreset" type="button" :class="[softButton, 'sm:ml-auto']" @click="emit('savePreset', { ...form, ...tidied() })"><Bookmark class="h-5 w-5" />Save as preset</button>
         </div>
     </form>
 </template>

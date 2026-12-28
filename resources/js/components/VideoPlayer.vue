@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue';
 import type Hls from 'hls.js';
-import { Captions, CaptionsOff, ChevronLeft, ChevronRight, Headphones, List, Loader2, Maximize, Minimize, Moon, Pause, PanelTop, PictureInPicture2, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-vue-next';
+import { Captions, CaptionsOff, ChevronLeft, ChevronRight, Headphones, List, Maximize, Minimize, Moon, Pause, PanelTop, PictureInPicture2, Play, RotateCcw, Settings, Volume2, VolumeX, X } from '@/icons';
 import { readStored, writeStored } from '@/utils/storage';
 import { useLiveState } from '@/composables/useLiveState';
 import PlayerTooltip from '@/components/PlayerTooltip.vue';
 import SeekBar from '@/components/SeekBar.vue';
 import VideoStats from '@/components/VideoStats.vue';
+import PopupTransition from '@/components/PopupTransition.vue';
 import { menuItems, moveInMenu } from '@/composables/useMenu';
 import { SHORTCUTS, usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
 import { useLatency } from '@/composables/useLatency';
@@ -118,7 +119,8 @@ const hint = ref('');
 const showStats = ref(readStored<boolean>('sr.videoStats', false) === true);
 
 const saved = readStored<{ volume?: number; muted?: boolean }>('sr.player.volume', {});
-const volume = ref(typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1);
+// Phones and tablets have keys for the volume and no slider here, so a low one from before could not be raised.
+const volume = ref(typeof saved.volume === 'number' && !window.matchMedia('(pointer: coarse)').matches ? Math.min(1, Math.max(0, saved.volume)) : 1);
 const muted = ref(saved.muted === true);
 const savedQuality = readStored<unknown>('sr.player.quality', null);
 const wantedQuality = shallowRef<Quality | null>(isQuality(savedQuality) ? savedQuality : null); // null is Auto
@@ -470,6 +472,7 @@ function notePause() {
 }
 
 function onPlay() {
+    if (video.value?.paused) return; // paused again before the event came
     wantsPlay = true;
     pausedBySleep.value = false;
     const paused = pausedAt.value;
@@ -523,12 +526,18 @@ function setQuality(index: number) {
 const menuPanel = ref<HTMLElement | null>(null);
 
 /**
- * At most --player-height less the row of buttons. A menu with more entries ends in the middle of one, which shows that
+ * At most --player-height less --row, the row of buttons. --entry is the height of an entry. A menu with more entries ends in the middle of one, which shows that
  * it goes on. Where not even one fits, it takes all the room. Browsers without round() only get the limit.
  */
-const menuHeightClass = 'max-h-[calc(var(--player-height)-3rem)] supports-[height:round(down,1px,1px)]:max-h-[max(min(3.25rem,calc(var(--player-height)-3rem)),calc(round(down,var(--player-height)-4.25rem,2rem)+1.25rem))]';
+const menuHeightClass = 'max-h-[calc(var(--player-height)-var(--row))] supports-[height:round(down,1px,1px)]:max-h-[max(min(calc(var(--entry)*1.5+0.25rem),calc(var(--player-height)-var(--row))),calc(round(down,var(--player-height)-var(--row)-var(--entry)/2-var(--md-menu-block),var(--entry))+var(--entry)/2+var(--md-menu-block)))]';
 /** In a narrow player, where the element around its button is `static`, a menu takes its place from the whole row. */
-const menuClass = `[&_button]:-outline-offset-2 absolute bottom-full right-0 @max-[24rem]:max-w-full mb-2 overflow-y-auto py-1 rounded-lg bg-zinc-900 text-sm shadow-lg ring-1 ring-white/10 ${menuHeightClass}`;
+const menuClass = `menu [--from:0.5rem] absolute bottom-full right-0 mb-2 overflow-y-auto text-sm @max-[24rem]:max-w-full ${menuHeightClass}`;
+const itemClass = 'menu-item min-h-(--entry) px-3 py-1 font-normal';
+
+/** Larger from 40rem on, where the row has the room, and for a finger: 48 px, less where five of them with large text have no room. Without the touch area of other icon buttons, which would cover the seek bar. */
+const controlClass = 'icon-btn h-7 w-7 text-on-surface before:hidden aria-pressed:bg-on-surface/24 @min-[40rem]:h-10 @min-[40rem]:w-10 pointer-coarse:h-12 pointer-coarse:w-(--finger) pointer-coarse:[&>svg]:size-6';
+const noticeClass = 'max-w-full shrink-0 items-center rounded-xl bg-surface-container-high text-sm text-on-surface shadow-2 pointer-events-auto';
+const noticeButtonClass = 'btn btn-text min-h-8 px-2 before:hidden pointer-coarse:min-h-12';
 
 async function toggleMenu(name: NonNullable<typeof menu.value>) {
     menu.value = menu.value === name ? null : name;
@@ -763,13 +772,14 @@ function onVolumeInput(e: Event) {
 }
 
 function toggleMute() {
-    muted.value = !muted.value;
+    muted.value = !silent.value;
+    // The slider was pulled to the left end.
+    if (!muted.value && volume.value === 0) volume.value = 1;
     applyVolume();
     showHint(muted.value ? 'Muted' : `Volume ${percent()}`);
 }
 
 function unmute() {
-    if (volume.value === 0) volume.value = 1;
     if (silent.value) toggleMute();
     container.value?.focus({ preventScroll: true });
 }
@@ -1069,7 +1079,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="container" data-player-container tabindex="-1" :class="['@container relative bg-black overflow-hidden aspect-video group/player select-none outline-none', !mini && 'rounded-xl', !mini && inside && !controlsShown && 'cursor-none']"
+    <div ref="container" data-player-container tabindex="-1" :class="['dark @container relative bg-black overflow-hidden aspect-video group/player select-none outline-none', !mini && 'rounded-xl', !mini && inside && !controlsShown && 'cursor-none']"
         @pointerdown.passive="notePress" @pointermove.passive="onPointerMove" @pointerleave="onPointerLeave">
         <video
             ref="video"
@@ -1096,40 +1106,42 @@ onBeforeUnmount(() => {
         <p role="status" class="sr-only">{{ loadingStatus }}</p>
         <p role="status" class="sr-only">{{ sleepStatus }}</p>
         <div v-if="loading && !failed && !waitsForAds" aria-hidden="true" class="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <Loader2 class="w-10 h-10 text-white/80 animate-spin" />
+            <span class="loading h-(--md-loading) w-(--md-loading) text-on-surface/80 forced-colors:text-white"></span>
         </div>
 
-        <div v-if="soundOnly" data-sound-only :class="['absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm font-medium text-zinc-300 pointer-events-none', !mini && (hint || mutedPart) && '@max-[36rem]:invisible']">
+        <div v-if="soundOnly" data-sound-only :class="['absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm font-medium text-on-surface-variant pointer-events-none', !mini && (hint || mutedPart) && '@max-[36rem]:invisible']">
             <Headphones class="w-8 h-8" aria-hidden="true" />Sound only
         </div>
 
         <!-- In the lower half, clear of the picture's centre and above the control bar. -->
-        <div class="absolute inset-x-0 bottom-[max(22%,5.5rem)] flex justify-center pointer-events-none" role="status" aria-live="polite">
-            <span v-if="hint && !mini" class="px-4 py-2 rounded-lg bg-black/70 text-white text-sm font-medium tabular-nums">{{ hint }}</span>
+        <div class="absolute inset-x-0 bottom-[max(22%,5.5rem)] @min-[40rem]:bottom-[max(22%,7rem)] pointer-coarse:bottom-[max(22%,8rem)] flex justify-center pointer-events-none" role="status" aria-live="polite">
+            <span v-if="hint && !mini" class="px-4 py-2 rounded-xl bg-black/72 text-on-surface text-sm font-medium tabular-nums">{{ hint }}</span>
             <span
                 v-else-if="mutedPart && !mini && !failed"
                 data-muted-notice
-                :class="['px-3 py-1.5 rounded-lg bg-black/70 text-white text-sm font-medium tabular-nums transition-opacity group-hover/player:opacity-100', !mutedNoticeNew && 'opacity-0']"
+                :class="['px-3 py-1.5 rounded-xl bg-black/72 text-on-surface text-sm font-medium tabular-nums transition-opacity group-hover/player:opacity-100', !mutedNoticeNew && 'opacity-0']"
             >Muted by Twitch until {{ clock(mutedPart.end) }}</span>
         </div>
 
         <!-- One below the other, so that nothing covers anything at any text size. What doesn't fit can be scrolled to, clear of the controls. -->
         <div class="absolute inset-0 z-20 flex flex-col items-start gap-2 overflow-y-auto p-3 @max-[16rem]:gap-1 @max-[16rem]:p-1.5 pointer-events-none" :style="covered ? { paddingBottom: `${covered}px` } : undefined">
-            <div v-if="showResumed && !mini && !failed" data-resumed role="status" @pointerenter="holdResumed" @focusin="holdResumed" @pointerleave="hideResumedLater" @focusout="hideResumedLater" class="flex max-w-full shrink-0 flex-wrap items-center gap-1 rounded-lg pointer-events-auto bg-zinc-900/95 py-1 pl-3 pr-1 text-sm text-white shadow-lg ring-1 ring-white/10">
+            <div v-if="showResumed && !mini && !failed" data-resumed role="status" @pointerenter="holdResumed" @focusin="holdResumed" @pointerleave="hideResumedLater" @focusout="hideResumedLater" :class="[noticeClass, 'flex flex-wrap gap-1 py-1 pl-3 pr-1']">
                 <span>Resumed at <span class="tabular-nums">{{ clock(startAt ?? 0) }}</span></span>
-                <button type="button" class="ml-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-purple-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" @click="startOver"><RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />Start over</button>
-                <button type="button" class="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" aria-label="Dismiss" @click="showResumed = false"><X class="w-3.5 h-3.5" aria-hidden="true" /></button>
+                <button type="button" :class="noticeButtonClass" @click="startOver"><RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />Start over</button>
+                <PlayerTooltip v-slot="{ describedby }" text="Dismiss" below>
+                    <button type="button" class="icon-btn h-7 w-7 before:hidden pointer-coarse:h-12 pointer-coarse:w-12" aria-label="Dismiss" :aria-describedby="describedby" @click="showResumed = false"><X class="w-3.5 h-3.5" aria-hidden="true" /></button>
+                </PlayerTooltip>
             </div>
-            <div v-if="sleepNotice && !mini && !failed" data-sleep-notice class="flex max-w-full shrink-0 flex-wrap items-center gap-1 rounded-lg pointer-events-auto bg-zinc-900/95 py-1 pl-3 pr-1 text-sm text-white shadow-lg ring-1 ring-white/10">
+            <div v-if="sleepNotice && !mini && !failed" data-sleep-notice :class="[noticeClass, 'flex flex-wrap gap-1 py-1 pl-3 pr-1']">
                 <Moon class="w-4 h-4" aria-hidden="true" />
                 <span :class="['py-1 tabular-nums', !pausesSoon && 'pr-2']">{{ sleepNotice }}</span>
-                <button v-if="pausesSoon" type="button" class="ml-1 rounded-md px-2 py-1 font-semibold text-purple-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400" @click="keepPlaying">Keep playing</button>
+                <button v-if="pausesSoon" type="button" :class="noticeButtonClass" @click="keepPlaying">Keep playing</button>
             </div>
             <button
                 v-if="startedMuted && !mini && !failed"
                 type="button"
                 data-unmute
-                class="flex shrink-0 items-center gap-1.5 rounded-lg pointer-events-auto bg-zinc-900/95 px-3 py-2 text-sm @max-[16rem]:leading-none font-semibold text-white shadow-lg ring-1 ring-white/10 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+                class="btn btn-tonal shadow-2 pointer-events-auto before:hidden @max-[16rem]:min-h-8 @max-[16rem]:leading-none"
                 @click="unmute"
             ><VolumeX class="w-4 h-4" aria-hidden="true" />Turn on sound</button>
 
@@ -1137,19 +1149,20 @@ onBeforeUnmount(() => {
             <p
                 v-if="adBreak && waitsForAds"
                 data-ad-notice
-                class="flex shrink-0 items-center gap-2 self-end rounded-lg bg-zinc-900/95 px-3 py-1.5 text-sm @max-[28rem]:text-xs @max-[16rem]:px-2 @max-[16rem]:py-0.5 @max-[16rem]:leading-none font-medium text-white tabular-nums shadow-lg ring-1 ring-white/10 @min-[40rem]:absolute @min-[40rem]:top-3 @min-[40rem]:right-3 beside:[section:has(>[data-chat-expand])_&]:first:mt-11 beside:@min-[40rem]:[section:has(>[data-chat-expand])_&]:mt-11"
-            ><Loader2 class="w-4 h-4 animate-spin" aria-hidden="true" />{{ adLabel(adBreak) }}</p>
+                class="flex shrink-0 items-center gap-2 self-end rounded-xl bg-surface-container-high px-3 py-1.5 text-sm @max-[28rem]:text-xs @max-[16rem]:px-2 @max-[16rem]:py-0.5 @max-[16rem]:leading-none font-medium text-on-surface tabular-nums shadow-2 @min-[40rem]:absolute @min-[40rem]:top-3 @min-[40rem]:right-3 beside:[section:has(>[data-chat-expand])_&]:first:mt-11 beside:@min-[40rem]:[section:has(>[data-chat-expand])_&]:mt-11"
+            ><span class="loading h-4 w-4" aria-hidden="true"></span>{{ adLabel(adBreak) }}</p>
 
             <VideoStats v-if="showStats && !mini && !failed" :video="video" :hls="hls" :live="atLive" :recording="rewound" :source="source" :level-mode="levelMode" :sound="loadedSound" :latency="latency" @close="closeStats" />
         </div>
 
-        <div v-if="failed" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white">
+        <div v-if="failed" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-on-surface">
             <p class="text-sm font-medium">{{ failure?.message }}</p>
-            <button v-if="failure?.canRetry && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-purple-600 hover:bg-purple-700 transition-colors" @click="retry">Retry</button>
-            <button v-if="rewound && !mini" type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-zinc-900 hover:bg-purple-100 transition-colors" @click="goLive()">Go live</button>
+            <button v-if="failure?.canRetry && !mini" type="button" class="btn btn-filled" @click="retry">Retry</button>
+            <button v-if="rewound && !mini" type="button" class="btn btn-tonal" @click="goLive()">Go live</button>
         </div>
 
-        <div v-if="!mini" ref="controls" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" @focusin="controlsFocused = ($event.target as Element).matches(':focus-visible')" @focusout="controlsFocused = false" :class="['absolute inset-x-0 bottom-0 z-20 flex flex-col gap-1 px-3 py-2 @max-[16rem]:gap-0 @max-[16rem]:py-0.5 bg-gradient-to-t from-black/80 to-transparent text-white has-focus-visible:opacity-100 transition-opacity', fullscreen ? '[--player-height:100dvh]' : '[--player-height:56.25cqw]', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
+        <!-- The shade is as dark as the times and the seek bar need over a white picture. -->
+        <div v-if="!mini" ref="controls" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" @focusin="controlsFocused = ($event.target as Element).matches(':focus-visible')" @focusout="controlsFocused = false" :class="['absolute inset-x-0 bottom-0 z-20 flex flex-col gap-1 px-3 py-2 @max-[16rem]:gap-0 @max-[16rem]:py-0.5 @min-[40rem]:px-4 @min-[40rem]:pb-3 [--finger:min(3rem,17cqw)] [--entry:2rem] pointer-coarse:[--entry:3rem] [--row:3rem] @min-[40rem]:[--row:4.25rem] pointer-coarse:gap-0 pointer-coarse:@max-[40rem]:p-1 pointer-coarse:@max-[40rem]:[--row:3.5rem] before:absolute before:inset-x-0 before:-top-10 before:bottom-0 before:-z-10 before:bg-linear-to-t before:from-black/80 before:via-black/65 before:via-65% before:pointer-events-none text-on-surface has-focus-visible:opacity-100 transition-opacity', fullscreen ? '[--player-height:100dvh]' : '[--player-height:56.25cqw]', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
             <div v-if="!live || recordingId !== null" class="flex items-center gap-2 text-xs tabular-nums">
                 <!-- Room for 10:00:00, so the bar stays where it is. -->
                 <span class="w-[8ch] shrink-0 text-right">{{ clock(position) }}</span>
@@ -1172,33 +1185,33 @@ onBeforeUnmount(() => {
                         type="button"
                         data-go-live
                         :aria-disabled="!canGoLive"
-                        :class="['flex h-7 @max-[16rem]:h-5 w-20 shrink-0 items-center justify-center gap-1.5 rounded-md font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400', canGoLive ? 'bg-white text-zinc-900 hover:bg-purple-100' : 'cursor-default']"
+                        :class="['btn h-7 min-h-0 w-20 gap-1.5 px-0 text-xs font-bold before:hidden pointer-coarse:h-8 pointer-coarse:before:block aria-disabled:cursor-default aria-disabled:bg-live aria-disabled:text-on-live @max-[16rem]:h-5', canGoLive && 'btn-tonal']"
                         @click="canGoLive && goLive()"
-                    ><span :class="['h-2 w-2 rounded-full', canGoLive ? 'bg-zinc-500' : 'bg-red-500']" aria-hidden="true"></span>{{ canGoLive ? 'Go live' : 'LIVE' }}</button>
+                    ><span class="h-2 w-2 rounded-full bg-current" aria-hidden="true"></span>{{ canGoLive ? 'Go live' : 'LIVE' }}</button>
                 </template>
             </div>
-            <div class="relative flex items-center gap-2 @max-[28rem]:gap-1 @max-[18rem]:gap-0">
+            <div class="relative flex items-center gap-2 @max-[28rem]:gap-1 @max-[18rem]:gap-0 pointer-coarse:@max-[40rem]:gap-0">
             <PlayerTooltip v-slot="{ describedby }" :text="playing ? 'Pause' : 'Play'" :shortcut="SHORTCUTS.play">
-                <button type="button" class="p-1 hover:text-purple-300" :aria-label="playing ? 'Pause' : 'Play'" :aria-describedby="describedby" @click="togglePlay">
-                    <Pause v-if="playing" class="w-5 h-5" />
-                    <Play v-else class="w-5 h-5" />
+                <button type="button" :class="['icon-btn h-7 w-7 bg-primary text-on-primary before:hidden pointer-coarse:h-12 pointer-coarse:w-(--finger) @min-[40rem]:h-12 @min-[40rem]:w-14 pointer-coarse:@min-[40rem]:w-14', playing ? '@min-[40rem]:rounded-3xl' : '@min-[40rem]:rounded-morph']" :aria-label="playing ? 'Pause' : 'Play'" :aria-describedby="describedby" @click="togglePlay">
+                    <Pause v-if="playing" class="w-5 h-5 @min-[40rem]:h-6 @min-[40rem]:w-6" />
+                    <Play v-else class="w-5 h-5 @min-[40rem]:h-6 @min-[40rem]:w-6" />
                 </button>
             </PlayerTooltip>
-            <PlayerTooltip v-slot="{ describedby }" :text="muted ? 'Unmute' : 'Mute'" :shortcut="letters ? SHORTCUTS.mute : undefined">
-                <button type="button" class="p-1 hover:text-purple-300" :aria-label="muted ? 'Unmute' : 'Mute'" :aria-describedby="describedby" @click="toggleMute">
+            <PlayerTooltip v-slot="{ describedby }" :text="silent ? 'Unmute' : 'Mute'" :shortcut="letters ? SHORTCUTS.mute : undefined">
+                <button type="button" :class="controlClass" :aria-label="silent ? 'Unmute' : 'Mute'" :aria-describedby="describedby" @click="toggleMute">
                     <VolumeX v-if="silent" class="w-5 h-5" />
                     <Volume2 v-else class="w-5 h-5" />
                 </button>
             </PlayerTooltip>
-            <PlayerTooltip v-slot="{ describedby }" class="min-w-0" text="Volume">
-                <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" class="w-24 min-w-0 accent-purple-500 @max-[28rem]:w-16" @input="onVolumeInput" />
+            <PlayerTooltip v-slot="{ describedby }" class="min-w-0 pointer-coarse:hidden" text="Volume">
+                <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" :style="{ '--p': `${(muted ? 0 : volume) * 100}%` }" class="slider h-7 [--handle-height:1.75rem] [--track-height:0.75rem] w-24 min-w-0 @max-[28rem]:w-16" @input="onVolumeInput" />
             </PlayerTooltip>
 
             <PlayerTooltip v-if="atLive && latency !== null && prefs?.latency_readout" v-slot="{ describedby }" text="Latency to broadcaster">
                 <button
                     type="button"
                     data-latency
-                    class="px-1 py-0.5 rounded text-xs tabular-nums whitespace-nowrap hover:text-purple-300"
+                    class="state-layer focus-ring rounded-full px-2 py-0.5 text-xs font-medium tabular-nums whitespace-nowrap pointer-coarse:min-h-12 pointer-coarse:px-3 aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container"
                     :aria-label="`Latency ${latency.toFixed(1)} s, show video stats`"
                     :aria-describedby="describedby"
                     :aria-pressed="showStats"
@@ -1208,111 +1221,125 @@ onBeforeUnmount(() => {
 
             <span class="ml-auto"></span>
 
-            <div v-if="chapters.length" class="relative flex min-w-7 @max-[24rem]:static">
-                <PlayerTooltip v-slot="{ describedby }" class="max-w-full" text="Chapters" :disabled="menu === 'chapters'">
-                    <button ref="chaptersButton" type="button" class="flex min-w-0 items-center gap-1.5 p-1 text-sm hover:text-purple-300" :aria-label="chapter ? `Chapters, now ${chapter.title}` : 'Chapters'" :aria-describedby="describedby" :aria-expanded="menu === 'chapters'" aria-haspopup="menu" @click="toggleMenu('chapters')">
-                        <List class="w-5 h-5 shrink-0" />
-                        <span v-if="chapter" class="max-w-40 truncate @max-[40rem]:hidden">{{ chapter.title }}</span>
+            <div class="contents @min-[40rem]:flex min-w-0 items-center gap-0.5 rounded-3xl bg-surface/72 p-1">
+                <div v-if="chapters.length" class="relative flex min-w-7 pointer-coarse:min-w-(--finger) @max-[24rem]:static">
+                    <PlayerTooltip v-slot="{ describedby }" class="max-w-full" text="Chapters" :disabled="menu === 'chapters'">
+                        <button ref="chaptersButton" type="button" class="btn min-h-7 min-w-0 shrink gap-1.5 p-1 before:hidden @min-[40rem]:h-10 @min-[40rem]:px-3 pointer-coarse:h-12 pointer-coarse:min-w-(--finger)" :aria-label="chapter ? `Chapters, now ${chapter.title}` : 'Chapters'" :aria-describedby="describedby" :aria-expanded="menu === 'chapters'" aria-haspopup="menu" @click="toggleMenu('chapters')">
+                            <List class="w-5 h-5 shrink-0" />
+                            <span v-if="chapter" class="max-w-40 truncate @max-[40rem]:hidden">{{ chapter.title }}</span>
+                        </button>
+                    </PlayerTooltip>
+                    <PopupTransition>
+                        <ul v-if="menu === 'chapters'" ref="menuPanel" :class="[menuClass, 'w-60 @min-[20rem]:scroll-pb-4 @min-[24rem]:@max-[40rem]:-right-20']" role="menu" aria-label="Chapters">
+                            <li v-for="item in chapters" :key="item.start" role="none">
+                                <button
+                                    type="button"
+                                    role="menuitemradio"
+                                    :aria-checked="item === chapter"
+                                    :class="itemClass"
+                                    @click="openChapter(item.start)"
+                                >
+                                    <span class="min-w-0 flex-1 truncate">{{ item.title }}</span>
+                                    <span class="text-xs tabular-nums opacity-80">{{ clock(item.start) }}</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </PopupTransition>
+                </div>
+                <PlayerTooltip v-if="captions.available" v-slot="{ describedby }" :text="captions.shown ? 'Hide captions' : 'Show captions'">
+                    <button type="button" data-captions :class="controlClass" aria-label="Captions" :aria-describedby="describedby" :aria-pressed="captions.shown" @click="captions.toggle">
+                        <Captions v-if="captions.shown" class="w-5 h-5" />
+                        <CaptionsOff v-else class="w-5 h-5" />
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'chapters'" ref="menuPanel" :class="[menuClass, 'w-60 @min-[20rem]:scroll-pb-4 @min-[24rem]:@max-[40rem]:-right-20']" role="menu" aria-label="Chapters">
-                    <li v-for="item in chapters" :key="item.start">
-                        <button
-                            type="button"
-                            role="menuitemradio"
-                            :aria-checked="item === chapter"
-                            :class="['flex w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-zinc-800', item === chapter && 'text-purple-400 font-semibold']"
-                            @click="openChapter(item.start)"
-                        >
-                            <span class="min-w-0 flex-1 truncate">{{ item.title }}</span>
-                            <span class="text-xs tabular-nums text-zinc-400">{{ clock(item.start) }}</span>
+                <div class="relative flex @max-[24rem]:static">
+                    <PlayerTooltip v-slot="{ describedby }" text="Settings" :disabled="settingsOpen">
+                        <button ref="settingsButton" type="button" :class="controlClass" aria-label="Settings" :aria-describedby="describedby" :aria-expanded="settingsOpen" aria-haspopup="menu" @click="settingsOpen ? closeMenu() : toggleMenu('settings')">
+                            <Settings class="w-5 h-5" />
                         </button>
-                    </li>
-                </ul>
-            </div>
-            <PlayerTooltip v-if="captions.available" v-slot="{ describedby }" :text="captions.shown ? 'Hide captions' : 'Show captions'">
-                <button type="button" data-captions class="p-1 hover:text-purple-300" aria-label="Captions" :aria-describedby="describedby" :aria-pressed="captions.shown" @click="captions.toggle">
-                    <Captions v-if="captions.shown" class="w-5 h-5" />
-                    <CaptionsOff v-else class="w-5 h-5" />
-                </button>
-            </PlayerTooltip>
-            <div class="relative flex @max-[24rem]:static">
-                <PlayerTooltip v-slot="{ describedby }" text="Settings" :disabled="settingsOpen">
-                    <button ref="settingsButton" type="button" class="p-1 hover:text-purple-300" aria-label="Settings" :aria-describedby="describedby" :aria-expanded="settingsOpen" aria-haspopup="menu" @click="settingsOpen ? closeMenu() : toggleMenu('settings')">
-                        <Settings class="w-5 h-5" />
+                    </PlayerTooltip>
+                    <PopupTransition>
+                        <ul v-if="menu === 'settings'" ref="menuPanel" :class="[menuClass, 'w-64']" role="menu" aria-label="Settings" @click.capture="skipSecondClick">
+                            <li v-for="item in submenus" :key="item.id" role="none">
+                                <button type="button" role="menuitem" aria-haspopup="menu" :data-submenu="item.id" :class="[itemClass, 'gap-1 whitespace-nowrap']" @click="toggleMenu(item.id)">
+                                    <span class="flex-1">{{ item.name }}</span>
+                                    <span :class="['min-w-0 truncate tabular-nums', item.changed ? 'text-primary font-semibold' : 'text-on-surface-variant']">{{ item.now }}</span>
+                                    <ChevronRight class="w-4 h-4 shrink-0 text-on-surface-variant" aria-hidden="true" />
+                                </button>
+                            </li>
+                            <!-- Where the buttons have no room for it. -->
+                            <li v-if="offersPip" role="none" class="@min-[24rem]:hidden pointer-coarse:@max-[40rem]:block">
+                                <button
+                                    type="button"
+                                    role="menuitemcheckbox"
+                                    :aria-checked="pip.open"
+                                    :class="[itemClass, 'justify-between pr-8 whitespace-nowrap']"
+                                    @click="closeMenu(); pip.toggle()"
+                                >
+                                    Picture-in-picture
+                                    <span aria-hidden="true">{{ pip.open ? 'On' : 'Off' }}</span>
+                                </button>
+                            </li>
+                            <li role="none" class="hidden pointer-coarse:@max-[40rem]:block">
+                                <button type="button" role="menuitemcheckbox" :aria-checked="inTheatre" :class="[itemClass, 'justify-between pr-8 whitespace-nowrap']" @click="closeMenu(); $emit('theatre')">
+                                    Theatre mode
+                                    <span aria-hidden="true">{{ inTheatre ? 'On' : 'Off' }}</span>
+                                </button>
+                            </li>
+                            <li role="none">
+                                <button type="button" role="menuitemcheckbox" :aria-checked="showStats" :class="[itemClass, 'justify-between pr-8 whitespace-nowrap']" @click="toggleStats">
+                                    Video stats
+                                    <span aria-hidden="true">{{ showStats ? 'On' : 'Off' }}</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </PopupTransition>
+                    <PopupTransition>
+                        <ul v-if="submenu" ref="menuPanel" :class="[menuClass, 'w-64 @min-[20rem]:scroll-pt-[calc(var(--entry)+var(--md-menu-block))] @min-[20rem]:scroll-pb-4']" role="menu" :aria-label="submenu.name" @click.capture="skipSecondClick">
+                            <!-- It stays in sight where there is room for more than itself. -->
+                            <li role="none" class="@min-[20rem]:sticky top-0 z-1 bg-(--md-menu)">
+                                <button type="button" role="menuitem" :aria-describedby="submenu.keys && keysId" :aria-label="`${submenu.name}, back to all settings`" :class="[itemClass, 'gap-1 px-2 font-semibold whitespace-nowrap']" @click="leaveSubmenu">
+                                    <ChevronLeft class="w-4 h-4 shrink-0" aria-hidden="true" />{{ submenu.name }}
+                                    <span v-if="submenu.keys" :id="keysId" aria-hidden="true" class="ml-auto pr-1 font-normal text-on-surface-variant">{{ submenu.keys }}</span>
+                                </button>
+                            </li>
+                            <li v-for="(choice, i) in submenu.choices" :key="i" role="none">
+                                <button
+                                    type="button"
+                                    role="menuitemradio"
+                                    :aria-checked="choice.chosen"
+                                    :class="[itemClass, 'pl-7 tabular-nums whitespace-nowrap']"
+                                    @click="choice.choose"
+                                >{{ choice.label }}</button>
+                            </li>
+                        </ul>
+                    </PopupTransition>
+                </div>
+                <PlayerTooltip v-if="offersPip" v-slot="{ describedby }" class="@max-[24rem]:hidden pointer-coarse:@max-[40rem]:hidden" :text="pip.open ? 'Exit picture-in-picture' : 'Picture-in-picture'">
+                    <button type="button" :class="controlClass" aria-label="Picture-in-picture" :aria-describedby="describedby" :aria-pressed="pip.open" @click="pip.toggle">
+                        <PictureInPicture2 class="w-5 h-5" />
                     </button>
                 </PlayerTooltip>
-                <ul v-if="menu === 'settings'" ref="menuPanel" :class="[menuClass, 'w-64']" role="menu" aria-label="Settings" @click.capture="skipSecondClick">
-                    <li v-for="item in submenus" :key="item.id">
-                        <button type="button" role="menuitem" aria-haspopup="menu" :data-submenu="item.id" class="flex w-full items-center gap-1 px-3 py-1.5 text-left whitespace-nowrap hover:bg-zinc-800" @click="toggleMenu(item.id)">
-                            <span class="flex-1">{{ item.name }}</span>
-                            <span :class="['min-w-0 truncate tabular-nums', item.changed ? 'text-purple-400 font-semibold' : 'text-zinc-400']">{{ item.now }}</span>
-                            <ChevronRight class="w-4 h-4 shrink-0 text-zinc-400" aria-hidden="true" />
-                        </button>
-                    </li>
-                    <!-- Where the buttons have no room for it. -->
-                    <li v-if="offersPip" class="@min-[24rem]:hidden">
-                        <button
-                            type="button"
-                            role="menuitemcheckbox"
-                            :aria-checked="pip.open"
-                            class="flex w-full items-center justify-between px-3 py-1.5 pr-8 text-left whitespace-nowrap hover:bg-zinc-800"
-                            @click="closeMenu(); pip.toggle()"
-                        >
-                            Picture-in-picture
-                            <span aria-hidden="true" :class="pip.open ? 'text-purple-400 font-semibold' : 'text-zinc-400'">{{ pip.open ? 'On' : 'Off' }}</span>
-                        </button>
-                    </li>
-                    <li>
-                        <button type="button" role="menuitemcheckbox" :aria-checked="showStats" class="flex w-full items-center justify-between px-3 py-1.5 pr-8 text-left whitespace-nowrap hover:bg-zinc-800" @click="toggleStats">
-                            Video stats
-                            <span aria-hidden="true" :class="showStats ? 'text-purple-400 font-semibold' : 'text-zinc-400'">{{ showStats ? 'On' : 'Off' }}</span>
-                        </button>
-                    </li>
-                </ul>
-                <ul v-if="submenu" ref="menuPanel" :class="[menuClass, 'w-64 @min-[20rem]:scroll-pt-9 @min-[20rem]:scroll-pb-4']" role="menu" :aria-label="submenu.name" @click.capture="skipSecondClick">
-                    <!-- It stays in sight where there is room for more than itself. -->
-                    <li class="@min-[20rem]:sticky top-0 bg-zinc-900">
-                        <button type="button" role="menuitem" :aria-describedby="submenu.keys && keysId" :aria-label="`${submenu.name}, back to all settings`" class="flex w-full items-center gap-1 px-2 py-1.5 text-left font-semibold whitespace-nowrap hover:bg-zinc-800" @click="leaveSubmenu">
-                            <ChevronLeft class="w-4 h-4 shrink-0" aria-hidden="true" />{{ submenu.name }}
-                            <span v-if="submenu.keys" :id="keysId" aria-hidden="true" class="ml-auto pr-1 font-normal text-zinc-400">{{ submenu.keys }}</span>
-                        </button>
-                    </li>
-                    <li v-for="(choice, i) in submenu.choices" :key="i">
-                        <button
-                            type="button"
-                            role="menuitemradio"
-                            :aria-checked="choice.chosen"
-                            :class="['block w-full py-1.5 pl-7 pr-3 text-left tabular-nums whitespace-nowrap hover:bg-zinc-800', choice.chosen && 'text-purple-400 font-semibold']"
-                            @click="choice.choose"
-                        >{{ choice.label }}</button>
-                    </li>
-                </ul>
+                <PlayerTooltip v-slot="{ describedby }" class="pointer-coarse:@max-[40rem]:hidden" :text="inTheatre ? 'Exit theatre mode' : 'Theatre mode'" :shortcut="SHORTCUTS.theatre">
+                    <button
+                        type="button"
+                        data-theatre-toggle
+                        :class="controlClass"
+                        aria-label="Theatre mode (Alt+T)"
+                        :aria-describedby="describedby"
+                        :aria-pressed="inTheatre"
+                        @click="$emit('theatre')"
+                    >
+                        <PanelTop class="w-5 h-5" />
+                    </button>
+                </PlayerTooltip>
+                <PlayerTooltip v-slot="{ describedby }" :text="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" :shortcut="letters ? SHORTCUTS.fullscreen : undefined">
+                    <button type="button" :class="controlClass" :aria-label="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" :aria-describedby="describedby" @click="toggleFullscreen">
+                        <Minimize v-if="fullscreen" class="w-5 h-5" />
+                        <Maximize v-else class="w-5 h-5" />
+                    </button>
+                </PlayerTooltip>
             </div>
-            <PlayerTooltip v-if="offersPip" v-slot="{ describedby }" class="@max-[24rem]:hidden" :text="pip.open ? 'Exit picture-in-picture' : 'Picture-in-picture'">
-                <button type="button" class="p-1 hover:text-purple-300" aria-label="Picture-in-picture" :aria-describedby="describedby" :aria-pressed="pip.open" @click="pip.toggle">
-                    <PictureInPicture2 class="w-5 h-5" />
-                </button>
-            </PlayerTooltip>
-            <PlayerTooltip v-slot="{ describedby }" :text="inTheatre ? 'Exit theatre mode' : 'Theatre mode'" :shortcut="SHORTCUTS.theatre">
-                <button
-                    type="button"
-                    data-theatre-toggle
-                    class="p-1 rounded hover:text-purple-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
-                    aria-label="Theatre mode (Alt+T)"
-                    :aria-describedby="describedby"
-                    :aria-pressed="inTheatre"
-                    @click="$emit('theatre')"
-                >
-                    <PanelTop class="w-5 h-5" />
-                </button>
-            </PlayerTooltip>
-            <PlayerTooltip v-slot="{ describedby }" :text="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" :shortcut="letters ? SHORTCUTS.fullscreen : undefined">
-                <button type="button" class="p-1 hover:text-purple-300" :aria-label="fullscreen ? 'Exit fullscreen' : 'Fullscreen'" :aria-describedby="describedby" @click="toggleFullscreen">
-                    <Minimize v-if="fullscreen" class="w-5 h-5" />
-                    <Maximize v-else class="w-5 h-5" />
-                </button>
-            </PlayerTooltip>
             </div>
         </div>
     </div>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
-import { UserCircle, KeyRound } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FieldError from '@/components/FieldError.vue';
+import PageHeader from '@/components/PageHeader.vue';
+import TextField from '@/components/TextField.vue';
 import { usePageErrors } from '@/composables/usePageErrors';
 import type { AuthUser } from '@/types';
 
@@ -25,60 +26,42 @@ function submit() {
         onFinish: () => { form.current_password = ''; form.password = ''; form.password_confirmation = ''; },
     });
 }
+
 </script>
 
 <template>
     <Head title="Account" />
-    <h1 class="sr-only">Account</h1>
+    <PageHeader title="Account" class="mb-6" />
 
     <div class="max-w-2xl space-y-6">
-        <div class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none">
-            <div class="flex items-center gap-2 mb-4">
-                <UserCircle class="w-5 h-5 text-purple-500" />
-                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Your account</h2>
-            </div>
-            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
-                <div><dt class="text-xs text-gray-500 dark:text-zinc-400">Name</dt><dd class="text-gray-900 dark:text-white">{{ account.name }}</dd></div>
-                <div><dt class="text-xs text-gray-500 dark:text-zinc-400">E-mail</dt><dd class="text-gray-900 dark:text-white">{{ account.email }}</dd></div>
-                <div><dt class="text-xs text-gray-500 dark:text-zinc-400">Role</dt><dd class="text-gray-900 dark:text-white capitalize">{{ account.role }}</dd></div>
-                <div><dt class="text-xs text-gray-500 dark:text-zinc-400">Signed in via</dt><dd class="text-gray-900 dark:text-white">{{ provider === 'oidc' ? 'Single sign-on' : 'Password' }}</dd></div>
+        <section class="space-y-3">
+            <h2 class="type-section">Your account</h2>
+            <dl class="grid grid-cols-1 gap-(--md-list-gap) overflow-hidden rounded-list text-sm sm:grid-cols-2">
+                <div class="min-w-0 entry px-4 py-3"><dt class="text-on-surface-variant">Name</dt><dd class="text-base font-semibold break-words">{{ account.name }}</dd></div>
+                <div class="min-w-0 entry px-4 py-3"><dt class="text-on-surface-variant">E-mail</dt><dd class="text-base font-semibold break-words">{{ account.email }}</dd></div>
+                <div class="min-w-0 entry px-4 py-3"><dt class="text-on-surface-variant">Role</dt><dd class="text-base font-semibold capitalize">{{ account.role }}</dd></div>
+                <div class="min-w-0 entry px-4 py-3"><dt class="text-on-surface-variant">Signed in via</dt><dd class="text-base font-semibold break-words">{{ provider === 'oidc' ? 'Single sign-on' : 'Password' }}</dd></div>
             </dl>
-        </div>
+        </section>
 
-        <div class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none">
-            <div class="flex items-center gap-2 mb-1">
-                <KeyRound class="w-5 h-5 text-purple-500" />
-                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Change password</h2>
-            </div>
-            <p v-if="!account.has_password" class="text-xs text-gray-500 dark:text-zinc-400">
+        <section class="space-y-3">
+            <h2 class="type-section">Change password</h2>
+            <p v-if="!account.has_password" class="text-sm text-on-surface-variant">
                 This account signs in through single sign-on and has no local password.
             </p>
-            <form v-else @submit.prevent="submit" class="space-y-4 mt-3">
-                <p class="text-xs text-gray-500 dark:text-zinc-400">Changing your password signs out all other sessions. Minimum {{ passwordMinLength }} characters.</p>
-                <div>
-                    <label for="account-current-password" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Current password</label>
-                    <input id="account-current-password" :aria-invalid="!!errors.current_password" aria-describedby="account-current-password-error" v-model="form.current_password" type="password" autocomplete="current-password" required
-                        class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    <FieldError id="account-current-password-error" :message="errors.current_password" />
-                </div>
+            <form v-else @submit.prevent="submit" class="card space-y-4 p-4 sm:p-5">
+                <p class="text-sm text-on-surface-variant">Changing your password signs out all other sessions. Minimum {{ passwordMinLength }} characters.</p>
+                <TextField id="account-current-password" label="Current password" v-model="form.current_password" type="password" autocomplete="current-password" required :error="errors.current_password" />
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="account-password" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">New password</label>
-                        <input id="account-password" :aria-invalid="!!errors.password" aria-describedby="account-password-error" v-model="form.password" type="password" autocomplete="new-password" required
-                            class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    </div>
-                    <div>
-                        <label for="account-password-confirmation" class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1">Confirm new password</label>
-                        <input id="account-password-confirmation" v-model="form.password_confirmation" type="password" autocomplete="new-password" required
-                            class="w-full px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                    </div>
+                    <TextField id="account-password" label="New password" :aria-invalid="!!errors.password" aria-describedby="account-password-error" v-model="form.password" type="password" autocomplete="new-password" required />
+                    <TextField id="account-password-confirmation" label="Confirm new password" v-model="form.password_confirmation" type="password" autocomplete="new-password" required />
                 </div>
-                <FieldError id="account-password-error" :message="errors.password" />
+                <FieldError class="px-4" id="account-password-error" :message="errors.password" />
                 <button type="submit" :disabled="form.processing"
-                    class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">
+                    class="btn btn-filled">
                     Update password
                 </button>
             </form>
-        </div>
+        </section>
     </div>
 </template>

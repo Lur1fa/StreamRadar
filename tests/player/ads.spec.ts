@@ -206,7 +206,7 @@ test('the ad notice fits into a very narrow player with text twice as large', as
     await page.goto('/?width=320');
     await page.evaluate(() => {
         document.documentElement.style.fontSize = '32px';
-        // A wide font, as on a computer without Inter.
+        // A wide font, as on a computer without Google Sans Flex.
         document.body.style.fontFamily = 'DejaVu Sans';
     });
 

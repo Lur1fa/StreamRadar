@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { MonitorPlay } from 'lucide-vue-next';
 import SettingRow from '@/components/settings/SettingRow.vue';
-import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
+import SettingsGroup from '@/components/settings/SettingsGroup.vue';
+import SettingsSection from '@/components/settings/SettingsSection.vue';
+import { filled } from '@/utils/slider';
 import type { ClickAction, PlayerPrefs } from '@/types';
 
-/** The Player card of Settings. Changes go into the page's form and are stored with the save bar. */
+/** The Player section of Settings. Changes go into the page's form and are stored with the save bar. */
 const props = defineProps<{ player: PlayerPrefs; /** Server errors, keyed like `player.volume_step`. */ errors: Record<string, string> }>();
 const emit = defineEmits<{ change: [patch: Partial<PlayerPrefs>] }>();
 
@@ -12,6 +13,7 @@ function set<K extends keyof PlayerPrefs>(key: K, value: PlayerPrefs[K]) {
     emit('change', { [key]: value } as Partial<PlayerPrefs>);
 }
 
+const on = (e: Event) => (e.target as HTMLInputElement).checked;
 const num = (e: Event) => Number((e.target as HTMLInputElement).value);
 const str = <T extends string>(e: Event) => (e.target as HTMLSelectElement).value as T;
 const err = (key: keyof PlayerPrefs) => props.errors[`player.${key}`];
@@ -29,54 +31,47 @@ const clickOptions: { value: ClickAction; label: string }[] = [
     { value: 'fullscreen', label: 'Fullscreen' },
 ];
 
-const selectClass = 'px-2 py-1 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500';
-const rangeClass = 'w-36 accent-purple-500';
-const valueClass = 'w-12 whitespace-nowrap text-right text-sm tabular-nums text-gray-600 dark:text-zinc-400';
-const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400';
+const selectClass = 'field max-w-full';
+const rangeClass = 'slider w-36 min-w-0';
+const valueClass = 'w-12 whitespace-nowrap text-right text-sm tabular-nums text-on-surface-variant';
 </script>
 
 <template>
-    <div id="section-player" class="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm dark:shadow-none scroll-mt-8">
-        <div class="flex items-center gap-2 mb-1">
-            <MonitorPlay class="w-5 h-5 text-purple-500" />
-            <h2 class="text-lg font-bold text-gray-900 dark:text-white">Player</h2>
-        </div>
-        <p class="text-xs text-gray-500 dark:text-zinc-400">How the player behaves on channel and video pages. These options follow your account to every device.</p>
-
-        <div class="divide-y divide-gray-100 dark:divide-zinc-800">
+    <SettingsSection id="player" label="Player" description="How the player behaves on channel and video pages. These options follow your account to every device.">
+        <SettingsGroup>
             <SettingRow label="Miniplayer" description="Keep playing in a small player when you leave a stream, video or clip." for="player-miniplayer">
-                <ToggleSwitch id="player-miniplayer" :model-value="player.miniplayer" @update:model-value="set('miniplayer', $event)" />
+                <input id="player-miniplayer" type="checkbox" class="check" :checked="player.miniplayer" @change="set('miniplayer', on($event))" />
             </SettingRow>
-
-            <h3 :class="subheadClass">Live streams</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Live streams">
             <SettingRow label="Always open in theatre mode" description="Channel pages open in theatre mode. When off, the last choice is remembered." for="player-always-theatre">
-                <ToggleSwitch id="player-always-theatre" :model-value="player.always_theatre" @update:model-value="set('always_theatre', $event)" />
+                <input id="player-always-theatre" type="checkbox" class="check" :checked="player.always_theatre" @change="set('always_theatre', on($event))" />
             </SettingRow>
             <SettingRow label="Latency in the controls" description="Shows the delay to the broadcaster next to the volume; click it for video stats." for="player-latency-readout">
-                <ToggleSwitch id="player-latency-readout" :model-value="player.latency_readout" @update:model-value="set('latency_readout', $event)" />
+                <input id="player-latency-readout" type="checkbox" class="check" :checked="player.latency_readout" @change="set('latency_readout', on($event))" />
             </SettingRow>
             <SettingRow label="Restart when behind" description="If the stream stays further behind than the allowed delay, jump to live, and reload it if that does not help." for="player-auto-restart">
-                <ToggleSwitch id="player-auto-restart" :model-value="player.auto_restart" @update:model-value="set('auto_restart', $event)" />
+                <input id="player-auto-restart" type="checkbox" class="check" :checked="player.auto_restart" @change="set('auto_restart', on($event))" />
             </SettingRow>
             <SettingRow label="Allowed delay" for="player-restart-delay" :disabled="!player.auto_restart" :error="err('restart_delay')">
-                <input id="player-restart-delay" :aria-invalid="!!err('restart_delay')" aria-describedby="player-restart-delay-error" type="range" min="10" max="120" step="5" :value="player.restart_delay" :disabled="!player.auto_restart" :class="rangeClass" @input="set('restart_delay', num($event))" />
+                <input id="player-restart-delay" :aria-invalid="!!err('restart_delay')" aria-describedby="player-restart-delay-error" type="range" min="10" max="120" step="5" :value="player.restart_delay" :disabled="!player.auto_restart" :class="rangeClass" :style="filled(player.restart_delay, 10, 120)" @input="set('restart_delay', num($event))" />
                 <span :class="valueClass">{{ player.restart_delay }} s</span>
             </SettingRow>
             <SettingRow label="Stream start time" description="Show when the stream started when hovering the uptime." for="player-start-time">
-                <ToggleSwitch id="player-start-time" :model-value="player.start_time_tooltip" @update:model-value="set('start_time_tooltip', $event)" />
+                <input id="player-start-time" type="checkbox" class="check" :checked="player.start_time_tooltip" @change="set('start_time_tooltip', on($event))" />
             </SettingRow>
-
-            <h3 :class="subheadClass">Past broadcasts</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Past broadcasts">
             <SettingRow label="Chapters on the playback bar" description="Split the bar where the category changes. The chapter names and the chapter list are always there." for="player-chapters-on-bar">
-                <ToggleSwitch id="player-chapters-on-bar" :model-value="player.chapters_on_bar" @update:model-value="set('chapters_on_bar', $event)" />
+                <input id="player-chapters-on-bar" type="checkbox" class="check" :checked="player.chapters_on_bar" @change="set('chapters_on_bar', on($event))" />
             </SettingRow>
-
-            <h3 :class="subheadClass">Keyboard</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Keyboard">
             <SettingRow label="Letter shortcuts" description="K plays or pauses, M mutes, F opens fullscreen, &lt; and &gt; change the speed. Turn off if voice control or another tool presses them by accident; Space and the arrow keys keep working." for="player-letter-shortcuts">
-                <ToggleSwitch id="player-letter-shortcuts" :model-value="player.letter_shortcuts" @update:model-value="set('letter_shortcuts', $event)" />
+                <input id="player-letter-shortcuts" type="checkbox" class="check" :checked="player.letter_shortcuts" @change="set('letter_shortcuts', on($event))" />
             </SettingRow>
-
-            <h3 :class="subheadClass">Mouse</h3>
+        </SettingsGroup>
+        <SettingsGroup label="Mouse">
             <SettingRow v-for="click in clicks" :key="click.key" :label="click.label" :description="click.description" :for="`player-${click.key}`">
                 <select :id="`player-${click.key}`" :class="selectClass" :value="player[click.key]" @change="set(click.key, str<ClickAction>($event))">
                     <option v-for="o in clickOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
@@ -92,9 +87,9 @@ const subheadClass = 'pt-4 text-xs font-semibold uppercase tracking-wide text-gr
                 </select>
             </SettingRow>
             <SettingRow label="Volume step" for="player-volume-step" :disabled="player.wheel_volume === 'off'" :error="err('volume_step')">
-                <input id="player-volume-step" :aria-invalid="!!err('volume_step')" aria-describedby="player-volume-step-error" type="range" min="1" max="20" step="1" :value="player.volume_step" :disabled="player.wheel_volume === 'off'" :class="rangeClass" @input="set('volume_step', num($event))" />
+                <input id="player-volume-step" :aria-invalid="!!err('volume_step')" aria-describedby="player-volume-step-error" type="range" min="1" max="20" step="1" :value="player.volume_step" :disabled="player.wheel_volume === 'off'" :class="rangeClass" :style="filled(player.volume_step, 1, 20)" @input="set('volume_step', num($event))" />
                 <span :class="valueClass">{{ player.volume_step }}%</span>
             </SettingRow>
-        </div>
-    </div>
+        </SettingsGroup>
+    </SettingsSection>
 </template>

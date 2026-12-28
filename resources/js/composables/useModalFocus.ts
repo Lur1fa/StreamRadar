@@ -3,7 +3,8 @@ import { nextTick, onUnmounted, watch, type Ref } from 'vue';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /** Open dialogs, the topmost last: only that one handles keys. */
-const dialogs: symbol[] = [];
+const dialogs: { id: symbol; above: boolean }[] = [];
+let pageOverflow = '';
 
 interface ModalFocusOptions {
     /** The dialog element: Tab and Shift+Tab stay inside it. */
@@ -14,6 +15,8 @@ interface ModalFocusOptions {
     onEscape: () => void;
     /** Runs as the dialog opens, before the initial focus (reset fields here). */
     onOpen?: () => void;
+    /** Lies over other dialogs, also ones that open later. */
+    above?: boolean;
 }
 
 /**
@@ -27,12 +30,18 @@ interface ModalFocusOptions {
  */
 export function useModalFocus(show: () => boolean, options: ModalFocusOptions) {
     let opener: HTMLElement | null = null;
-    let previousOverflow = '';
     let open = false;
     const id = Symbol();
+    const onTop = () => dialogs.at(-1)?.id === id;
+    function leave() {
+        open = false;
+        dialogs.splice(dialogs.findIndex((d) => d.id === id), 1);
+        document.removeEventListener('keydown', onKeydown, true);
+        if (!dialogs.length) document.body.style.overflow = pageOverflow;
+    }
 
     function trapTab(e: KeyboardEvent, panel: HTMLElement) {
-        const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
+        const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((item) => item.getClientRects().length > 0);
         if (items.length === 0) { e.preventDefault(); return; }
         const first = items[0];
         const last = items[items.length - 1];
@@ -43,7 +52,7 @@ export function useModalFocus(show: () => boolean, options: ModalFocusOptions) {
     }
 
     function onKeydown(e: KeyboardEvent) {
-        if (dialogs[dialogs.length - 1] !== id) return;
+        if (!onTop()) return;
         const panel = options.panel.value;
         if (e.key === 'Escape') {
             e.preventDefault();
@@ -58,11 +67,9 @@ export function useModalFocus(show: () => boolean, options: ModalFocusOptions) {
 
     function release() {
         if (!open) return;
-        open = false;
-        dialogs.splice(dialogs.indexOf(id), 1);
-        document.removeEventListener('keydown', onKeydown, true);
-        document.body.style.overflow = previousOverflow;
-        if (opener && opener.isConnected) opener.focus();
+        const top = onTop();
+        leave();
+        if (top && opener?.isConnected) opener.focus();
         opener = null;
     }
 
@@ -70,21 +77,18 @@ export function useModalFocus(show: () => boolean, options: ModalFocusOptions) {
         if (!on) { release(); return; }
         if (open) return;
         open = true;
-        dialogs.push(id);
+        if (!dialogs.length) pageOverflow = document.body.style.overflow;
+        const over = options.above ? -1 : dialogs.findIndex((d) => d.above);
+        dialogs.splice(over < 0 ? dialogs.length : over, 0, { id, above: !!options.above });
         opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         document.addEventListener('keydown', onKeydown, true);
         options.onOpen?.();
         await nextTick();
-        if (show()) options.initialFocus()?.focus();
+        if (show() && onTop()) options.initialFocus()?.focus();
     }, { immediate: true });
 
     onUnmounted(() => {
-        if (!open) return;
-        open = false;
-        dialogs.splice(dialogs.indexOf(id), 1);
-        document.removeEventListener('keydown', onKeydown, true);
-        document.body.style.overflow = previousOverflow;
+        if (open) leave();
     });
 }

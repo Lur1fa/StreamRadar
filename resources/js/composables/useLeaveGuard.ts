@@ -5,6 +5,11 @@ import { leavesPage } from '@/utils/leavesPage';
 
 let onPopstate: ((event: PopStateEvent) => void) | null = null;
 
+let onAddress: (() => void) | null = null;
+
+/** Tell the guard that the page has changed its own address without a visit. */
+export const addressChanged = () => onAddress?.();
+
 /** Call before Inertia starts: `popstate` listeners run in the order they were added, and the guard must be first. */
 export function installLeaveGuard() {
     window.addEventListener('popstate', (event) => onPopstate?.(event));
@@ -46,6 +51,7 @@ export function useLeaveGuard(unsaved: Ref<boolean>) {
         url = window.location.href;
         entry = window.history.state;
     };
+    onAddress = keepEntry;
     const offFinish = router.on('finish', keepEntry);
 
     const onUnload = (event: BeforeUnloadEvent) => { if (guards()) event.preventDefault(); };
@@ -62,6 +68,7 @@ export function useLeaveGuard(unsaved: Ref<boolean>) {
         offBefore();
         offFinish();
         if (onPopstate === putBack) onPopstate = null;
+        if (onAddress === keepEntry) onAddress = null;
         window.removeEventListener('beforeunload', onUnload);
     });
 }

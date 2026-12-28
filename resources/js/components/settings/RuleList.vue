@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, useId } from 'vue';
-import { Plus, Trash2 } from 'lucide-vue-next';
+import { ref, useId, watch } from 'vue';
+import { Plus, Trash2 } from '@/icons';
 import FieldError from '@/components/FieldError.vue';
+import TextField from '@/components/TextField.vue';
 import ColorField from '@/components/settings/ColorField.vue';
 import { errorFor } from '@/utils/errors';
 import { ruleError } from '@/utils/chatRules';
@@ -21,14 +22,16 @@ const props = defineProps<{
     /** Entries have a color. */
     color?: boolean;
     label: string;
-    placeholder: string;
+    /** Names the field for a new entry. */
+    entryLabel?: string;
     /** Server errors, keyed like `chat.phrase_rules.0.pattern`. */
     errors: Record<string, string>;
     path: string;
 }>();
-const emit = defineEmits<{ 'update:modelValue': [items: Item[]] }>();
+const emit = defineEmits<{ 'update:modelValue': [items: Item[]]; /** A new entry is typed but not added yet. */ unsaved: [value: boolean] }>();
 
 const draft = ref('');
+watch(() => !!draft.value.trim(), (value) => emit('unsaved', value));
 const DEFAULT_COLOR = '#9147ff';
 const isPhrase = () => props.field === 'pattern';
 
@@ -84,25 +87,25 @@ function error(index: number, item: Item): string | undefined {
 const uid = useId();
 defineExpose({ add });
 
-const inputClass = 'px-2 py-1 text-sm rounded-lg bg-gray-50 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500';
-const checkClass = 'inline-flex items-center gap-1 text-xs text-gray-600 dark:text-zinc-400';
+const inputClass = 'field';
+const checkClass = 'inline-flex min-h-8 cursor-pointer items-center gap-2 text-sm text-on-surface-variant';
 </script>
 
 <template>
-    <div class="py-3 space-y-2">
+    <div :data-field="path" class="space-y-3 px-4 py-3 sm:px-5">
         <div class="flex flex-wrap items-center gap-2">
-            <span class="text-sm font-medium text-gray-900 dark:text-white flex-1">{{ label }}</span>
+            <span class="basis-full type-title sm:flex-1 sm:basis-0">{{ label }}</span>
             <slot name="add" :add="add">
-                <input v-model="draft" :aria-invalid="!!invalid" :aria-describedby="`${uid}-list`" type="text" :placeholder="placeholder" :aria-label="`New ${label.toLowerCase()} entry`" :class="[inputClass, 'w-48']" @keydown.enter.prevent="add()" />
-                <button type="button" class="inline-flex items-center gap-1 px-2.5 py-1 text-sm rounded-lg bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700" @click="add()">
-                    <Plus class="w-3.5 h-3.5" />Add
+                <TextField v-model="draft" :label="entryLabel ?? ''" :aria-label="`${entryLabel}, new in ${label}`" :aria-invalid="!!invalid" :aria-describedby="`${uid}-list`" class="w-56 max-w-full flex-1 sm:flex-none" @keydown.enter.prevent="add()" />
+                <button type="button" class="btn btn-tonal" @click="add()">
+                    <Plus class="h-5 w-5" />Add
                 </button>
             </slot>
         </div>
         <FieldError :id="`${uid}-list`" :message="invalid || errors[path]" />
-        <p v-if="!modelValue.length" class="text-xs text-gray-500 dark:text-zinc-400">No entries yet.</p>
-        <ul v-else class="space-y-2">
-            <li v-for="(item, i) in modelValue" :key="`${i}:${item[field]}`" class="rounded-lg bg-gray-50 dark:bg-zinc-800/60 p-2">
+        <p v-if="!modelValue.length" class="text-sm text-on-surface-variant">No entries yet.</p>
+        <ul v-else class="rows">
+            <li v-for="(item, i) in modelValue" :key="`${i}:${item[field]}`" :data-field="`${path}.${i}`" class="bg-surface-container-high p-2">
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     <input
                         type="text"
@@ -110,18 +113,18 @@ const checkClass = 'inline-flex items-center gap-1 text-xs text-gray-600 dark:te
                         :aria-label="`${label}: entry ${i + 1}`"
                         :aria-invalid="!!error(i, item)"
                         :aria-describedby="`${uid}-${i}`"
-                        :class="[inputClass, 'flex-1 min-w-40 bg-white dark:bg-zinc-900', field === 'pattern' && item.regex ? 'font-mono' : '']"
+                        :class="[inputClass, 'min-w-0 flex-1 basis-40', field === 'pattern' && item.regex ? 'font-mono' : '']"
                         @change="setText(i, $event)"
                     />
                     <template v-if="field === 'pattern'">
-                        <label :class="checkClass"><input type="checkbox" :checked="item.regex" @change="update(i, { regex: !item.regex })" />Regex</label>
-                        <label :class="checkClass"><input type="checkbox" :checked="item.case" @change="update(i, { case: !item.case })" />Case</label>
-                        <label :class="checkClass"><input type="checkbox" :checked="item.whole_word" @change="update(i, { whole_word: !item.whole_word })" />Whole word</label>
+                        <label :class="checkClass"><input type="checkbox" class="check" :checked="item.regex" @change="update(i, { regex: !item.regex })" />Regex</label>
+                        <label :class="checkClass"><input type="checkbox" class="check" :checked="item.case" @change="update(i, { case: !item.case })" />Case</label>
+                        <label :class="checkClass"><input type="checkbox" class="check" :checked="item.whole_word" @change="update(i, { whole_word: !item.whole_word })" />Whole word</label>
                     </template>
-                    <label v-if="toggle" :class="checkClass"><input type="checkbox" :checked="item.enabled" @change="update(i, { enabled: !item.enabled })" />On</label>
+                    <label v-if="toggle" :class="checkClass"><input type="checkbox" class="check" :checked="item.enabled" @change="update(i, { enabled: !item.enabled })" />On</label>
                     <ColorField v-if="color" opaque :model-value="item.color" @update:model-value="update(i, { color: $event })" />
-                    <button type="button" class="p-1 rounded text-gray-500 hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400" :aria-label="`Delete ${item[field]}`" @click="remove(i)">
-                        <Trash2 class="w-4 h-4" />
+                    <button type="button" class="icon-btn" v-tooltip="'Delete'" :aria-label="`Delete ${item[field]}`" @click="remove(i)">
+                        <Trash2 />
                     </button>
                 </div>
                 <FieldError :id="`${uid}-${i}`" :message="error(i, item)" />

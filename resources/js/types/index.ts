@@ -1,3 +1,6 @@
+import type { ColorScheme } from '@/composables/useColorScheme';
+import type { Design } from '@/composables/useDesign';
+
 export interface Category {
     id: number;
     twitch_id: string;
@@ -223,7 +226,7 @@ export type PageProps = {
     /** Signed-in users only (shown in the account menu). */
     app?: { version: string; version_url: string | null; repository: string };
     /** Signed-in users only: display preferences (Settings → Display). */
-    display?: { language: 'code' | 'flag'; flags?: Record<string, string> } | null;
+    display?: { language: 'code' | 'flag'; flags?: Record<string, string>; color: ColorScheme; design: Design } | null;
     /** Signed-in users only: the account's chat and player options (App/Support/Preferences.php). */
     prefs?: Prefs;
 };

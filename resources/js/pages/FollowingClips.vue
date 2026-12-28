@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { Users } from 'lucide-vue-next';
+import { Users } from '@/icons';
+import PageHeader from '@/components/PageHeader.vue';
+import ChoiceChips from '@/components/ChoiceChips.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -43,29 +45,22 @@ function retry() {
     <Head title="Following: Clips" />
 
     <div class="space-y-6">
-        <h1 class="text-lg font-semibold text-gray-900 dark:text-white">Following</h1>
+        <PageHeader title="Following" />
 
         <FollowingTabs />
 
         <EmptyState v-if="!hasChannels" :icon="Users" title="You don't follow any channels yet">
             Clips of the channels you follow show up here.
-            <Link href="/following/channels" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Follow a channel</Link>
+            <Link href="/following/channels" class="font-medium text-primary hover:underline">Follow a channel</Link>
             to get started.
         </EmptyState>
 
         <template v-else>
-            <select
-                :value="period"
-                aria-label="Clip period"
-                class="px-3 py-2 text-sm rounded-lg bg-white dark:bg-zinc-900 text-gray-700 dark:text-zinc-200 shadow-sm dark:shadow-none"
-                @change="setPeriod(($event.target as HTMLSelectElement).value)"
-            >
-                <option v-for="o in clipPeriods" :key="o.value" :value="o.value">{{ o.label }}</option>
-            </select>
+            <ChoiceChips label="Clip period" :model-value="period" :options="clipPeriods" @update:model-value="setPeriod" />
 
-            <div v-if="clips === undefined" role="status" class="grid grid-cards gap-4">
+            <div v-if="clips === undefined" role="status" class="grid grid-cards gap-x-4 gap-y-6">
                 <span class="sr-only">Loading clips</span>
-                <div v-for="i in 8" :key="i" class="aspect-video rounded-lg bg-gray-200 dark:bg-zinc-800 animate-pulse" aria-hidden="true"></div>
+                <div v-for="i in 8" :key="i" class="aspect-video animate-pulse rounded-thumb bg-surface-container-highest" aria-hidden="true"></div>
             </div>
 
             <UnavailableNotice v-else-if="clips === null" @retry="retry" />

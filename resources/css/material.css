@@ -1,0 +1,987 @@
+/*
+ * The shared Material 3 parts as classes. Tailwind's own classes win over them, so a place can
+ * still change a size or a color.
+ */
+@theme {
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
+    --shadow-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+    --shadow-3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+}
+
+/* A veil in the text color, under the pointer and with the focus. `--veil` makes it thinner where the text would get too close to it. */
+@property --layer {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+/* The ripple of a press, how strong and how large it is. utils/ripple.ts moves both and sets where it starts. */
+@property --press {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+@property --press-size {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+}
+@utility state-layer {
+    position: relative;
+    &::after {
+        --pressed: color-mix(in srgb, currentColor calc(var(--press) * 10%), transparent);
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background:
+            radial-gradient(circle farthest-corner at var(--press-x, 50%) var(--press-y, 50%), var(--pressed) var(--press-size), transparent calc(var(--press-size) * 1.2)),
+            color-mix(in srgb, currentColor calc(var(--layer) * 100%), transparent);
+        pointer-events: none;
+        transition: --layer var(--md-effects-time) var(--md-effects-ease);
+    }
+    @media (hover: hover) {
+        &:hover::after {
+            --layer: var(--veil, 0.08);
+        }
+    }
+    &:focus-visible::after {
+        --layer: var(--veil, 0.1);
+    }
+    &:is(:disabled, [aria-disabled='true'])::after {
+        --layer: 0;
+    }
+}
+
+/* Corners that change with a state, and the colors with them. */
+@utility shape-shift {
+    transition:
+        border-radius var(--md-spatial-time) var(--md-spatial-ease),
+        background-color var(--md-effects-time) var(--md-effects-ease),
+        box-shadow var(--md-effects-time) var(--md-effects-ease),
+        color var(--md-effects-time) var(--md-effects-ease);
+}
+
+@utility focus-ring {
+    outline-offset: 2px;
+    &:is(:focus-visible, :has(:focus-visible)) {
+        outline: 3px solid var(--md-secondary);
+    }
+}
+
+/* What buttons with and without text have in common. */
+@utility pressable {
+    @apply state-layer focus-ring;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 1.25rem;
+    @apply shape-shift;
+    /* 48 px to touch, for icon-btn at the sides too. */
+    &::before {
+        content: '';
+        position: absolute;
+        inset: -0.25rem 0;
+    }
+    &:active {
+        border-radius: var(--md-shape-pressed);
+    }
+    &:is(:disabled, [aria-disabled='true']) {
+        @apply text-on-surface/38;
+        cursor: not-allowed;
+    }
+}
+/* A button with a color of its own: a shadow under the pointer, gray while it is disabled. */
+@utility raised {
+    @media (hover: hover) {
+        &:hover:not(:active, :disabled, [aria-disabled='true']) {
+            box-shadow: var(--shadow-1);
+        }
+    }
+    &:is(:disabled, [aria-disabled='true']) {
+        @apply bg-on-surface/10;
+    }
+}
+
+/* Buttons: `btn` with one of btn-filled, btn-tonal, btn-outlined, btn-text, btn-danger. */
+@utility btn {
+    @apply pressable;
+    gap: 0.5rem;
+    max-width: 100%;
+    min-height: 2.5rem;
+    padding: 0.25rem var(--md-button-space);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: var(--md-weight-title);
+    text-align: center;
+    &:where(:has(> :is(svg, .loading):first-child)) {
+        padding-inline-start: var(--md-button-space-icon);
+    }
+}
+/* Baseline has one size of buttons. */
+@utility btn-lg {
+    @variant expressive {
+        min-height: 3.5rem;
+        padding-inline: 1.5rem;
+        border-radius: 1.75rem;
+        font-size: 1rem;
+        line-height: 1.5rem;
+        &:active {
+            border-radius: 0.75rem;
+        }
+    }
+}
+@utility btn-filled {
+    @apply raised;
+    background-color: var(--md-primary);
+    color: var(--md-on-primary);
+}
+@utility btn-tonal {
+    @apply raised;
+    background-color: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+}
+@utility btn-outlined {
+    border: 1px solid var(--md-outline-variant);
+    color: var(--md-on-surface-variant);
+}
+@utility btn-text {
+    --veil: 0.08;
+    --md-button-space: var(--md-button-space-text);
+    --md-button-space-icon: var(--md-button-space-text);
+    color: var(--md-primary);
+}
+/* Pale red with dark text, unlike btn-filled in every color, coral too. */
+@utility btn-danger {
+    @apply raised;
+    background-color: var(--md-error-container);
+    color: var(--md-on-error-container);
+}
+
+@utility icon-btn {
+    @apply pressable;
+    &::before {
+        inset: -0.25rem;
+    }
+    width: 2.5rem;
+    height: 2.5rem;
+    color: var(--md-on-surface-variant);
+    > :where(svg) {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+    &[aria-pressed='true']:not(:active) {
+        border-radius: var(--md-shape-selected);
+    }
+}
+@utility icon-btn-tonal {
+    @apply raised;
+    background-color: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+}
+
+/*
+ * Buttons, or labels around hidden radio buttons, of which one is chosen: connected buttons in
+ * Expressive, a segmented button in baseline.
+ */
+@utility segments {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    @variant baseline {
+        /* One outline around all, also where they don't fit beside each other. The lines between
+           them are at the start of each, and those of the first lie under the outline. */
+        gap: 0;
+        position: relative;
+        padding: 1px 0 0 1px;
+        border-radius: 1.25rem;
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            border: 1px solid var(--md-outline);
+            border-radius: inherit;
+            pointer-events: none;
+        }
+    }
+    > * {
+        @apply state-layer shape-shift;
+        display: inline-flex;
+        flex-flow: wrap;
+        flex-grow: 1;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-width: 3rem;
+        min-height: 2.5rem;
+        padding: 0.25rem 1rem;
+        border-radius: 0.5rem;
+        background-color: var(--md-secondary-container);
+        color: var(--md-on-secondary-container);
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        font-weight: var(--md-weight-title);
+        cursor: pointer;
+        @variant expressive {
+            &:active {
+                border-radius: 0.25rem;
+            }
+        }
+        /* The part that can be touched is higher than what shows. */
+        @variant expressive {
+            &::before {
+                content: '';
+                position: absolute;
+                inset: -0.25rem 0;
+            }
+        }
+        @variant baseline {
+            /* The outline around all clips, so here it shows. */
+            @media (pointer: coarse) {
+                min-height: 3rem;
+            }
+            margin: -1px 0 0 -1px;
+            border: solid var(--md-outline);
+            border-width: 1px 0 0 1px;
+            border-radius: 0;
+            background-color: transparent;
+            color: var(--md-on-surface);
+        }
+    }
+    > :first-child {
+        border-start-start-radius: 1.25rem;
+        border-end-start-radius: 1.25rem;
+    }
+    > :last-child {
+        border-start-end-radius: 1.25rem;
+        border-end-end-radius: 1.25rem;
+    }
+    @variant baseline {
+        /* Not with a focus ring, which is outside. */
+        &:not(:has(:focus-visible)) {
+            overflow: clip;
+            > * {
+                border-radius: 0;
+            }
+        }
+    }
+    > :is([aria-pressed='true'], [aria-checked='true'], [aria-current]:not([aria-current='false']), :has(:checked)) {
+        @variant expressive {
+            border-radius: 1.25rem;
+            background-color: var(--md-secondary);
+            color: var(--md-on-secondary);
+        }
+        @variant baseline {
+            background-color: var(--md-secondary-container);
+            color: var(--md-on-secondary-container);
+            /* A check mark, in place of the icon if there is text too. */
+            &::before {
+                content: '';
+                width: 0.375rem;
+                height: 0.6875rem;
+                margin: -0.125rem 0.375rem 0;
+                border: solid currentColor;
+                border-width: 0 2px 2px 0;
+                rotate: 45deg;
+            }
+            &:not([aria-label]) > svg {
+                display: none;
+            }
+        }
+    }
+    > :is(:focus-visible, :has(:focus-visible)) {
+        outline: 3px solid var(--md-secondary);
+        outline-offset: 2px;
+        z-index: 1;
+    }
+}
+
+/* Chips: something to choose or to take away. chip-on is chosen, chip-not is ruled out. */
+@utility chip {
+    @apply focus-ring;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: 100%;
+    min-height: 2rem;
+    padding: 0.125rem 1rem;
+    border: 1px solid var(--md-outline-variant);
+    border-radius: var(--md-shape-chip);
+    color: var(--md-on-surface-variant);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    @apply shape-shift;
+    /* An icon at the start or the end also has -ml-2 or -mr-2: Material puts less space beside it. */
+    > :where(svg) {
+        flex-shrink: 0;
+        width: 1.125rem;
+        height: 1.125rem;
+    }
+    /* 48 px to touch. */
+    &:is(button, label) {
+        position: relative;
+        cursor: pointer;
+        &::before {
+            content: '';
+            position: absolute;
+            inset: calc(-0.5rem - 1px) 0;
+        }
+        &:active {
+            border-radius: var(--md-shape-chip-pressed);
+        }
+    }
+}
+@utility chip-on {
+    border-color: transparent;
+    border-radius: var(--md-shape-chip-on);
+    background-color: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+}
+@utility chip-not {
+    border-color: transparent;
+    border-radius: var(--md-shape-chip-on);
+    background-color: var(--md-error-container);
+    color: var(--md-on-error-container);
+}
+/* Something typed or picked before, with a button that takes it away at its end. */
+@utility chip-value {
+    padding-inline: 0.75rem 0.25rem;
+}
+/* Chips beside and below each other. Under a finger the rows are apart, so that 48 px of each can be touched. */
+@utility chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    @media (pointer: coarse) {
+        row-gap: 1rem;
+    }
+}
+/* A word about something, nothing to press. */
+@utility tag {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 1.375rem;
+    padding-inline: 0.5rem;
+    border-radius: 0.375rem;
+    background-color: var(--md-surface-container-high);
+    color: var(--md-on-surface-variant);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+}
+
+/* Text fields and selects. The outline comes from the base layer in app.css. */
+@utility field {
+    min-height: 2.5rem;
+    @media (pointer: coarse) {
+        min-height: 3rem;
+    }
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--md-shape-field);
+    background-color: var(--md-field);
+    color: var(--md-on-surface);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    outline: none;
+    &:focus {
+        box-shadow: inset 0 0 0 2px var(--md-primary);
+    }
+    &[aria-invalid='true'] {
+        box-shadow: inset 0 0 0 2px var(--md-error);
+        /* The ring is red with and without the focus. */
+        &:focus {
+            outline: 3px solid var(--md-secondary);
+            outline-offset: 2px;
+        }
+    }
+    &:disabled {
+        @apply text-on-surface/38;
+        box-shadow: inset 0 0 0 1px --alpha(var(--md-on-surface) / 12%);
+        cursor: not-allowed;
+    }
+    /* The list of a select has no background of its own in some browsers. */
+    > :is(option, optgroup) {
+        background-color: var(--md-surface-container);
+        color: var(--md-on-surface);
+    }
+    /* Where the browser can style the list, it looks like a menu. */
+    @supports (appearance: base-select) {
+        &:is(select) {
+            appearance: base-select;
+            display: inline-block;
+            position: relative;
+            align-content: center;
+            overflow: hidden;
+            padding-inline-end: 2.5rem;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        &:is(select)::picker-icon {
+            content: '';
+            position: absolute;
+            inset-inline-end: 0.75rem;
+            top: calc(50% - 0.625rem);
+            width: 1.25rem;
+            height: 1.25rem;
+            background: currentColor;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m7 10 5 5 5-5z'/%3E%3C/svg%3E") center / contain;
+            transition: rotate var(--md-effects-time) var(--md-effects-ease);
+        }
+        &:open::picker-icon {
+            rotate: 180deg;
+        }
+        &::picker(select) {
+            @apply menu;
+            appearance: base-select;
+            min-width: anchor-size(self-inline);
+            max-height: min(24rem, 80vh);
+            margin-block: 0.25rem;
+            border: 0;
+            opacity: 0;
+            transition:
+                opacity var(--md-effects-time) var(--md-effects-ease),
+                overlay var(--md-effects-time) allow-discrete,
+                display var(--md-effects-time) allow-discrete;
+        }
+        &:open::picker(select) {
+            opacity: 1;
+            @starting-style {
+                opacity: 0;
+            }
+        }
+        option {
+            @apply menu-item;
+            background: none;
+            white-space: nowrap;
+        }
+        option:checked {
+            border-radius: var(--md-shape-menu-end);
+            background-color: var(--md-menu-on);
+            color: var(--md-on-menu-on);
+            font-weight: 700;
+        }
+        option:disabled {
+            @apply text-on-surface/38;
+        }
+        option::checkmark {
+            display: none;
+        }
+    }
+}
+
+/* A search box: an icon and an input in a row. `--search` is its color on another background. */
+@utility search-field {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 3.5rem;
+    padding-inline: 1rem;
+    border-radius: 1.75rem;
+    background-color: var(--search, var(--md-surface-container-high));
+    color: var(--md-on-surface);
+    transition: background-color var(--md-effects-time) var(--md-effects-ease);
+    > svg {
+        flex-shrink: 0;
+        width: 1.5rem;
+        height: 1.5rem;
+        color: var(--md-on-surface-variant);
+    }
+    > input {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        background: transparent;
+        font-size: 1rem;
+        outline: none;
+        box-shadow: none;
+    }
+    &:focus-within {
+        box-shadow: inset 0 0 0 2px var(--md-primary);
+    }
+}
+
+/*
+ * TextField.vue: a field of 56 px with its label inside, large while the field is empty and small above what is typed.
+ * In baseline the small label lies on the outline. A fieldset draws the outline, because its legend leaves a gap for the label on any background.
+ */
+@utility text-field {
+    --line: var(--md-outline);
+    --on-label: var(--md-on-surface-variant);
+    position: relative;
+    > :is(input, select) {
+        width: 100%;
+        height: 3.5rem;
+        padding-inline: 1rem;
+        font-size: 1rem;
+        line-height: 1.5rem;
+        /* The field's own outline, which changes with its states. */
+        box-shadow: none !important;
+        @variant expressive {
+            padding-block: 1.375rem 0.375rem;
+        }
+    }
+    @supports (appearance: base-select) {
+        > select.field {
+            display: block;
+            padding-inline-end: 2.75rem;
+        }
+    }
+    > input::placeholder {
+        transition: opacity var(--md-effects-time) var(--md-effects-ease);
+    }
+    > label {
+        position: absolute;
+        top: 1rem;
+        left: 1rem;
+        max-width: calc(100% - 2rem);
+        overflow: hidden;
+        color: var(--on-label);
+        font-size: 1rem;
+        line-height: 1.5rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        pointer-events: none;
+        transition:
+            top var(--md-effects-time) var(--md-effects-ease),
+            font-size var(--md-effects-time) var(--md-effects-ease),
+            line-height var(--md-effects-time) var(--md-effects-ease);
+    }
+    > fieldset {
+        position: absolute;
+        inset: 0;
+        min-width: 0;
+        margin: 0;
+        padding: 0 0.75rem;
+        border: 1px solid var(--line);
+        border-radius: var(--md-shape-field);
+        pointer-events: none;
+        > legend {
+            display: none;
+            max-width: 100%;
+            height: 0.6875rem;
+            padding-inline: 0.25rem;
+            overflow: hidden;
+            font-size: 0.75rem;
+            line-height: 1rem;
+            white-space: nowrap;
+            visibility: hidden;
+        }
+        @variant baseline {
+            /* Half of the legend, on whose middle the line runs. */
+            top: -0.3125rem;
+        }
+    }
+    &:is(.text-field-filled, :focus-within, :has(> input:is(:not(:placeholder-shown), :autofill))) {
+        > label {
+            font-size: 0.75rem;
+            line-height: 1rem;
+            @variant expressive {
+                top: 0.5rem;
+            }
+            @variant baseline {
+                top: -0.5rem;
+            }
+        }
+        > fieldset > legend {
+            @variant baseline {
+                display: block;
+            }
+        }
+    }
+    &:not(.text-field-filled, :focus-within) > input::placeholder {
+        opacity: 0;
+    }
+    @media (hover: hover) {
+        &:hover {
+            --line: var(--md-on-surface);
+        }
+    }
+    &:focus-within {
+        --line: var(--md-primary);
+        --on-label: var(--md-primary);
+        > fieldset {
+            border-width: 3px;
+        }
+    }
+    &:has(> [aria-invalid='true']) {
+        --line: var(--md-error);
+        --on-label: var(--md-error);
+    }
+    &:has(> :disabled) {
+        --line: --alpha(var(--md-on-surface) / 12%);
+        --on-label: --alpha(var(--md-on-surface) / 38%);
+    }
+}
+
+/* A checkbox with a round layer around it, which outside a label is also the area to press. */
+@utility check {
+    @apply focus-ring;
+    position: relative;
+    flex-shrink: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 2px solid var(--md-on-surface-variant);
+    border-radius: 2px;
+    transition:
+        background-color var(--md-effects-time) var(--md-effects-ease),
+        border-color var(--md-effects-time) var(--md-effects-ease);
+    /* High contrast gets the system's own checkbox, because it drops the background that says what is on. */
+    @media (forced-colors: none) {
+        appearance: none;
+    }
+    &::before {
+        content: '';
+        position: absolute;
+        inset: calc(50% - 1.5rem);
+        border: 0.25rem solid transparent;
+        border-radius: 50%;
+        background: var(--layer-color, var(--md-on-surface)) padding-box;
+        opacity: 0;
+        transition: opacity var(--md-effects-time) var(--md-effects-ease);
+    }
+    label &::before {
+        pointer-events: none;
+    }
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -2px;
+        background: var(--md-on-primary);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M6.75 12.13 3.62 9 2.56 10.06l4.19 4.19 9-9-1.06-1.06z'/%3E%3C/svg%3E");
+        clip-path: inset(0 100% 0 0);
+        transition: clip-path var(--md-effects-time) var(--md-effects-ease);
+    }
+    &:checked {
+        --layer-color: var(--md-primary);
+        border-color: var(--md-primary);
+        background-color: var(--md-primary);
+        &::after {
+            clip-path: inset(0);
+        }
+    }
+    @media (hover: hover) {
+        &:enabled:hover::before {
+            opacity: 0.08;
+        }
+    }
+    &:enabled:is(:focus-visible, :active)::before {
+        opacity: 0.1;
+    }
+    &:disabled {
+        cursor: not-allowed;
+        border-color: --alpha(var(--md-on-surface) / 38%);
+        &:checked {
+            border-color: transparent;
+            background: --alpha(var(--md-on-surface) / 38%) border-box;
+            &::after {
+                background: var(--md-surface);
+            }
+        }
+    }
+}
+
+/* A slider with a gap around its handle and a dot where it ends. `--p` is the filled part in percent, set where the value is, `--track-height` and `--handle-height` make it smaller. */
+@utility slider {
+    @apply focus-ring;
+    --at: calc(var(--p, 0%) - (var(--p, 0%) - 50%) * 0.04);
+    --filled: var(--md-primary);
+    --rest: var(--md-secondary-container);
+    --track:
+        radial-gradient(circle 2px at calc(100% - var(--track-height, 1rem) / 2) 50%, var(--dot, var(--md-on-secondary-container)) 95%, transparent),
+        linear-gradient(90deg, var(--filled) calc(var(--at) - 6px), transparent 0 calc(var(--at) + 6px), var(--rest) 0);
+    height: 3rem;
+    background: transparent;
+    cursor: pointer;
+    &:disabled {
+        --filled: --alpha(var(--md-on-surface) / 38%);
+        --rest: --alpha(var(--md-on-surface) / 10%);
+        --dot: var(--filled);
+        cursor: not-allowed;
+    }
+    @media not (forced-colors: active) {
+        appearance: none;
+        &::-webkit-slider-runnable-track {
+            height: var(--track-height, 1rem);
+            border-radius: calc(var(--track-height, 1rem) / 2);
+            background: var(--track);
+        }
+        &::-moz-range-track {
+            height: var(--track-height, 1rem);
+            border-radius: calc(var(--track-height, 1rem) / 2);
+            background: var(--track);
+        }
+        &::-webkit-slider-thumb {
+            appearance: none;
+            width: 4px;
+            height: var(--handle-height, 2.75rem);
+            margin-top: calc((var(--track-height, 1rem) - var(--handle-height, 2.75rem)) / 2);
+            border-radius: 2px;
+            background: var(--filled);
+        }
+        &::-moz-range-thumb {
+            width: 4px;
+            height: var(--handle-height, 2.75rem);
+            border: 0;
+            border-radius: 2px;
+            background: var(--filled);
+        }
+    }
+    &:focus-visible {
+        border-radius: 0.5rem;
+    }
+}
+
+/* The picture of a card, in a `group`: in Expressive its corners get rounder under the pointer. */
+@utility thumb {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--md-shape-thumb);
+    background-color: var(--md-surface-container-highest);
+    color: var(--md-on-surface-variant);
+    transition: border-radius var(--md-spatial-large);
+    .group:hover & {
+        border-radius: var(--md-shape-thumb-hover);
+    }
+}
+/* On a picture, so black by default. */
+@utility badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1.375rem;
+    padding-inline: 0.5rem;
+    border-radius: 0.6875rem;
+    background-color: rgb(0 0 0 / 0.72);
+    color: #fff;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: var(--md-weight-title);
+    font-variant-numeric: tabular-nums;
+}
+
+/* The link of a `relative` card or row that goes where the whole of it goes. What else can be pressed there is `relative` too, so that it lies above. */
+@utility stretched {
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+    }
+}
+
+@utility card {
+    border-radius: var(--md-shape-card);
+    background-color: var(--md-surface-container-low);
+}
+/* An entry of a grid that clips: apart from the next one in Expressive, a line between them in baseline. */
+@utility entry {
+    border-radius: var(--md-shape-entry);
+    background-color: var(--md-surface-container-low);
+    box-shadow: 0 0 0 1px var(--md-list-line);
+}
+/* Entries below each other, in Expressive rounder outside than inside. */
+@utility rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--md-list-gap);
+    > * {
+        border-radius: var(--md-shape-entry);
+        background-color: var(--md-surface-container-low);
+    }
+    > :not(:first-child) {
+        box-shadow: 0 -1px var(--md-list-line);
+    }
+    > :first-child {
+        border-start-start-radius: var(--md-shape-list);
+        border-start-end-radius: var(--md-shape-list);
+    }
+    > :last-child {
+        border-end-start-radius: var(--md-shape-list);
+        border-end-end-radius: var(--md-shape-list);
+    }
+}
+/* An entry of `rows` that answers to the pointer. */
+@utility row-hover {
+    @apply shape-shift;
+    &:hover {
+        background-color: var(--md-surface-container);
+        @variant expressive {
+            .rows > & {
+                border-radius: 0.75rem;
+            }
+        }
+    }
+}
+
+/* The floating button of a phone. */
+@utility fab {
+    min-height: 3.5rem;
+    border-radius: 1rem;
+    padding-inline: 1rem;
+    background-color: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+    font-weight: 500;
+    box-shadow: var(--shadow-3);
+    @variant expressive {
+        font-size: 1rem;
+        line-height: 1.5rem;
+    }
+    @variant baseline {
+        padding-inline-end: 1.25rem;
+        &:active {
+            border-radius: 1rem;
+        }
+    }
+}
+
+@utility menu {
+    /* With very large text, as wide as the page's text. */
+    max-width: calc(100vw - 2rem);
+    padding: var(--md-menu-block) var(--md-menu-inline);
+    border-radius: var(--md-shape-menu);
+    background-color: var(--md-menu);
+    color: var(--md-on-surface);
+    box-shadow: var(--shadow-2);
+}
+@utility menu-item {
+    @apply state-layer;
+    --veil: 0.08;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: var(--md-menu-item-height);
+    padding: 0.25rem var(--md-menu-item-space);
+    border-radius: var(--md-shape-menu-item);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    text-align: start;
+    > :where(svg) {
+        width: var(--md-menu-icon);
+        height: var(--md-menu-icon);
+    }
+    &:is(:first-child, li:first-child > *) {
+        border-start-start-radius: var(--md-shape-menu-end);
+        border-start-end-radius: var(--md-shape-menu-end);
+    }
+    &:is(:last-child, li:last-child > *) {
+        border-end-start-radius: var(--md-shape-menu-end);
+        border-end-end-radius: var(--md-shape-menu-end);
+    }
+    &:focus-visible {
+        outline: 3px solid var(--md-secondary);
+        outline-offset: -3px;
+    }
+    &[aria-checked='true'] {
+        border-radius: var(--md-shape-menu-end);
+        background-color: var(--md-menu-on);
+        color: var(--md-on-menu-on);
+        font-weight: 700;
+    }
+}
+
+/* The handle of a switch, which moves and grows, with a round layer under the pointer. */
+@utility switch-handle {
+    &::after {
+        content: '';
+        position: absolute;
+        inset: calc(50% - 1.25rem);
+        border-radius: 50%;
+        background: var(--md-on-surface);
+        opacity: 0;
+        transition: opacity var(--md-effects-time) var(--md-effects-ease);
+    }
+    [aria-checked='true'] > &::after {
+        background: var(--md-primary);
+    }
+    @media (hover: hover) {
+        :enabled:hover > &::after {
+            opacity: 0.08;
+        }
+    }
+    :enabled:is(:focus-visible, :active) > &::after {
+        opacity: 0.1;
+    }
+    transition:
+        left var(--md-spatial-time) var(--md-spatial-ease),
+        width var(--md-spatial-time) var(--md-spatial-ease),
+        height var(--md-spatial-time) var(--md-spatial-ease),
+        background-color var(--md-effects-time) var(--md-effects-ease);
+}
+
+/* Says that something is going on: a shape that changes in Expressive, an arc in baseline. As large as an icon unless a class says otherwise. */
+@property --arc {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 270deg;
+}
+@utility loading {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    @variant expressive {
+        background-color: currentColor;
+        animation:
+            loading-shapes 4550ms var(--md-spatial-ease) infinite,
+            loading-turn 4680ms linear infinite,
+            loading-step 2600ms var(--md-spatial-ease) infinite;
+    }
+    @variant baseline {
+        border-radius: 50%;
+        background: conic-gradient(currentColor var(--arc), transparent 0);
+        mask: radial-gradient(closest-side, transparent 79%, #000 81%);
+        animation: loading-arc 5332ms cubic-bezier(0.4, 0, 0.2, 1) infinite, loading-turn 1568ms linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        clip-path: circle();
+        animation: pulse 2s ease-in-out infinite;
+    }
+    @media (forced-colors: active) {
+        /* It is a background, which the browser would take away. */
+        forced-color-adjust: none;
+        color: CanvasText;
+    }
+}
+@keyframes loading-turn { to { rotate: 360deg; } }
+/* A quarter turn with each new shape, on top of the steady one. */
+@keyframes loading-step {
+    25% { transform: rotate(90deg); }
+    50% { transform: rotate(180deg); }
+    75% { transform: rotate(270deg); }
+    to { transform: rotate(360deg); }
+}
+/* It grows at its front, then shrinks from its end, four times until it is back at the start. */
+@keyframes loading-arc {
+    0% { --arc: 10deg; transform: rotate(0deg); }
+    12.5% { --arc: 270deg; transform: rotate(0deg); }
+    25% { --arc: 10deg; transform: rotate(270deg); }
+    37.5% { --arc: 270deg; transform: rotate(270deg); }
+    50% { --arc: 10deg; transform: rotate(540deg); }
+    62.5% { --arc: 270deg; transform: rotate(540deg); }
+    75% { --arc: 10deg; transform: rotate(810deg); }
+    87.5% { --arc: 270deg; transform: rotate(810deg); }
+    to { --arc: 10deg; transform: rotate(1080deg); }
+}
+/* The shapes of Material's loading indicator, each as 60 points at equal angles, so that one becomes the next. */
+@keyframes loading-shapes {
+    /* soft burst */
+    0%, to { clip-path: polygon(89.4% 50%, 91.5% 54.4%, 96.1% 59.8%, 97.6% 65.5%, 92.9% 69.1%, 86.1% 70.8%, 81.9% 73.1%, 81% 77.9%, 81.5% 85%, 79.4% 90.5%, 73.5% 90.7%, 66.9% 88%, 62.2% 87.5%, 58.7% 90.8%, 54.9% 96.8%, 50% 100%, 45.1% 96.8%, 41.3% 90.7%, 37.8% 87.5%, 33% 88.1%, 26.4% 90.8%, 20.6% 90.5%, 18.5% 84.9%, 19.1% 77.9%, 18.1% 73.1%, 13.9% 70.8%, 7% 69.2%, 2.4% 65.5%, 4% 59.8%, 8.6% 54.4%, 10.6% 50%, 8.5% 45.6%, 3.9% 40.2%, 2.4% 34.5%, 7.1% 30.9%, 13.9% 29.2%, 18.1% 26.9%, 19% 22.1%, 18.5% 15%, 20.6% 9.5%, 26.5% 9.3%, 33.1% 12%, 37.8% 12.5%, 41.3% 9.2%, 45.1% 3.2%, 50% 0%, 54.9% 3.2%, 58.7% 9.3%, 62.2% 12.5%, 67% 11.9%, 73.6% 9.2%, 79.4% 9.5%, 81.5% 15.1%, 80.9% 22.1%, 81.9% 26.9%, 86.1% 29.2%, 93% 30.8%, 97.6% 34.5%, 96% 40.2%, 91.4% 45.6%); }
+    /* cookie 9 */
+    14.29% { clip-path: polygon(98.3% 50%, 95.8% 54.8%, 94.7% 59.5%, 95.2% 64.7%, 95.1% 70.1%, 93.3% 75%, 89.9% 79%, 85.3% 81.8%, 80.6% 84%, 77.1% 87.3%, 74.1% 91.8%, 70.2% 95.4%, 65.4% 97.5%, 60.2% 97.8%, 54.9% 96.4%, 50% 95.6%, 45.1% 96.4%, 39.8% 97.8%, 34.6% 97.5%, 29.8% 95.4%, 25.9% 91.8%, 22.9% 87.3%, 19.4% 84%, 14.7% 81.8%, 10.1% 79%, 6.7% 75%, 4.9% 70.1%, 4.8% 64.7%, 5.3% 59.5%, 4.2% 54.8%, 1.7% 50%, 0.6% 44.8%, 1.2% 39.6%, 3.5% 34.9%, 7.4% 31%, 10.5% 27.2%, 12.3% 22.6%, 13.7% 17.3%, 16.6% 12.9%, 20.8% 9.8%, 25.9% 8.2%, 31.3% 7.9%, 35.9% 6.5%, 40.1% 3.6%, 44.8% 0.9%, 50% 0%, 55.2% 0.9%, 59.9% 3.6%, 64.1% 6.5%, 68.7% 7.9%, 74.1% 8.2%, 79.2% 9.8%, 83.4% 12.9%, 86.3% 17.3%, 87.7% 22.6%, 89.5% 27.2%, 92.6% 31%, 96.5% 34.9%, 98.8% 39.6%, 99.4% 44.8%); }
+    /* pentagon */
+    28.57% { clip-path: polygon(96.2% 50%, 94.7% 54.7%, 93.2% 59.2%, 91.8% 63.6%, 90.4% 68%, 88.9% 72.5%, 87.4% 77.2%, 85.7% 82.2%, 83.1% 86.8%, 79.4% 90.5%, 74.8% 92.9%, 69.6% 93.9%, 64.3% 94%, 59.3% 94%, 54.6% 94%, 50% 94%, 45.4% 94%, 40.7% 94%, 35.7% 94%, 30.4% 93.9%, 25.2% 92.9%, 20.6% 90.5%, 16.9% 86.8%, 14.3% 82.2%, 12.6% 77.2%, 11.1% 72.5%, 9.6% 68%, 8.2% 63.6%, 6.8% 59.2%, 5.3% 54.7%, 3.8% 50%, 2.2% 45%, 1.6% 39.7%, 2.4% 34.5%, 4.8% 29.9%, 8.4% 26%, 12.6% 22.8%, 16.6% 19.9%, 20.4% 17.2%, 24.2% 14.4%, 27.9% 11.7%, 31.7% 8.9%, 35.7% 6%, 40% 3%, 44.8% 0.8%, 50% 0%, 55.2% 0.8%, 60% 3%, 64.3% 6%, 68.3% 8.9%, 72.1% 11.7%, 75.8% 14.4%, 79.6% 17.2%, 83.4% 19.9%, 87.4% 22.8%, 91.6% 26%, 95.2% 29.9%, 97.6% 34.5%, 98.4% 39.7%, 97.8% 45%); }
+    /* pill */
+    42.86% { clip-path: polygon(96.8% 50%, 95.7% 54.8%, 94% 59.4%, 91.9% 63.6%, 89.4% 67.5%, 86.5% 71.1%, 83.4% 74.3%, 80.3% 77.3%, 77.3% 80.3%, 74.3% 83.4%, 71.1% 86.5%, 67.5% 89.4%, 63.6% 91.9%, 59.4% 94%, 54.8% 95.7%, 50% 96.8%, 45% 97.4%, 40% 97.1%, 34.9% 96.3%, 30% 95%, 25.2% 93%, 20.7% 90.3%, 16.5% 87.2%, 12.8% 83.5%, 9.7% 79.3%, 7% 74.8%, 5% 70%, 3.7% 65.1%, 2.9% 60%, 2.6% 55%, 3.2% 50%, 4.3% 45.2%, 6% 40.6%, 8.1% 36.4%, 10.6% 32.5%, 13.5% 28.9%, 16.6% 25.7%, 19.7% 22.7%, 22.7% 19.7%, 25.7% 16.6%, 28.9% 13.5%, 32.5% 10.6%, 36.4% 8.1%, 40.6% 6%, 45.2% 4.3%, 50% 3.2%, 55% 2.6%, 60% 2.9%, 65.1% 3.7%, 70% 5%, 74.8% 7%, 79.3% 9.7%, 83.5% 12.8%, 87.2% 16.5%, 90.3% 20.7%, 93% 25.2%, 95% 30%, 96.3% 34.9%, 97.1% 40%, 97.4% 45%); }
+    /* sunny */
+    57.14% { clip-path: polygon(100% 50%, 98.2% 55.1%, 94.4% 59.4%, 91.1% 63.4%, 88.8% 67.3%, 88.3% 72.1%, 87.9% 77.5%, 86.9% 83.2%, 83.2% 86.9%, 77.5% 87.9%, 72.1% 88.3%, 67.3% 88.8%, 63.4% 91.1%, 59.4% 94.4%, 55.1% 98.2%, 50% 100%, 44.9% 98.2%, 40.6% 94.4%, 36.6% 91.1%, 32.7% 88.8%, 27.9% 88.3%, 22.5% 87.9%, 16.8% 86.9%, 13.1% 83.2%, 12.1% 77.5%, 11.7% 72.1%, 11.2% 67.3%, 8.9% 63.4%, 5.6% 59.4%, 1.8% 55.1%, 0% 50%, 1.8% 44.9%, 5.6% 40.6%, 8.9% 36.6%, 11.2% 32.7%, 11.7% 27.9%, 12.1% 22.5%, 13.1% 16.8%, 16.8% 13.1%, 22.5% 12.1%, 27.9% 11.7%, 32.7% 11.2%, 36.6% 8.9%, 40.6% 5.6%, 44.9% 1.8%, 50% 0%, 55.1% 1.8%, 59.4% 5.6%, 63.4% 8.9%, 67.3% 11.2%, 72.1% 11.7%, 77.5% 12.1%, 83.2% 13.1%, 86.9% 16.8%, 87.9% 22.5%, 88.3% 27.9%, 88.8% 32.7%, 91.1% 36.6%, 94.4% 40.6%, 98.2% 44.9%); }
+    /* cookie 4 */
+    71.43% { clip-path: polygon(86.7% 50%, 87.1% 53.9%, 88.5% 58.2%, 90.5% 63.2%, 91.7% 68.6%, 91.4% 73.9%, 89.8% 78.9%, 87.2% 83.5%, 83.5% 87.2%, 78.9% 89.8%, 73.9% 91.4%, 68.5% 91.7%, 63.2% 90.5%, 58.2% 88.5%, 53.9% 87.1%, 50% 86.7%, 46.1% 87.1%, 41.8% 88.5%, 36.8% 90.5%, 31.4% 91.7%, 26.1% 91.4%, 21.1% 89.8%, 16.5% 87.2%, 12.8% 83.5%, 10.2% 78.9%, 8.6% 73.9%, 8.3% 68.5%, 9.5% 63.2%, 11.5% 58.2%, 12.9% 53.9%, 13.3% 50%, 12.9% 46.1%, 11.5% 41.8%, 9.5% 36.8%, 8.3% 31.4%, 8.6% 26.1%, 10.2% 21.1%, 12.8% 16.5%, 16.5% 12.8%, 21.1% 10.2%, 26.1% 8.6%, 31.5% 8.3%, 36.8% 9.5%, 41.8% 11.5%, 46.1% 12.9%, 50% 13.3%, 53.9% 12.9%, 58.2% 11.5%, 63.2% 9.5%, 68.6% 8.3%, 73.9% 8.6%, 78.9% 10.2%, 83.5% 12.8%, 87.2% 16.5%, 89.8% 21.1%, 91.4% 26.1%, 91.7% 31.5%, 90.5% 36.8%, 88.5% 41.8%, 87.1% 46.1%); }
+    /* oval */
+    85.71% { clip-path: polygon(88.2% 50%, 86.4% 53.8%, 84.5% 57.3%, 82.5% 60.6%, 80.5% 63.6%, 78.3% 66.4%, 76.1% 69%, 73.9% 71.5%, 71.5% 73.9%, 69% 76.1%, 66.4% 78.3%, 63.6% 80.5%, 60.6% 82.5%, 57.3% 84.5%, 53.8% 86.4%, 50% 88.2%, 45.8% 89.8%, 41.3% 91%, 36.4% 91.8%, 31.3% 92%, 26.1% 91.4%, 21.1% 89.8%, 16.5% 87.2%, 12.8% 83.5%, 10.2% 78.9%, 8.6% 73.9%, 8% 68.7%, 8.2% 63.6%, 9% 58.7%, 10.2% 54.2%, 11.8% 50%, 13.6% 46.2%, 15.5% 42.7%, 17.5% 39.4%, 19.5% 36.4%, 21.7% 33.6%, 23.9% 31%, 26.1% 28.5%, 28.5% 26.1%, 31% 23.9%, 33.6% 21.7%, 36.4% 19.5%, 39.4% 17.5%, 42.7% 15.5%, 46.2% 13.6%, 50% 11.8%, 54.2% 10.2%, 58.7% 9%, 63.6% 8.2%, 68.7% 8%, 73.9% 8.6%, 78.9% 10.2%, 83.5% 12.8%, 87.2% 16.5%, 89.8% 21.1%, 91.4% 26.1%, 92% 31.3%, 91.8% 36.4%, 91% 41.3%, 89.8% 45.8%); }
+}

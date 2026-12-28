@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { usePage } from '@inertiajs/vue3';
-import SignLanguageIcon from '@/components/SignLanguageIcon.vue';
+import { SignLanguage } from '@/icons';
 import { languageName } from '@/utils/languages';
 
 /**
@@ -53,16 +53,12 @@ const label = computed(() => languageName(props.code.toLowerCase()));
         class="inline-block shrink-0 rounded-sm object-cover"
         loading="lazy"
     />
-    <SignLanguageIcon
-        v-else-if="isSignLanguage"
-        role="img"
-        :aria-label="label"
-        :style="{ width: `${size || 16}px`, height: `${size || 16}px` }"
-        class="inline-block shrink-0 text-gray-600 dark:text-zinc-400"
-    ><title>{{ label }}</title></SignLanguageIcon>
+    <span v-else-if="isSignLanguage" role="img" :aria-label="label" :title="label" class="inline-flex shrink-0 text-on-surface-variant">
+        <SignLanguage aria-hidden="true" :style="{ width: `${size || 16}px`, height: `${size || 16}px` }" />
+    </span>
     <abbr
         v-else
         :title="label"
-        class="inline-block shrink-0 px-1 no-underline text-[10px] font-semibold leading-[14px] uppercase rounded-[3px] ring-1 ring-inset ring-gray-300 text-gray-600 dark:ring-zinc-600 dark:text-zinc-400"
+        class="inline-block shrink-0 px-1 no-underline text-xs font-semibold uppercase rounded-[3px] ring-1 ring-inset ring-outline text-on-surface-variant"
     >{{ code }}</abbr>
 </template>

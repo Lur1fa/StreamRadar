@@ -1,53 +1,71 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { closeForm } from '@/composables/useConfirm';
 import { useElementHeight } from '@/composables/useElementHeight';
-import { bottomBar } from '@/composables/usePlayerHost';
+import { navBarHeight, saveBarHeight } from '@/composables/usePlayerHost';
 
 /** Slides in at the bottom while a page has settings that are not saved. */
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
     show: boolean;
     saving: boolean;
     /** What the server refused, per field. */
     errors?: { key: string; label: string; message: string }[];
 }>(), { errors: () => [] });
-const emit = defineEmits<{ save: []; /** Go to the first field with an error. */ showError: [] }>();
+const emit = defineEmits<{ save: []; /** Back to what is saved. */ discard: []; /** Go to the first field with an error. */ showError: [] }>();
 
 const bar = ref<HTMLElement | null>(null);
 // The miniplayer moves up while the bar shows.
-useElementHeight(bar, bottomBar);
+useElementHeight(bar, saveBarHeight);
 
-const setScrollRoom = (height: number) => document.documentElement.style.setProperty('--bottom-bar', `${height}px`);
-watch(bottomBar, (height) => {
-    setScrollRoom(height);
-    // The bar appears while someone types: keep their field above it.
+// The bar appears while someone types: keep their field above it, once AppLayout has set the room to scroll.
+watch(saveBarHeight, (height) => {
     if (height) document.activeElement?.scrollIntoView({ block: 'nearest' });
+}, { flush: 'post' });
+
+/** The control that was used last. The bar goes with its buttons, so the focus goes back there. */
+let lastUsed: HTMLElement | null = null;
+const remember = ({ target }: FocusEvent) => {
+    if (target instanceof HTMLElement && !target.closest('[role="dialog"]') && !bar.value?.contains(target)) lastUsed = target;
+};
+onMounted(() => document.addEventListener('focusin', remember));
+onBeforeUnmount(() => document.removeEventListener('focusin', remember));
+
+const status = ref('');
+watch(() => props.show, (show) => { if (show) status.value = ''; });
+
+const discard = () => closeForm(true, async () => {
+    emit('discard');
+    await nextTick();
+    // Lists start fresh with Discard, so the control may be a new one with the same id.
+    const back = lastUsed?.isConnected ? lastUsed : document.getElementById(lastUsed?.id ?? '');
+    (back ?? document.querySelector('main'))?.focus({ preventScroll: true });
+    status.value = 'Changes discarded.';
 });
-onBeforeUnmount(() => setScrollRoom(0));
 </script>
 
 <template>
-    <div aria-hidden="true" :style="{ height: `${bottomBar}px` }"></div>
+    <p role="status" class="sr-only">{{ status }}</p>
+    <div aria-hidden="true" :style="{ height: `${saveBarHeight}px` }"></div>
     <Transition
-        enter-active-class="transition ease-out duration-200"
+        enter-active-class="motion-enter"
         enter-from-class="translate-y-full opacity-0"
         enter-to-class="translate-y-0 opacity-100"
-        leave-active-class="transition ease-in duration-150"
+        leave-active-class="motion-leave"
         leave-from-class="translate-y-0 opacity-100"
         leave-to-class="translate-y-full opacity-0"
     >
-        <div v-if="show" ref="bar" class="fixed bottom-0 left-0 right-0 z-30 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md py-3 px-4" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px))">
+        <div v-if="show" ref="bar" class="fixed right-0 left-0 z-30 border-t border-outline-variant bg-surface-container px-4 py-3 sm:left-(--md-nav-rail)"
+            :style="navBarHeight ? { bottom: `${navBarHeight}px` } : { bottom: 0, paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }">
             <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-end gap-3">
-                <div v-if="errors.length" role="alert" class="flex-1 min-w-0 text-sm text-red-600 dark:text-red-400">
+                <div v-if="errors.length" role="alert" class="min-w-0 grow basis-full text-sm text-error sm:basis-0">
                     <button type="button" @click="emit('showError')" class="font-medium hover:underline">Not saved: {{ errors.length === 1 ? 'one field needs attention' : `${errors.length} fields need attention` }}</button>
-                    <ul class="text-xs mt-0.5">
+                    <!-- The texts are below the fields too, and a low window has no room for them here. -->
+                    <ul class="text-xs mt-0.5 short:max-sm:sr-only">
                         <li v-for="e in errors" :key="e.key" class="truncate"><span class="font-medium">{{ e.label }}:</span> {{ e.message }}</li>
                     </ul>
                 </div>
-                <button type="button" :disabled="saving"
-                    class="px-6 py-2.5 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors shadow-lg"
-                    @click="emit('save')">
-                    {{ saving ? 'Saving…' : 'Save settings' }}
-                </button>
+                <button type="button" :disabled="saving" class="btn btn-text" @click="discard">Discard</button>
+                <button type="button" :disabled="saving" class="btn btn-filled" @click="emit('save')">{{ saving ? 'Saving…' : 'Save settings' }}</button>
             </div>
         </div>
     </Transition>

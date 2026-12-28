@@ -13,20 +13,22 @@ const props = defineProps<{
     top?: boolean;
     /** Opens over another dialog. */
     above?: boolean;
+    /** Fills a phone, for a long form. */
+    full?: boolean;
 }>();
 const emit = defineEmits<{ close: [] }>();
 
 const panel = ref<HTMLElement | null>(null);
-useModalFocus(() => props.show, { panel, initialFocus: () => props.initialFocus(), onEscape: () => emit('close') });
+useModalFocus(() => props.show, { panel, initialFocus: () => props.initialFocus(), onEscape: () => emit('close'), above: props.above });
 </script>
 
 <template>
     <Teleport to="body">
-        <Transition enter-active-class="transition ease-out duration-150" enter-from-class="opacity-0" leave-active-class="transition ease-in duration-100" leave-to-class="opacity-0">
-            <div v-if="show" :class="['fixed inset-0 flex justify-center p-4', above ? 'z-60' : 'z-50', top ? 'items-start pt-24' : 'items-center']">
-                <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" @click="emit('close')" />
+        <Transition name="dialog">
+            <div v-if="show" :class="['fixed inset-0 flex justify-center', full ? 'sm:p-4' : 'p-4', above ? 'z-60' : 'z-50', top ? 'items-start pt-24' : 'items-center']">
+                <div class="absolute inset-0 bg-black/32" @click="emit('close')" />
                 <div ref="panel" role="dialog" aria-modal="true" :aria-labelledby="labelledby" :aria-describedby="describedby" v-bind="$attrs"
-                    class="relative max-h-full w-full overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 shadow-xl dark:shadow-none">
+                    :class="['relative max-h-full w-full overflow-y-auto rounded-[1.75rem] bg-surface-container-high text-on-surface shadow-3', full && 'max-sm:h-full max-sm:scroll-pt-16 max-sm:rounded-none max-sm:bg-surface max-sm:pb-[env(safe-area-inset-bottom,0px)]']">
                     <slot />
                 </div>
             </div>

@@ -103,7 +103,7 @@ const firstSteps = [
                     <li v-for="channel in offline" :key="channel.login">
                         <Link :href="channelUrl(channel.login)" class="flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-surface-container">
                             <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" class="h-10 w-10 rounded-full grayscale" />
-                            <span class="truncate text-sm font-medium">{{ channel.display_name }}</span>
+                            <span class="truncate text-sm font-semibold">{{ channel.display_name }}</span>
                         </Link>
                     </li>
                 </ul>
@@ -153,7 +153,7 @@ const firstSteps = [
                         <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" :class="`h-10 w-10 rounded-full ${channel.is_live ? '' : 'grayscale'}`" />
                     </Link>
                     <div class="min-w-16 flex-1">
-                        <Link :href="channelUrl(channel.login)" class="block w-fit max-w-full truncate text-sm font-medium hover:text-primary">{{ channel.display_name }}</Link>
+                        <Link :href="channelUrl(channel.login)" class="block w-fit max-w-full truncate text-sm font-semibold hover:text-primary">{{ channel.display_name }}</Link>
                         <p class="text-sm text-on-surface-variant">
                             <span v-if="channel.is_live" class="badge bg-live text-on-live">Live</span>
                             <span v-else>Offline</span>

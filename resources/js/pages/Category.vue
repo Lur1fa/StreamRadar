@@ -244,7 +244,7 @@ function retry() {
 
         <div class="lg:flex lg:items-start lg:gap-4">
             <template v-if="followed && filtersOpen">
-                <div v-if="asSheet" class="fixed inset-0 z-45 bg-black/40" @click="filtersForm?.requestClose()"></div>
+                <div v-if="asSheet" class="fixed inset-0 z-45 bg-black/40 backdrop-blur-sm" @click="filtersForm?.requestClose()"></div>
                 <!-- Beside the list, or from the bottom of a small window. Only hidden on the other tab, so what was typed is there on the way back. -->
                 <div
                     v-show="tab === 'streams'"

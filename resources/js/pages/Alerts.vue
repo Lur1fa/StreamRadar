@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Plus, Bell, Bookmark } from 'lucide-vue-next';
+import { Plus, Bell, Bookmark } from '@/icons';
 import TabRow from '@/components/TabRow.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { Radio, RefreshCw, Filter, MessageSquare, MonitorPlay, X, Plus, Bell, Eye } from 'lucide-vue-next';
+import { Radio, RefreshCw, Filter, MessageSquare, MonitorPlay, X, Plus, Bell, Eye } from '@/icons';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import LanguageSelect from '@/components/LanguageSelect.vue';
 import KeywordField from '@/components/KeywordField.vue';

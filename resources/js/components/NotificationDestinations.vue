@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
-import { Bell, Plus, Send, Pencil, Trash2, X, WandSparkles, Loader2 } from 'lucide-vue-next';
+import { Bell, Plus, Send, Pencil, Trash2, X, WandSparkles, Loader2 } from '@/icons';
 import FormDialog from '@/components/FormDialog.vue';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import FieldError from '@/components/FieldError.vue';

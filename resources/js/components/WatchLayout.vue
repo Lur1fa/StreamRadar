@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, useSlots } from 'vue';
-import { ChevronsLeft } from 'lucide-vue-next';
+import { ChevronsLeft } from '@/icons';
 import ChatHeader from '@/components/ChatHeader.vue';
 import CollapseChatButton from '@/components/CollapseChatButton.vue';
 import { useTheatre } from '@/composables/useTheatre';

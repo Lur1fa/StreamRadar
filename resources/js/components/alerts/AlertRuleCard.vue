@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { AlertTriangle, BellOff, CirclePause, Copy, EllipsisVertical, Pencil, Trash2 } from 'lucide-vue-next';
+import { AlertTriangle, BellOff, CirclePause, Copy, EllipsisVertical, Pencil, Trash2 } from '@/icons';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import { iconButton } from '@/components/alerts/styles';
 import { useMenu } from '@/composables/useMenu';

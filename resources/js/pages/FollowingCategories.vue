@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { LayoutGrid, Plus } from 'lucide-vue-next';
+import { LayoutGrid, Plus } from '@/icons';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';

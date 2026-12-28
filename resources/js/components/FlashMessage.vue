@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
-import { CheckCircle, AlertCircle, X } from 'lucide-vue-next';
+import { CheckCircle, AlertCircle, X } from '@/icons';
 import { bottomBar, miniHeight } from '@/composables/usePlayerHost';
 import type { Flash } from '@/types';
 

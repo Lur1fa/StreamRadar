@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Eye } from 'lucide-vue-next';
+import { Eye } from '@/icons';
 import { categoryUrl, countLabel, channelUrl, formatDuration, relativeTime, sizedImage } from '@/utils';
 import type { ClipItem } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';

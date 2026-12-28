@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { usePage } from '@inertiajs/vue3';
-import { Minus, Plus, UserMinus, UserPlus } from 'lucide-vue-next';
+import { Minus, Plus, UserMinus, UserPlus } from '@/icons';
 import { followCategory, followChannel, unfollowCategory, unfollowChannel } from '@/composables/useFollow';
 
 /** Follows or unfollows a channel or a category. `quiet` is the small one for lists. */

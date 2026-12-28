@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { CloudOff, Lock, SearchX, TriangleAlert } from 'lucide-vue-next';
+import { CloudOff, Lock, SearchX, TriangleAlert } from '@/icons';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { PageProps } from '@/types';
 
@@ -32,7 +32,7 @@ const main = 'bg-purple-600 text-white hover:bg-purple-700';
     <Head :title="text.title" />
 
     <div class="flex flex-col items-center px-4 py-20 text-center">
-        <component :is="text.icon" class="w-16 h-16 text-gray-300 dark:text-zinc-700" :stroke-width="1" aria-hidden="true" />
+        <component :is="text.icon" class="w-16 h-16 text-gray-300 dark:text-zinc-700" aria-hidden="true" />
         <h1 class="mt-4 text-xl font-semibold text-gray-900 dark:text-white">{{ text.title }}</h1>
         <p class="mt-2 max-w-md text-sm text-gray-600 dark:text-zinc-400">{{ text.body }}</p>
         <div class="mt-6 flex flex-wrap justify-center gap-3">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { BellOff, Eye } from 'lucide-vue-next';
+import { BellOff, Eye } from '@/icons';
 import { categoryUrl, countLabel, sizedImage } from '@/utils';
 import type { CategoryItem } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';

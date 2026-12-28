@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue';
-import { X } from 'lucide-vue-next';
+import { X } from '@/icons';
 import DialogFrame from '@/components/DialogFrame.vue';
 
 /** A dialog with a title, a close button and a form in the default slot. Focus starts in its first field. */

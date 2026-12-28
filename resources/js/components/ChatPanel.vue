@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
-import { ShieldCheck } from 'lucide-vue-next';
+import { ShieldCheck } from '@/icons';
 import ChatHeader from '@/components/ChatHeader.vue';
 import ChatLine from '@/components/ChatLine.vue';
 import ChatPausedButton from '@/components/ChatPausedButton.vue';

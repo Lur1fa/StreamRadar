@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BellOff, ListPlus, Pencil, Plus, Trash2 } from 'lucide-vue-next';
+import { BellOff, ListPlus, Pencil, Plus, Trash2 } from '@/icons';
 import { iconButton, pillButton } from '@/components/alerts/styles';
 import { destinationChannels } from '@/utils';
 import { describeExclude, describeOnlyIf, describeTrigger, describeWhere } from '@/utils/alertRules';

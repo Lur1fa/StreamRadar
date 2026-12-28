@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { AlertTriangle, BellOff, BellRing, Bookmark, Check, ListFilter, MessageSquare, Pencil, Plus, Send, Type } from 'lucide-vue-next';
+import { AlertTriangle, BellOff, BellRing, Bookmark, Check, ListFilter, MessageSquare, Pencil, Plus, Send, Type } from '@/icons';
 import { Link } from '@inertiajs/vue3';
 import AlertTemplateBuilder from '@/components/AlertTemplateBuilder.vue';
 import FieldError from '@/components/FieldError.vue';

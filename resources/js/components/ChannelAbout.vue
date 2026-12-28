@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { ExternalLink } from 'lucide-vue-next';
+import { ExternalLink } from '@/icons';
 import EmptyState from '@/components/EmptyState.vue';
 import SmartImage from '@/components/SmartImage.vue';
 import UnavailableNotice from '@/components/UnavailableNotice.vue';

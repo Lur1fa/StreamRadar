@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
-import { Pencil, Trash2, X, Plus } from 'lucide-vue-next';
+import { Pencil, Trash2, X, Plus } from '@/icons';
 import FieldError from '@/components/FieldError.vue';
 import KeywordField from '@/components/KeywordField.vue';
 import LanguageSelect from '@/components/LanguageSelect.vue';

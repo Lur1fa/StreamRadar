@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { Search, Loader2, Plus, Check } from 'lucide-vue-next';
+import { Search, Loader2, Plus, Check } from '@/icons';
 import { followCategory } from '@/composables/useFollow';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
 import { requestErrorMessage, sizedImage } from '@/utils';

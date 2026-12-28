@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { Eye } from 'lucide-vue-next';
+import { Eye } from '@/icons';
 import { countLabel, categoryUrl, channelUrl, formatDuration, relativeTime, sizedImage } from '@/utils';
 import type { VideoDetail, VideoItem } from '@/types';
 import SmartImage from '@/components/SmartImage.vue';

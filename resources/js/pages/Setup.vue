@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
-import { ShieldCheck, Terminal } from 'lucide-vue-next';
+import { ShieldCheck, Terminal } from '@/icons';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import FieldError from '@/components/FieldError.vue';
 import { usePageErrors } from '@/composables/usePageErrors';

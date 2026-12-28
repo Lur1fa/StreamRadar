@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { ChevronDown, LayoutGrid, List, Search, Tag, X, Layers } from 'lucide-vue-next';
+import { ChevronDown, LayoutGrid, List, Search, Tag, X, Layers } from '@/icons';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import { useMenu } from '@/composables/useMenu';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';

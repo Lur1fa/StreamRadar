@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue';
-import { X } from 'lucide-vue-next';
+import { X } from '@/icons';
 import FieldError from '@/components/FieldError.vue';
 import WordSwitches from '@/components/alerts/WordSwitches.vue';
 import { chipButton, chipTones, field } from '@/components/alerts/styles';

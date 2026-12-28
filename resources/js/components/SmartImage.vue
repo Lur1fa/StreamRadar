@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { Gamepad2 } from 'lucide-vue-next';
+import { Gamepad2 } from '@/icons';
 
 /**
  * A Twitch image with a placeholder of the same box. The relay answers an
@@ -39,7 +39,7 @@ const initial = computed(() => ((props.alt || props.label || '').trim().charAt(0
         :aria-hidden="alt ? undefined : 'true'"
         :class="[props.class, 'flex items-center justify-center bg-zinc-800 text-zinc-500']"
     >
-        <Gamepad2 class="w-1/3 h-1/3 min-w-4 min-h-4" aria-hidden="true" stroke-width="1.5" />
+        <Gamepad2 class="w-1/3 h-1/3 min-w-4 min-h-4" aria-hidden="true" />
     </div>
     <div
         v-else-if="kind === 'avatar'"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Bell, LayoutGrid, Loader2, Plus, UserPlus, Users } from 'lucide-vue-next';
+import { Bell, LayoutGrid, Loader2, Plus, UserPlus, Users } from '@/icons';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';

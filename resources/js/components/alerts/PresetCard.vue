@@ -38,9 +38,9 @@ const lines = computed(() => {
             <div class="flex flex-wrap items-center gap-2">
                 <button type="button" :class="pillButton" :aria-label="`New alert with ${preset.name}`" @click="emit('use')"><Plus class="h-5 w-5" />New alert</button>
                 <button v-if="canApply" type="button" :class="pillButton" :aria-label="`Add ${preset.name} to rules`" @click="emit('apply')"><ListPlus class="h-5 w-5" />Add to rules</button>
-                <span class="flex">
-                    <button type="button" :class="iconButton" :data-edit="`preset-${preset.id}`" :aria-label="`Edit ${preset.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil class="h-5 w-5" /></button>
-                    <button type="button" :class="iconButton" :aria-label="`Delete ${preset.name}`" @click="emit('delete')"><Trash2 class="h-5 w-5" /></button>
+                <span class="flex gap-2">
+                    <button type="button" :class="iconButton" :data-edit="`preset-${preset.id}`" v-tooltip="'Edit'" :aria-label="`Edit ${preset.name}`" :aria-expanded="editing" @click="emit('edit')"><Pencil /></button>
+                    <button type="button" :class="iconButton" v-tooltip="'Delete'" :aria-label="`Delete ${preset.name}`" @click="emit('delete')"><Trash2 /></button>
                 </span>
             </div>
         </div>

@@ -108,15 +108,15 @@ const appliesTo = 'text-xs text-on-surface-variant';
 
         <div v-if="open" class="space-y-5">
             <!-- Message -->
-            <section class="space-y-3 rounded-2xl border border-outline-variant p-4">
+            <section class="space-y-3 rounded-card border border-outline-variant p-4">
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <h3 :class="sectionLabel">Message</h3>
                         <p :class="appliesTo">ntfy · Discord · Telegram · E-mail</p>
                     </div>
-                    <button type="button" @click="resetMessage" :disabled="messageIsDefault" title="Reset to the built-in message" aria-label="Reset to the built-in message"
+                    <button type="button" @click="resetMessage" :disabled="messageIsDefault" v-tooltip="'Reset to the built-in message'" aria-label="Reset to the built-in message"
                         class="icon-btn">
-                        <RotateCcw class="h-5 w-5" />
+                        <RotateCcw />
                     </button>
                 </div>
 
@@ -171,9 +171,9 @@ const appliesTo = 'text-xs text-on-surface-variant';
                             <TokenField v-model="action.label" :fields="fields" compact :label="`Button ${i + 1} label`" :invalid="!!error(`notification_template.actions.${i}.label`)" :describedby="`${uid}-action-${i}`" placeholder="Label" />
                             <TokenField v-model="action.url" :fields="fields" compact :spellcheck="false" :label="`Button ${i + 1} link`" :invalid="!!error(`notification_template.actions.${i}.url`)" :describedby="`${uid}-action-${i}`" placeholder="https://…" />
                         </div>
-                        <button type="button" @click="removeAction(i)" :aria-label="`Remove button ${i + 1}`"
+                        <button type="button" @click="removeAction(i)" v-tooltip="'Remove'" :aria-label="`Remove button ${i + 1}`"
                             class="icon-btn mt-0.5">
-                            <Trash2 class="h-5 w-5" />
+                            <Trash2 />
                         </button>
                     </div>
                     <FieldError v-if="error(`notification_template.actions.${i}`)" :id="`${uid}-action-${i}`" :message="error(`notification_template.actions.${i}`)" />
@@ -188,7 +188,7 @@ const appliesTo = 'text-xs text-on-surface-variant';
                     <template v-if="state.actions.length < MAX_ACTIONS">
                         <button v-for="p in availablePresets" :key="p.label" type="button" @click="addAction(p)"
                             class="chip state-layer">
-                            <Plus class="ml-(--md-chip-icon) h-4 w-4" />{{ p.label }}
+                            <Plus class="-ml-2" />{{ p.label }}
                         </button>
                     </template>
                 </div>

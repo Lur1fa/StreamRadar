@@ -41,7 +41,7 @@ test('the section picked in the menu survives a reload and saving, and Back leav
     await shown(page, 'Player');
     expect(await width()).toBe(before);
 
-    const control = page.locator('#section-player').getByRole('switch').first();
+    const control = page.locator('#section-player').getByRole('checkbox').first();
     for (let i = 0; i < 2; i++) {
         await control.click();
         await page.getByRole('button', { name: 'Save settings' }).click();
@@ -117,7 +117,7 @@ test('a refused list of chat rules is shown', async ({ page }) => {
     await page.goto('/settings#section-player');
     await page.locator('#player-miniplayer').click();
     await page.getByRole('button', { name: 'Save settings' }).click();
-    await expect(page.getByRole('textbox', { name: 'New hide rules entry' })).toBeFocused();
+    await expect(page.getByRole('textbox', { name: 'Word or phrase, new in Hide rules' })).toBeFocused();
     await expect(page.locator('#section-chat').getByText('Use at most 100 entries.')).toBeInViewport({ ratio: 1 });
 });
 
@@ -162,7 +162,7 @@ test('saving sends only what was changed', async ({ page }) => {
     });
     await page.goto('/settings#section-player');
     const control = page.locator('#player-miniplayer');
-    const before = (await control.getAttribute('aria-checked')) === 'true';
+    const before = await control.isChecked();
     for (let i = 0; i < 2; i++) {
         await control.click();
         await page.getByRole('button', { name: 'Save settings' }).click();
@@ -178,7 +178,7 @@ test('an option changed during a save does not bring back what another device ha
         method: 'PUT', body, redirect: 'manual',
         headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)![1]) },
     }).then(() => {}), JSON.stringify({ chat }));
-    const on = async (id: string) => (await page.locator(`#chat-${id}`).getAttribute('aria-checked')) === 'true';
+    const on = (id: string) => page.locator(`#chat-${id}`).isChecked();
     const before = { mod_log: await on('mod-log'), user_card: await on('user-card') };
     await store({ mod_log: !before.mod_log });
 
@@ -192,14 +192,14 @@ test('an option changed during a save does not bring back what another device ha
     await page.getByRole('button', { name: 'Save settings' }).click();
     await page.locator('#chat-paints').click();
     answer();
-    await expect(page.locator('#chat-mod-log')).toHaveAttribute('aria-checked', String(!before.mod_log));
+    await expect(page.locator('#chat-mod-log')).toBeChecked({ checked: !before.mod_log });
     // The account is shared by every test.
     await store(before);
 });
 
 test('a chat rule that is typed but not added is not left without a question', async ({ page }) => {
     await page.goto('/settings#section-chat');
-    await page.getByRole('textbox', { name: /^New .* entry$/ }).first().fill('half');
+    await page.getByRole('textbox', { name: /, new in Hide rules$/ }).first().fill('half');
     await page.getByRole('link', { name: 'Browse' }).first().click();
     await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Stay' }).click();
     await expect(page).toHaveURL(/\/settings/);
@@ -230,4 +230,42 @@ test('with text at 200% the form of a webhook fits into its dialog on a phone', 
     expect(wide).toBe(0);
     const add = (await dialog.getByRole('button', { name: 'Add header' }).boundingBox())!;
     expect(add.x + add.width).toBeLessThanOrEqual(390 - 32);
+});
+
+test('the form of a destination keeps the focus on a phone, and gives it to a refused field', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 500 });
+    await page.goto('/settings#section-notifications');
+    await page.getByRole('button', { name: 'Add destination' }).click();
+    const dialog = page.getByRole('dialog');
+    const close = dialog.getByRole('button', { name: 'Close' });
+    await close.focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(dialog.locator('form :focus')).toHaveCount(1);
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dialog.locator('[aria-invalid=true]').first()).toBeFocused();
+});
+
+test('the keys of an open list of a select stay in the list', async ({ page }) => {
+    await page.goto('/settings#section-notifications');
+    await page.getByRole('button', { name: 'Add destination' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Type').focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel('Type')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+
+    await menu(page).getByText('Filters', { exact: true }).click();
+    const language = page.locator('#setting-languages');
+    await language.focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(language).not.toHaveValue('');
+    await expect(language).toBeFocused();
 });

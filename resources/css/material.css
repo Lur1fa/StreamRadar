@@ -9,28 +9,46 @@
 }
 
 /* A veil in the text color, under the pointer and with the focus. `--veil` makes it thinner where the text would get too close to it. */
+@property --layer {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+/* The ripple of a press, how strong and how large it is. utils/ripple.ts moves both and sets where it starts. */
+@property --press {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+@property --press-size {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+}
 @utility state-layer {
     position: relative;
     &::after {
+        --pressed: color-mix(in srgb, currentColor calc(var(--press) * 10%), transparent);
         content: '';
         position: absolute;
         inset: 0;
         border-radius: inherit;
-        background: currentColor;
-        opacity: 0;
+        background:
+            radial-gradient(circle farthest-corner at var(--press-x, 50%) var(--press-y, 50%), var(--pressed) var(--press-size), transparent calc(var(--press-size) * 1.2)),
+            color-mix(in srgb, currentColor calc(var(--layer) * 100%), transparent);
         pointer-events: none;
-        transition: opacity var(--md-effects-time) var(--md-effects-ease);
+        transition: --layer var(--md-effects-time) var(--md-effects-ease);
     }
     @media (hover: hover) {
         &:hover::after {
-            opacity: var(--veil, 0.08);
+            --layer: var(--veil, 0.08);
         }
     }
-    &:is(:focus-visible, :active)::after {
-        opacity: var(--veil, 0.1);
+    &:focus-visible::after {
+        --layer: var(--veil, 0.1);
     }
     &:is(:disabled, [aria-disabled='true'])::after {
-        opacity: 0;
+        --layer: 0;
     }
 }
 
@@ -39,13 +57,14 @@
     transition:
         border-radius var(--md-spatial-time) var(--md-spatial-ease),
         background-color var(--md-effects-time) var(--md-effects-ease),
+        box-shadow var(--md-effects-time) var(--md-effects-ease),
         color var(--md-effects-time) var(--md-effects-ease);
 }
 
 @utility focus-ring {
     outline-offset: 2px;
     &:is(:focus-visible, :has(:focus-visible)) {
-        outline: 2px solid var(--md-secondary);
+        outline: 3px solid var(--md-secondary);
     }
 }
 
@@ -58,7 +77,7 @@
     justify-content: center;
     border-radius: 1.25rem;
     @apply shape-shift;
-    /* 48 px to touch. Not at the sides, where the next button is. */
+    /* 48 px to touch, for icon-btn at the sides too. */
     &::before {
         content: '';
         position: absolute;
@@ -68,8 +87,19 @@
         border-radius: var(--md-shape-pressed);
     }
     &:is(:disabled, [aria-disabled='true']) {
-        opacity: 0.5;
+        @apply text-on-surface/38;
         cursor: not-allowed;
+    }
+}
+/* A button with a color of its own: a shadow under the pointer, gray while it is disabled. */
+@utility raised {
+    @media (hover: hover) {
+        &:hover:not(:active, :disabled, [aria-disabled='true']) {
+            box-shadow: var(--shadow-1);
+        }
+    }
+    &:is(:disabled, [aria-disabled='true']) {
+        @apply bg-on-surface/10;
     }
 }
 
@@ -102,39 +132,50 @@
     }
 }
 @utility btn-filled {
+    @apply raised;
     background-color: var(--md-primary);
     color: var(--md-on-primary);
 }
 @utility btn-tonal {
+    @apply raised;
     background-color: var(--md-secondary-container);
     color: var(--md-on-secondary-container);
 }
 @utility btn-outlined {
-    border: 1px solid var(--md-outline);
+    border: 1px solid var(--md-outline-variant);
     color: var(--md-on-surface-variant);
 }
 @utility btn-text {
-    --veil: 0.05;
+    --veil: 0.08;
     --md-button-space: var(--md-button-space-text);
     --md-button-space-icon: var(--md-button-space-text);
     color: var(--md-primary);
 }
 /* Pale red with dark text, unlike btn-filled in every color, coral too. */
 @utility btn-danger {
+    @apply raised;
     background-color: var(--md-error-container);
     color: var(--md-on-error-container);
 }
 
 @utility icon-btn {
     @apply pressable;
+    &::before {
+        inset: -0.25rem;
+    }
     width: 2.5rem;
     height: 2.5rem;
     color: var(--md-on-surface-variant);
+    > :where(svg) {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
     &[aria-pressed='true']:not(:active) {
         border-radius: var(--md-shape-selected);
     }
 }
 @utility icon-btn-tonal {
+    @apply raised;
     background-color: var(--md-secondary-container);
     color: var(--md-on-secondary-container);
 }
@@ -172,11 +213,12 @@
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
+        min-width: 3rem;
         min-height: 2.5rem;
         padding: 0.25rem 1rem;
         border-radius: 0.5rem;
-        background-color: var(--md-surface-container-highest);
-        color: var(--md-on-surface-variant);
+        background-color: var(--md-secondary-container);
+        color: var(--md-on-secondary-container);
         font-size: 0.875rem;
         line-height: 1.25rem;
         font-weight: var(--md-weight-title);
@@ -186,7 +228,19 @@
                 border-radius: 0.25rem;
             }
         }
+        /* The part that can be touched is higher than what shows. */
+        @variant expressive {
+            &::before {
+                content: '';
+                position: absolute;
+                inset: -0.25rem 0;
+            }
+        }
         @variant baseline {
+            /* The outline around all clips, so here it shows. */
+            @media (pointer: coarse) {
+                min-height: 3rem;
+            }
             margin: -1px 0 0 -1px;
             border: solid var(--md-outline);
             border-width: 1px 0 0 1px;
@@ -237,7 +291,7 @@
         }
     }
     > :is(:focus-visible, :has(:focus-visible)) {
-        outline: 2px solid var(--md-secondary);
+        outline: 3px solid var(--md-secondary);
         outline-offset: 2px;
         z-index: 1;
     }
@@ -251,14 +305,20 @@
     gap: 0.375rem;
     max-width: 100%;
     min-height: 2rem;
-    padding: 0.125rem var(--md-chip-space);
-    border: 1px solid var(--md-outline);
+    padding: 0.125rem 1rem;
+    border: 1px solid var(--md-outline-variant);
     border-radius: var(--md-shape-chip);
     color: var(--md-on-surface-variant);
     font-size: 0.875rem;
     line-height: 1.25rem;
     font-weight: 500;
     @apply shape-shift;
+    /* An icon at the start or the end also has -ml-2 or -mr-2: Material puts less space beside it. */
+    > :where(svg) {
+        flex-shrink: 0;
+        width: 1.125rem;
+        height: 1.125rem;
+    }
     /* 48 px to touch. */
     &:is(button, label) {
         position: relative;
@@ -285,6 +345,20 @@
     background-color: var(--md-error-container);
     color: var(--md-on-error-container);
 }
+/* Something typed or picked before, with a button that takes it away at its end. */
+@utility chip-value {
+    padding-inline: 0.75rem 0.25rem;
+}
+/* Chips beside and below each other. Under a finger the rows are apart, so that 48 px of each can be touched. */
+@utility chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    @media (pointer: coarse) {
+        row-gap: 1rem;
+    }
+}
 /* A word about something, nothing to press. */
 @utility tag {
     display: inline-flex;
@@ -300,19 +374,12 @@
     font-weight: 500;
 }
 
-/* The name above a field. */
-@utility field-label {
-    display: block;
-    margin-bottom: 0.375rem;
-    color: var(--md-on-surface-variant);
-    font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.25rem;
-}
-
 /* Text fields and selects. The outline comes from the base layer in app.css. */
 @utility field {
     min-height: 2.5rem;
+    @media (pointer: coarse) {
+        min-height: 3rem;
+    }
     padding: 0.5rem 0.75rem;
     border-radius: var(--md-shape-field);
     background-color: var(--md-field);
@@ -327,12 +394,13 @@
         box-shadow: inset 0 0 0 2px var(--md-error);
         /* The ring is red with and without the focus. */
         &:focus {
-            outline: 2px solid var(--md-secondary);
+            outline: 3px solid var(--md-secondary);
             outline-offset: 2px;
         }
     }
     &:disabled {
-        opacity: 0.5;
+        @apply text-on-surface/38;
+        box-shadow: inset 0 0 0 1px --alpha(var(--md-on-surface) / 12%);
         cursor: not-allowed;
     }
     /* The list of a select has no background of its own in some browsers. */
@@ -340,56 +408,326 @@
         background-color: var(--md-surface-container);
         color: var(--md-on-surface);
     }
+    /* Where the browser can style the list, it looks like a menu. */
+    @supports (appearance: base-select) {
+        &:is(select) {
+            appearance: base-select;
+            display: inline-block;
+            position: relative;
+            align-content: center;
+            overflow: hidden;
+            padding-inline-end: 2.5rem;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        &:is(select)::picker-icon {
+            content: '';
+            position: absolute;
+            inset-inline-end: 0.75rem;
+            top: calc(50% - 0.625rem);
+            width: 1.25rem;
+            height: 1.25rem;
+            background: currentColor;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m7 10 5 5 5-5z'/%3E%3C/svg%3E") center / contain;
+            transition: rotate var(--md-effects-time) var(--md-effects-ease);
+        }
+        &:open::picker-icon {
+            rotate: 180deg;
+        }
+        &::picker(select) {
+            @apply menu;
+            appearance: base-select;
+            min-width: anchor-size(self-inline);
+            max-height: min(24rem, 80vh);
+            margin-block: 0.25rem;
+            border: 0;
+            opacity: 0;
+            transition:
+                opacity var(--md-effects-time) var(--md-effects-ease),
+                overlay var(--md-effects-time) allow-discrete,
+                display var(--md-effects-time) allow-discrete;
+        }
+        &:open::picker(select) {
+            opacity: 1;
+            @starting-style {
+                opacity: 0;
+            }
+        }
+        option {
+            @apply menu-item;
+            background: none;
+            white-space: nowrap;
+        }
+        option:checked {
+            border-radius: var(--md-shape-menu-end);
+            background-color: var(--md-menu-on);
+            color: var(--md-on-menu-on);
+            font-weight: 700;
+        }
+        option:disabled {
+            @apply text-on-surface/38;
+        }
+        option::checkmark {
+            display: none;
+        }
+    }
 }
-/* Checkboxes and radio buttons. The color is the page's accent-color. */
+
+/* A search box: an icon and an input in a row. `--search` is its color on another background. */
+@utility search-field {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 3.5rem;
+    padding-inline: 1rem;
+    border-radius: 1.75rem;
+    background-color: var(--search, var(--md-surface-container-high));
+    color: var(--md-on-surface);
+    transition: background-color var(--md-effects-time) var(--md-effects-ease);
+    > svg {
+        flex-shrink: 0;
+        width: 1.5rem;
+        height: 1.5rem;
+        color: var(--md-on-surface-variant);
+    }
+    > input {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        background: transparent;
+        font-size: 1rem;
+        outline: none;
+        box-shadow: none;
+    }
+    &:focus-within {
+        box-shadow: inset 0 0 0 2px var(--md-primary);
+    }
+}
+
+/*
+ * TextField.vue: a field of 56 px with its label inside, large while the field is empty and small above what is typed.
+ * In baseline the small label lies on the outline. A fieldset draws the outline, because its legend leaves a gap for the label on any background.
+ */
+@utility text-field {
+    --line: var(--md-outline);
+    --on-label: var(--md-on-surface-variant);
+    position: relative;
+    > :is(input, select) {
+        width: 100%;
+        height: 3.5rem;
+        padding-inline: 1rem;
+        font-size: 1rem;
+        line-height: 1.5rem;
+        /* The field's own outline, which changes with its states. */
+        box-shadow: none !important;
+        @variant expressive {
+            padding-block: 1.375rem 0.375rem;
+        }
+    }
+    @supports (appearance: base-select) {
+        > select.field {
+            display: block;
+            padding-inline-end: 2.75rem;
+        }
+    }
+    > input::placeholder {
+        transition: opacity var(--md-effects-time) var(--md-effects-ease);
+    }
+    > label {
+        position: absolute;
+        top: 1rem;
+        left: 1rem;
+        max-width: calc(100% - 2rem);
+        overflow: hidden;
+        color: var(--on-label);
+        font-size: 1rem;
+        line-height: 1.5rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        pointer-events: none;
+        transition:
+            top var(--md-effects-time) var(--md-effects-ease),
+            font-size var(--md-effects-time) var(--md-effects-ease),
+            line-height var(--md-effects-time) var(--md-effects-ease);
+    }
+    > fieldset {
+        position: absolute;
+        inset: 0;
+        min-width: 0;
+        margin: 0;
+        padding: 0 0.75rem;
+        border: 1px solid var(--line);
+        border-radius: var(--md-shape-field);
+        pointer-events: none;
+        > legend {
+            display: none;
+            max-width: 100%;
+            height: 0.6875rem;
+            padding-inline: 0.25rem;
+            overflow: hidden;
+            font-size: 0.75rem;
+            line-height: 1rem;
+            white-space: nowrap;
+            visibility: hidden;
+        }
+        @variant baseline {
+            /* Half of the legend, on whose middle the line runs. */
+            top: -0.3125rem;
+        }
+    }
+    &:is(.text-field-filled, :focus-within, :has(> input:is(:not(:placeholder-shown), :autofill))) {
+        > label {
+            font-size: 0.75rem;
+            line-height: 1rem;
+            @variant expressive {
+                top: 0.5rem;
+            }
+            @variant baseline {
+                top: -0.5rem;
+            }
+        }
+        > fieldset > legend {
+            @variant baseline {
+                display: block;
+            }
+        }
+    }
+    &:not(.text-field-filled, :focus-within) > input::placeholder {
+        opacity: 0;
+    }
+    @media (hover: hover) {
+        &:hover {
+            --line: var(--md-on-surface);
+        }
+    }
+    &:focus-within {
+        --line: var(--md-primary);
+        --on-label: var(--md-primary);
+        > fieldset {
+            border-width: 3px;
+        }
+    }
+    &:has(> [aria-invalid='true']) {
+        --line: var(--md-error);
+        --on-label: var(--md-error);
+    }
+    &:has(> :disabled) {
+        --line: --alpha(var(--md-on-surface) / 12%);
+        --on-label: --alpha(var(--md-on-surface) / 38%);
+    }
+}
+
+/* A checkbox with a round layer around it, which outside a label is also the area to press. */
 @utility check {
     @apply focus-ring;
+    position: relative;
     flex-shrink: 0;
     width: 1.125rem;
     height: 1.125rem;
+    border: 2px solid var(--md-on-surface-variant);
+    border-radius: 2px;
+    transition:
+        background-color var(--md-effects-time) var(--md-effects-ease),
+        border-color var(--md-effects-time) var(--md-effects-ease);
+    /* High contrast gets the system's own checkbox, because it drops the background that says what is on. */
+    @media (forced-colors: none) {
+        appearance: none;
+    }
+    &::before {
+        content: '';
+        position: absolute;
+        inset: calc(50% - 1.5rem);
+        border: 0.25rem solid transparent;
+        border-radius: 50%;
+        background: var(--layer-color, var(--md-on-surface)) padding-box;
+        opacity: 0;
+        transition: opacity var(--md-effects-time) var(--md-effects-ease);
+    }
+    label &::before {
+        pointer-events: none;
+    }
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -2px;
+        background: var(--md-on-primary);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M6.75 12.13 3.62 9 2.56 10.06l4.19 4.19 9-9-1.06-1.06z'/%3E%3C/svg%3E");
+        clip-path: inset(0 100% 0 0);
+        transition: clip-path var(--md-effects-time) var(--md-effects-ease);
+    }
+    &:checked {
+        --layer-color: var(--md-primary);
+        border-color: var(--md-primary);
+        background-color: var(--md-primary);
+        &::after {
+            clip-path: inset(0);
+        }
+    }
+    @media (hover: hover) {
+        &:enabled:hover::before {
+            opacity: 0.08;
+        }
+    }
+    &:enabled:is(:focus-visible, :active)::before {
+        opacity: 0.1;
+    }
+    &:disabled {
+        cursor: not-allowed;
+        border-color: --alpha(var(--md-on-surface) / 38%);
+        &:checked {
+            border-color: transparent;
+            background: --alpha(var(--md-on-surface) / 38%) border-box;
+            &::after {
+                background: var(--md-surface);
+            }
+        }
+    }
 }
 
-/* A slider with a gap around its handle. `--p` is the filled part in percent, set where the value is. */
+/* A slider with a gap around its handle and a dot where it ends. `--p` is the filled part in percent, set where the value is, `--track-height` and `--handle-height` make it smaller. */
 @utility slider {
     @apply focus-ring;
     --at: calc(var(--p, 0%) - (var(--p, 0%) - 50%) * 0.04);
-    --track: linear-gradient(
-        90deg,
-        var(--md-primary) calc(var(--at) - 6px),
-        transparent 0 calc(var(--at) + 6px),
-        var(--md-surface-container-highest) 0
-    );
-    height: 2rem;
+    --filled: var(--md-primary);
+    --rest: var(--md-secondary-container);
+    --track:
+        radial-gradient(circle 2px at calc(100% - var(--track-height, 1rem) / 2) 50%, var(--dot, var(--md-on-secondary-container)) 95%, transparent),
+        linear-gradient(90deg, var(--filled) calc(var(--at) - 6px), transparent 0 calc(var(--at) + 6px), var(--rest) 0);
+    height: 3rem;
     background: transparent;
     cursor: pointer;
+    &:disabled {
+        --filled: --alpha(var(--md-on-surface) / 38%);
+        --rest: --alpha(var(--md-on-surface) / 10%);
+        --dot: var(--filled);
+        cursor: not-allowed;
+    }
     @media not (forced-colors: active) {
         appearance: none;
         &::-webkit-slider-runnable-track {
-            height: 0.75rem;
-            border-radius: 0.375rem;
+            height: var(--track-height, 1rem);
+            border-radius: calc(var(--track-height, 1rem) / 2);
             background: var(--track);
-            box-shadow: inset 0 0 0 1px var(--md-outline);
         }
         &::-moz-range-track {
-            height: 0.75rem;
-            border-radius: 0.375rem;
+            height: var(--track-height, 1rem);
+            border-radius: calc(var(--track-height, 1rem) / 2);
             background: var(--track);
-            box-shadow: inset 0 0 0 1px var(--md-outline);
         }
         &::-webkit-slider-thumb {
             appearance: none;
             width: 4px;
-            height: 1.75rem;
-            margin-top: -0.5rem;
+            height: var(--handle-height, 2.75rem);
+            margin-top: calc((var(--track-height, 1rem) - var(--handle-height, 2.75rem)) / 2);
             border-radius: 2px;
-            background: var(--md-primary);
+            background: var(--filled);
         }
         &::-moz-range-thumb {
             width: 4px;
-            height: 1.75rem;
+            height: var(--handle-height, 2.75rem);
             border: 0;
             border-radius: 2px;
-            background: var(--md-primary);
+            background: var(--filled);
         }
     }
     &:focus-visible {
@@ -421,9 +759,18 @@
     background-color: rgb(0 0 0 / 0.72);
     color: #fff;
     font-size: 0.75rem;
-    line-height: 1.375rem;
+    line-height: 1rem;
     font-weight: var(--md-weight-title);
     font-variant-numeric: tabular-nums;
+}
+
+/* The link of a `relative` card or row that goes where the whole of it goes. What else can be pressed there is `relative` too, so that it lies above. */
+@utility stretched {
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+    }
 }
 
 @utility card {
@@ -502,7 +849,7 @@
 }
 @utility menu-item {
     @apply state-layer;
-    --veil: 0.05;
+    --veil: 0.08;
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -527,8 +874,8 @@
         border-end-end-radius: var(--md-shape-menu-end);
     }
     &:focus-visible {
-        outline: 2px solid var(--md-secondary);
-        outline-offset: -2px;
+        outline: 3px solid var(--md-secondary);
+        outline-offset: -3px;
     }
     &[aria-checked='true'] {
         border-radius: var(--md-shape-menu-end);
@@ -538,8 +885,28 @@
     }
 }
 
-/* The handle of a switch, which moves and grows. */
+/* The handle of a switch, which moves and grows, with a round layer under the pointer. */
 @utility switch-handle {
+    &::after {
+        content: '';
+        position: absolute;
+        inset: calc(50% - 1.25rem);
+        border-radius: 50%;
+        background: var(--md-on-surface);
+        opacity: 0;
+        transition: opacity var(--md-effects-time) var(--md-effects-ease);
+    }
+    [aria-checked='true'] > &::after {
+        background: var(--md-primary);
+    }
+    @media (hover: hover) {
+        :enabled:hover > &::after {
+            opacity: 0.08;
+        }
+    }
+    :enabled:is(:focus-visible, :active) > &::after {
+        opacity: 0.1;
+    }
     transition:
         left var(--md-spatial-time) var(--md-spatial-ease),
         width var(--md-spatial-time) var(--md-spatial-ease),

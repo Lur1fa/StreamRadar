@@ -15,8 +15,8 @@ const owner = computed(() => ('owner' in props.video ? props.video.owner : null)
 </script>
 
 <template>
-    <div class="group min-w-0">
-        <Link :href="href" class="thumb aspect-video" aria-hidden="true" tabindex="-1">
+    <div class="group relative min-w-0">
+        <div class="thumb aspect-video">
             <SmartImage
                 :src="owner ? sizedImage(video.thumbnail_url, 440, 248) : sizedImage(video.thumbnail_url, 320, 180)"
                 kind="thumbnail"
@@ -25,15 +25,15 @@ const owner = computed(() => ('owner' in props.video ? props.video.owner : null)
             />
             <span :class="['badge absolute right-2.5', video.progress ? 'bottom-5' : 'bottom-2.5']">{{ formatDuration(video.length_seconds) }}</span>
             <WatchProgress v-if="video.progress" :value="video.progress" />
-        </Link>
+        </div>
         <div :class="['mt-2.5 text-sm text-on-surface-variant', owner && 'flex gap-3']">
-            <Link v-if="owner" :href="channelUrl(owner.login)" class="shrink-0" aria-hidden="true" tabindex="-1">
+            <Link v-if="owner" :href="channelUrl(owner.login)" class="relative shrink-0" aria-hidden="true" tabindex="-1">
                 <SmartImage :src="owner.profile_image_url" kind="avatar" alt="" :label="owner.display_name" class="h-10 w-10 rounded-full" />
             </Link>
             <div class="min-w-0 flex-1">
-                <Link :href="href" class="block truncate type-title text-on-surface hover:text-primary" :title="video.title">{{ video.title }}</Link>
-                <Link v-if="owner" :href="channelUrl(owner.login)" class="block w-fit max-w-full truncate leading-6 hover:underline">{{ owner.display_name }}</Link>
-                <Link v-if="owner && video.category" :href="categoryUrl(video.category.name)" class="block w-fit max-w-full truncate leading-6 font-medium text-primary hover:underline">{{ video.category.name }}</Link>
+                <Link :href="href" class="stretched block truncate type-title text-on-surface hover:text-primary" :title="video.title">{{ video.title }}</Link>
+                <Link v-if="owner" :href="channelUrl(owner.login)" class="relative block w-fit max-w-full truncate leading-6 hover:underline">{{ owner.display_name }}</Link>
+                <Link v-if="owner && video.category" :href="categoryUrl(video.category.name)" class="relative block w-fit max-w-full truncate leading-6 font-medium text-primary hover:underline">{{ video.category.name }}</Link>
                 <p class="flex flex-wrap items-center gap-x-2">
                     <span class="inline-flex items-center gap-1"><Eye class="h-4 w-4" />{{ countLabel(video.views, 'view') }}</span>
                     <span>{{ relativeTime(video.published_at, now, { dateStyle: 'medium' }, '') }}</span>

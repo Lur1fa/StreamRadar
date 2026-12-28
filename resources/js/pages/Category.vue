@@ -179,8 +179,8 @@ async function openFilters() {
     filtersPanel.value?.querySelector<HTMLElement>('input, select')?.focus();
 }
 
-// From the bottom it covers the page, so the keyboard stays in it. As wide as the `lg:` classes below.
-const wide = useMediaQuery('(width >= 64rem)');
+// From the bottom it covers the page, so the keyboard stays in it. As wide as the `md:` classes below.
+const wide = useMediaQuery('(width >= 52.5rem)');
 const asSheet = computed(() => filtersOpen.value && !!props.followed && props.tab === 'streams' && !wide.value);
 const fieldInUse = () => (filtersPanel.value?.contains(document.activeElement) ? document.activeElement as HTMLElement : null);
 // When the window gets wide, useModalFocus gives the focus to the button that opened the sheet. This takes it back.
@@ -213,9 +213,9 @@ function retry() {
 
     <div class="space-y-4">
         <header v-if="category" class="flex flex-wrap items-center gap-4">
-            <SmartImage :src="sizedImage(category.box_art_url, 144, 192)" kind="category" :alt="category.name" class="h-24 w-18 shrink-0 rounded-thumb object-cover sm:h-28 sm:w-21" />
+            <SmartImage :src="sizedImage(category.box_art_url, 144, 192)" kind="category" :alt="category.name" class="h-24 w-18 shrink-0 rounded-thumb object-cover sm:h-28 sm:w-21 short:hidden" />
             <div class="min-w-0 flex-1 basis-48">
-                <h1 class="type-headline text-on-surface wrap-anywhere">{{ category.name }}</h1>
+                <h1 class="type-headline text-on-surface wrap-anywhere short:type-title">{{ category.name }}</h1>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-surface-variant">
                     <span v-if="category.viewers !== null" class="inline-flex items-center gap-1"><Eye class="h-4 w-4" />{{ countLabel(category.viewers, 'viewer') }}</span>
                     <span v-if="category.followers !== null" class="inline-flex items-center gap-1"><Users class="h-4 w-4" />{{ countLabel(category.followers, 'follower') }}</span>
@@ -242,11 +242,14 @@ function retry() {
 
         <TabRow label="Category sections" :tabs="tabs" same-page />
 
-        <div class="lg:flex lg:items-start lg:gap-4">
-            <template v-if="followed && filtersOpen">
-                <div v-if="asSheet" class="fixed inset-0 z-45 bg-black/40 backdrop-blur-sm" @click="filtersForm?.requestClose()"></div>
-                <!-- Beside the list, or from the bottom of a small window. Only hidden on the other tab, so what was typed is there on the way back. -->
+        <div class="md:flex md:items-start md:gap-4">
+            <Transition name="scrim">
+                <div v-if="asSheet" class="fixed inset-0 z-45 bg-black/32" @click="filtersForm?.requestClose()"></div>
+            </Transition>
+            <!-- Beside the list, or from the bottom of a small window. Only hidden on the other tab, so what was typed is there on the way back. -->
+            <Transition name="sheet">
                 <div
+                    v-if="followed && filtersOpen"
                     v-show="tab === 'streams'"
                     id="category-filters"
                     ref="filtersPanel"
@@ -255,7 +258,7 @@ function retry() {
                     :aria-modal="asSheet || undefined"
                     :data-sheet="asSheet || undefined"
                     aria-label="Category filters"
-                    class="bg-surface-container-low px-6 pt-4 pb-6 outline-none lg:order-last lg:w-90 lg:shrink-0 lg:rounded-panel max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-45 max-lg:max-h-[80dvh] max-lg:overflow-y-auto max-lg:rounded-t-[1.75rem] max-lg:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] max-lg:shadow-3"
+                    class="bg-surface-container-low px-6 pt-4 pb-6 outline-none md:order-last md:w-90 md:shrink-0 md:rounded-panel max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-45 max-md:max-h-[80dvh] max-md:overflow-y-auto max-md:rounded-t-[1.75rem] max-md:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] max-md:shadow-3"
                     @keydown.esc.stop="asSheet || filtersForm?.requestClose()"
                 >
                     <CategoryFilters
@@ -269,7 +272,7 @@ function retry() {
                         @cancel="closeFilters"
                     />
                 </div>
-            </template>
+            </Transition>
             <div class="min-w-0 flex-1 space-y-4">
                 <div v-if="followed && tab === 'streams'" role="group" aria-label="Streams to show" class="segments">
                     <Link

@@ -4,13 +4,15 @@ import { Head, usePage } from '@inertiajs/vue3';
 import { Radio, RefreshCw, Filter, MessageSquare, MonitorPlay, X, Plus, Bell, Palette } from '@/icons';
 import { chipButton } from '@/components/alerts/styles';
 import LanguageBadge from '@/components/LanguageBadge.vue';
-import LanguageSelect from '@/components/LanguageSelect.vue';
+import LanguageOptions from '@/components/LanguageOptions.vue';
 import KeywordField from '@/components/KeywordField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import NotificationDestinations from '@/components/NotificationDestinations.vue';
 import FieldError from '@/components/FieldError.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import TagFilterManager from '@/components/TagFilterManager.vue';
+import TextField from '@/components/TextField.vue';
 import ChatSettings from '@/components/settings/ChatSettings.vue';
 import PlayerSettings from '@/components/settings/PlayerSettings.vue';
 import SettingRow from '@/components/settings/SettingRow.vue';
@@ -205,7 +207,7 @@ const rowClass = 'flex min-h-(--md-row) min-w-0 flex-wrap items-center gap-x-6 g
 
 <template>
     <Head title="Settings" />
-    <h1 class="sr-only">Settings</h1>
+    <PageHeader title="Settings" class="mb-3" />
 
     <SettingsLayout :sections="sections">
         <!-- The account's own streams -->
@@ -256,36 +258,24 @@ const rowClass = 'flex min-h-(--md-row) min-w-0 flex-wrap items-center gap-x-6 g
         <!-- Global Filters -->
         <SettingsSection id="filters" label="Filters" description="Your default filters, applied to your categories that use global settings, and filters for tags.">
             <div class="card space-y-4 p-4 sm:p-5">
-                <div class="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-4">
-                    <div>
-                        <label for="setting-global-min-viewers" class="field-label">Min viewers</label>
-                        <input id="setting-global-min-viewers" aria-describedby="setting-global-min-viewers-error" v-model="form.global_min_viewers" :data-field="'global_min_viewers'" :aria-invalid="!!form.errors.global_min_viewers" type="number" min="0"
-                            class="field w-full" />
-                        <FieldError id="setting-global-min-viewers-error" :message="form.errors.global_min_viewers" />
-                    </div>
-                    <div>
-                        <label for="setting-global-min-avg-viewers" class="field-label">Min average viewers <span class="text-xs">TwitchTracker</span></label>
-                        <input id="setting-global-min-avg-viewers" aria-describedby="setting-global-min-avg-viewers-error" v-model="form.global_min_avg_viewers" :data-field="'global_min_avg_viewers'" :aria-invalid="!!form.errors.global_min_avg_viewers" type="number" min="0"
-                            class="field w-full" />
-                        <FieldError id="setting-global-min-avg-viewers-error" :message="form.errors.global_min_avg_viewers" />
-                    </div>
+                <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4">
+                    <TextField id="setting-global-min-viewers" label="Min viewers" v-model="form.global_min_viewers" data-field="global_min_viewers" type="number" min="0" :error="form.errors.global_min_viewers" />
+                    <TextField id="setting-global-min-avg-viewers" label="Min average viewers (TwitchTracker)" v-model="form.global_min_avg_viewers" data-field="global_min_avg_viewers" type="number" min="0" :error="form.errors.global_min_avg_viewers" />
                 </div>
                 <div>
-                    <label for="setting-languages" class="field-label">Languages</label>
-                    <div class="flex flex-wrap gap-1 mb-2" v-if="form.global_languages.length">
-                        <span v-for="l in form.global_languages" :key="l" class="chip chip-on pr-1 pl-3">
+                    <div class="chip-group mb-3" v-if="form.global_languages.length">
+                        <span v-for="l in form.global_languages" :key="l" class="chip chip-value chip-on">
                             {{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" @click="removeLang(l)" :class="chipButton"><X class="h-4 w-4" aria-hidden="true" /></button>
                         </span>
                     </div>
-                    <div class="flex flex-wrap gap-2 [&>:first-child]:min-w-0 [&>:first-child]:basis-40">
-                        <LanguageSelect id="setting-languages" aria-describedby="setting-languages-error" data-field="global_languages" :aria-invalid="!!errorFor(form.errors, 'global_languages')" v-model="langInput" none="Choose a language" :without="form.global_languages" @keydown.enter.prevent="addLang"
-                            class="field flex-1" />
-                        <button @click="addLang" class="btn btn-tonal"><Plus class="h-5 w-5" /> Add</button>
+                    <div class="flex flex-wrap gap-2">
+                        <TextField as="select" id="setting-languages" data-field="global_languages" label="Languages" v-model="langInput" class="min-w-0 flex-1 basis-40" :error="errorFor(form.errors, 'global_languages')" @keydown.enter.prevent="addLang">
+                            <LanguageOptions :none="form.global_languages.length ? 'Add another' : 'Any language'" :without="form.global_languages" />
+                        </TextField>
+                        <button @click="addLang" class="btn btn-tonal self-start mt-2"><Plus class="h-5 w-5" /> Add</button>
                     </div>
-                    <FieldError id="setting-languages-error" :message="errorFor(form.errors, 'global_languages')" />
                 </div>
                 <div>
-                    <label for="setting-keywords" class="field-label">Keywords</label>
                     <KeywordField :key="`keywords-${discarded}`" ref="keywordField" id="setting-keywords" data-field="global_keywords" v-model="form.global_keywords" v-model:draft="kwInput" :error="errorFor(form.errors, 'global_keywords')" />
                 </div>
             </div>
@@ -298,7 +288,7 @@ const rowClass = 'flex min-h-(--md-row) min-w-0 flex-wrap items-center gap-x-6 g
                 <fieldset :class="rowClass">
                     <legend class="float-left type-title">Color</legend>
                     <div class="ml-auto flex flex-wrap gap-1">
-                        <label v-for="color in COLOR_SCHEMES" :key="color.value" class="flex w-14 cursor-pointer flex-col items-center gap-1 rounded-lg py-1.5 text-xs font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-secondary">
+                        <label v-for="color in COLOR_SCHEMES" :key="color.value" class="flex w-14 cursor-pointer flex-col items-center gap-1 rounded-lg py-1.5 text-xs font-medium has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-secondary">
                             <input v-model="form.color_scheme" type="radio" name="color_scheme" :value="color.value" data-field="color_scheme" class="peer sr-only" />
                             <!-- The clipped background leaves a gap inside the outline of the chosen color. -->
                             <span class="size-12 rounded-[24px] border-4 border-transparent bg-clip-padding outline-2 outline-transparent forced-color-adjust-none transition-[border-radius] spatial peer-checked:rounded-morph peer-checked:outline-primary forced-colors:peer-checked:outline-[HighlightText]"
@@ -336,7 +326,7 @@ const rowClass = 'flex min-h-(--md-row) min-w-0 flex-wrap items-center gap-x-6 g
                     <legend class="float-left type-title">{{ languageName(String(language)) }}</legend>
                     <div class="ml-auto flex flex-wrap gap-1">
                         <label v-for="country in countries" :key="country" v-tooltip="regionName(country.toUpperCase())"
-                            :class="['flex min-h-10 min-w-12 cursor-pointer items-center justify-center rounded-lg border-2 px-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-secondary', (form.language_flags[language] ?? countries[0]) === country ? 'border-primary bg-secondary-container' : 'border-transparent']">
+                            :class="['flex min-h-10 min-w-12 cursor-pointer items-center justify-center rounded-lg border-2 px-2 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-secondary', (form.language_flags[language] ?? countries[0]) === country ? 'border-primary bg-secondary-container' : 'border-transparent']">
                             <input type="radio" class="sr-only" :name="`flag-${language}`" :value="country" :checked="(form.language_flags[language] ?? countries[0]) === country" :aria-label="regionName(country.toUpperCase())" @change="chooseFlag(String(language), country)" />
                             <LanguageBadge :code="String(language)" display="flag" :country="country" :size="20" />
                         </label>

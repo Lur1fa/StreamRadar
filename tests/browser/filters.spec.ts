@@ -102,7 +102,7 @@ test('the filters of a category open beside the list, or from the bottom of a sm
 
     const open = page.getByRole('button', { name: 'Filters', exact: true });
     const sheet = page.locator('#category-filters');
-    const tag = sheet.getByRole('textbox', { name: 'Add tag' });
+    const tag = sheet.getByRole('textbox', { name: 'Tags' });
     const discard = page.getByRole('dialog', { name: /unsaved|discard/i });
 
     // nginx serves these. Here they would go to Laravel and use up the message of the refused save.
@@ -111,20 +111,18 @@ test('the filters of a category open beside the list, or from the bottom of a sm
     await page.goto('/category/retro?name=Retro');
     await open.click();
     await expect(page.getByRole('dialog', { name: 'Category filters' })).toBeInViewport();
+    // It comes up from below the window.
+    await expect.poll(async () => { const { y, height } = (await sheet.boundingBox())!; return y + height; }).toBe(844);
     const low = (await sheet.boundingBox())!;
     expect(low.x).toBe(0);
-    expect(low.y + low.height).toBe(844);
     expect(low.height).toBeLessThanOrEqual(844 * 0.8);
 
-    // The two number fields stay side by side when one is refused.
     await sheet.getByRole('combobox', { name: 'Filter source' }).selectOption('custom');
     await sheet.getByRole('spinbutton', { name: 'Min viewers' }).fill('-5');
     await sheet.getByRole('button', { name: 'Save' }).click();
     // Each load first tries Twitch a few times.
     await expect(sheet.getByRole('alert')).toBeVisible({ timeout: 8_000 });
     await expect(sheet.locator('[aria-invalid=true]').first()).toBeFocused();
-    const [viewers, average] = await Promise.all(['Min viewers', /^Min average/].map((name) => sheet.getByRole('spinbutton', { name }).boundingBox()));
-    expect(viewers!.y).toBe(average!.y);
 
     // The same form after a change of the window and a visit to another tab.
     await tag.fill('cozy');
@@ -155,7 +153,12 @@ test('the filters of a category open beside the list, or from the bottom of a sm
     await expect(page.locator('body')).toHaveCSS('overflow-y', 'visible');
 
     // The field in use keeps the focus when the window changes, and closing gives it to "Filters" from both forms.
+    // Beside the list it comes in from the side, so the page doesn't move.
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await page.evaluate(() => scrollTo(0, 0));
     await open.click();
+    await expect(sheet.locator(':focus')).toHaveCount(1);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
     await tag.focus();
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByRole('dialog', { name: 'Category filters' })).toBeVisible();

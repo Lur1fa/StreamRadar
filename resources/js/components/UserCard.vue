@@ -78,7 +78,7 @@ onBeforeUnmount(() => {
                 <Link :href="channelUrl(message.login)" class="font-semibold break-words hover:underline">{{ message.name }}</Link>
                 <p v-if="message.name.toLowerCase() !== message.login" class="text-xs text-on-surface-variant">{{ message.login }}</p>
                 <p class="text-xs text-on-surface-variant">
-                    <template v-if="state === 'loading'">Loading…</template>
+                    <span v-if="state === 'loading'" class="flex items-center gap-2"><span class="loading h-4 w-4 text-primary" aria-hidden="true"></span>Loading…</span>
                     <template v-else-if="state === 'missing'">This account no longer exists.</template>
                     <template v-else-if="state === 'failed'">Account details are not available right now.</template>
                     <template v-else-if="created">Account created {{ created }}</template>
@@ -87,8 +87,8 @@ onBeforeUnmount(() => {
                     <img v-for="b in badges" :key="b.key" :src="b.url" :alt="b.title" :title="b.title" width="18" height="18" class="w-[18px] h-[18px] rounded-sm" :style="{ backgroundColor: b.color }" />
                 </div>
             </div>
-            <button ref="closeButton" type="button" aria-label="Close user card" class="icon-btn -mt-2 -mr-2" @click="emit('close')">
-                <X class="h-5 w-5" />
+            <button ref="closeButton" type="button" aria-label="Close user card" v-tooltip="'Close'" class="icon-btn -mt-2 -mr-2" @click="emit('close')">
+                <X />
             </button>
         </div>
 

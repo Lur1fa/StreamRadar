@@ -4,7 +4,7 @@ import { AlertTriangle, BellOff, BellRing, Bookmark, Check, ListFilter, MessageS
 import { Link } from '@inertiajs/vue3';
 import AlertTemplateBuilder from '@/components/AlertTemplateBuilder.vue';
 import FieldError from '@/components/FieldError.vue';
-import LanguageSelect from '@/components/LanguageSelect.vue';
+import LanguageOptions from '@/components/LanguageOptions.vue';
 import ChipField from '@/components/alerts/ChipField.vue';
 import PhraseField from '@/components/alerts/PhraseField.vue';
 import RuleLine from '@/components/alerts/RuleLine.vue';
@@ -163,8 +163,8 @@ function submit() {
                 <p class="mt-2 text-sm text-on-surface-variant">Tick what this preset fills in. The rest of a rule stays as it is.</p>
             </RuleRow>
             <RuleRow v-else label="Presets" :icon="Bookmark">
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <button v-for="p in presets" :key="p.id" type="button" :class="choice(false)" :aria-label="`Add preset ${p.name}`" @click="usePreset(p)"><Plus class="ml-(--md-chip-icon) h-4 w-4 shrink-0" /><span class="truncate">{{ p.name }}</span></button>
+                <div class="chip-group">
+                    <button v-for="p in presets" :key="p.id" type="button" :class="choice(false)" :aria-label="`Add preset ${p.name}`" @click="usePreset(p)"><Plus class="-ml-2" /><span class="truncate">{{ p.name }}</span></button>
                     <span v-if="!presets?.length" :class="[note, 'sm:pt-2']">No presets yet. Fill in a rule, then choose Save as preset.</span>
                     <span role="status" class="text-xs">
                         <span v-if="canUndo" class="ml-1 inline-flex items-center gap-2">
@@ -191,7 +191,7 @@ function submit() {
                         <label class="inline-flex cursor-pointer items-center gap-2"><input v-model="form.notify_on_stream_start" type="checkbox" :disabled="!form.notify_on_category_change" :class="checkbox" />goes live</label>
                         <label class="inline-flex cursor-pointer items-center gap-2"><input v-model="form.notify_on_category_change" type="checkbox" :disabled="!form.notify_on_stream_start" :class="checkbox" />changes game or category</label>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="chip-group">
                         <span :class="note">in</span>
                         <select v-model="categoryMode" :aria-invalid="!!categoryError" :aria-describedby="`alert-error-${variant}-categories`" aria-label="Categories" :class="select">
                             <option value="any">any category</option>
@@ -200,12 +200,12 @@ function submit() {
                         </select>
                         <template v-if="categoryMode === 'specific'">
                             <label v-for="cat in categories" :key="cat.id" :class="choice(form.category_ids.includes(cat.id))">
-                                <input v-model="form.category_ids" type="checkbox" :value="cat.id" class="sr-only" /><Check v-if="form.category_ids.includes(cat.id)" class="ml-(--md-chip-icon) h-4 w-4" aria-hidden="true" />{{ cat.name }}
+                                <input v-model="form.category_ids" type="checkbox" :value="cat.id" class="sr-only" /><Check v-if="form.category_ids.includes(cat.id)" class="-ml-2" aria-hidden="true" />{{ cat.name }}
                             </label>
                         </template>
                         <template v-if="categoryMode === 'tagged'">
                             <label v-for="tag in availableTags" :key="tag" :class="choice(form.category_tags.includes(tag))">
-                                <input v-model="form.category_tags" type="checkbox" :value="tag" class="sr-only" /><Check v-if="form.category_tags.includes(tag)" class="ml-(--md-chip-icon) h-4 w-4" aria-hidden="true" />{{ tag }}
+                                <input v-model="form.category_tags" type="checkbox" :value="tag" class="sr-only" /><Check v-if="form.category_tags.includes(tag)" class="-ml-2" aria-hidden="true" />{{ tag }}
                             </label>
                         </template>
                         <FieldError :id="`alert-error-${variant}-categories`" class="w-full" :message="categoryError" />
@@ -225,7 +225,9 @@ function submit() {
                         <FieldError :id="`alert-error-${variant}-min-avg-viewers`" class="w-full" :message="err('min_avg_viewers')" />
                     </RuleLine>
                     <RuleLine label="Language">
-                        <LanguageSelect v-model="form.language" :aria-invalid="!!err('language')" :aria-describedby="`alert-error-${variant}-language`" none="any" aria-label="Language" :class="select" />
+                        <select v-model="form.language" :aria-invalid="!!err('language')" :aria-describedby="`alert-error-${variant}-language`" aria-label="Language" :class="select">
+                            <LanguageOptions none="any" :current="form.language" />
+                        </select>
                         <FieldError :id="`alert-error-${variant}-language`" class="w-full" :message="err('language')" />
                     </RuleLine>
                     <RuleLine label="Title contains">
@@ -254,9 +256,9 @@ function submit() {
 
             <RuleRow label="Send to" :icon="Send" :included="included('send_to')" @update:included="include('send_to', $event)">
                 <div class="space-y-2">
-                    <div class="flex flex-wrap gap-2">
-                        <label v-for="c in channels" :key="c.flag" :class="['chip state-layer cursor-pointer [--veil:0.05]', form[c.flag] && c.on]">
-                            <input v-model="form[c.flag]" type="checkbox" class="sr-only" /><Check v-if="form[c.flag]" class="ml-(--md-chip-icon) h-4 w-4" aria-hidden="true" />{{ c.label }}
+                    <div class="chip-group">
+                        <label v-for="c in channels" :key="c.flag" :class="choice(!!form[c.flag])">
+                            <input v-model="form[c.flag]" type="checkbox" class="sr-only" /><Check v-if="form[c.flag]" class="-ml-2" aria-hidden="true" />{{ c.label }}
                         </label>
                     </div>
                     <p v-if="nowhere" role="status" class="flex items-center gap-1.5 text-sm font-medium text-error">

@@ -24,7 +24,7 @@ const Messages = defineComponent({
 /** A page to watch something on, with plain boxes as the top bar, player, chat and info. */
 createApp({
     render: () => [
-        theatreLayout.value ? null : h('header', { class: 'h-14' }, 'Top bar'),
+        theatreLayout.value ? null : h('header', { class: 'h-(--top-bar)' }, 'Top bar'),
         h(WatchLayout, { active: true }, {
             player: ({ toggleTheatre }: { toggleTheatre: () => void }) => h('div', { 'data-testid': 'player', class: 'aspect-video bg-zinc-700' }, [
                 h('button', { onClick: toggleTheatre }, 'Theatre'),

@@ -12,4 +12,4 @@ export const chipTones = {
     only: 'chip-on',
     red: 'chip-not',
 };
-export const chipButton = 'inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors hover:bg-current/10';
+export const chipButton = 'relative inline-flex h-6 w-6 items-center justify-center rounded-full before:absolute before:-inset-x-1 before:-inset-y-3 transition-colors hover:bg-current/10';

@@ -41,7 +41,7 @@ export function useModalFocus(show: () => boolean, options: ModalFocusOptions) {
     }
 
     function trapTab(e: KeyboardEvent, panel: HTMLElement) {
-        const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
+        const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((item) => item.getClientRects().length > 0);
         if (items.length === 0) { e.preventDefault(); return; }
         const first = items[0];
         const last = items[items.length - 1];

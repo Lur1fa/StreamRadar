@@ -18,7 +18,7 @@ async function look(page: Page) {
     // Only text that is on the page asks for its font.
     await page.waitForLoadState('networkidle');
     await page.evaluate(() => document.fonts.ready.then(() => {}));
-    await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState === 'finished'));
+    await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState === 'finished' || animation.timeline !== document.timeline));
     return page.evaluate(() => [...document.querySelectorAll('body, body *')].map((element) => {
         const style = getComputedStyle(element);
         const { width, height } = element.getBoundingClientRect();

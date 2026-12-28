@@ -7,6 +7,7 @@ import ChatLine from '@/components/ChatLine.vue';
 import ChatPausedButton from '@/components/ChatPausedButton.vue';
 import ModLogPanel from '@/components/ModLogPanel.vue';
 import UserCard from '@/components/UserCard.vue';
+import PopupTransition from '@/components/PopupTransition.vue';
 import { useChatLook } from '@/composables/useChatLook';
 import { useChatScroll } from '@/composables/useChatScroll';
 import { usePrefs } from '@/composables/usePrefs';
@@ -249,12 +250,12 @@ onBeforeUnmount(() => {
                     type="button"
                     data-mod-log-toggle
                     aria-label="Mod log"
-                    title="Mod log"
+                    v-tooltip="'Mod log'"
                     :aria-pressed="showModLog"
                     :class="['icon-btn short:h-8 short:w-8', showModLog && 'icon-btn-tonal']"
                     @click="showModLog = !showModLog"
                 >
-                    <ShieldCheck class="h-5 w-5" />
+                    <ShieldCheck />
                 </button>
                 <slot name="actions" />
             </template>
@@ -266,7 +267,7 @@ onBeforeUnmount(() => {
             <span v-for="c in chips" :key="c" class="tag">{{ c }}</span>
         </div>
 
-        <div v-if="state === 'loading'" class="px-3 py-4 text-sm text-on-surface-variant roomy:px-4">Loading chat…</div>
+        <div v-if="state === 'loading'" class="flex items-center gap-3 px-3 py-4 text-sm text-on-surface-variant roomy:px-4"><span class="loading text-primary" aria-hidden="true"></span>Loading chat…</div>
         <div v-else-if="state === 'missing'" class="px-3 py-4 text-sm text-on-surface-variant roomy:px-4">Chat is not available for this channel.</div>
         <div v-else-if="state === 'unavailable'" class="space-y-2 px-3 py-4 text-sm text-on-surface-variant roomy:px-4">
             <p>Chat is unavailable right now</p>
@@ -288,7 +289,9 @@ onBeforeUnmount(() => {
             </div>
             <ChatPausedButton v-if="paused" :unread="unread" :reverse="reverse" @resume="toEdge" />
             <ModLogPanel v-if="showModLog" :entries="modEntries" />
-            <UserCard v-if="card" :key="card.message.login" :message="card.message" :badges="card.badges" :messages="cardMessages" :actions="cardActions" @close="closeCard" />
+            <PopupTransition>
+                <UserCard v-if="card" :key="card.message.login" :message="card.message" :badges="card.badges" :messages="cardMessages" :actions="cardActions" @close="closeCard" />
+            </PopupTransition>
         </div>
     </div>
 </template>

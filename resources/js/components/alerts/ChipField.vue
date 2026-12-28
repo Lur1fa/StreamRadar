@@ -24,8 +24,8 @@ function add() {
 </script>
 
 <template>
-    <div class="flex flex-wrap items-center gap-1.5">
-        <span v-for="word in modelValue" :key="word" :class="['chip pr-1 pl-3', chipTones[tone]]">
+    <div class="chip-group">
+        <span v-for="word in modelValue" :key="word" :class="['chip chip-value', chipTones[tone]]">
             <span class="min-w-0 break-words">{{ login ? '@' : '' }}{{ word }}</span>
             <button type="button" :class="chipButton" :aria-label="`Remove ${word}`" @click="emit('update:modelValue', modelValue.filter((w) => w !== word))"><X class="h-4 w-4" /></button>
         </span>

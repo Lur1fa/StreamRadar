@@ -4,9 +4,8 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { Plus, Trash2, ShieldCheck, Ban, KeyRound } from '@/icons';
 import AppLayout from '@/layouts/AppLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import FieldError from '@/components/FieldError.vue';
 import SaveBar from '@/components/SaveBar.vue';
-import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
+import TextField from '@/components/TextField.vue';
 import { useAuth } from '@/composables/useAuth';
 import { closeForm, confirmed } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
@@ -102,28 +101,12 @@ async function remove(u: AuthUser) {
 
         <form v-if="showForm" @submit.prevent="submit" class="card mb-6 space-y-4 p-4 sm:p-5">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label for="user-name" class="field-label">Name</label>
-                    <input id="user-name" :aria-invalid="!!errors.name" aria-describedby="user-name-error" v-model="form.name" type="text" required class="field w-full" />
-                    <FieldError id="user-name-error" :message="errors.name" />
-                </div>
-                <div>
-                    <label for="user-email" class="field-label">E-mail</label>
-                    <input id="user-email" :aria-invalid="!!errors.email" aria-describedby="user-email-error" v-model="form.email" type="email" required autocomplete="off" class="field w-full" />
-                    <FieldError id="user-email-error" :message="errors.email" />
-                </div>
-                <div>
-                    <label for="user-role" class="field-label">Role</label>
-                    <select id="user-role" v-model="form.role" class="field w-full">
-                        <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="user-password" class="field-label">Initial password ({{ sso.passwordOptional ? 'optional, ' : '' }}min. {{ passwordMinLength }})</label>
-                    <input id="user-password" :aria-invalid="!!errors.password" aria-describedby="user-password-error" v-model="form.password" type="password" :required="!sso.passwordOptional" autocomplete="new-password" class="field w-full" />
-                    <FieldError id="user-password-error" :message="errors.password" />
-                    <p v-if="sso.passwordOptional && !errors.password" class="text-sm text-on-surface-variant mt-1">Leave empty for an account that can only sign in with SSO. Use the same e-mail as at the provider.</p>
-                </div>
+                <TextField id="user-name" label="Name" v-model="form.name" required :error="errors.name" />
+                <TextField id="user-email" label="E-mail" v-model="form.email" type="email" required autocomplete="off" :error="errors.email" />
+                <TextField as="select" id="user-role" label="Role" v-model="form.role">
+                    <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
+                </TextField>
+                <TextField id="user-password" :label="`Initial password (${sso.passwordOptional ? 'optional, ' : ''}min. ${passwordMinLength})`" v-model="form.password" type="password" :required="!sso.passwordOptional" autocomplete="new-password" :error="errors.password" :hint="sso.passwordOptional ? 'Leave empty for an account that can only sign in with SSO. Use the same e-mail as at the provider.' : undefined" />
             </div>
             <p class="text-sm text-on-surface-variant">Every account has its own followed categories and channels, alerts, block list and history. An <strong>admin</strong> can also change the app settings (Twitch connection, background sync, mail server) and manage users.</p>
             <div class="flex flex-wrap gap-2">
@@ -138,7 +121,7 @@ async function remove(u: AuthUser) {
                     <span class="block type-title">Create accounts automatically on first SSO sign-in</span>
                     <span class="block text-sm text-on-surface-variant">When off, only people who already have an account here can sign in with SSO. Existing accounts are not affected.</span>
                 </span>
-                <ToggleSwitch v-model="ssoForm.auto_provision" />
+                <input v-model="ssoForm.auto_provision" type="checkbox" class="check" />
             </label>
         </div>
 
@@ -162,22 +145,20 @@ async function remove(u: AuthUser) {
                     </select>
 
                     <button v-if="u.has_password" @click="editPassword(resettingId === u.id ? null : u.id)" class="icon-btn" v-tooltip="'Set new password'" :aria-label="`Set a new password for ${u.name}`" :aria-expanded="resettingId === u.id">
-                        <KeyRound class="h-5 w-5" />
+                        <KeyRound />
                     </button>
                     <button @click="toggleDisabled(u)" :disabled="u.id === me?.id" class="icon-btn" v-tooltip="u.disabled ? 'Enable account' : 'Disable account'" :aria-label="`${u.disabled ? 'Enable' : 'Disable'} ${u.name}`">
-                        <ShieldCheck v-if="u.disabled" class="h-5 w-5" /><Ban v-else class="h-5 w-5" />
+                        <ShieldCheck v-if="u.disabled" /><Ban v-else />
                     </button>
                     <button @click="remove(u)" :disabled="u.id === me?.id" class="icon-btn" v-tooltip="'Delete'" :aria-label="`Delete ${u.name}`">
-                        <Trash2 class="h-5 w-5" />
+                        <Trash2 />
                     </button>
                 </div>
 
-                <form v-if="resettingId === u.id" @submit.prevent="submitReset(u)" class="mt-3 flex flex-wrap items-center gap-2">
-                    <input v-model="resetForm.password" :aria-invalid="!!resetForm.errors.password" :aria-describedby="`reset-password-error-${u.id}`" :aria-label="`New password for ${u.name}`" type="password" autocomplete="new-password" :placeholder="`New password (min. ${passwordMinLength})`" required
-                        class="field flex-1 min-w-0 basis-48" />
-                    <button type="submit" :disabled="resetForm.processing" class="btn btn-filled">Set password</button>
-                    <button type="button" @click="editPassword(null)" class="btn btn-text">Cancel</button>
-                    <FieldError :id="`reset-password-error-${u.id}`" class="w-full" :message="resetForm.errors.password" />
+                <form v-if="resettingId === u.id" @submit.prevent="submitReset(u)" class="mt-3 flex flex-wrap items-start gap-2">
+                    <TextField :label="`New password (min. ${passwordMinLength})`" v-model="resetForm.password" :aria-label="`New password for ${u.name}`" type="password" autocomplete="new-password" required class="min-w-0 flex-1 basis-48" :error="resetForm.errors.password" />
+                    <button type="submit" :disabled="resetForm.processing" class="btn btn-filled self-start mt-2">Set password</button>
+                    <button type="button" @click="editPassword(null)" class="btn btn-text self-start mt-2">Cancel</button>
                 </form>
             </div>
         </div>

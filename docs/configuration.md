@@ -52,7 +52,7 @@ Explained in [Single sign-on](accounts-and-security.md#single-sign-on).
 | `OIDC_SCOPES` | `openid profile email` | Scopes to request |
 | `OIDC_REDIRECT_URI` | `APP_URL` + `/auth/oidc/callback` | Callback address |
 | `OIDC_BUTTON_LABEL` | `Sign in with SSO` | Text of the button |
-| `OIDC_AUTO_PROVISION` | off | Creates an account at the first sign-in, until the switch on the **Users** page is used |
+| `OIDC_AUTO_PROVISION` | off | Creates an account at the first sign-in, until the checkbox on the **Users** page is used |
 | `OIDC_LINK_BY_EMAIL` | `true` | Links to an existing account with the same confirmed e-mail address |
 | `OIDC_ALLOWED_EMAIL_DOMAINS` | none | Only lets in confirmed addresses of these domains |
 | `OIDC_ADMIN_CLAIM` | `groups` | Claim that holds the groups |

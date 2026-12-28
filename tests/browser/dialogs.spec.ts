@@ -68,6 +68,8 @@ test('the notification of a rule takes tokens by keyboard', async ({ page }) => 
 
     // Taking a token out leaves the focus in the text.
     await tokens.click();
+    await page.getByRole('menuitem').first().press('End');
+    await expect(page.getByRole('menuitem', { name: 'Remove token' })).toBeFocused();
     await page.getByRole('menuitem', { name: 'Remove token' }).press('Enter');
     await expect(tokens).toHaveCount(0);
     await expect(message).toBeFocused();
@@ -87,12 +89,16 @@ test('unsaved settings are not left without a question', async ({ page }) => {
     await page.waitForURL('**/settings/admin');
 });
 
-test('a blocked keyword comes back with Undo', async ({ page }) => {
+test('a blocked keyword comes back with Undo, which stays until it is used', async ({ page }) => {
+    await page.clock.install();
     await page.goto('/blacklist?tab=keywords');
     await page.getByLabel('Keyword to block').fill('rerun');
     await page.getByRole('button', { name: 'Block', exact: true }).click();
     await page.getByRole('button', { name: 'Unblock rerun' }).click();
     await expect(page.getByText('Unblocked "rerun".')).toBeVisible();
+    await page.clock.runFor(60_000);
+    const box = (await page.getByRole('status').filter({ hasText: 'Unblocked "rerun".' }).boundingBox())!;
+    expect(box.x + box.width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0);
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(page.getByRole('button', { name: 'Unblock rerun' })).toBeVisible();
 });
@@ -114,14 +120,25 @@ test('an account is created, and deleted after a question', async ({ page }) => 
     await expect(remove).toHaveCount(0);
 });
 
+test('the keyboard goes into a panel of the filter bar', async ({ page }) => {
+    await page.goto('/following/categories/all');
+    const viewers = page.getByRole('button', { name: /^Viewers:/ });
+    await viewers.press('Enter');
+    await expect(page.getByLabel('At least this many viewers')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(viewers).toBeFocused();
+});
+
 test('the panels of the filter bar stay on screen wherever their buttons wrap to', async ({ page }) => {
     await page.goto('/following/categories/all');
     const buttons = [/^Languages:/, /^Viewers:/, /^Sort:/].map((name) => page.getByRole('button', { name }));
-    for (const width of [320, 375, 480, 640, 800, 1280]) {
+    for (const width of [320, 375, 480, 600, 800, 840, 1000, 1280]) {
         await page.setViewportSize({ width, height: 800 });
+        const start = (await page.getByRole('main').boundingBox())!.x;
         for (const button of buttons) {
             await button.click();
             await expect(button.locator('+ *'), `at ${width} px`).toBeInViewport({ ratio: 1 });
+            expect((await button.locator('+ *').boundingBox())!.x, `beside the navigation at ${width} px`).toBeGreaterThanOrEqual(start);
             await button.click();
         }
     }

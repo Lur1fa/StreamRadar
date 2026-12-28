@@ -131,6 +131,59 @@ test.describe('on a touch screen', () => {
         await expect(page.getByRole('menu')).toHaveCount(0);
         await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
     });
+
+    test('a video plays at full volume, which the keys of the device then change', async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('sr.player.volume', JSON.stringify({ volume: 0.1, muted: false })));
+        await new FakeRecording().serve(page);
+        await page.goto('/?video=0');
+        await expectPlaying(page);
+        await expect(page.locator('video')).toHaveJSProperty('volume', 1);
+        await expect(page.getByRole('slider', { name: 'Volume' })).toBeHidden();
+    });
+
+    for (const width of [320, 390, 800]) {
+        test(`every button is large enough for a finger, ${width} pixels wide`, async ({ page }) => {
+            await new FakeRecording().serve(page);
+            await page.goto(`/?video=0&width=${width}`);
+            await expectPlaying(page);
+            await page.locator('video').tap({ position: { x: 40, y: 40 } });
+
+            const tooSmall = await page.locator('[data-controls]').evaluate((controls) => {
+                const edge = controls.getBoundingClientRect();
+                return [...controls.querySelectorAll('button, [data-seek-bar]')].filter((el) => el.checkVisibility()).flatMap((el) => {
+                    const box = el.getBoundingClientRect();
+                    const fits = box.width >= 48 && box.height >= 48 && box.left >= edge.left && box.right <= edge.right;
+                    return fits ? [] : [`${el.ariaLabel ?? el.textContent}: ${box.width} x ${box.height}`];
+                });
+            });
+
+            expect(tooSmall).toEqual([]);
+            await page.getByRole('button', { name: 'Settings' }).tap();
+            await expect(page.getByRole('button', { name: 'Theatre mode' }).or(page.getByRole('menuitemcheckbox', { name: 'Theatre mode' }))).toHaveCount(1);
+        });
+    }
+
+    test('with large text all buttons stay in the player', async ({ page }) => {
+        await new FakeRecording().serve(page);
+        await page.goto('/?video=0&width=390');
+        await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+        await expectPlaying(page);
+        await page.locator('video').tap({ position: { x: 40, y: 40 } });
+        const right = await page.locator('[data-player-container]').evaluate((el) => el.getBoundingClientRect().right);
+        const button = (await page.getByRole('button', { name: 'Fullscreen' }).boundingBox())!;
+        expect(button.x + button.width).toBeLessThanOrEqual(right);
+    });
+});
+
+test('Unmute brings the sound back after the volume was set to 0', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('sr.player.volume', JSON.stringify({ volume: 0, muted: true })));
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0');
+    await expectPlaying(page);
+    await page.locator('video').hover();
+    await page.getByRole('button', { name: 'Unmute' }).click();
+    await expect(page.locator('video')).toHaveJSProperty('volume', 1);
+    await expect(page.locator('video')).toHaveJSProperty('muted', false);
 });
 
 test('a quality menu with very large text shows at least a whole entry', async ({ page }) => {
@@ -178,8 +231,8 @@ for (const design of ['expressive', 'baseline']) {
         await expectInside(back, page.getByRole('menu', { name: 'Quality' }));
         await page.keyboard.press('End');
         for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
-        const [above, focused] = [(await back.boundingBox())!, (await page.locator('[role=menuitemradio]:focus').boundingBox())!];
-        expect(focused.y).toBeGreaterThanOrEqual(above.y + above.height);
+        // The menu may still be opening, so both are measured in one frame.
+        expect(await back.evaluate((el) => document.activeElement!.getBoundingClientRect().top - el.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
         await back.click();
 
         await page.getByRole('menuitem', { name: 'Playback speed' }).dblclick();

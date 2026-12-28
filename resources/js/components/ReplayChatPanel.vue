@@ -11,6 +11,7 @@ import ChatHeader from '@/components/ChatHeader.vue';
 import ChatLine from '@/components/ChatLine.vue';
 import ChatPausedButton from '@/components/ChatPausedButton.vue';
 import UserCard from '@/components/UserCard.vue';
+import PopupTransition from '@/components/PopupTransition.vue';
 import { useChatLook } from '@/composables/useChatLook';
 import { useChatScroll } from '@/composables/useChatScroll';
 import { usePrefs } from '@/composables/usePrefs';
@@ -286,7 +287,9 @@ onBeforeUnmount(() => {
                 <ChatLine v-for="(m, i) in shown" :key="m.id" :message="m" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :highlight="isCardUser(m.login) ? CARD_HIGHLIGHT : highlighter(m)" :clickable="chat?.user_card" :tabbable="m.id === newestId" @open-user="openCard(m, $event)" />
             </div>
             <ChatPausedButton v-if="paused" :unread="unread" :reverse="reverse" @resume="toEdge" />
-            <UserCard v-if="card" :key="card.message.login" :message="card.message" :badges="card.badges" :messages="cardMessages" :actions="[]" replay @close="closeCard" />
+            <PopupTransition>
+                <UserCard v-if="card" :key="card.message.login" :message="card.message" :badges="card.badges" :messages="cardMessages" :actions="[]" replay @close="closeCard" />
+            </PopupTransition>
         </div>
     </div>
 </template>

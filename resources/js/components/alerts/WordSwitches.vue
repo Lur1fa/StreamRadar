@@ -12,6 +12,6 @@ const switchClass = (on: boolean) => [chipButton, on ? 'bg-surface text-on-surfa
 </script>
 
 <template>
-    <button v-if="!phrase.regex" type="button" :class="switchClass(phrase.whole_word)" :aria-pressed="phrase.whole_word" :aria-label="`Whole word only: ${phrase.text}`" :title="phrase.whole_word ? 'Whole word only' : 'Also found inside longer words'" @click="emit('toggle', 'whole_word')"><WholeWord class="h-4 w-4" /></button>
-    <button type="button" :class="switchClass(phrase.case)" :aria-pressed="phrase.case" :aria-label="`Match capitals: ${phraseText(phrase)}`" :title="phrase.case ? 'Capitals must match' : 'Capitals are ignored'" @click="emit('toggle', 'case')"><CaseSensitive class="h-4 w-4" /></button>
+    <button v-if="!phrase.regex" type="button" :class="switchClass(phrase.whole_word)" :aria-pressed="phrase.whole_word" :aria-label="`Whole word only: ${phrase.text}`" v-tooltip="phrase.whole_word ? 'Whole word only' : 'Also found inside longer words'" @click="emit('toggle', 'whole_word')"><WholeWord class="h-4 w-4" /></button>
+    <button type="button" :class="switchClass(phrase.case)" :aria-pressed="phrase.case" :aria-label="`Match capitals: ${phraseText(phrase)}`" v-tooltip="phrase.case ? 'Capitals must match' : 'Capitals are ignored'" @click="emit('toggle', 'case')"><CaseSensitive class="h-4 w-4" /></button>
 </template>

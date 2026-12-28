@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const TOP_BAR = 56;
+const TOP_BAR = 64;
 
 async function box(page: Page, part: 'player' | 'chat' | 'info') {
     const found = await page.getByTestId(part).boundingBox();
@@ -25,7 +25,7 @@ for (const [device, width, height] of [
         const player = await box(page, 'player');
         const chat = await box(page, 'chat');
         expect(chat.x).toBeGreaterThanOrEqual(player.x + player.width);
-        expect(chat.x + chat.width).toBeCloseTo(width === 1280 ? width - 8 : width, 0);
+        expect(chat.x + chat.width).toBeCloseTo(width >= 840 && height >= 500 ? width - 8 : width, 0);
         expect(chat.y).toBe(player.y);
         expect(player.y + player.height).toBeLessThanOrEqual(height);
     });

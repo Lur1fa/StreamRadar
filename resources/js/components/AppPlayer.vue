@@ -71,7 +71,7 @@ const buttonClass = 'icon-btn text-on-surface';
                     v-else
                     :href="session.href"
                     :aria-label="backLabel"
-                    class="absolute inset-0 flex items-center justify-center gap-2 bg-black/55 text-sm font-semibold text-[#fff] opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#fff]"
+                    class="absolute inset-0 flex items-center justify-center gap-2 bg-black/55 text-sm font-semibold text-[#fff] opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:-outline-offset-4 focus-visible:outline-[#fff]"
                 >
                     <Maximize2 class="h-5 w-5" aria-hidden="true" />{{ backLabel }}
                 </Link>
@@ -84,19 +84,19 @@ const buttonClass = 'icon-btn text-on-surface';
                 <button v-if="player.pausesSoon" type="button" class="btn btn-text" @click="player.keepPlaying()">Keep playing</button>
             </div>
             <div class="flex items-center gap-0.5 p-2">
-                <button v-if="!wentOffline" type="button" :class="buttonClass" :aria-label="player?.playing ? 'Pause' : 'Play'" @click="player?.togglePlay()">
-                    <Pause v-if="player?.playing" class="h-5 w-5" />
-                    <Play v-else class="h-5 w-5" />
+                <button v-if="!wentOffline" type="button" :class="buttonClass" v-tooltip="player?.playing ? 'Pause' : 'Play'" :aria-label="player?.playing ? 'Pause' : 'Play'" @click="player?.togglePlay()">
+                    <Pause v-if="player?.playing" />
+                    <Play v-else />
                 </button>
                 <div class="min-w-0 flex-1 px-1">
                     <p class="truncate text-sm font-semibold">{{ session.name }}</p>
                     <p class="truncate text-xs text-on-surface-variant" :title="session.title">{{ session.title }}</p>
                 </div>
-                <button v-if="!wentOffline" type="button" :class="buttonClass" :aria-label="player?.silent ? 'Unmute' : 'Mute'" @click="player?.toggleMute()">
-                    <VolumeX v-if="player?.silent" class="h-5 w-5" />
-                    <Volume2 v-else class="h-5 w-5" />
+                <button v-if="!wentOffline" type="button" :class="buttonClass" v-tooltip="player?.silent ? 'Unmute' : 'Mute'" :aria-label="player?.silent ? 'Unmute' : 'Mute'" @click="player?.toggleMute()">
+                    <VolumeX v-if="player?.silent" />
+                    <Volume2 v-else />
                 </button>
-                <button type="button" :class="buttonClass" aria-label="Close miniplayer" @click="close"><X class="h-5 w-5" /></button>
+                <button type="button" :class="buttonClass" v-tooltip="'Close miniplayer'" aria-label="Close miniplayer" @click="close"><X /></button>
             </div>
         </template>
     </section>

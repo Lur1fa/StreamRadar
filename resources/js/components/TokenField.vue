@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Braces, Check, Plus, Trash2 } from '@/icons';
+import { moveInMenu } from '@/composables/useMenu';
 import type { AlertTemplateBlock, AlertTemplateField, AlertTemplateFields } from '@/types';
 import { blocksToText, mergeBlocks, textToBlocks, tokenName, unknownTokens } from '@/utils/alertTemplate';
 import { symbolPath } from '@/utils/symbol';
 import closeSvg from '../../images/material-symbols/close.svg?raw';
+import PopupTransition from '@/components/PopupTransition.vue';
 
 /**
  * Text with tokens: literal text and field chips side by side, edited in
@@ -380,13 +382,8 @@ function removeReplacing() {
 }
 
 function onMenuKeydown(e: KeyboardEvent) {
-    const items = [...(menu.value?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
-    const index = items.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        const next = (index + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
-        items[next]?.focus();
-    } else if (e.key === 'Escape') {
+    if (moveInMenu(e, menu.value)) return;
+    if (e.key === 'Escape') {
         e.preventDefault();
         closeMenu();
         editor.value?.focus({ preventScroll: true });
@@ -439,7 +436,7 @@ const tokenButton = 'btn btn-tonal';
 <template>
     <div ref="root" class="relative">
         <div :class="['relative flex items-start rounded-field bg-(--md-field) ring-inset',
-            invalid ? 'ring-2 ring-error outline-offset-2 outline-secondary focus-within:outline-2' : 'ring-1 ring-outline focus-within:ring-2 focus-within:ring-primary']">
+            invalid ? 'ring-2 ring-error outline-offset-2 outline-secondary focus-within:outline-3' : 'ring-1 ring-outline focus-within:ring-2 focus-within:ring-primary']">
             <div ref="editor" contenteditable="true" role="textbox" :aria-label="label" :aria-invalid="invalid" :aria-describedby="describedby" :aria-multiline="multiline" :spellcheck="spellcheck"
                 :class="['flex-1 min-w-0 px-2.5 py-1 text-sm leading-7 outline-none break-words',
                     multiline ? 'whitespace-pre-wrap min-h-[4.5rem]' : 'whitespace-pre-wrap min-h-9']"
@@ -447,9 +444,9 @@ const tokenButton = 'btn btn-tonal';
                 @click="onClick" @dragstart="onDragStart" @dragover="onDragOver" @drop="onDrop" @dragend="endDrag"></div>
             <span v-if="isEmpty" aria-hidden="true" class="pointer-events-none absolute left-3 top-1 text-sm leading-7 text-on-surface-variant truncate max-w-[80%]">{{ placeholder }}</span>
             <div v-if="compact" class="flex items-center gap-0.5 p-1 shrink-0">
-                <button type="button" @click="toggleAddMenu" :aria-expanded="menuOpen" aria-haspopup="menu" title="Add token"
+                <button type="button" @click="toggleAddMenu" :aria-expanded="menuOpen" aria-haspopup="menu" v-tooltip="'Add token'" aria-label="Add token"
                     class="icon-btn h-8 w-8"><Plus class="h-5 w-5" /></button>
-                <button type="button" @click="showText = !showText" :aria-pressed="showText" :title="showText ? 'Hide text editor' : 'Edit as text'"
+                <button type="button" @click="showText = !showText" :aria-pressed="showText" v-tooltip="showText ? 'Hide text editor' : 'Edit as text'" :aria-label="showText ? 'Hide text editor' : 'Edit as text'"
                     :class="['icon-btn h-8 w-8', showText && 'text-primary']"><Braces class="h-5 w-5" /></button>
             </div>
         </div>
@@ -465,22 +462,24 @@ const tokenButton = 'btn btn-tonal';
         </div>
 
         <!-- Token menu -->
-        <div v-if="menuOpen" ref="menu" role="menu" @keydown="onMenuKeydown"
-            class="absolute z-30 left-0 top-full mt-1 w-full max-w-sm max-h-72 overflow-y-auto menu">
-            <div v-if="replacing" class="px-(--md-menu-item-space) pt-1.5 pb-1 text-xs font-semibold text-on-surface-variant">Replace “{{ replacingLabel }}” with</div>
-            <button v-for="f in fieldList" :key="f.key" type="button" role="menuitem" @click="choose(f.key)"
-                class="menu-item">
-                <span class="flex-1 min-w-0">
-                    <span class="block text-sm font-medium">{{ f.label }}</span>
-                    <span class="block truncate text-xs text-on-surface-variant">{{ f.description }}<template v-if="f.sample">, e.g. {{ f.sample }}</template></span>
-                </span>
-                <Check v-if="used.has(f.key)" class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            </button>
-            <button v-if="replacing" type="button" role="menuitem" @click="removeReplacing"
-                class="menu-item text-error">
-                <Trash2 /> Remove token
-            </button>
-        </div>
+        <PopupTransition>
+            <div v-if="menuOpen" ref="menu" role="menu" @keydown="onMenuKeydown"
+                class="absolute z-30 left-0 top-full mt-1 w-full max-w-sm max-h-72 overflow-y-auto menu">
+                <div v-if="replacing" class="px-(--md-menu-item-space) pt-1.5 pb-1 text-xs font-semibold text-on-surface-variant">Replace “{{ replacingLabel }}” with</div>
+                <button v-for="f in fieldList" :key="f.key" type="button" role="menuitem" @click="choose(f.key)"
+                    class="menu-item">
+                    <span class="flex-1 min-w-0">
+                        <span class="block text-sm font-medium">{{ f.label }}</span>
+                        <span class="block truncate text-xs text-on-surface-variant">{{ f.description }}<template v-if="f.sample">, e.g. {{ f.sample }}</template></span>
+                    </span>
+                    <Check v-if="used.has(f.key)" class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                </button>
+                <button v-if="replacing" type="button" role="menuitem" @click="removeReplacing"
+                    class="menu-item text-error">
+                    <Trash2 /> Remove token
+                </button>
+            </div>
+        </PopupTransition>
 
         <!-- Text editor -->
         <div v-if="showText" class="mt-2 space-y-1">

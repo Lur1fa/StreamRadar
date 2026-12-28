@@ -59,9 +59,11 @@ for (const view of ['cards', 'rows']) {
             await expect(item(page, 'Pin')).toBeFocused();
 
             await expect(page.getByRole('menu')).toBeInViewport({ ratio: 1 });
-            const menu = (await page.getByRole('menu').boundingBox())!;
-            const dots = (await button(page, 'third').boundingBox())!;
-            expect(menu.y + menu.height <= dots.y + 1 || menu.y + 1 >= dots.y + dots.height, 'the menu leaves its button free').toBe(true);
+            await expect.poll(async () => {
+                const menu = (await page.getByRole('menu').boundingBox())!;
+                const dots = (await button(page, 'third').boundingBox())!;
+                return menu.y + menu.height <= dots.y + 1 || menu.y + 1 >= dots.y + dots.height;
+            }, 'the menu leaves its button free').toBe(true);
             expect(await item(page, 'Block').evaluate((el) => {
                 const { x, y, width, height } = el.getBoundingClientRect();
                 return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
@@ -70,7 +72,7 @@ for (const view of ['cards', 'rows']) {
 
         test('the title of a mature stream has room on a narrow phone', async ({ page }) => {
             await page.setViewportSize({ width: 320, height: 700 });
-            const title = page.getByRole('link', { name: /^second is live/ });
+            const title = page.getByText(/^second is live/);
             expect((await title.boundingBox())!.width).toBeGreaterThan(60);
         });
 
@@ -79,5 +81,14 @@ for (const view of ['cards', 'rows']) {
             await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
             await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
         });
+    });
+}
+
+for (const query of ['?long', '?long&compact']) {
+    test(`long titles do not make the page wider than the window, ${query}`, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(`/cards.html${query}`);
+        await expect(button(page, 'second')).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     });
 }

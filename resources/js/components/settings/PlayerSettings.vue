@@ -2,7 +2,6 @@
 import SettingRow from '@/components/settings/SettingRow.vue';
 import SettingsGroup from '@/components/settings/SettingsGroup.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
-import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import { filled } from '@/utils/slider';
 import type { ClickAction, PlayerPrefs } from '@/types';
 
@@ -14,6 +13,7 @@ function set<K extends keyof PlayerPrefs>(key: K, value: PlayerPrefs[K]) {
     emit('change', { [key]: value } as Partial<PlayerPrefs>);
 }
 
+const on = (e: Event) => (e.target as HTMLInputElement).checked;
 const num = (e: Event) => Number((e.target as HTMLInputElement).value);
 const str = <T extends string>(e: Event) => (e.target as HTMLSelectElement).value as T;
 const err = (key: keyof PlayerPrefs) => props.errors[`player.${key}`];
@@ -40,35 +40,35 @@ const valueClass = 'w-12 whitespace-nowrap text-right text-sm tabular-nums text-
     <SettingsSection id="player" label="Player" description="How the player behaves on channel and video pages. These options follow your account to every device.">
         <SettingsGroup>
             <SettingRow label="Miniplayer" description="Keep playing in a small player when you leave a stream, video or clip." for="player-miniplayer">
-                <ToggleSwitch id="player-miniplayer" :model-value="player.miniplayer" @update:model-value="set('miniplayer', $event)" />
+                <input id="player-miniplayer" type="checkbox" class="check" :checked="player.miniplayer" @change="set('miniplayer', on($event))" />
             </SettingRow>
         </SettingsGroup>
         <SettingsGroup label="Live streams">
             <SettingRow label="Always open in theatre mode" description="Channel pages open in theatre mode. When off, the last choice is remembered." for="player-always-theatre">
-                <ToggleSwitch id="player-always-theatre" :model-value="player.always_theatre" @update:model-value="set('always_theatre', $event)" />
+                <input id="player-always-theatre" type="checkbox" class="check" :checked="player.always_theatre" @change="set('always_theatre', on($event))" />
             </SettingRow>
             <SettingRow label="Latency in the controls" description="Shows the delay to the broadcaster next to the volume; click it for video stats." for="player-latency-readout">
-                <ToggleSwitch id="player-latency-readout" :model-value="player.latency_readout" @update:model-value="set('latency_readout', $event)" />
+                <input id="player-latency-readout" type="checkbox" class="check" :checked="player.latency_readout" @change="set('latency_readout', on($event))" />
             </SettingRow>
             <SettingRow label="Restart when behind" description="If the stream stays further behind than the allowed delay, jump to live, and reload it if that does not help." for="player-auto-restart">
-                <ToggleSwitch id="player-auto-restart" :model-value="player.auto_restart" @update:model-value="set('auto_restart', $event)" />
+                <input id="player-auto-restart" type="checkbox" class="check" :checked="player.auto_restart" @change="set('auto_restart', on($event))" />
             </SettingRow>
             <SettingRow label="Allowed delay" for="player-restart-delay" :disabled="!player.auto_restart" :error="err('restart_delay')">
                 <input id="player-restart-delay" :aria-invalid="!!err('restart_delay')" aria-describedby="player-restart-delay-error" type="range" min="10" max="120" step="5" :value="player.restart_delay" :disabled="!player.auto_restart" :class="rangeClass" :style="filled(player.restart_delay, 10, 120)" @input="set('restart_delay', num($event))" />
                 <span :class="valueClass">{{ player.restart_delay }} s</span>
             </SettingRow>
             <SettingRow label="Stream start time" description="Show when the stream started when hovering the uptime." for="player-start-time">
-                <ToggleSwitch id="player-start-time" :model-value="player.start_time_tooltip" @update:model-value="set('start_time_tooltip', $event)" />
+                <input id="player-start-time" type="checkbox" class="check" :checked="player.start_time_tooltip" @change="set('start_time_tooltip', on($event))" />
             </SettingRow>
         </SettingsGroup>
         <SettingsGroup label="Past broadcasts">
             <SettingRow label="Chapters on the playback bar" description="Split the bar where the category changes. The chapter names and the chapter list are always there." for="player-chapters-on-bar">
-                <ToggleSwitch id="player-chapters-on-bar" :model-value="player.chapters_on_bar" @update:model-value="set('chapters_on_bar', $event)" />
+                <input id="player-chapters-on-bar" type="checkbox" class="check" :checked="player.chapters_on_bar" @change="set('chapters_on_bar', on($event))" />
             </SettingRow>
         </SettingsGroup>
         <SettingsGroup label="Keyboard">
             <SettingRow label="Letter shortcuts" description="K plays or pauses, M mutes, F opens fullscreen, &lt; and &gt; change the speed. Turn off if voice control or another tool presses them by accident; Space and the arrow keys keep working." for="player-letter-shortcuts">
-                <ToggleSwitch id="player-letter-shortcuts" :model-value="player.letter_shortcuts" @update:model-value="set('letter_shortcuts', $event)" />
+                <input id="player-letter-shortcuts" type="checkbox" class="check" :checked="player.letter_shortcuts" @change="set('letter_shortcuts', on($event))" />
             </SettingRow>
         </SettingsGroup>
         <SettingsGroup label="Mouse">

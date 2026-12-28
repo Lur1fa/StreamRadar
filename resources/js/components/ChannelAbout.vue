@@ -82,7 +82,7 @@ const empty = computed(() => props.about != null && props.about.description === 
         <template v-else>
             <p v-if="about.description" class="max-w-3xl text-sm text-on-surface-variant whitespace-pre-line break-words">{{ about.description }}</p>
 
-            <ul v-if="about.socials.length" class="flex flex-wrap gap-2" aria-label="Social links">
+            <ul v-if="about.socials.length" class="chip-group" aria-label="Social links">
                 <li v-for="social in about.socials" :key="social.url">
                     <a
                         :href="social.url"
@@ -91,7 +91,7 @@ const empty = computed(() => props.about != null && props.about.description === 
                         :title="social.url"
                         class="chip state-layer"
                     >
-                        <ExternalLink class="ml-(--md-chip-icon) h-4 w-4" aria-hidden="true" />
+                        <ExternalLink class="-ml-2" aria-hidden="true" />
                         {{ socialLabel(social).label }}
                         <span v-if="socialLabel(social).detail" class="text-xs font-normal">{{ socialLabel(social).detail }}</span>
                     </a>

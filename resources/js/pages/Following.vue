@@ -10,7 +10,7 @@ import FollowButton from '@/components/FollowButton.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import ContinueWatching from '@/components/ContinueWatching.vue';
 import SmartImage from '@/components/SmartImage.vue';
-import FieldError from '@/components/FieldError.vue';
+import TextField from '@/components/TextField.vue';
 import UnavailableNotice from '@/components/UnavailableNotice.vue';
 import { followChannel } from '@/composables/useFollow';
 import { channelUrl } from '@/utils';
@@ -113,9 +113,9 @@ const firstSteps = [
         <!-- ==================== CHANNELS ==================== -->
         <template v-else>
             <form @submit.prevent="submitChannel">
-                <div class="flex gap-2">
-                    <label for="follow-channel-login" class="sr-only">Channel name or twitch.tv link</label>
-                    <input
+                <div class="flex flex-wrap gap-2">
+                    <TextField
+                        label="Channel or twitch.tv link"
                         id="follow-channel-login"
                         v-model="loginInput"
                         autocomplete="off"
@@ -123,23 +123,19 @@ const firstSteps = [
                         data-lpignore="true"
                         data-bwignore
                         data-form-type="other"
-                        type="text"
-                        :aria-invalid="!!loginError"
-                        aria-describedby="follow-channel-error"
-                        placeholder="Channel name or twitch.tv link"
-                        class="field flex-1 min-w-0 max-w-sm"
+                        class="min-w-0 max-w-sm flex-1 basis-40"
+                        :error="loginError"
                     />
                     <button
                         type="submit"
                         :disabled="adding || !loginInput.trim()"
-                        class="btn btn-filled"
+                        class="btn btn-filled self-start mt-2"
                     >
                         <span v-if="adding" class="loading h-5 w-5" aria-hidden="true"></span>
                         <Plus v-else class="h-5 w-5" aria-hidden="true" />
                         Follow
                     </button>
                 </div>
-                <FieldError id="follow-channel-error" :message="loginError" />
             </form>
 
             <EmptyState v-if="!channels?.length" :icon="Users" title="You don't follow any channels yet">
@@ -148,12 +144,10 @@ const firstSteps = [
             </EmptyState>
 
             <ul v-else class="rows">
-                <li v-for="channel in channels" :key="channel.id" class="flex min-h-(--md-row) flex-wrap items-center gap-x-3 row-hover px-4 py-3">
-                    <Link :href="channelUrl(channel.login)" class="shrink-0" aria-hidden="true" tabindex="-1">
-                        <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" :class="`h-10 w-10 rounded-full ${channel.is_live ? '' : 'grayscale'}`" />
-                    </Link>
+                <li v-for="channel in channels" :key="channel.id" class="relative flex min-h-(--md-row) flex-wrap items-center gap-x-3 row-hover px-4 py-3">
+                    <SmartImage :src="channel.profile_image_url" kind="avatar" alt="" :label="channel.display_name" :class="`h-10 w-10 shrink-0 rounded-full ${channel.is_live ? '' : 'grayscale'}`" />
                     <div class="min-w-16 flex-1">
-                        <Link :href="channelUrl(channel.login)" class="block w-fit max-w-full truncate text-sm font-semibold hover:text-primary">{{ channel.display_name }}</Link>
+                        <Link :href="channelUrl(channel.login)" class="stretched block w-fit max-w-full truncate text-sm font-semibold hover:text-primary">{{ channel.display_name }}</Link>
                         <p class="text-sm text-on-surface-variant">
                             <span v-if="channel.is_live" class="badge bg-live text-on-live">Live</span>
                             <span v-else>Offline</span>

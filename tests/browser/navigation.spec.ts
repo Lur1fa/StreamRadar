@@ -6,7 +6,7 @@ const box = async (page: Page, target = main(page)) => (await target.boundingBox
 
 test.beforeEach(({ page }) => signIn(page));
 
-for (const [width, height] of [[1280, 800], [836, 376]]) {
+for (const [width, height] of [[1280, 800], [836, 376], [600, 960]]) {
     test(`a window of ${width} × ${height} has the navigation at the side`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         expect(await box(page)).toEqual({ x: 0, y: 0, width: 96, height });
@@ -34,13 +34,49 @@ for (const [width, height] of [[390, 844], [568, 320]]) {
 }
 
 for (const width of [1280, 390]) {
-    test(`a channel page has the navigation in the top bar, ${width} px wide`, async ({ page }) => {
+    test(`a channel page has the navigation in a menu, ${width} px wide`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
-        await page.goto('/channel/test');
+        await page.goto('/browse');
         await expect(main(page)).toHaveCount(1);
-        const bar = page.getByRole('banner');
-        await expect(bar.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Following', 'Browse', 'Alerts']);
-        expect((await box(page, bar)).height).toBe(56);
+        await page.goto('/channel/test');
+        await expect(main(page)).toHaveCount(0);
+        const button = page.getByRole('button', { name: 'Menu', exact: true });
+        const at = await box(page, button);
+        await button.click();
+        const dialog = page.getByRole('dialog', { name: 'Menu' });
+        await expect(dialog.getByRole('link')).toHaveText(['Following', 'Browse', 'Alerts']);
+        // Opened directly, so there is no page before it.
+        await expect(dialog.getByRole('link', { name: 'Following' })).toHaveAttribute('aria-current', 'true');
+        const closing = dialog.getByRole('button', { name: 'Close menu' });
+        await expect(closing).toBeFocused();
+        await expect.poll(() => box(page, closing)).toEqual(at);
+
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(button).toBeFocused();
+        await button.click();
+        await page.mouse.click(width - 10, 400);
+        await expect(dialog).toBeHidden();
+
+        // Back to another page with this menu.
+        await page.evaluate(() => history.pushState(history.state, '', '/channel/other'));
+        await button.click();
+        await expect(dialog).toBeVisible();
+        await page.goBack();
+        await expect(dialog).toBeHidden();
+
+        // A page that can't be opened is not where the person came from.
+        await page.route('**/alerts', (route) => route.abort(), { times: 1 });
+        await button.click();
+        const failed = page.waitForEvent('requestfailed');
+        await dialog.getByRole('link', { name: 'Alerts' }).click();
+        await failed;
+        await expect(dialog).toBeHidden();
+        await button.click();
+        await expect(dialog.getByRole('link', { name: 'Following' })).toHaveAttribute('aria-current', 'true');
+        await dialog.getByRole('link', { name: 'Alerts' }).click();
+        await expect(page.getByRole('heading', { level: 1, name: 'Alerts' })).toBeVisible();
+        await expect(dialog).toBeHidden();
     });
 }
 
@@ -166,4 +202,53 @@ test('New alert is in the page header, and on a phone above the navigation while
     await expect(add).toBeFocused();
     await page.getByRole('link', { name: 'Presets' }).click();
     await expect(page.getByRole('button', { name: 'New preset' })).toBeInViewport({ ratio: 1 });
+});
+
+test('the line below a tab slides over from the one before', async ({ page }) => {
+    await page.goto('/following');
+    const tabs = page.getByRole('navigation', { name: 'Following' });
+    const open = async (name: string) => {
+        await tabs.getByRole('link', { name }).click();
+        await expect(tabs.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
+    };
+    await page.evaluate(() => {
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (keyframes, options) {
+            if (typeof options === 'object' && options.pseudoElement === '::before' && Number(options.duration) > 100) document.documentElement.dataset.slid = this.textContent!;
+            return animate.call(this, keyframes, options);
+        };
+    });
+    const slid = () => page.evaluate(() => document.documentElement.dataset.slid);
+    await open('Channels');
+    expect(await slid()).toBe('Channels');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open('Live');
+    expect(await slid()).toBe('Channels');
+});
+
+test('Settings has a title like other pages, and a low window keeps the room for the page', async ({ page }) => {
+    await page.goto('/settings');
+    const title = page.getByRole('heading', { level: 1, name: 'Settings' });
+    expect((await box(page, title)).height).toBeGreaterThan(30);
+    await page.setViewportSize({ width: 844, height: 390 });
+    expect((await box(page, title)).height).toBeLessThanOrEqual(1);
+});
+
+test('a tap in the navigation shows before the page has arrived', async ({ page }) => {
+    await page.goto('/following');
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/alerts', async (route) => {
+        await held;
+        await route.continue();
+    });
+    const nav = main(page);
+    await nav.getByRole('link', { name: 'Alerts' }).click();
+    await expect(nav.locator('[aria-current]')).toHaveText('Alerts');
+    await expect(page.locator('#nprogress')).toHaveCSS('height', '4px');
+    await expect(page.getByRole('heading', { level: 1, name: 'Following' })).toBeVisible();
+    answer();
+    await expect(page.getByRole('heading', { level: 1, name: 'Alerts' })).toBeVisible();
+    await expect(nav.locator('[aria-current]')).toHaveText('Alerts');
 });

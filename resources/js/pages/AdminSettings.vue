@@ -4,12 +4,13 @@ import { Head, router, Link } from '@inertiajs/vue3';
 import { Key, RefreshCw, Check, ChevronDown, Mail, X, Lock, Download, Upload } from '@/icons';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FieldError from '@/components/FieldError.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import SecretHint from '@/components/SecretHint.vue';
 import SaveBar from '@/components/SaveBar.vue';
+import TextField from '@/components/TextField.vue';
 import SettingRow from '@/components/settings/SettingRow.vue';
 import SettingsLayout from '@/components/settings/SettingsLayout.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
-import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import { confirmed } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useSavedForm } from '@/composables/useSavedForm';
@@ -139,7 +140,7 @@ const sections = [
 
 <template>
     <Head title="Admin settings" />
-    <h1 class="sr-only">Admin settings</h1>
+    <PageHeader title="Settings" class="mb-3" />
 
     <SettingsLayout :sections="sections">
         <p class="mb-4 text-sm text-on-surface-variant">These settings apply to all accounts. Only administrators can see and change them.</p>
@@ -170,33 +171,17 @@ const sections = [
                     </summary>
                     <div class="space-y-4 mt-3">
                         <p class="text-xs text-on-surface-variant">Only change these if Twitch rotates its public values and the connection test fails. Empty means the built-in default. Test connection tries what you type here before you save it.</p>
-                        <div>
-                            <label for="setting-twitch-gql-client-id" class="field-label">Client ID</label>
-                            <div class="flex flex-wrap gap-2 sm:flex-nowrap">
-                                <input id="setting-twitch-gql-client-id" aria-describedby="setting-twitch-gql-client-id-error" v-model="form.twitch_gql_client_id" :data-field="'twitch_gql_client_id'" :aria-invalid="!!form.errors.twitch_gql_client_id" type="text" :placeholder="twitchDefaults.client_id"
-                                    class="field w-full" />
-                                <button type="button" @click="form.twitch_gql_client_id = ''" class="btn btn-tonal whitespace-nowrap">Reset to default</button>
-                            </div>
-                            <FieldError id="setting-twitch-gql-client-id-error" :message="form.errors.twitch_gql_client_id" />
+                        <div class="flex flex-wrap gap-2 sm:flex-nowrap">
+                            <TextField id="setting-twitch-gql-client-id" label="Client ID" v-model="form.twitch_gql_client_id" data-field="twitch_gql_client_id" class="w-full" :placeholder="twitchDefaults.client_id" show-placeholder :error="form.errors.twitch_gql_client_id" />
+                            <button type="button" @click="form.twitch_gql_client_id = ''" class="btn btn-tonal whitespace-nowrap self-start sm:mt-2">Reset to default</button>
                         </div>
-                        <div>
-                            <label for="setting-twitch-playback-hash" class="field-label">Playback hash</label>
-                            <div class="flex flex-wrap gap-2 sm:flex-nowrap">
-                                <input id="setting-twitch-playback-hash" aria-describedby="setting-twitch-playback-hash-error" v-model="form.twitch_playback_hash" :data-field="'twitch_playback_hash'" :aria-invalid="!!form.errors.twitch_playback_hash" type="text" :placeholder="twitchDefaults.playback_hash"
-                                    class="field w-full" />
-                                <button type="button" @click="form.twitch_playback_hash = ''" class="btn btn-tonal whitespace-nowrap">Reset to default</button>
-                            </div>
-                            <FieldError id="setting-twitch-playback-hash-error" :message="form.errors.twitch_playback_hash" />
+                        <div class="flex flex-wrap gap-2 sm:flex-nowrap">
+                            <TextField id="setting-twitch-playback-hash" label="Playback hash" v-model="form.twitch_playback_hash" data-field="twitch_playback_hash" class="w-full" :placeholder="twitchDefaults.playback_hash" show-placeholder :error="form.errors.twitch_playback_hash" />
+                            <button type="button" @click="form.twitch_playback_hash = ''" class="btn btn-tonal whitespace-nowrap self-start sm:mt-2">Reset to default</button>
                         </div>
-                        <div>
-                            <label for="setting-twitch-player-types" class="field-label">Player types (ad avoidance)</label>
-                            <div class="flex flex-wrap gap-2 sm:flex-nowrap">
-                                <input id="setting-twitch-player-types" aria-describedby="setting-twitch-player-types-error" v-model="form.twitch_player_types" :data-field="'twitch_player_types'" :aria-invalid="!!form.errors.twitch_player_types" type="text" :placeholder="twitchDefaults.player_types"
-                                    class="field w-full" />
-                                <button type="button" @click="form.twitch_player_types = ''" class="btn btn-tonal whitespace-nowrap">Reset to default</button>
-                            </div>
-                            <p class="mt-1 text-xs text-on-surface-variant">Tried in order for live streams; a type that shows ads is skipped for up to an hour. site/web is always the last resort.</p>
-                            <FieldError id="setting-twitch-player-types-error" :message="form.errors.twitch_player_types" />
+                        <div class="flex flex-wrap gap-2 sm:flex-nowrap">
+                            <TextField id="setting-twitch-player-types" label="Player types (ad avoidance)" v-model="form.twitch_player_types" data-field="twitch_player_types" class="w-full" :placeholder="twitchDefaults.player_types" show-placeholder :error="form.errors.twitch_player_types" hint="Tried in order for live streams; a type that shows ads is skipped for up to an hour. site/web is always the last resort." />
+                            <button type="button" @click="form.twitch_player_types = ''" class="btn btn-tonal whitespace-nowrap self-start sm:mt-2">Reset to default</button>
                         </div>
                     </div>
                 </details>
@@ -207,7 +192,7 @@ const sections = [
         <SettingsSection id="sync" label="Background sync">
             <div class="rows">
                 <SettingRow label="Enabled" for="setting-auto-sync">
-                    <ToggleSwitch id="setting-auto-sync" v-model="form.auto_sync_enabled" />
+                    <input id="setting-auto-sync" v-model="form.auto_sync_enabled" type="checkbox" class="check" />
                 </SettingRow>
                 <SettingRow v-if="form.auto_sync_enabled" label="Sync frequency" for="setting-sync-frequency-minutes" :error="form.errors.sync_frequency_minutes">
                     <span class="text-on-surface-variant">every</span>
@@ -223,53 +208,20 @@ const sections = [
         <!-- Mail server -->
         <SettingsSection id="mail" label="Mail server" description="Every account's e-mail destinations are sent through this SMTP server. Save, then use the test button of an e-mail destination to try it.">
             <div class="card grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5">
+                <TextField id="setting-smtp-host" label="SMTP host" v-model="form.smtp_host" data-field="smtp_host" placeholder="smtp.example.com" :error="form.errors.smtp_host" />
+                <TextField id="setting-smtp-port" label="SMTP port" v-model="form.smtp_port" data-field="smtp_port" placeholder="587" :error="form.errors.smtp_port" />
+                <TextField as="select" id="setting-smtp-encryption" label="Encryption" v-model="form.smtp_encryption" :error="form.errors.smtp_encryption">
+                    <option value="tls">STARTTLS (usually port 587)</option>
+                    <option value="ssl">TLS (usually port 465)</option>
+                    <option value="">Only if the server offers it</option>
+                </TextField>
+                <TextField id="setting-smtp-username" label="SMTP username" v-model="form.smtp_username" data-field="smtp_username" :error="form.errors.smtp_username" />
                 <div>
-                    <label for="setting-smtp-host" class="field-label">SMTP host</label>
-                    <input id="setting-smtp-host" aria-describedby="setting-smtp-host-error" v-model="form.smtp_host" :data-field="'smtp_host'" :aria-invalid="!!form.errors.smtp_host" type="text" placeholder="smtp.example.com"
-                        class="field w-full" />
-                    <FieldError id="setting-smtp-host-error" :message="form.errors.smtp_host" />
-                </div>
-                <div>
-                    <label for="setting-smtp-port" class="field-label">SMTP port</label>
-                    <input id="setting-smtp-port" aria-describedby="setting-smtp-port-error" v-model="form.smtp_port" :data-field="'smtp_port'" :aria-invalid="!!form.errors.smtp_port" type="text" placeholder="587"
-                        class="field w-full" />
-                    <FieldError id="setting-smtp-port-error" :message="form.errors.smtp_port" />
-                </div>
-                <div>
-                    <label for="setting-smtp-encryption" class="field-label">Encryption</label>
-                    <select id="setting-smtp-encryption" aria-describedby="setting-smtp-encryption-error" v-model="form.smtp_encryption"
-                        class="field w-full">
-                        <option value="tls">STARTTLS (usually port 587)</option>
-                        <option value="ssl">TLS (usually port 465)</option>
-                        <option value="">Only if the server offers it</option>
-                    </select>
-                    <FieldError id="setting-smtp-encryption-error" :message="form.errors.smtp_encryption" />
-                </div>
-                <div>
-                    <label for="setting-smtp-username" class="field-label">SMTP username</label>
-                    <input id="setting-smtp-username" aria-describedby="setting-smtp-username-error" v-model="form.smtp_username" :data-field="'smtp_username'" :aria-invalid="!!form.errors.smtp_username" type="text"
-                        class="field w-full" />
-                    <FieldError id="setting-smtp-username-error" :message="form.errors.smtp_username" />
-                </div>
-                <div>
-                    <label for="setting-smtp-password" class="field-label">SMTP password</label>
-                    <input id="setting-smtp-password" aria-describedby="setting-smtp-password-error" v-model="form.smtp_password" :data-field="'smtp_password'" :aria-invalid="!!form.errors.smtp_password" type="password" autocomplete="new-password" :placeholder="secretSet('smtp_password') ? 'Leave empty to keep the stored password' : ''"
-                        class="field w-full" />
-                    <FieldError id="setting-smtp-password-error" :message="form.errors.smtp_password" />
+                    <TextField id="setting-smtp-password" label="SMTP password" v-model="form.smtp_password" data-field="smtp_password" type="password" autocomplete="new-password" :placeholder="secretSet('smtp_password') ? 'Leave empty to keep the stored password' : ''" :show-placeholder="secretSet('smtp_password')" :error="form.errors.smtp_password" />
                     <SecretHint :stored="secretSet('smtp_password')" :removing="form.clear_secrets.includes('smtp_password')" :mask="secretMask('smtp_password')" @remove="clearSecret('smtp_password')" @undo="undoClear('smtp_password')" />
                 </div>
-                <div>
-                    <label for="setting-mail-from-address" class="field-label">From address</label>
-                    <input id="setting-mail-from-address" aria-describedby="setting-mail-from-address-error" v-model="form.mail_from_address" :data-field="'mail_from_address'" :aria-invalid="!!form.errors.mail_from_address" type="email" placeholder="noreply@example.com"
-                        class="field w-full" />
-                    <FieldError id="setting-mail-from-address-error" :message="form.errors.mail_from_address" />
-                </div>
-                <div>
-                    <label for="setting-mail-from-name" class="field-label">From name</label>
-                    <input id="setting-mail-from-name" aria-describedby="setting-mail-from-name-error" v-model="form.mail_from_name" :data-field="'mail_from_name'" :aria-invalid="!!form.errors.mail_from_name" type="text" placeholder="StreamRadar"
-                        class="field w-full" />
-                    <FieldError id="setting-mail-from-name-error" :message="form.errors.mail_from_name" />
-                </div>
+                <TextField id="setting-mail-from-address" label="From address" v-model="form.mail_from_address" data-field="mail_from_address" type="email" placeholder="noreply@example.com" :error="form.errors.mail_from_address" />
+                <TextField id="setting-mail-from-name" label="From name" v-model="form.mail_from_name" data-field="mail_from_name" placeholder="StreamRadar" :error="form.errors.mail_from_name" />
             </div>
         </SettingsSection>
 

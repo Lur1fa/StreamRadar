@@ -1,8 +1,11 @@
 import { computed } from 'vue';
 import { usePrefs } from '@/composables/usePrefs';
 
-/** Line height of an emote at scale 1, in px (as before the options existed). */
+/** Height of an emote at scale 1, in px at the browser's usual text size. */
 const EMOTE_PX = 28;
+
+/** In rem, so that text and emotes grow with the text size chosen in the browser. */
+const rem = (px: number) => `${px / 16}rem`;
 
 /**
  * Attributes for a chat's scrolling list: the account's look options as CSS custom properties
@@ -24,11 +27,11 @@ export function useChatLook() {
             'data-separators': c.separators ? '' : undefined,
             'data-hide-scrollbar': c.hide_scrollbar ? '' : undefined,
             style: {
-                '--chat-font': `${c.font_size}px`,
+                '--chat-font': rem(c.font_size),
                 '--chat-sep': c.separator_color,
                 '--chat-alt': c.alternating_color,
                 '--emote-gap': `${c.emote_spacing}rem`,
-                '--emote-h': `${EMOTE_PX * c.emote_scale}px`,
+                '--emote-h': rem(EMOTE_PX * c.emote_scale),
                 // Newest on top moves lines itself (useChatScroll); the browser must not as well.
                 overflowAnchor: c.reverse ? ('none' as const) : undefined,
             },

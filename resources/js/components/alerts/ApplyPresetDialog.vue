@@ -3,7 +3,7 @@ import { watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import FieldError from '@/components/FieldError.vue';
 import FormDialog from '@/components/FormDialog.vue';
-import { checkbox, primaryButton, softButton } from '@/components/alerts/styles';
+import { checkbox, softButton } from '@/components/alerts/styles';
 import { errorFor } from '@/utils/errors';
 import type { AlertPreset, AlertRule } from '@/types';
 
@@ -33,7 +33,7 @@ function apply() {
             <FieldError id="apply-preset-error" :message="errorFor(form.errors, 'rule_ids')" />
             <div class="flex justify-end gap-2">
                 <button type="button" :class="softButton" @click="emit('close')">Cancel</button>
-                <button type="submit" :disabled="form.processing || !form.rule_ids.length" :class="primaryButton">Add</button>
+                <button type="submit" :disabled="form.processing || !form.rule_ids.length" :class="softButton">Add</button>
             </div>
         </form>
     </FormDialog>

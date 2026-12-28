@@ -128,7 +128,7 @@ function onInput(e: Event) {
     <div
         ref="bar"
         data-seek-bar
-        :class="['group/bar relative h-5 min-w-0 flex-1 touch-none', duration > 0 && 'cursor-pointer']"
+        :class="['group/bar relative h-5 min-w-0 flex-1 touch-pan-y pointer-coarse:h-12', duration > 0 && 'cursor-pointer']"
         @pointerdown="onDown"
         @pointermove="onMove"
         @pointerup="onUp"
@@ -169,7 +169,7 @@ function onInput(e: Event) {
         <div
             v-if="duration > 0"
             aria-hidden="true"
-            class="absolute top-1/2 h-5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary outline-offset-2 outline-secondary peer-focus-visible:outline-2"
+            class="absolute top-1/2 h-5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary outline-offset-2 outline-secondary peer-focus-visible:outline-3"
             :style="{ left: `${percent(shown)}%` }"
         ></div>
         <div v-if="label" data-seek-preview aria-hidden="true" class="pointer-events-none absolute bottom-full z-10 mb-1.5 flex -translate-x-1/2 flex-col items-center gap-1 text-center text-on-surface" :style="{ left: `${label.x}px` }">

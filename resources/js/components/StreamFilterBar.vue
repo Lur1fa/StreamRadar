@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { ChevronDown, LayoutGrid, List, Search, Tag, X, Layers } from '@/icons';
+import { Check, ChevronDown, LayoutGrid, List, Search, Tag, X, Layers } from '@/icons';
 import LanguageBadge from '@/components/LanguageBadge.vue';
+import PopupTransition from '@/components/PopupTransition.vue';
 import { useMenu } from '@/composables/useMenu';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
 import { atLeastViewers } from '@/utils/format';
@@ -44,7 +45,11 @@ function onEnter() { if (props.controls.tag) emit('change', { tag: text.value.tr
 // ── Panels under a button ──
 const open = ref<'languages' | 'viewers' | null>(null);
 const root = ref<HTMLElement | null>(null);
-function toggle(menu: 'languages' | 'viewers') { open.value = open.value === menu ? null : menu; }
+async function toggle(menu: 'languages' | 'viewers') {
+    open.value = open.value === menu ? null : menu;
+    await nextTick();
+    if (open.value) root.value?.querySelector<HTMLElement>('[data-panel]:not(.popup-leave-active) input')?.focus();
+}
 function onDocumentClick(e: MouseEvent) { if (open.value && root.value && !root.value.contains(e.target as Node)) open.value = null; }
 /** The focused field goes away with its panel: focus goes back to the button that opened it. */
 function close() {
@@ -85,7 +90,7 @@ const sortLabel = computed(() => props.sortOptions.find((o) => o.value === props
 
 /**
  * The buttons wrap, so any of them can end up at either edge of a narrow screen. Sort opens to the left and the
- * others to the right, unless the panel would leave the screen there.
+ * others to the right, unless the panel would leave the page there or go under the navigation.
  */
 const flipped = ref(false);
 function placePanel() {
@@ -93,7 +98,8 @@ function placePanel() {
     const panel = button?.nextElementSibling as HTMLElement | null | undefined;
     if (!button || !panel) return;
     const { left, right } = button.getBoundingClientRect();
-    flipped.value = sortOpen.value ? right < panel.offsetWidth : left + panel.offsetWidth > document.documentElement.clientWidth;
+    const start = root.value?.closest('main')?.getBoundingClientRect().left ?? 0;
+    flipped.value = sortOpen.value ? right - panel.offsetWidth < start : left + panel.offsetWidth > document.documentElement.clientWidth;
 }
 // A changed filter changes the labels, which can move the buttons.
 watch([open, sortOpen, () => props.values], placePanel, { flush: 'post' });
@@ -130,10 +136,10 @@ function clearAll() {
 
 <template>
     <div ref="root" class="mb-5 flex flex-col gap-2.5" @keydown="onKeydown">
-        <div class="flex flex-wrap items-center gap-2">
-            <label v-if="controls.search || controls.tag" class="flex h-10 flex-[1_1_100%] items-center gap-2 rounded-full bg-surface-container-high px-4 ring-1 ring-outline ring-inset focus-within:ring-2 focus-within:ring-primary sm:max-w-72">
-                <Tag v-if="controls.tag" class="h-5 w-5 shrink-0 text-on-surface-variant" aria-hidden="true" />
-                <Search v-else class="h-5 w-5 shrink-0 text-on-surface-variant" aria-hidden="true" />
+        <div class="chip-group">
+            <label v-if="controls.search || controls.tag" class="search-field min-w-0 flex-[1_1_100%] sm:max-w-72">
+                <Tag v-if="controls.tag" aria-hidden="true" />
+                <Search v-else aria-hidden="true" />
                 <span class="sr-only">{{ controls.tag ? 'Filter by tag' : 'Search streams' }}</span>
                 <input
                     v-model="text"
@@ -144,7 +150,6 @@ function clearAll() {
                     data-bwignore
                     :maxlength="controls.tag ? 50 : 100"
                     :placeholder="controls.tag ? 'Filter by tag, press Enter' : 'Search names, titles, tags'"
-                    class="w-full min-w-0 bg-transparent text-sm shadow-none outline-none placeholder:text-on-surface-variant"
                     @input="onInput"
                     @keydown.enter.prevent="onEnter"
                 />
@@ -154,59 +159,65 @@ function clearAll() {
                 <button type="button" :class="['chip state-layer', languages.length && 'chip-on']" :aria-expanded="open === 'languages'" @click.stop="toggle('languages')">
                     <template v-if="languages.length">Languages · {{ languages.length }}</template>
                     <template v-else>Languages: any</template>
-                    <ChevronDown class="mr-(--md-chip-icon) h-5 w-5" aria-hidden="true" />
+                    <ChevronDown class="-mr-2" aria-hidden="true" />
                 </button>
-                <div v-if="open === 'languages'" :class="['absolute z-30 mt-2 menu w-60', flipped ? 'right-0' : 'left-0']">
-                    <div class="max-h-72 overflow-y-auto">
-                        <label v-for="code in languageChoices" :key="code" class="menu-item cursor-pointer gap-2">
-                            <input type="checkbox" class="check" :checked="languages.includes(code)" @change="toggleLanguage(code)" />
-                            <span class="w-7"><LanguageBadge :code="code" /></span>
-                            {{ languageName(code) }}
-                        </label>
+                <PopupTransition>
+                    <div v-if="open === 'languages'" data-panel :class="['absolute z-30 mt-2 menu w-68', flipped ? 'right-0' : 'left-0']">
+                        <div class="max-h-72 overflow-y-auto">
+                            <label v-for="code in languageChoices" :key="code" class="menu-item cursor-pointer gap-2">
+                                <input type="checkbox" class="check" :checked="languages.includes(code)" @change="toggleLanguage(code)" />
+                                <span class="w-7"><LanguageBadge :code="code" /></span>
+                                {{ languageName(code) }}
+                            </label>
+                        </div>
+                        <div class="mt-1 flex justify-between border-t border-outline-variant pt-1">
+                            <button v-if="usableDefaults.length" type="button" class="btn btn-text" @click="emit('change', { languages: usableDefaults })">Use my defaults</button>
+                            <span v-else></span>
+                            <button type="button" class="btn btn-text" @click="emit('change', { languages: [] })">Any language</button>
+                        </div>
                     </div>
-                    <div class="mt-1 flex justify-between border-t border-outline-variant pt-1">
-                        <button v-if="usableDefaults.length" type="button" class="btn btn-text px-3" @click="emit('change', { languages: usableDefaults })">Use my defaults</button>
-                        <span v-else></span>
-                        <button type="button" class="btn btn-text px-3" @click="emit('change', { languages: [] })">Any language</button>
-                    </div>
-                </div>
+                </PopupTransition>
             </div>
 
             <div v-if="controls.minViewers" class="relative">
                 <button type="button" :class="['chip state-layer', values.min_viewers && 'chip-on']" :aria-expanded="open === 'viewers'" @click.stop="toggle('viewers')">
                     <template v-if="values.min_viewers">{{ atLeastViewers(Number(values.min_viewers)) }}</template>
                     <template v-else>Viewers: any</template>
-                    <ChevronDown class="mr-(--md-chip-icon) h-5 w-5" aria-hidden="true" />
+                    <ChevronDown class="-mr-2" aria-hidden="true" />
                 </button>
-                <form v-if="open === 'viewers'" :class="['absolute z-30 mt-2 menu w-56', flipped ? 'right-0' : 'left-0']" @submit.prevent="applyViewers">
-                    <label for="filter-min-viewers" class="block px-2 pt-2 pb-1.5 text-sm text-on-surface-variant">At least this many viewers</label>
-                    <div class="flex gap-2 px-2 pb-2">
-                        <input id="filter-min-viewers" v-model="viewersInput" type="number" min="0" placeholder="0" autocomplete="off" class="field w-full min-w-0" />
-                        <button type="submit" class="btn btn-filled">Set</button>
-                    </div>
-                </form>
+                <PopupTransition>
+                    <form v-if="open === 'viewers'" data-panel :class="['absolute z-30 mt-2 menu w-56', flipped ? 'right-0' : 'left-0']" @submit.prevent="applyViewers">
+                        <label for="filter-min-viewers" class="block px-2 pt-2 pb-1.5 text-sm text-on-surface-variant">At least this many viewers</label>
+                        <div class="flex gap-2 px-2 pb-2">
+                            <input id="filter-min-viewers" v-model="viewersInput" type="number" min="0" placeholder="0" autocomplete="off" class="field w-full min-w-0" />
+                            <button type="submit" class="btn btn-filled">Set</button>
+                        </div>
+                    </form>
+                </PopupTransition>
             </div>
 
             <button v-if="controls.hideMature" type="button" :class="['chip state-layer', values.hide_mature && 'chip-on']" :aria-pressed="!!values.hide_mature" @click="emit('change', { hide_mature: !values.hide_mature })">
-                Hide mature
+                <Check v-if="values.hide_mature" class="-ml-2" aria-hidden="true" /> Hide mature
             </button>
 
             <span class="flex-1"></span>
 
             <div v-if="controls.sort && sortOptions.length" ref="sortRoot" class="relative">
                 <button ref="sortButton" type="button" class="chip state-layer" aria-haspopup="menu" :aria-expanded="sortOpen" @click="open = null; toggleSort()" @keydown="onSortButtonKey">
-                    Sort: {{ sortLabel }} <ChevronDown class="mr-(--md-chip-icon) h-5 w-5" aria-hidden="true" />
+                    Sort: {{ sortLabel }} <ChevronDown class="-mr-2" aria-hidden="true" />
                 </button>
-                <div v-if="sortOpen" ref="sortPanel" :class="['absolute z-30 mt-2 menu w-52', flipped ? 'left-0' : 'right-0']" role="menu" aria-label="Sort" @keydown="onSortKey">
-                    <button v-for="o in sortOptions" :key="o.value" type="button" role="menuitemradio" :aria-checked="values.sort === o.value"
-                        class="menu-item"
-                        @click="pickSort(() => emit('change', { sort: o.value }))">{{ o.label }}</button>
-                </div>
+                <PopupTransition>
+                    <div v-if="sortOpen" ref="sortPanel" :class="['absolute z-30 mt-2 menu w-52', flipped ? 'left-0' : 'right-0']" role="menu" aria-label="Sort" @keydown="onSortKey">
+                        <button v-for="o in sortOptions" :key="o.value" type="button" role="menuitemradio" :aria-checked="values.sort === o.value"
+                            class="menu-item"
+                            @click="pickSort(() => emit('change', { sort: o.value }))">{{ o.label }}</button>
+                    </div>
+                </PopupTransition>
             </div>
             <span v-else-if="sortNote" class="text-sm text-on-surface-variant">{{ sortNote }}</span>
 
             <button v-if="controls.group" type="button" :class="['chip state-layer', grouped && 'chip-on']" :aria-pressed="!!grouped" @click="emit('update:grouped', !grouped)">
-                <Layers class="ml-(--md-chip-icon) h-5 w-5" aria-hidden="true" /> Group
+                <component :is="grouped ? Check : Layers" class="-ml-2" aria-hidden="true" /> Group
             </button>
             <slot name="actions" />
 
@@ -218,12 +229,12 @@ function clearAll() {
             </div>
         </div>
 
-        <div v-if="summary || chips.length" class="flex min-h-8 flex-wrap items-center gap-2">
+        <div v-if="summary || chips.length" class="chip-group min-h-8">
             <span v-if="summary" class="mr-1 text-sm text-on-surface-variant">{{ summary }}</span>
             <button v-for="(chip, i) in chips" :key="chip.key" type="button" data-chip :aria-label="`Remove ${chip.label}`"
                 class="chip state-layer chip-on"
                 @click="removeChip(i)">
-                {{ chip.label }} <X class="mr-(--md-chip-icon) h-4 w-4" aria-hidden="true" />
+                {{ chip.label }} <X class="-mr-2" aria-hidden="true" />
             </button>
             <button v-if="chips.length > 1" type="button" class="btn btn-text -my-1" @click="clearAll">Clear all</button>
         </div>

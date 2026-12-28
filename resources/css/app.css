@@ -1,18 +1,22 @@
 @import 'tailwindcss';
+@import 'floating-vue/dist/style.css';
 @import './schemes.css';
 @import './designs.css';
 @import './material.css';
 
 @custom-variant dark (&:is(.dark *));
 
-/* Room for the chat next to the player: from lg on, and in smaller windows that are wider than high, such as a phone held sideways. */
-@custom-variant beside (@media (width >= 64rem) or ((orientation: landscape) and (width >= 40rem)));
+/* Room for the chat next to the player: from md on, and in smaller windows that are wider than high, such as a phone held sideways. */
+@custom-variant beside (@media (width >= theme(--breakpoint-md)) or ((orientation: landscape) and (width >= theme(--breakpoint-sm))));
+
+/* Below the top bar, with content under it: in an element that is a scroll-state container. Browsers that can't tell keep the page's color. */
+@custom-variant stuck (@container scroll-state(stuck: top));
 
 /* So low that the player needs all of the height, such as a phone held sideways. In px, because a larger browser font doesn't make the window lower. */
 @custom-variant short (@media (height < 500px));
 
 /* Windows with room for gaps and round corners around the player and the chat. */
-@custom-variant roomy (@media (width >= 64rem) and (height >= 500px));
+@custom-variant roomy (@media (width >= theme(--breakpoint-md)) and (height >= 500px));
 
 @source '../js/**/*.vue';
 @source '../js/**/*.ts';
@@ -48,6 +52,13 @@
 }
 
 @theme {
+    /* The window sizes of Material Design: medium, expanded, large and extra large. */
+    --breakpoint-*: initial;
+    --breakpoint-sm: 37.5rem;
+    --breakpoint-md: 52.5rem;
+    --breakpoint-lg: 75rem;
+    --breakpoint-xl: 100rem;
+
     /* Google Sans Flex has no Cyrillic or Greek letters, so Inter sets those. */
     --font-sans: 'Inter Greek Mu', 'Google Sans Flex Variable', 'Inter', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
@@ -95,6 +106,7 @@
 
 /* Native controls and scrollbars take the chosen color and the app's light or dark, not the system's. */
 :root {
+    --top-bar: 4rem;
     color-scheme: light;
     accent-color: var(--md-primary);
 }
@@ -108,7 +120,7 @@ code {
     overflow-wrap: anywhere;
 }
 
-/* Type styles. ROND rounds the letters of the large ones. */
+/* Headline medium and display small, headline small, title large and title medium of Material's type scale. ROND rounds the letters of the large ones. */
 @utility type-headline {
     font-size: 1.75rem;
     line-height: 2.25rem;
@@ -119,15 +131,21 @@ code {
         line-height: 2.75rem;
     }
 }
+@utility type-dialog {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: var(--md-weight-headline);
+    font-variation-settings: 'ROND' 100;
+}
 @utility type-section {
-    font-size: 1.25rem;
+    font-size: 1.375rem;
     line-height: 1.75rem;
     font-weight: var(--md-weight-headline);
     font-variation-settings: 'ROND' 100;
 }
 @utility type-title {
     font-size: 1rem;
-    line-height: 1.375rem;
+    line-height: 1.5rem;
     font-weight: var(--md-weight-title);
 }
 
@@ -144,18 +162,49 @@ code {
     grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 100%), 1fr));
 }
 
+/* A row that can be swiped fades out at an edge while it goes on there. */
+@property --fade-left {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+@property --fade-right {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+@utility fade-edges {
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+    @supports (animation-timeline: scroll()) {
+        animation: fade-edges linear both;
+        animation-timeline: scroll(self inline);
+    }
+}
+@keyframes fade-edges {
+    from { --fade-right: 3rem; }
+    10%, 90% { --fade-left: 3rem; --fade-right: 3rem; }
+    to { --fade-left: 3rem; --fade-right: 0px; }
+}
+/* A row that is swiped. */
+@utility scrollbar-hide {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
 /* What gets focus must not end up behind the top bar, or behind the bars at the bottom (--bottom-bar). */
 html {
-    scroll-padding-block: 4rem calc(var(--bottom-bar, 0px) + 1rem);
+    scroll-padding-block: calc(var(--top-bar) + 0.5rem) calc(var(--bottom-bar, 0px) + 1rem);
 }
 /* On Settings, the row of sections is below the top bar. */
-@media (width < 64rem) and (height >= 500px) {
+@media (width < theme(--breakpoint-md)) and (height >= 500px) {
     html:has(nav[data-sections]) {
-        scroll-padding-top: 8rem;
+        scroll-padding-top: calc(var(--top-bar) + 4rem);
     }
 }
 /* "New alert" floats on a phone. */
-@media (width < 40rem) {
+@media (width < theme(--breakpoint-sm)) {
     html:has([data-fab]) {
         scroll-padding-bottom: calc(var(--bottom-bar, 0px) + 5.5rem);
     }
@@ -179,6 +228,13 @@ textarea {
     }
 }
 
+@layer base {
+    :focus-visible {
+        outline: 3px solid var(--md-secondary);
+        outline-offset: 2px;
+    }
+}
+
 /* A thin outline (3:1) makes them look like fields. In a layer, so `focus:ring-2` and `shadow-none` win. */
 @layer base {
     :is(input:not([type]), input:is([type='text'], [type='number'], [type='email'], [type='password'], [type='search'], [type='url']), select, textarea) {
@@ -186,16 +242,43 @@ textarea {
     }
 }
 
-/* Floating-vue tooltip theme */
+/* The progress of a page change, along the top edge. Inertia moves `.bar`, which is as wide as the window, in from the left. */
+#nprogress {
+    position: fixed;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 0.25rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: clip;
+    background: var(--md-secondary-container);
+    pointer-events: none;
+
+    .bar {
+        height: 100%;
+        border-radius: 0 0.125rem 0.125rem 0;
+        background: var(--md-primary);
+        /* The gap before the rest of the track. */
+        box-shadow: 0.25rem 0 var(--md-surface);
+    }
+    .spinner {
+        display: none;
+    }
+}
+
+/* Tooltips from floating-vue. */
 .v-popper--theme-tooltip .v-popper__inner {
+    min-height: 1.5rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
     background: var(--md-inverse-surface);
     color: var(--md-inverse-on-surface);
-    font-size: 12px;
-    padding: 4px 8px;
-    border-radius: 6px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
-.v-popper--theme-tooltip .v-popper__arrow-outer {
-    border-color: var(--md-inverse-surface);
+.v-popper--theme-tooltip .v-popper__arrow-container {
+    display: none;
 }
 /* More specific than the library's own fade. */
 .v-popper__popper.v-popper--theme-tooltip {
@@ -221,6 +304,70 @@ textarea {
     opacity: 0;
 }
 
+/* Menus and other small things that open over the page, from where their button is. */
+.popup-enter-active {
+    transition: opacity var(--md-effects-time) var(--md-effects-ease), translate var(--md-spatial-time) var(--md-spatial-ease);
+}
+.popup-leave-active {
+    @apply motion-leave;
+    pointer-events: none;
+}
+.popup-enter-from {
+    opacity: 0;
+    translate: 0 var(--from, -0.5rem);
+}
+.popup-leave-to {
+    opacity: 0;
+}
+
+/* The panel of a dialog comes down a little while it fades in. */
+.dialog-enter-active {
+    @apply motion-enter;
+    > [role='dialog'] {
+        transition: translate var(--md-enter);
+    }
+}
+.dialog-leave-active {
+    @apply motion-leave;
+}
+.dialog-enter-from,
+.dialog-leave-to {
+    opacity: 0;
+}
+.dialog-enter-from > [role='dialog'] {
+    translate: 0 -2rem;
+}
+
+/* The sheet comes from the edge it is at: the bottom, or the side of a wide window. */
+.sheet-enter-active,
+.drawer-enter-active,
+.scrim-enter-active {
+    @apply motion-enter;
+}
+.sheet-leave-active,
+.drawer-leave-active,
+.scrim-leave-active {
+    @apply motion-leave;
+    pointer-events: none;
+}
+.sheet-enter-from,
+.sheet-leave-to {
+    translate: 0 100%;
+    @variant md {
+        translate: 2rem 0;
+        opacity: 0;
+    }
+}
+/* The menu of player pages, from the left. */
+.drawer-enter-from,
+.drawer-leave-to {
+    translate: -100% 0;
+}
+.scrim-enter-from,
+.scrim-leave-to {
+    opacity: 0;
+}
+
 /* All interactive elements get pointer cursor */
 button,
 [role="button"],
@@ -235,7 +382,7 @@ summary {
 
 /* Chat lines: the account's chat options, set by useChatLook on the scrolling list. */
 [data-chat-lines] [data-chat-line] {
-    font-size: var(--chat-font, 14px);
+    font-size: var(--chat-font, 0.875rem);
     line-height: 1.4286;
     padding-block: 0.125rem;
 }
@@ -255,7 +402,7 @@ summary {
     background-color: var(--chat-alt);
 }
 [data-chat-lines] [data-emote] {
-    height: var(--emote-h, 28px);
+    height: var(--emote-h, 1.75rem);
     margin-inline: var(--emote-gap, 0.125rem);
 }
 [data-chat-lines][data-hide-scrollbar] {
@@ -313,8 +460,14 @@ summary {
         transition: none;
     }
     /* What comes and goes only fades. */
-    :is(.motion-enter, .motion-enter-small, .motion-leave, .list-enter-active) {
+    :is(.motion-enter, .motion-enter-small, .motion-leave, .list-enter-active, .popup-enter-active, .sheet-enter-active, .sheet-leave-active, .drawer-enter-active, .drawer-leave-active, .dialog-enter-active > [role='dialog']) {
         translate: none !important;
+    }
+    .sheet-enter-from,
+    .sheet-leave-to,
+    .drawer-enter-from,
+    .drawer-leave-to {
+        opacity: 0;
     }
 }
 
@@ -325,10 +478,10 @@ summary {
 @media (forced-colors: active) {
     :focus-visible,
     label:has(:focus-visible) {
-        outline: 2px solid Highlight !important;
+        outline: 3px solid Highlight !important;
         outline-offset: 2px;
     }
-    :is(input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea, [contenteditable='true']) {
+    :is(input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea, [contenteditable='true']):not(.text-field > *) {
         border: 1px solid !important;
     }
     :is([aria-current]:not([aria-current='false']), [aria-pressed='true'], [role='menuitemradio'][aria-checked='true'], label:has(.sr-only:checked)) {
@@ -352,6 +505,23 @@ summary {
     }
     :is([role='menu'], [role='dialog']) {
         border: 1px solid;
+    }
+    @supports (appearance: base-select) {
+        select::picker(select) {
+            border: 1px solid !important;
+        }
+        select::picker-icon {
+            forced-color-adjust: none;
+            background: CanvasText !important;
+        }
+        select option:checked {
+            forced-color-adjust: none;
+            background-color: Highlight !important;
+            color: HighlightText !important;
+        }
+    }
+    #nprogress .bar {
+        background: Highlight;
     }
     /* The controls lie on the picture, in white on black already. */
     [data-player-container] {

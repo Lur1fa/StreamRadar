@@ -4,7 +4,7 @@ import { router, usePage } from '@inertiajs/vue3';
 import TabRow from '@/components/TabRow.vue';
 import { useAuth } from '@/composables/useAuth';
 import { currentSection, keepInAddress, openSection } from '@/composables/useSettingsSection';
-import { scrollBehavior } from '@/utils/motion';
+import { centerInRow } from '@/utils/centerInRow';
 
 /** The frame of the Settings pages: their tabs, for administrators, and a menu of the page's sections (each a SettingsSection in the slot), of which one shows. */
 const props = defineProps<{ sections: readonly { id: string; label: string; icon: Component }[] }>();
@@ -30,11 +30,10 @@ function afterVisit() {
     else keepInAddress();
 }
 
-// Below lg the menu is a row that can be swiped. Not scrollIntoView: that could also move the page.
+// Below md the menu is a row that can be swiped.
 const menu = ref<HTMLElement | null>(null);
 function show(entry: HTMLElement | null | undefined) {
-    const row = menu.value;
-    if (row && entry) row.scrollTo({ left: entry.offsetLeft - (row.clientWidth - entry.offsetWidth) / 2, behavior: scrollBehavior() });
+    centerInRow(menu.value, entry);
 }
 async function showEntry() {
     await nextTick();
@@ -59,24 +58,26 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <TabRow v-if="isAdmin" label="Settings" :tabs="tabs" class="mb-4 lg:mb-6" />
+    <TabRow v-if="isAdmin" label="Settings" :tabs="tabs" class="mb-4 md:mb-6" />
 
-    <div class="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
-        <nav ref="menu" data-sections aria-label="Sections" class="sticky top-16 z-20 -mx-4 mb-4 flex gap-1 overflow-x-auto bg-surface px-4 py-2 scrollbar-hide short:static lg:top-20 lg:mx-0 lg:mb-0 lg:flex-col lg:self-start lg:p-0" @focusin="showFocused">
-            <button
-                v-for="s in sections"
-                :key="s.id"
-                type="button"
-                :aria-current="currentSection === s.id ? 'true' : undefined"
-                :class="[
-                    'state-layer flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-start text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary lg:min-h-12 lg:gap-3 lg:text-base lg:whitespace-normal',
-                    currentSection === s.id ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant',
-                ]"
-                @click="openSection(s.id)"
-            >
-                <component :is="s.icon" class="h-5 w-5 shrink-0 lg:h-6 lg:w-6" aria-hidden="true" />{{ s.label }}
-            </button>
-        </nav>
+    <div class="md:grid md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8">
+        <div class="sticky top-(--top-bar) z-20 -mx-4 mb-4 [container-type:scroll-state] short:static md:top-[calc(var(--top-bar)+1.5rem)] md:mx-0 md:mb-0 md:self-start">
+            <nav ref="menu" data-sections aria-label="Sections" class="flex gap-1 overflow-x-auto bg-surface px-4 py-2 transition-colors scrollbar-hide max-md:stuck:bg-surface-container md:flex-col md:p-0" @focusin="showFocused">
+                <button
+                    v-for="s in sections"
+                    :key="s.id"
+                    type="button"
+                    :aria-current="currentSection === s.id ? 'true' : undefined"
+                    :class="[
+                        'state-layer flex min-h-10 before:absolute before:inset-x-0 before:-inset-y-1 shrink-0 items-center gap-2 rounded-full px-4 text-start text-sm font-semibold whitespace-nowrap transition-colors focus-visible:-outline-offset-3 md:min-h-12 md:gap-3 md:text-base md:whitespace-normal',
+                        currentSection === s.id ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant',
+                    ]"
+                    @click="openSection(s.id)"
+                >
+                    <component :is="s.icon" class="h-5 w-5 shrink-0 md:h-6 md:w-6" aria-hidden="true" />{{ s.label }}
+                </button>
+            </nav>
+        </div>
 
         <div class="max-w-4xl min-w-0"><slot /></div>
     </div>

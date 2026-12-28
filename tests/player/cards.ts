@@ -8,11 +8,11 @@ import { useKeepFocus } from '@/composables/useKeepFocus';
 import type { LiveStream } from '@/types';
 
 const stream = (login: string): LiveStream => ({
-    id: login, login, name: login, title: `${login} is live`, viewers: 5, language: 'en', started_at: null,
+    id: login, login, name: login, title: `${login} is live${new URLSearchParams(location.search).has('long') ? ' and plays a game with a long name'.repeat(8) : ''}`, viewers: 5, language: 'en', started_at: null,
     tags: ['one', 'two', 'three', 'four'], is_mature: login === 'second', category: null, thumbnail_url: null, profile_image_url: null,
 });
 
-/** Three cards, or rows with `?compact`. The server's answer says which channels are followed. */
+/** Three cards, or rows with `?compact`, and with long titles with `?long`. The server's answer says which channels are followed. */
 const CardsPage = defineComponent({
     setup() {
         const page = usePage<{ followed: string[] }>();
@@ -21,7 +21,7 @@ const CardsPage = defineComponent({
         const compact = new URLSearchParams(location.search).has('compact');
         useKeepFocus(main);
 
-        return () => h('main', { ref: main, class: compact ? 'rows' : 'grid gap-6', style: 'max-width: 640px; padding: 16px' }, ['first', 'second', 'third'].map((login) => h(StreamCard, {
+        return () => h('main', { ref: main, class: compact ? 'rows' : 'grid gap-6', style: 'max-width: 640px; padding: 1rem' }, ['first', 'second', 'third'].map((login) => h(StreamCard, {
             stream: stream(login),
             compact,
             pinnable: true,

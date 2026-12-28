@@ -178,7 +178,7 @@ test('the line below a tab slides over from the one before', async ({ page }) =>
     await page.evaluate(() => {
         const animate = Element.prototype.animate;
         Element.prototype.animate = function (keyframes, options) {
-            if (typeof options === 'object' && options.pseudoElement === '::before') document.documentElement.dataset.slid = this.textContent!;
+            if (typeof options === 'object' && options.pseudoElement === '::before' && Number(options.duration) > 100) document.documentElement.dataset.slid = this.textContent!;
             return animate.call(this, keyframes, options);
         };
     });

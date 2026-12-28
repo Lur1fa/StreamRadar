@@ -10,7 +10,9 @@ export function lessMotion() {
 /** The design's time and curve for `element.animate`: `spatial` for shape, size and place, `effects` for color and opacity. */
 function timing(kind: 'spatial' | 'effects'): KeyframeAnimationOptions {
     const style = getComputedStyle(document.documentElement);
-    return { duration: parseFloat(style.getPropertyValue(`--md-${kind}-time`)), easing: style.getPropertyValue(`--md-${kind}-ease`).trim() };
+    const time = style.getPropertyValue(`--md-${kind}-time`).trim();
+    // The build writes 350ms as .35s.
+    return { duration: parseFloat(time) * (time.endsWith('ms') ? 1 : 1000), easing: style.getPropertyValue(`--md-${kind}-ease`).trim() };
 }
 
 export function fadeIn(element: Element) {

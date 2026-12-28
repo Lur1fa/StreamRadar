@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import type Hls from 'hls.js';
 import { X } from '@/icons';
+import PlayerTooltip from '@/components/PlayerTooltip.vue';
 import type { Sound } from '@/utils/quality';
 
 const props = defineProps<{
@@ -77,9 +78,11 @@ onBeforeUnmount(() => clearInterval(timer));
 <template>
     <!-- Shrinks to the room that is left, and then the rows scroll. -->
     <div class="relative flex min-h-16 max-w-full px-3 py-2 @max-[16rem]:min-h-8 @max-[16rem]:py-1 rounded-xl bg-black/75 text-on-surface font-mono text-xs leading-5 @max-[16rem]:leading-none select-text pointer-events-auto" role="group" aria-label="Video stats">
-        <button type="button" class="icon-btn absolute top-1 right-1 h-6 w-6 before:hidden" aria-label="Close video stats" @click="$emit('close')">
-            <X class="w-3.5 h-3.5" />
-        </button>
+        <PlayerTooltip v-slot="{ describedby }" class="absolute! top-1 right-1" text="Close" below>
+            <button type="button" class="icon-btn h-6 w-6 before:hidden" aria-label="Close video stats" :aria-describedby="describedby" @click="$emit('close')">
+                <X class="w-3.5 h-3.5" />
+            </button>
+        </PlayerTooltip>
         <!-- Up and Down scroll it, and don't change the volume meanwhile. -->
         <dl tabindex="0" class="grid grid-cols-[auto_1fr] gap-x-3 pr-4 overflow-y-auto" @keydown.up.stop @keydown.down.stop>
             <template v-for="row in rows" :key="row.label">

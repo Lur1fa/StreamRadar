@@ -202,3 +202,18 @@ for (const colors of ['light', 'dark']) {
         expect(background).toBe(expected);
     });
 }
+
+test('a press puts away the tooltip of the button, and the keyboard brings it back', async ({ page }) => {
+    await page.goto('/following/categories/all');
+    const button = page.getByRole('button', { name: 'List view' });
+    const tooltip = page.locator('.v-popper--theme-tooltip:visible', { hasText: 'List view' });
+    await button.hover();
+    await expect(tooltip).toBeVisible();
+    await button.click();
+    await expect(tooltip).toHaveCount(0);
+
+    await page.mouse.move(0, 0);
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(tooltip).toBeVisible();
+});

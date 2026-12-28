@@ -78,6 +78,7 @@ const searchIcon = 'pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -trans
                     type="button"
                     aria-controls="nav-search-narrow"
                     class="icon-btn sm:hidden"
+                    v-tooltip="searchOpen ? 'Close search' : 'Search'"
                     :aria-label="searchOpen ? 'Close search' : 'Search'"
                     :aria-expanded="searchOpen"
                     @click="searchOpen ? (searchOpen = false) : openSearch()"

@@ -1125,7 +1125,9 @@ onBeforeUnmount(() => {
             <div v-if="showResumed && !mini && !failed" data-resumed role="status" @pointerenter="holdResumed" @focusin="holdResumed" @pointerleave="hideResumedLater" @focusout="hideResumedLater" :class="[noticeClass, 'flex flex-wrap gap-1 py-1 pl-3 pr-1']">
                 <span>Resumed at <span class="tabular-nums">{{ clock(startAt ?? 0) }}</span></span>
                 <button type="button" :class="noticeButtonClass" @click="startOver"><RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />Start over</button>
-                <button type="button" class="icon-btn h-7 w-7 before:hidden" aria-label="Dismiss" @click="showResumed = false"><X class="w-3.5 h-3.5" aria-hidden="true" /></button>
+                <PlayerTooltip v-slot="{ describedby }" text="Dismiss" below>
+                    <button type="button" class="icon-btn h-7 w-7 before:hidden" aria-label="Dismiss" :aria-describedby="describedby" @click="showResumed = false"><X class="w-3.5 h-3.5" aria-hidden="true" /></button>
+                </PlayerTooltip>
             </div>
             <div v-if="sleepNotice && !mini && !failed" data-sleep-notice :class="[noticeClass, 'flex flex-wrap gap-1 py-1 pl-3 pr-1']">
                 <Moon class="w-4 h-4" aria-hidden="true" />

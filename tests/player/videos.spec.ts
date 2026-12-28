@@ -162,6 +162,17 @@ test.describe('on a touch screen', () => {
             await expect(page.getByRole('button', { name: 'Theatre mode' }).or(page.getByRole('menuitemcheckbox', { name: 'Theatre mode' }))).toHaveCount(1);
         });
     }
+
+    test('with large text all buttons stay in the player', async ({ page }) => {
+        await new FakeRecording().serve(page);
+        await page.goto('/?video=0&width=390');
+        await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+        await expectPlaying(page);
+        await page.locator('video').tap({ position: { x: 40, y: 40 } });
+        const right = await page.locator('[data-player-container]').evaluate((el) => el.getBoundingClientRect().right);
+        const button = (await page.getByRole('button', { name: 'Fullscreen' }).boundingBox())!;
+        expect(button.x + button.width).toBeLessThanOrEqual(right);
+    });
 });
 
 test('Unmute brings the sound back after the volume was set to 0', async ({ page }) => {

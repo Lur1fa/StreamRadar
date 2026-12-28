@@ -534,8 +534,8 @@ const menuHeightClass = 'max-h-[calc(var(--player-height)-var(--row))] supports-
 const menuClass = `menu [--from:0.5rem] absolute bottom-full right-0 mb-2 overflow-y-auto text-sm @max-[24rem]:max-w-full ${menuHeightClass}`;
 const itemClass = 'menu-item min-h-(--entry) px-3 py-1 font-normal';
 
-/** Larger from 40rem on, where the row has the room, and 48 px for a finger. Without the touch area of other icon buttons, which would cover the seek bar. */
-const controlClass = 'icon-btn h-7 w-7 text-on-surface before:hidden aria-pressed:bg-on-surface/24 @min-[40rem]:h-10 @min-[40rem]:w-10 pointer-coarse:h-12 pointer-coarse:w-12 pointer-coarse:[&>svg]:size-6';
+/** Larger from 40rem on, where the row has the room, and for a finger: 48 px, less where five of them with large text have no room. Without the touch area of other icon buttons, which would cover the seek bar. */
+const controlClass = 'icon-btn h-7 w-7 text-on-surface before:hidden aria-pressed:bg-on-surface/24 @min-[40rem]:h-10 @min-[40rem]:w-10 pointer-coarse:h-12 pointer-coarse:w-(--finger) pointer-coarse:[&>svg]:size-6';
 const noticeClass = 'max-w-full shrink-0 items-center rounded-xl bg-surface-container-high text-sm text-on-surface shadow-2 pointer-events-auto';
 const noticeButtonClass = 'btn btn-text min-h-8 px-2 before:hidden pointer-coarse:min-h-12';
 
@@ -1162,7 +1162,7 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- The shade is as dark as the times and the seek bar need over a white picture. -->
-        <div v-if="!mini" ref="controls" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" @focusin="controlsFocused = ($event.target as Element).matches(':focus-visible')" @focusout="controlsFocused = false" :class="['absolute inset-x-0 bottom-0 z-20 flex flex-col gap-1 px-3 py-2 @max-[16rem]:gap-0 @max-[16rem]:py-0.5 @min-[40rem]:px-4 @min-[40rem]:pb-3 [--entry:2rem] pointer-coarse:[--entry:3rem] [--row:3rem] @min-[40rem]:[--row:4.25rem] pointer-coarse:gap-0 pointer-coarse:@max-[40rem]:p-1 pointer-coarse:@max-[40rem]:[--row:3.5rem] before:absolute before:inset-x-0 before:-top-10 before:bottom-0 before:-z-10 before:bg-linear-to-t before:from-black/80 before:via-black/65 before:via-65% before:pointer-events-none text-on-surface has-focus-visible:opacity-100 transition-opacity', fullscreen ? '[--player-height:100dvh]' : '[--player-height:56.25cqw]', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
+        <div v-if="!mini" ref="controls" data-controls @pointerenter="overControls = true" @pointerleave="overControls = false" @focusin="controlsFocused = ($event.target as Element).matches(':focus-visible')" @focusout="controlsFocused = false" :class="['absolute inset-x-0 bottom-0 z-20 flex flex-col gap-1 px-3 py-2 @max-[16rem]:gap-0 @max-[16rem]:py-0.5 @min-[40rem]:px-4 @min-[40rem]:pb-3 [--finger:min(3rem,17cqw)] [--entry:2rem] pointer-coarse:[--entry:3rem] [--row:3rem] @min-[40rem]:[--row:4.25rem] pointer-coarse:gap-0 pointer-coarse:@max-[40rem]:p-1 pointer-coarse:@max-[40rem]:[--row:3.5rem] before:absolute before:inset-x-0 before:-top-10 before:bottom-0 before:-z-10 before:bg-linear-to-t before:from-black/80 before:via-black/65 before:via-65% before:pointer-events-none text-on-surface has-focus-visible:opacity-100 transition-opacity', fullscreen ? '[--player-height:100dvh]' : '[--player-height:56.25cqw]', !controlsShown && 'opacity-0 [@media(hover:none)]:not-has-focus-visible:pointer-events-none']">
             <div v-if="!live || recordingId !== null" class="flex items-center gap-2 text-xs tabular-nums">
                 <!-- Room for 10:00:00, so the bar stays where it is. -->
                 <span class="w-[8ch] shrink-0 text-right">{{ clock(position) }}</span>
@@ -1192,7 +1192,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="relative flex items-center gap-2 @max-[28rem]:gap-1 @max-[18rem]:gap-0 pointer-coarse:@max-[40rem]:gap-0">
             <PlayerTooltip v-slot="{ describedby }" :text="playing ? 'Pause' : 'Play'" :shortcut="SHORTCUTS.play">
-                <button type="button" :class="['icon-btn h-7 w-7 bg-primary text-on-primary before:hidden pointer-coarse:h-12 pointer-coarse:w-12 @min-[40rem]:h-12 @min-[40rem]:w-14 pointer-coarse:@min-[40rem]:w-14', playing ? '@min-[40rem]:rounded-3xl' : '@min-[40rem]:rounded-morph']" :aria-label="playing ? 'Pause' : 'Play'" :aria-describedby="describedby" @click="togglePlay">
+                <button type="button" :class="['icon-btn h-7 w-7 bg-primary text-on-primary before:hidden pointer-coarse:h-12 pointer-coarse:w-(--finger) @min-[40rem]:h-12 @min-[40rem]:w-14 pointer-coarse:@min-[40rem]:w-14', playing ? '@min-[40rem]:rounded-3xl' : '@min-[40rem]:rounded-morph']" :aria-label="playing ? 'Pause' : 'Play'" :aria-describedby="describedby" @click="togglePlay">
                     <Pause v-if="playing" class="w-5 h-5 @min-[40rem]:h-6 @min-[40rem]:w-6" />
                     <Play v-else class="w-5 h-5 @min-[40rem]:h-6 @min-[40rem]:w-6" />
                 </button>
@@ -1222,9 +1222,9 @@ onBeforeUnmount(() => {
             <span class="ml-auto"></span>
 
             <div class="contents @min-[40rem]:flex min-w-0 items-center gap-0.5 rounded-3xl bg-surface/72 p-1">
-                <div v-if="chapters.length" class="relative flex min-w-7 pointer-coarse:min-w-12 @max-[24rem]:static">
+                <div v-if="chapters.length" class="relative flex min-w-7 pointer-coarse:min-w-(--finger) @max-[24rem]:static">
                     <PlayerTooltip v-slot="{ describedby }" class="max-w-full" text="Chapters" :disabled="menu === 'chapters'">
-                        <button ref="chaptersButton" type="button" class="btn min-h-7 min-w-0 shrink gap-1.5 p-1 before:hidden @min-[40rem]:h-10 @min-[40rem]:px-3 pointer-coarse:h-12 pointer-coarse:min-w-12" :aria-label="chapter ? `Chapters, now ${chapter.title}` : 'Chapters'" :aria-describedby="describedby" :aria-expanded="menu === 'chapters'" aria-haspopup="menu" @click="toggleMenu('chapters')">
+                        <button ref="chaptersButton" type="button" class="btn min-h-7 min-w-0 shrink gap-1.5 p-1 before:hidden @min-[40rem]:h-10 @min-[40rem]:px-3 pointer-coarse:h-12 pointer-coarse:min-w-(--finger)" :aria-label="chapter ? `Chapters, now ${chapter.title}` : 'Chapters'" :aria-describedby="describedby" :aria-expanded="menu === 'chapters'" aria-haspopup="menu" @click="toggleMenu('chapters')">
                             <List class="w-5 h-5 shrink-0" />
                             <span v-if="chapter" class="max-w-40 truncate @max-[40rem]:hidden">{{ chapter.title }}</span>
                         </button>

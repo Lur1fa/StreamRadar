@@ -157,32 +157,35 @@ test('the menus can be read with very large text in a narrow player', async ({ p
     }
 });
 
-test('the way back from a setting stays in sight, and a double click chooses nothing', async ({ page }) => {
-    const recording = new FakeRecording();
-    recording.qualities = TEN_ENTRIES;
-    await recording.serve(page);
-    await page.goto('/?video=0&width=358');
-    await expectPlaying(page);
-    await choose(page, '360p');
+for (const design of ['expressive', 'baseline']) {
+    test(`the way back from a setting stays in sight, and a double click chooses nothing in ${design}`, async ({ page }) => {
+        const recording = new FakeRecording();
+        recording.qualities = TEN_ENTRIES;
+        await recording.serve(page);
+        await page.goto('/?video=0&width=358');
+        await page.evaluate((name) => (document.documentElement.dataset.design = name), design);
+        await expectPlaying(page);
+        await choose(page, '360p');
 
-    await openSettings(page, 'Quality');
-    const back = page.getByRole('menuitem', { name: 'Quality, back to all settings' });
-    await expect(page.getByRole('menuitemradio', { name: '360p' })).toBeFocused();
-    await expectInside(back, page.getByRole('menu', { name: 'Quality' }));
-    await page.keyboard.press('End');
-    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
-    const [above, focused] = [(await back.boundingBox())!, (await page.locator('[role=menuitemradio]:focus').boundingBox())!];
-    expect(focused.y).toBeGreaterThanOrEqual(above.y + above.height);
-    await back.click();
+        await openSettings(page, 'Quality');
+        const back = page.getByRole('menuitem', { name: 'Quality, back to all settings' });
+        await expect(page.getByRole('menuitemradio', { name: '360p' })).toBeFocused();
+        await expectInside(back, page.getByRole('menu', { name: 'Quality' }));
+        await page.keyboard.press('End');
+        for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
+        const [above, focused] = [(await back.boundingBox())!, (await page.locator('[role=menuitemradio]:focus').boundingBox())!];
+        expect(focused.y).toBeGreaterThanOrEqual(above.y + above.height);
+        await back.click();
 
-    await page.getByRole('menuitem', { name: 'Playback speed' }).dblclick();
-    await expect(page.getByRole('menu', { name: 'Playback speed' })).toBeVisible();
-    await expect(page.getByRole('menuitemradio', { name: 'Normal' })).toHaveAttribute('aria-checked', 'true');
-    await page.getByRole('menuitem', { name: 'Playback speed, back to all settings' }).dblclick();
-    await expect(page.getByRole('menu', { name: 'Settings' })).toBeVisible();
-    await page.getByRole('menuitem', { name: 'Quality' }).dblclick();
-    await expect(page.getByRole('menu', { name: 'Quality' })).toBeVisible();
-});
+        await page.getByRole('menuitem', { name: 'Playback speed' }).dblclick();
+        await expect(page.getByRole('menu', { name: 'Playback speed' })).toBeVisible();
+        await expect(page.getByRole('menuitemradio', { name: 'Normal' })).toHaveAttribute('aria-checked', 'true');
+        await page.getByRole('menuitem', { name: 'Playback speed, back to all settings' }).dblclick();
+        await expect(page.getByRole('menu', { name: 'Settings' })).toBeVisible();
+        await page.getByRole('menuitem', { name: 'Quality' }).dblclick();
+        await expect(page.getByRole('menu', { name: 'Quality' })).toBeVisible();
+    });
+}
 
 test('a click beside an open menu, or a double click in it, leaves the video alone', async ({ page }) => {
     await new FakeRecording().serve(page);

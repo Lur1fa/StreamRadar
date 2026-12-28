@@ -257,7 +257,7 @@ const smallButton = 'px-2.5 py-1 text-xs font-medium rounded-md bg-gray-100 dark
                             <Pencil class="w-4 h-4" />
                         </button>
                         <button type="button" @click="remove(d)" v-tooltip="'Delete'" :aria-label="`Delete ${d.name}`"
-                            class="p-2 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
+                            class="p-2 rounded-lg text-red-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
                             <Trash2 class="w-4 h-4" />
                         </button>
                     </div>

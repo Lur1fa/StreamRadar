@@ -1,0 +1,185 @@
+/*
+ * Tailwind's gray, zinc and purple in the tones of the chosen color, for the classes that don't use
+ * the roles of schemes.css yet. red-600 is the live color, which can be read on the tinted surfaces.
+ */
+@theme inline {
+    --color-gray-50: var(--old-gray-50);
+    --color-gray-100: var(--old-gray-100);
+    --color-gray-200: var(--old-gray-200);
+    --color-gray-300: var(--old-gray-300);
+    --color-gray-400: var(--old-gray-400);
+    --color-gray-500: var(--old-gray-500);
+    --color-gray-600: var(--old-gray-600);
+    --color-gray-700: var(--old-gray-700);
+    --color-gray-800: var(--old-gray-800);
+    --color-gray-900: var(--old-gray-900);
+    --color-gray-950: var(--old-gray-950);
+    --color-zinc-50: var(--old-zinc-50);
+    --color-zinc-100: var(--old-zinc-100);
+    --color-zinc-200: var(--old-zinc-200);
+    --color-zinc-300: var(--old-zinc-300);
+    --color-zinc-400: var(--old-zinc-400);
+    --color-zinc-500: var(--old-zinc-500);
+    --color-zinc-600: var(--old-zinc-600);
+    --color-zinc-700: var(--old-zinc-700);
+    --color-zinc-800: var(--old-zinc-800);
+    --color-zinc-900: var(--old-zinc-900);
+    --color-zinc-950: var(--old-zinc-950);
+    --color-purple-50: var(--old-purple-50);
+    --color-purple-100: var(--old-purple-100);
+    --color-purple-200: var(--old-purple-200);
+    --color-purple-300: var(--old-purple-300);
+    --color-purple-400: var(--old-purple-400);
+    --color-purple-500: var(--old-purple-500);
+    --color-purple-600: var(--old-purple-600);
+    --color-purple-700: var(--old-purple-700);
+    --color-purple-800: var(--old-purple-800);
+    --color-purple-900: var(--old-purple-900);
+    --color-purple-950: var(--old-purple-950);
+    --color-red-600: var(--md-live);
+}
+
+:root,
+[data-color='violet'] {
+    --old-gray-50: #fef7ff;
+    --old-gray-100: #f4ebfa;
+    --old-gray-200: #e8dfee;
+    --old-gray-300: #cdc3d5;
+    --old-gray-400: #968d9e;
+    --old-gray-500: #676070;
+    --old-gray-600: #56505e;
+    --old-gray-700: #4a4453;
+    --old-gray-800: #332e39;
+    --old-gray-900: #1e1a24;
+    --old-gray-950: #16121b;
+    --old-zinc-50: #fef7ff;
+    --old-zinc-100: #f7edfc;
+    --old-zinc-200: #e8dfee;
+    --old-zinc-300: #cdc3d5;
+    --old-zinc-400: #b1a8b9;
+    --old-zinc-500: #7c7484;
+    --old-zinc-600: #635c6b;
+    --old-zinc-700: #38333e;
+    --old-zinc-800: #2d2833;
+    --old-zinc-900: #1e1a24;
+    --old-zinc-950: #16121b;
+    --old-purple-50: #f7edff;
+    --old-purple-100: #ecdcff;
+    --old-purple-200: #d6baff;
+    --old-purple-300: #d6baff;
+    --old-purple-400: #cba9ff;
+    --old-purple-500: #9f60ff;
+    --old-purple-600: #7e00f9;
+    --old-purple-700: #6e00dc;
+    --old-purple-800: #5f00c0;
+    --old-purple-900: #420089;
+    --old-purple-950: #280057;
+}
+
+[data-color='blue'] {
+    --old-gray-50: #faf8ff;
+    --old-gray-100: #ecedfb;
+    --old-gray-200: #e0e2ef;
+    --old-gray-300: #c3c6d6;
+    --old-gray-400: #8d909f;
+    --old-gray-500: #5f6371;
+    --old-gray-600: #4e5260;
+    --old-gray-700: #424654;
+    --old-gray-800: #2d303a;
+    --old-gray-900: #181b25;
+    --old-gray-950: #10131c;
+    --old-zinc-50: #faf8ff;
+    --old-zinc-100: #eef0fe;
+    --old-zinc-200: #e0e2ef;
+    --old-zinc-300: #c3c6d6;
+    --old-zinc-400: #a7abba;
+    --old-zinc-500: #737785;
+    --old-zinc-600: #5a5e6c;
+    --old-zinc-700: #31343f;
+    --old-zinc-800: #272a34;
+    --old-zinc-900: #181b25;
+    --old-zinc-950: #10131c;
+    --old-purple-50: #eef0ff;
+    --old-purple-100: #dae2ff;
+    --old-purple-200: #b1c5ff;
+    --old-purple-300: #b1c5ff;
+    --old-purple-400: #9db7ff;
+    --old-purple-500: #3f7dff;
+    --old-purple-600: #0056d0;
+    --old-purple-700: #004bb8;
+    --old-purple-800: #0040a0;
+    --old-purple-900: #002c72;
+    --old-purple-950: #001847;
+}
+
+[data-color='teal'] {
+    --old-gray-50: #eefcf9;
+    --old-gray-100: #e2f1ee;
+    --old-gray-200: #d7e6e3;
+    --old-gray-300: #b8cac7;
+    --old-gray-400: #829491;
+    --old-gray-500: #556764;
+    --old-gray-600: #455653;
+    --old-gray-700: #394a48;
+    --old-gray-800: #263331;
+    --old-gray-900: #111e1c;
+    --old-gray-950: #091614;
+    --old-zinc-50: #eefcf9;
+    --old-zinc-100: #e5f4f1;
+    --old-zinc-200: #d7e6e3;
+    --old-zinc-300: #b8cac7;
+    --old-zinc-400: #9dafac;
+    --old-zinc-500: #697b78;
+    --old-zinc-600: #50625f;
+    --old-zinc-700: #2a3735;
+    --old-zinc-800: #202c2b;
+    --old-zinc-900: #111e1c;
+    --old-zinc-950: #091614;
+    --old-purple-50: #c8f5ef;
+    --old-purple-100: #a5f0e7;
+    --old-purple-200: #00ded0;
+    --old-purple-300: #00ded0;
+    --old-purple-400: #00cfc2;
+    --old-purple-500: #00948a;
+    --old-purple-600: #006a63;
+    --old-purple-700: #005d57;
+    --old-purple-800: #00504b;
+    --old-purple-900: #003733;
+    --old-purple-950: #00201d;
+}
+
+[data-color='coral'] {
+    --old-gray-50: #fff8f6;
+    --old-gray-100: #ffe9e5;
+    --old-gray-200: #f9dcd6;
+    --old-gray-300: #e0bfb9;
+    --old-gray-400: #a78a84;
+    --old-gray-500: #775d58;
+    --old-gray-600: #654d48;
+    --old-gray-700: #58413d;
+    --old-gray-800: #3d2c29;
+    --old-gray-900: #271815;
+    --old-gray-950: #1e100d;
+    --old-zinc-50: #fff8f6;
+    --old-zinc-100: #ffede9;
+    --old-zinc-200: #f9dcd6;
+    --old-zinc-300: #e0bfb9;
+    --old-zinc-400: #c3a49e;
+    --old-zinc-500: #8c716b;
+    --old-zinc-600: #715953;
+    --old-zinc-700: #42312d;
+    --old-zinc-800: #372623;
+    --old-zinc-900: #271815;
+    --old-zinc-950: #1e100d;
+    --old-purple-50: #ffede9;
+    --old-purple-100: #ffdad3;
+    --old-purple-200: #ffb4a5;
+    --old-purple-300: #ffb4a5;
+    --old-purple-400: #ffa08c;
+    --old-purple-500: #fe2d00;
+    --old-purple-600: #b91e00;
+    --old-purple-700: #a31900;
+    --old-purple-800: #8e1500;
+    --old-purple-900: #640c00;
+    --old-purple-950: #3e0400;
+}

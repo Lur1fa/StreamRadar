@@ -78,9 +78,19 @@ test('in high contrast a switch that is on differs from one that is off', async 
     await expect(page.getByRole('banner')).toHaveCSS('outline-style', 'solid');
 });
 
-for (const path of ['/following', '/following/categories', '/alerts', '/blacklist', '/history', '/users', '/account', '/settings', '/settings/admin']) {
+for (const path of ['/following', '/following/categories', '/alerts', '/blacklist', '/history', '/users', '/account', '/settings', '/settings/admin', '/login']) {
+    test(`${path} is not wider than a phone with text at 200%`, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 800 });
+        if (path === '/login') await page.context().clearCookies();
+        await page.goto(path);
+        await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+        await expect(page.getByRole('main')).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    });
+
     test(`${path} fits into 320 px and its controls are tall enough to press`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 800 });
+        if (path === '/login') await page.context().clearCookies();
         await page.goto(path);
         await expect(page.getByRole('main')).toBeVisible();
 
@@ -164,4 +174,14 @@ test('in a low window the bars do not hide the field with the focus', async ({ p
         if (found) hidden.push(found);
     }
     expect(hidden).toEqual([]);
+});
+
+test('Cancel for a new user is in the form, and the focus goes there and back', async ({ page }) => {
+    await page.goto('/users');
+    const add = page.getByRole('button', { name: 'New user' });
+    await add.click();
+    await expect(add).toBeHidden();
+    await expect(page.getByLabel('Name', { exact: true })).toBeFocused();
+    await page.locator('form').getByRole('button', { name: 'Cancel' }).click();
+    await expect(add).toBeFocused();
 });

@@ -35,9 +35,9 @@ const main = 'btn-filled';
     <Head :title="text.title" />
 
     <div class="flex flex-col items-center px-4 py-20 text-center">
-        <component :is="text.icon" class="w-16 h-16 text-gray-300 dark:text-zinc-700" aria-hidden="true" />
-        <h1 class="mt-4 text-xl font-semibold text-gray-900 dark:text-white">{{ text.title }}</h1>
-        <p class="mt-2 max-w-md text-sm text-gray-600 dark:text-zinc-400">{{ text.body }}</p>
+        <component :is="text.icon" class="h-16 w-16 text-on-surface-variant" aria-hidden="true" />
+        <h1 class="mt-4 type-section">{{ text.title }}</h1>
+        <p class="mt-2 max-w-md text-sm text-on-surface-variant">{{ text.body }}</p>
         <div class="mt-6 flex flex-wrap justify-center gap-3">
             <button v-if="canRetry" type="button" :class="[button, main]" @click="retry">Try again</button>
             <template v-if="signedIn">
@@ -46,6 +46,6 @@ const main = 'btn-filled';
             </template>
             <a v-else href="/" :class="[button, canRetry ? plain : main]">Go to StreamRadar</a>
         </div>
-        <p class="mt-8 text-xs text-gray-500 dark:text-zinc-400">Error {{ status }}</p>
+        <p class="mt-8 text-sm text-on-surface-variant">Error {{ status }}</p>
     </div>
 </template>

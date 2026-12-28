@@ -353,7 +353,7 @@ textarea {
 .sheet-enter-from,
 .sheet-leave-to {
     translate: 0 100%;
-    @variant lg {
+    @variant md {
         translate: 2rem 0;
         opacity: 0;
     }

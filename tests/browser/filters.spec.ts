@@ -153,7 +153,12 @@ test('the filters of a category open beside the list, or from the bottom of a sm
     await expect(page.locator('body')).toHaveCSS('overflow-y', 'visible');
 
     // The field in use keeps the focus when the window changes, and closing gives it to "Filters" from both forms.
+    // Beside the list it comes in from the side, so the page doesn't move.
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await page.evaluate(() => scrollTo(0, 0));
     await open.click();
+    await expect(sheet.locator(':focus')).toHaveCount(1);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
     await tag.focus();
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByRole('dialog', { name: 'Category filters' })).toBeVisible();

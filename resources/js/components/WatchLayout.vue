@@ -25,6 +25,8 @@ const slots = useSlots();
 // Functions: slots are not reactive, but the template reads them anew on every render.
 const hasChat = () => props.active && slots.chat !== undefined;
 const showChat = () => hasChat() && !collapsed.value;
+/** Gaps and round corners, where the window has room for them. */
+const roomy = () => showChat() && !theatre.value;
 
 async function setCollapsed(value: boolean) {
     collapsed.value = value;
@@ -41,7 +43,7 @@ const collapseChat = () => setCollapsed(true);
     <!--
         One grid for both layouts, so the player and chat are never remounted when theatre toggles.
         Beside (wide or landscape): player and content on the left, chat on the right (sticky below the top bar).
-        The chat takes a third, which at 33.4vw reaches its full 340 px just at lg.
+        The chat takes a third, which at 33.4vw reaches its full 340 px just at lg. In roomy windows, three gaps of 8 px come out of it, not out of the player.
         Otherwise: player, then chat, then content. A collapsed chat leaves its header, so its button stays in place.
         Theatre: player and chat fill the window.
     -->
@@ -49,10 +51,11 @@ const collapseChat = () => setCollapsed(true);
         :class="[
             'grid grid-cols-1',
             showChat() ? 'beside:grid-cols-[minmax(0,1fr)_clamp(15rem,33.4vw,340px)]' : '',
+            roomy() ? 'roomy:grid-cols-[minmax(0,1fr)_316px] roomy:gap-x-2 roomy:px-2' : '',
             theatre ? 'h-dvh bg-black grid-rows-[auto_minmax(0,1fr)] beside:grid-rows-[minmax(0,1fr)]' : 'beside:grid-rows-[auto_1fr]',
         ]"
     >
-        <section aria-label="Player" :class="['relative flex items-center justify-center bg-black beside:col-start-1 beside:row-start-1', theatre ? 'beside:h-full' : '']">
+        <section aria-label="Player" :class="['relative flex items-center justify-center bg-black beside:col-start-1 beside:row-start-1', theatre ? 'beside:h-full' : '', roomy() && 'roomy:overflow-hidden roomy:rounded-3xl']">
             <div :class="['w-full', theatre ? 'max-w-[calc(100dvh*16/9)]' : 'max-w-[calc((100dvh-3.5rem-120px)*16/9)] short:max-w-[calc((100dvh-3.5rem)*16/9)]']">
                 <slot name="player" :theatre="theatre" :toggle-theatre="toggleTheatre" />
             </div>
@@ -62,21 +65,21 @@ const collapseChat = () => setCollapsed(true);
                 type="button"
                 data-chat-expand
                 aria-label="Show chat"
-                class="hidden beside:block absolute top-2 right-2 p-1.5 rounded-md bg-black/60 text-white hover:bg-black/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+                class="icon-btn dark absolute top-2 right-2 hidden bg-black/72 text-[#fff] beside:inline-flex"
                 @click="setCollapsed(false)"
             >
-                <ChevronsLeft class="w-4 h-4" />
+                <ChevronsLeft class="h-5 w-5" />
             </button>
         </section>
 
         <aside v-if="showChat()" data-chat-slot :class="['beside:col-start-2 beside:row-start-1', theatre ? 'min-h-0' : 'beside:row-span-2']">
-            <div :class="['relative border-gray-200 dark:border-zinc-800 beside:border-l', theatre ? 'h-full' : 'h-[420px] beside:sticky beside:top-14 beside:h-[calc(100dvh-3.5rem)]']">
+            <div :class="['relative border-outline-variant beside:border-l', theatre ? 'h-full' : 'h-[420px] beside:sticky beside:top-14 beside:h-[calc(100dvh-3.5rem)]', roomy() && 'roomy:h-[calc(100dvh-4rem)] roomy:overflow-hidden roomy:rounded-3xl roomy:border-l-0']">
                 <slot name="chat" :collapse="collapseChat" />
             </div>
         </aside>
 
         <div v-if="hasChat() && collapsed" :class="['beside:hidden', theatre ? 'dark min-h-0 overflow-hidden' : '']">
-            <ChatHeader class="bg-white dark:bg-zinc-900">
+            <ChatHeader class="bg-surface-container-low">
                 Chat
                 <template #actions><CollapseChatButton collapsed @click="setCollapsed(false)" /></template>
             </ChatHeader>

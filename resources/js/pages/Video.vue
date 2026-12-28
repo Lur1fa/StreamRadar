@@ -100,13 +100,13 @@ function retry() {
 
         <header class="flex flex-wrap items-start gap-x-4 gap-y-3">
             <Link :href="channelUrl(video.owner.login)" class="shrink-0" aria-hidden="true" tabindex="-1">
-                <SmartImage :src="video.owner.profile_image_url" kind="avatar" alt="" :label="video.owner.display_name" class="w-16 h-16 rounded-full" />
+                <SmartImage :src="video.owner.profile_image_url" kind="avatar" alt="" :label="video.owner.display_name" class="h-16 w-16 rounded-full" />
             </Link>
 
             <div class="min-w-0 flex-1 basis-64">
-                <Link :href="channelUrl(video.owner.login)" class="text-lg font-semibold text-gray-900 dark:text-white hover:underline">{{ video.owner.display_name }}</Link>
-                <h1 class="text-sm font-medium text-gray-800 dark:text-zinc-200 break-words">{{ video.title }}</h1>
-                <Link v-if="video.category" :href="categoryUrl(video.category.name)" class="inline-block mt-1 text-sm font-medium text-purple-700 dark:text-purple-400 hover:underline">{{ video.category.name }}</Link>
+                <h1 class="type-section break-words">{{ video.title }}</h1>
+                <Link :href="channelUrl(video.owner.login)" class="block w-fit max-w-full type-title break-words hover:underline">{{ video.owner.display_name }}</Link>
+                <Link v-if="video.category" :href="categoryUrl(video.category.name)" class="mt-2 inline-block text-sm font-medium text-primary hover:underline">{{ video.category.name }}</Link>
             </div>
 
             <div class="flex flex-col items-start @min-[41rem]:items-end gap-2">
@@ -117,10 +117,10 @@ function retry() {
                         Open on Twitch
                     </a>
                 </div>
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 dark:text-zinc-400">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-surface-variant">
                     <span>{{ relativeTime(video.published_at, now, { dateStyle: 'medium' }, '') }}</span>
-                    <span class="inline-flex items-center gap-1"><Clock class="w-3.5 h-3.5" />{{ formatDuration(video.length_seconds) }}</span>
-                    <span class="inline-flex items-center gap-1"><Eye class="w-3.5 h-3.5" />{{ countLabel(video.views, 'view') }}</span>
+                    <span class="inline-flex items-center gap-1"><Clock class="h-4 w-4" />{{ formatDuration(video.length_seconds) }}</span>
+                    <span class="inline-flex items-center gap-1"><Eye class="h-4 w-4" />{{ countLabel(video.views, 'view') }}</span>
                 </div>
             </div>
         </header>

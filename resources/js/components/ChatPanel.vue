@@ -240,7 +240,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div role="region" aria-label="Chat" class="flex h-full flex-col overflow-hidden bg-white dark:bg-zinc-900">
+    <div role="region" aria-label="Chat" class="flex h-full flex-col overflow-hidden bg-surface-container-low">
         <ChatHeader>
             Chat
             <template #actions>
@@ -251,10 +251,10 @@ onBeforeUnmount(() => {
                     aria-label="Mod log"
                     title="Mod log"
                     :aria-pressed="showModLog"
-                    :class="['-my-1 p-1 rounded hover:text-gray-900 hover:bg-gray-100 dark:hover:text-white dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500', showModLog ? 'text-purple-600 dark:text-purple-400' : 'text-gray-600 dark:text-zinc-400']"
+                    :class="['icon-btn short:h-8 short:w-8', showModLog && 'icon-btn-tonal']"
                     @click="showModLog = !showModLog"
                 >
-                    <ShieldCheck class="w-4 h-4" />
+                    <ShieldCheck class="h-5 w-5" />
                 </button>
                 <slot name="actions" />
             </template>
@@ -262,26 +262,26 @@ onBeforeUnmount(() => {
 
         <p role="status" class="sr-only">{{ status }}</p>
 
-        <div v-if="chips.length" class="flex flex-wrap gap-1 px-2 py-1.5 border-b border-gray-200 dark:border-zinc-800">
-            <span v-for="c in chips" :key="c" class="px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 rounded">{{ c }}</span>
+        <div v-if="chips.length" class="flex flex-wrap gap-1 px-4 pb-2 roomy:px-3">
+            <span v-for="c in chips" :key="c" class="tag">{{ c }}</span>
         </div>
 
-        <div v-if="state === 'loading'" class="p-4 text-sm text-gray-500 dark:text-zinc-400">Loading chat…</div>
-        <div v-else-if="state === 'missing'" class="p-4 text-sm text-gray-500 dark:text-zinc-400">Chat is not available for this channel.</div>
-        <div v-else-if="state === 'unavailable'" class="p-4 text-sm text-gray-600 dark:text-zinc-400 space-y-2">
+        <div v-if="state === 'loading'" class="p-4 text-sm text-on-surface-variant">Loading chat…</div>
+        <div v-else-if="state === 'missing'" class="p-4 text-sm text-on-surface-variant">Chat is not available for this channel.</div>
+        <div v-else-if="state === 'unavailable'" class="space-y-2 p-4 text-sm text-on-surface-variant">
             <p>Chat is unavailable right now</p>
-            <button type="button" class="px-3 py-1.5 text-sm font-medium rounded-lg text-white bg-purple-600 hover:bg-purple-700" @click="retry">Retry</button>
+            <button type="button" class="btn btn-filled" @click="retry">Retry</button>
         </div>
         <div v-else class="relative flex-1 min-h-0">
-            <div v-if="disconnected" class="absolute top-0 inset-x-0 z-10 px-2 py-1 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40">
+            <div v-if="disconnected" class="absolute inset-x-0 top-0 z-10 bg-tertiary-container px-4 py-1.5 text-xs text-on-tertiary-container">
                 Live chat disconnected — reconnecting…
             </div>
             <!-- A log, but silent: a busy chat would never stop talking. -->
-            <div ref="scroller" v-bind="lookAttrs" role="log" aria-live="off" aria-label="Chat messages" class="h-full overflow-y-auto py-1" @scroll.passive="onScroll" @wheel.passive="onWheel" @keydown="onNameKeydown">
+            <div ref="scroller" v-bind="lookAttrs" role="log" aria-live="off" aria-label="Chat messages" class="h-full overflow-y-auto py-1 roomy:px-2" @scroll.passive="onScroll" @wheel.passive="onWheel" @keydown="onNameKeydown">
                 <template v-for="(item, i) in shown" :key="item.id || undefined">
                     <ChatLine v-if="item.type === 'message'" :message="item" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :deleted="item.deleted" :highlight="highlightOf(item)" :source="roomOf(item.source_room_id)" :clickable="chat?.user_card" :tabbable="item.id === newestId" @open-user="openCard(item, $event)" />
                     <template v-else>
-                        <div class="px-2 py-1 text-xs text-gray-500 dark:text-zinc-400 bg-gray-50 dark:bg-zinc-800/50">{{ item.text }}</div>
+                        <div class="bg-surface-container-high px-2 py-1 text-xs text-on-surface-variant">{{ item.text }}</div>
                         <ChatLine v-if="item.message" :message="item.message" :badges="badges" :emotes="emotes" :alt="alternating && i % 2 === 1" :deleted="item.deleted" :highlight="highlightOf(item.message)" :source="roomOf(item.source_room_id)" :clickable="chat?.user_card" :tabbable="item.id === newestId" @open-user="openCard(item.message, $event)" />
                     </template>
                 </template>

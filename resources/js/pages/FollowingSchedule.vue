@@ -32,20 +32,20 @@ function retry() {
 
         <EmptyState v-if="!hasChannels" :icon="Users" title="You don't follow any channels yet">
             Streams planned by the channels you follow show up here.
-            <Link href="/following/channels" class="font-medium text-purple-600 dark:text-purple-400 hover:underline">Follow a channel</Link>
+            <Link href="/following/channels" class="font-medium text-primary hover:underline">Follow a channel</Link>
             to get started.
         </EmptyState>
 
-        <div v-else-if="schedule === undefined" role="status" class="space-y-2">
+        <div v-else-if="schedule === undefined" role="status" class="rows">
             <span class="sr-only">Loading the schedule</span>
-            <div v-for="i in 6" :key="i" class="h-14 rounded-lg bg-gray-200 dark:bg-zinc-800 animate-pulse" aria-hidden="true"></div>
+            <div v-for="i in 6" :key="i" class="h-16 animate-pulse bg-surface-container-highest" aria-hidden="true"></div>
         </div>
 
         <UnavailableNotice v-else-if="schedule === null" @retry="retry" />
 
         <template v-else>
             <ScheduleDays :segments="schedule" heading="h2">None of the channels you follow have a stream planned for the next 7 days.</ScheduleDays>
-            <p class="text-sm text-gray-600 dark:text-zinc-400">Only channels that publish a schedule on Twitch are listed.</p>
+            <p class="text-sm text-on-surface-variant">Only channels that publish a schedule on Twitch are listed.</p>
         </template>
     </div>
 </template>

@@ -76,7 +76,7 @@ const session = computed(() => {
     };
 });
 
-const SWAP_BUTTON = '-my-1 px-2 py-1 rounded font-medium normal-case tracking-normal text-purple-700 hover:bg-purple-50 dark:text-purple-300 dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500';
+const SWAP_BUTTON = 'btn btn-text px-2 short:min-h-8';
 
 // While the stream is rewound, the chat replays the moment on screen, unless the viewer wants the live chat.
 const rewound = ref<RewindState | null>(null);
@@ -220,13 +220,13 @@ function removeFromBlacklist() {
                 @seeked="onSeeked"
                 @rewind="onRewind"
             />
-            <div v-else class="aspect-video flex flex-col items-center justify-center gap-3 px-6 text-center text-zinc-300">
-                <SmartImage :src="avatar" kind="avatar" alt="" :label="channel.display_name" class="w-16 h-16 rounded-full opacity-80" />
-                <p class="text-lg font-semibold text-white">{{ channel.display_name }} is offline</p>
+            <div v-else class="aspect-video flex flex-col items-center justify-center gap-3 px-6 text-center text-on-surface-variant dark">
+                <SmartImage :src="avatar" kind="avatar" alt="" :label="channel.display_name" class="h-16 w-16 rounded-full opacity-80" />
+                <p class="type-section text-on-surface">{{ channel.display_name }} is offline</p>
                 <p v-if="channel.last_broadcast" class="max-w-xl text-sm">
                     Last live {{ relativeTime(channel.last_broadcast.started_at, now) }}: {{ channel.last_broadcast.title }}
                 </p>
-                <Link :href="tabHref('videos')" preserve-state preserve-scroll class="text-sm font-medium text-purple-300 hover:underline">Past broadcasts</Link>
+                <Link :href="tabHref('videos')" preserve-state preserve-scroll class="text-sm font-medium text-primary hover:underline">Past broadcasts</Link>
             </div>
         </template>
 
@@ -262,19 +262,19 @@ function removeFromBlacklist() {
                 kind="avatar"
                 alt=""
                 :label="channel.display_name"
-                :class="`w-16 h-16 shrink-0 rounded-full${stream ? ' ring-2 ring-red-600 ring-offset-2 ring-offset-gray-50 dark:ring-offset-zinc-950' : ''}`"
+                :class="`h-16 w-16 shrink-0 rounded-full${stream ? ' ring-3 ring-live ring-offset-3 ring-offset-surface' : ''}`"
             />
 
             <div class="min-w-0 flex-1 basis-64">
+                <p v-if="stream" class="type-section break-words">{{ stream.title }}</p>
                 <div class="flex flex-wrap items-center gap-2">
-                    <h1 class="text-lg font-semibold text-gray-900 dark:text-white">{{ channel.display_name }}</h1>
-                    <span v-if="stream" class="px-2 py-0.5 text-xs font-bold bg-red-600 text-white rounded">LIVE</span>
-                    <span v-if="stream?.is_mature" class="px-2 py-0.5 text-xs font-bold bg-red-900 text-red-200 rounded">Mature</span>
+                    <h1 :class="stream ? 'type-title' : 'type-section'">{{ channel.display_name }}</h1>
+                    <span v-if="stream" class="badge bg-live text-on-live">Live</span>
+                    <span v-if="stream?.is_mature" class="badge bg-error-container text-on-error-container">Mature</span>
                 </div>
-                <p v-if="stream" class="text-sm font-medium text-gray-800 dark:text-zinc-200 break-words">{{ stream.title }}</p>
-                <div v-if="stream" class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
-                    <Link v-if="stream.category" :href="categoryUrl(stream.category.name)" class="text-sm font-medium text-purple-700 dark:text-purple-400 hover:underline">{{ stream.category.name }}</Link>
-                    <span v-for="tag in stream.tags" :key="tag" class="px-1.5 py-0.5 text-[11px] font-medium bg-gray-200 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded">{{ tag }}</span>
+                <div v-if="stream" class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Link v-if="stream.category" :href="categoryUrl(stream.category.name)" class="mr-1 text-sm leading-6 font-medium text-primary hover:underline">{{ stream.category.name }}</Link>
+                    <span v-for="tag in stream.tags" :key="tag" class="tag">{{ tag }}</span>
                 </div>
             </div>
 
@@ -286,22 +286,22 @@ function removeFromBlacklist() {
                         Open on Twitch
                     </a>
                 </div>
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 dark:text-zinc-400">
-                    <span v-if="stream" class="inline-flex items-center gap-1 font-semibold text-red-700 dark:text-red-400"><Eye class="w-3.5 h-3.5" />{{ countLabel(stream.viewers, 'viewer') }}</span>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-surface-variant">
+                    <span v-if="stream" class="inline-flex items-center gap-1 font-semibold text-error"><Eye class="h-4 w-4" />{{ countLabel(stream.viewers, 'viewer') }}</span>
                     <PlayerTooltip v-if="stream" v-slot="{ describedby }" :text="startedLabel" :disabled="!startedLabel">
                         <span
                             data-uptime
-                            class="inline-flex items-center gap-1 rounded tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                            class="inline-flex items-center gap-1 focus-ring rounded tabular-nums"
                             :tabindex="startedLabel ? 0 : undefined"
                             :aria-describedby="startedLabel ? describedby : undefined"
-                        ><Clock class="w-3.5 h-3.5" />{{ uptime }}</span>
+                        ><Clock class="h-4 w-4" />{{ uptime }}</span>
                     </PlayerTooltip>
-                    <span class="inline-flex items-center gap-1"><Users class="w-3.5 h-3.5" />{{ countLabel(channel.followers, 'follower') }}</span>
+                    <span class="inline-flex items-center gap-1"><Users class="h-4 w-4" />{{ countLabel(channel.followers, 'follower') }}</span>
                 </div>
             </div>
         </header>
 
-        <div v-if="blacklistRuleId !== null" class="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
+        <div v-if="blacklistRuleId !== null" class="flex flex-wrap items-center gap-3 rounded-2xl bg-tertiary-container px-4 py-3 text-sm text-on-tertiary-container">
             <p class="min-w-0 flex-1">You have blocked this channel. It is hidden from browsing and search.</p>
             <button
                 type="button"
@@ -318,16 +318,16 @@ function removeFromBlacklist() {
         <template v-if="tab === 'home'">
             <section v-for="row in homeRows" :key="row.key" :aria-labelledby="`home-${row.key}`" class="space-y-3">
                 <div class="flex items-center justify-between gap-3">
-                    <h2 :id="`home-${row.key}`" class="text-base font-semibold text-gray-900 dark:text-white">{{ row.title }}</h2>
-                    <Link :href="tabHref(row.key)" preserve-state preserve-scroll class="text-sm font-medium text-purple-700 dark:text-purple-400 hover:underline">View all</Link>
+                    <h2 :id="`home-${row.key}`" class="type-section">{{ row.title }}</h2>
+                    <Link :href="tabHref(row.key)" preserve-state preserve-scroll class="btn btn-text">View all</Link>
                 </div>
-                <div v-if="row.items === undefined" role="status" class="grid grid-cols-2 @min-[45rem]:max-2xl:grid-cols-3 2xl:grid-cols-6 gap-4">
+                <div v-if="row.items === undefined" role="status" class="grid grid-cols-2 @min-[45rem]:max-2xl:grid-cols-3 2xl:grid-cols-6 gap-x-4 gap-y-6">
                     <span class="sr-only">Loading {{ row.title.toLowerCase() }}</span>
-                    <div v-for="i in 6" :key="i" class="aspect-video rounded-lg bg-gray-200 dark:bg-zinc-800 animate-pulse" aria-hidden="true"></div>
+                    <div v-for="i in 6" :key="i" class="aspect-video animate-pulse rounded-[1.25rem] bg-surface-container-highest" aria-hidden="true"></div>
                 </div>
                 <UnavailableNotice v-else-if="row.items === null" @retry="reloadHome" />
-                <p v-else-if="!row.items.length" class="text-sm text-gray-600 dark:text-zinc-400">{{ row.empty }}</p>
-                <div v-else class="grid grid-cols-2 @min-[45rem]:max-2xl:grid-cols-3 2xl:grid-cols-6 gap-4">
+                <p v-else-if="!row.items.length" class="text-sm text-on-surface-variant">{{ row.empty }}</p>
+                <div v-else class="grid grid-cols-2 @min-[45rem]:max-2xl:grid-cols-3 2xl:grid-cols-6 gap-x-4 gap-y-6">
                     <template v-if="row.key === 'videos'">
                         <VideoTile v-for="video in (row.items as VideoItem[])" :key="video.id" :video="video" :now="now" />
                     </template>

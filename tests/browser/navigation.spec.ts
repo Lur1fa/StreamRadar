@@ -46,7 +46,7 @@ for (const width of [1280, 390]) {
         const dialog = page.getByRole('dialog', { name: 'Menu' });
         await expect(dialog.getByRole('link')).toHaveText(['Following', 'Browse', 'Alerts']);
         // Opened directly, so there is no page before it.
-        await expect(dialog.getByRole('link', { name: 'Following' })).toHaveClass(/\bbg-secondary-container\b/);
+        await expect(dialog.getByRole('link', { name: 'Following' })).toHaveAttribute('aria-current', 'true');
         const closing = dialog.getByRole('button', { name: 'Close menu' });
         await expect(closing).toBeFocused();
         await expect.poll(() => box(page, closing)).toEqual(at);

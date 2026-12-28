@@ -20,3 +20,53 @@ test('the period of clips is chosen from chips', async ({ page }) => {
     await expect(page).toHaveURL(/period=all/);
     await expect(chips.and(page.locator('[aria-pressed=true]'))).toHaveText('All time');
 });
+
+test('the filters of a category open beside the list, or from the bottom of a small window', async ({ page }) => {
+    await page.goto('/settings/admin');
+    await page.locator('input[type=file]').setInputFiles({
+        name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ categories: [{ twitch_id: '27284', name: 'Retro' }] })),
+    });
+    await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+    await expect(page.getByText(/^Configuration imported \(/)).toBeVisible();
+
+    const open = page.getByRole('button', { name: 'Filters', exact: true });
+    const sheet = page.locator('#category-filters');
+    const tag = sheet.getByRole('textbox', { name: 'Add tag' });
+    const discard = page.getByRole('dialog', { name: /unsaved|discard/i });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/category/retro?name=Retro');
+    await open.click();
+    await expect(page.getByRole('dialog', { name: 'Category filters' })).toBeInViewport();
+    const low = (await sheet.boundingBox())!;
+    expect(low.x).toBe(0);
+    expect(low.y + low.height).toBe(844);
+    expect(low.height).toBeLessThanOrEqual(844 * 0.8);
+
+    // The same form after a change of the window and a visit to another tab.
+    await tag.fill('cozy');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(tag).toHaveValue('cozy');
+    const beside = (await sheet.boundingBox())!;
+    const list = (await sheet.locator('xpath=preceding-sibling::div[1]').boundingBox())!;
+    expect(beside.width).toBe(360);
+    expect(beside.x).toBeGreaterThanOrEqual(list.x + list.width);
+    const sections = page.getByRole('navigation', { name: 'Category sections' });
+    await sections.getByRole('link', { name: 'Clips' }).click();
+    await expect(sheet).toBeHidden();
+    await sections.getByRole('link', { name: 'Live' }).click();
+    await expect(tag).toHaveValue('cozy');
+
+    // Escape asks about what was typed, and focus goes back.
+    await tag.press('Escape');
+    await expect(sheet).toBeVisible();
+    await discard.getByRole('button', { name: 'Discard' }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(open).toBeFocused();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open.click();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(open).toBeFocused();
+});

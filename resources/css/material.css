@@ -195,6 +195,16 @@
         outline: 2px solid var(--md-secondary);
         outline-offset: 2px;
     }
+    /* 48 px to touch. */
+    &:is(button, label) {
+        position: relative;
+        cursor: pointer;
+        &::before {
+            content: '';
+            position: absolute;
+            inset: calc(-0.5rem - 1px) 0;
+        }
+    }
 }
 @utility chip-on {
     border-color: transparent;

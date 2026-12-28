@@ -126,18 +126,14 @@ function clearAll() {
     emit('change', patch);
 }
 
-const control = 'inline-flex items-center gap-1.5 h-9 px-3 text-sm font-medium rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500';
-const idle = 'bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700';
-const active = 'bg-purple-100 text-purple-800 hover:bg-purple-200 dark:bg-purple-500/15 dark:text-purple-200 dark:hover:bg-purple-500/25';
-const menu = 'absolute z-30 mt-1 p-1.5 rounded-xl bg-white dark:bg-zinc-900 shadow-lg ring-1 ring-black/5 dark:ring-white/10';
 </script>
 
 <template>
-    <div ref="root" class="mb-4 flex flex-col gap-2.5 p-3 rounded-xl bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none" @keydown="onKeydown">
+    <div ref="root" class="mb-5 flex flex-col gap-2.5" @keydown="onKeydown">
         <div class="flex flex-wrap items-center gap-2">
-            <label v-if="controls.search || controls.tag" class="flex-[1_1_16rem] flex items-center gap-2 h-9 px-3 rounded-lg bg-gray-100 dark:bg-zinc-800 ring-1 ring-inset ring-field-line focus-within:ring-2 focus-within:ring-purple-500">
-                <Tag v-if="controls.tag" class="w-4 h-4 shrink-0 text-gray-500 dark:text-zinc-400" aria-hidden="true" />
-                <Search v-else class="w-4 h-4 shrink-0 text-gray-500 dark:text-zinc-400" aria-hidden="true" />
+            <label v-if="controls.search || controls.tag" class="flex h-10 flex-[1_1_100%] items-center gap-2 rounded-full bg-surface-container-high px-4 ring-1 ring-outline ring-inset focus-within:ring-2 focus-within:ring-primary sm:max-w-72">
+                <Tag v-if="controls.tag" class="h-5 w-5 shrink-0 text-on-surface-variant" aria-hidden="true" />
+                <Search v-else class="h-5 w-5 shrink-0 text-on-surface-variant" aria-hidden="true" />
                 <span class="sr-only">{{ controls.tag ? 'Filter by tag' : 'Search streams' }}</span>
                 <input
                     v-model="text"
@@ -148,90 +144,88 @@ const menu = 'absolute z-30 mt-1 p-1.5 rounded-xl bg-white dark:bg-zinc-900 shad
                     data-bwignore
                     :maxlength="controls.tag ? 50 : 100"
                     :placeholder="controls.tag ? 'Filter by tag, press Enter' : 'Search names, titles, tags'"
-                    class="w-full min-w-0 shadow-none bg-transparent text-sm text-gray-900 dark:text-white placeholder-gray-600 dark:placeholder-zinc-400 outline-none"
+                    class="w-full min-w-0 bg-transparent text-sm shadow-none outline-none placeholder:text-on-surface-variant"
                     @input="onInput"
                     @keydown.enter.prevent="onEnter"
                 />
             </label>
 
             <div v-if="controls.languages" class="relative">
-                <button type="button" :class="[control, languages.length ? active : idle]" :aria-expanded="open === 'languages'" @click.stop="toggle('languages')">
+                <button type="button" :class="['chip state-layer', languages.length && 'chip-on']" :aria-expanded="open === 'languages'" @click.stop="toggle('languages')">
                     <template v-if="languages.length">Languages · {{ languages.length }}</template>
                     <template v-else>Languages: any</template>
-                    <ChevronDown class="w-4 h-4" aria-hidden="true" />
+                    <ChevronDown class="-mr-1 h-5 w-5" aria-hidden="true" />
                 </button>
-                <div v-if="open === 'languages'" :class="[menu, 'w-60', flipped ? 'right-0' : 'left-0']">
+                <div v-if="open === 'languages'" :class="['absolute z-30 mt-2 menu w-60', flipped ? 'right-0' : 'left-0']">
                     <div class="max-h-72 overflow-y-auto">
-                        <label v-for="code in languageChoices" :key="code" class="flex items-center gap-2 px-2 py-1.5 text-sm rounded-md cursor-pointer text-gray-800 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800">
-                            <input type="checkbox" class="rounded text-purple-600 focus:ring-purple-500" :checked="languages.includes(code)" @change="toggleLanguage(code)" />
+                        <label v-for="code in languageChoices" :key="code" class="menu-item min-h-10 cursor-pointer gap-2">
+                            <input type="checkbox" class="check" :checked="languages.includes(code)" @change="toggleLanguage(code)" />
                             <span class="w-7"><LanguageBadge :code="code" /></span>
                             {{ languageName(code) }}
                         </label>
                     </div>
-                    <div class="flex justify-between gap-2 mt-1 pt-1.5 px-2 border-t border-gray-100 dark:border-zinc-800 text-xs font-semibold">
-                        <button v-if="usableDefaults.length" type="button" class="py-1 text-purple-700 dark:text-purple-300 hover:underline" @click="emit('change', { languages: usableDefaults })">Use my defaults</button>
+                    <div class="mt-1 flex justify-between border-t border-outline-variant pt-1">
+                        <button v-if="usableDefaults.length" type="button" class="btn btn-text px-3" @click="emit('change', { languages: usableDefaults })">Use my defaults</button>
                         <span v-else></span>
-                        <button type="button" class="py-1 text-gray-600 dark:text-zinc-400 hover:underline" @click="emit('change', { languages: [] })">Any language</button>
+                        <button type="button" class="btn btn-text px-3" @click="emit('change', { languages: [] })">Any language</button>
                     </div>
                 </div>
             </div>
 
             <div v-if="controls.minViewers" class="relative">
-                <button type="button" :class="[control, values.min_viewers ? active : idle]" :aria-expanded="open === 'viewers'" @click.stop="toggle('viewers')">
+                <button type="button" :class="['chip state-layer', values.min_viewers && 'chip-on']" :aria-expanded="open === 'viewers'" @click.stop="toggle('viewers')">
                     <template v-if="values.min_viewers">{{ atLeastViewers(Number(values.min_viewers)) }}</template>
                     <template v-else>Viewers: any</template>
-                    <ChevronDown class="w-4 h-4" aria-hidden="true" />
+                    <ChevronDown class="-mr-1 h-5 w-5" aria-hidden="true" />
                 </button>
-                <form v-if="open === 'viewers'" :class="[menu, 'w-56 flex flex-col gap-2 p-3', flipped ? 'right-0' : 'left-0']" @submit.prevent="applyViewers">
-                    <label for="filter-min-viewers" class="text-xs font-medium text-gray-600 dark:text-zinc-400">At least this many viewers</label>
-                    <div class="flex gap-2">
-                        <input id="filter-min-viewers" v-model="viewersInput" type="number" min="0" placeholder="0" autocomplete="off" class="w-full px-2 py-1.5 text-sm rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500" />
-                        <button type="submit" class="px-3 text-sm font-medium rounded-md bg-purple-600 text-white hover:bg-purple-700">Set</button>
+                <form v-if="open === 'viewers'" :class="['absolute z-30 mt-2 menu w-56', flipped ? 'right-0' : 'left-0']" @submit.prevent="applyViewers">
+                    <label for="filter-min-viewers" class="block px-2 pt-2 pb-1.5 text-sm text-on-surface-variant">At least this many viewers</label>
+                    <div class="flex gap-2 px-2 pb-2">
+                        <input id="filter-min-viewers" v-model="viewersInput" type="number" min="0" placeholder="0" autocomplete="off" class="field w-full min-w-0" />
+                        <button type="submit" class="btn btn-filled">Set</button>
                     </div>
                 </form>
             </div>
 
-            <button v-if="controls.hideMature" type="button" :class="[control, values.hide_mature ? active : idle]" :aria-pressed="!!values.hide_mature" @click="emit('change', { hide_mature: !values.hide_mature })">
+            <button v-if="controls.hideMature" type="button" :class="['chip state-layer', values.hide_mature && 'chip-on']" :aria-pressed="!!values.hide_mature" @click="emit('change', { hide_mature: !values.hide_mature })">
                 Hide mature
             </button>
 
             <span class="flex-1"></span>
 
             <div v-if="controls.sort && sortOptions.length" ref="sortRoot" class="relative">
-                <button ref="sortButton" type="button" :class="[control, idle]" aria-haspopup="menu" :aria-expanded="sortOpen" @click="open = null; toggleSort()" @keydown="onSortButtonKey">
-                    Sort: {{ sortLabel }} <ChevronDown class="w-4 h-4" aria-hidden="true" />
+                <button ref="sortButton" type="button" class="chip state-layer" aria-haspopup="menu" :aria-expanded="sortOpen" @click="open = null; toggleSort()" @keydown="onSortButtonKey">
+                    Sort: {{ sortLabel }} <ChevronDown class="-mr-1 h-5 w-5" aria-hidden="true" />
                 </button>
-                <div v-if="sortOpen" ref="sortPanel" :class="[menu, 'w-52', flipped ? 'left-0' : 'right-0']" role="menu" aria-label="Sort" @keydown="onSortKey">
+                <div v-if="sortOpen" ref="sortPanel" :class="['absolute z-30 mt-2 menu w-52', flipped ? 'left-0' : 'right-0']" role="menu" aria-label="Sort" @keydown="onSortKey">
                     <button v-for="o in sortOptions" :key="o.value" type="button" role="menuitemradio" :aria-checked="values.sort === o.value"
-                        :class="['w-full text-left px-2 py-1.5 text-sm rounded-md outline-none focus-visible:ring-2 focus-visible:ring-purple-500', values.sort === o.value ? 'bg-purple-50 text-purple-800 dark:bg-purple-500/15 dark:text-purple-200' : 'text-gray-800 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800']"
+                        class="menu-item"
                         @click="pickSort(() => emit('change', { sort: o.value }))">{{ o.label }}</button>
                 </div>
             </div>
-            <span v-else-if="sortNote" class="text-sm text-gray-600 dark:text-zinc-400">{{ sortNote }}</span>
+            <span v-else-if="sortNote" class="text-sm text-on-surface-variant">{{ sortNote }}</span>
 
-            <button v-if="controls.group" type="button" :class="[control, grouped ? active : idle]" :aria-pressed="!!grouped" @click="emit('update:grouped', !grouped)">
-                <Layers class="w-4 h-4" aria-hidden="true" /> Group
+            <button v-if="controls.group" type="button" :class="['chip state-layer', grouped && 'chip-on']" :aria-pressed="!!grouped" @click="emit('update:grouped', !grouped)">
+                <Layers class="-ml-1 h-5 w-5" aria-hidden="true" /> Group
             </button>
             <slot name="actions" />
 
-            <div role="group" aria-label="Layout" class="inline-flex p-0.5 rounded-lg bg-gray-100 dark:bg-zinc-800">
-                <button type="button" aria-label="Card view" :aria-pressed="density !== 'compact'" v-tooltip="'Card view'"
-                    :class="['w-8 h-8 flex items-center justify-center rounded-md', density !== 'compact' ? 'bg-white text-gray-900 shadow-sm dark:bg-zinc-700 dark:text-white' : 'text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white']"
-                    @click="emit('update:density', 'comfortable')"><LayoutGrid class="w-4 h-4" aria-hidden="true" /></button>
-                <button type="button" aria-label="List view" :aria-pressed="density === 'compact'" v-tooltip="'List view'"
-                    :class="['w-8 h-8 flex items-center justify-center rounded-md', density === 'compact' ? 'bg-white text-gray-900 shadow-sm dark:bg-zinc-700 dark:text-white' : 'text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white']"
-                    @click="emit('update:density', 'compact')"><List class="w-4 h-4" aria-hidden="true" /></button>
+            <div role="group" aria-label="Layout" class="segments">
+                <button type="button" aria-label="Card view" :aria-pressed="density !== 'compact'" v-tooltip="'Card view'" class="px-3"
+                    @click="emit('update:density', 'comfortable')"><LayoutGrid class="h-5 w-5" aria-hidden="true" /></button>
+                <button type="button" aria-label="List view" :aria-pressed="density === 'compact'" v-tooltip="'List view'" class="px-3"
+                    @click="emit('update:density', 'compact')"><List class="h-5 w-5" aria-hidden="true" /></button>
             </div>
         </div>
 
-        <div v-if="summary || chips.length" class="flex flex-wrap items-center gap-1.5 min-h-7">
-            <span v-if="summary" class="mr-1 text-sm text-gray-600 dark:text-zinc-400">{{ summary }}</span>
+        <div v-if="summary || chips.length" class="flex min-h-8 flex-wrap items-center gap-2">
+            <span v-if="summary" class="mr-1 text-sm text-on-surface-variant">{{ summary }}</span>
             <button v-for="(chip, i) in chips" :key="chip.key" type="button" data-chip :aria-label="`Remove ${chip.label}`"
-                class="inline-flex items-center gap-1 h-6 pl-2.5 pr-1.5 text-xs font-medium rounded-full bg-purple-100 text-purple-800 hover:bg-purple-200 dark:bg-purple-500/15 dark:text-purple-200 dark:hover:bg-purple-500/25"
+                class="chip state-layer chip-on"
                 @click="removeChip(i)">
-                {{ chip.label }} <X class="w-3 h-3" aria-hidden="true" />
+                {{ chip.label }} <X class="-mr-1 h-4 w-4" aria-hidden="true" />
             </button>
-            <button v-if="chips.length > 1" type="button" class="ml-1 text-xs font-semibold text-gray-600 dark:text-zinc-400 hover:underline" @click="clearAll">Clear all</button>
+            <button v-if="chips.length > 1" type="button" class="btn btn-text -my-1" @click="clearAll">Clear all</button>
         </div>
     </div>
 </template>

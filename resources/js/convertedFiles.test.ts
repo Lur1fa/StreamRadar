@@ -6,6 +6,7 @@ import { test } from 'node:test';
 const CONVERTED = [
     'components/AccountMenu.vue',
     'components/CategoryTile.vue',
+    'components/ChoiceChips.vue',
     'components/ClipTile.vue',
     'components/ConfirmModal.vue',
     'components/ContinueWatching.vue',
@@ -31,6 +32,7 @@ const CONVERTED = [
     'components/SmartImage.vue',
     'components/StreamActions.vue',
     'components/StreamCard.vue',
+    'components/StreamFilterBar.vue',
     'components/TabRow.vue',
     'components/TopBar.vue',
     'components/UnavailableNotice.vue',
@@ -47,6 +49,8 @@ const CONVERTED = [
     'pages/Dashboard.vue',
     'pages/Following.vue',
     'pages/FollowingCategories.vue',
+    'pages/FollowingClips.vue',
+    'pages/FollowingVideos.vue',
     'pages/Search.vue',
 ];
 const OLD = /-(?:gray|zinc|purple|indigo|red|green|emerald|amber|stone)-\d{2,3}\b|\bbg-white\b/g;

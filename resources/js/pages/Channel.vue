@@ -12,6 +12,7 @@ import FollowButton from '@/components/FollowButton.vue';
 import WatchLayout from '@/components/WatchLayout.vue';
 import ReplayChatPanel from '@/components/ReplayChatPanel.vue';
 import VideoTile from '@/components/VideoTile.vue';
+import ChoiceChips from '@/components/ChoiceChips.vue';
 import ClipTile from '@/components/ClipTile.vue';
 import LoadMore from '@/components/LoadMore.vue';
 import ChannelAbout from '@/components/ChannelAbout.vue';
@@ -340,18 +341,12 @@ function removeFromBlacklist() {
         <ChannelSchedule v-else-if="tab === 'schedule'" :segments="about === undefined ? undefined : (about?.schedule ?? null)" :name="channel.display_name" @retry="reloadAbout" />
 
         <template v-else>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
                 <template v-if="tab === 'videos' && videoFilters">
-                    <select :value="videoFilters.type" aria-label="Video type" class="field" @change="setFilters({ type: ($event.target as HTMLSelectElement).value, sort: videoFilters.sort })">
-                        <option v-for="o in videoTypes" :key="o.value" :value="o.value">{{ o.label }}</option>
-                    </select>
-                    <select :value="videoFilters.sort" aria-label="Sort videos" class="field" @change="setFilters({ type: videoFilters.type, sort: ($event.target as HTMLSelectElement).value })">
-                        <option v-for="o in videoSorts" :key="o.value" :value="o.value">{{ o.label }}</option>
-                    </select>
+                    <ChoiceChips label="Video type" :model-value="videoFilters.type" :options="videoTypes" @update:model-value="setFilters({ type: $event, sort: videoFilters.sort })" />
+                    <ChoiceChips label="Sort videos" :model-value="videoFilters.sort" :options="videoSorts" @update:model-value="setFilters({ type: videoFilters.type, sort: $event })" />
                 </template>
-                <select v-else-if="tab === 'clips' && clipFilters" :value="clipFilters.period" aria-label="Clip period" class="field" @change="setFilters({ period: ($event.target as HTMLSelectElement).value })">
-                    <option v-for="o in clipPeriods" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
+                <ChoiceChips v-else-if="tab === 'clips' && clipFilters" label="Clip period" :model-value="clipFilters.period" :options="clipPeriods" @update:model-value="setFilters({ period: $event })" />
             </div>
 
             <UnavailableNotice v-if="tabUnavailable" @retry="retry" />

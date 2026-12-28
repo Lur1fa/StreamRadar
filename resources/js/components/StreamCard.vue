@@ -57,9 +57,13 @@ const spokenBadges = computed(() => [
                 <span v-if="stream.is_mature" class="badge shrink-0 bg-error-container text-on-error-container">Mature</span>
                 <Link :href="href" class="truncate text-sm font-semibold hover:text-primary">{{ stream.name }}</Link>
                 <LanguageBadge v-if="stream.language" :code="stream.language" />
-                <Link v-if="category" :href="categoryUrl(category)" class="truncate text-sm leading-6 font-medium text-primary hover:underline">{{ category }}</Link>
+                <Link v-if="category" :href="categoryUrl(category)" class="truncate text-sm leading-6 font-medium text-primary max-sm:hidden hover:underline">{{ category }}</Link>
             </div>
-            <Link :href="href" class="block truncate text-sm text-on-surface-variant" :title="stream.title">{{ stream.title }}</Link>
+            <div class="flex gap-2 text-sm">
+                <!-- Beside the name there is no room for it on phones. -->
+                <Link v-if="category" :href="categoryUrl(category)" class="max-w-2/5 shrink-0 truncate leading-6 font-medium text-primary sm:hidden hover:underline">{{ category }}</Link>
+                <Link :href="href" class="truncate leading-6 text-on-surface-variant sm:leading-5" :title="stream.title">{{ stream.title }}</Link>
+            </div>
         </div>
         <span class="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold tabular-nums">
             <span class="h-2 w-2 rounded-full bg-live" aria-hidden="true"></span><span aria-hidden="true">{{ stream.viewers.toLocaleString() }}</span><span class="sr-only">{{ countLabel(stream.viewers, 'viewer') }}</span>

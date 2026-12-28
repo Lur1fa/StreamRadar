@@ -25,7 +25,7 @@ const announcement = usePageAnnouncement(() => page.url);
 // Settings-style pages keep a readable width inside the full-width main.
 const narrowPrefixes = ['/settings', '/account', '/alerts', '/blacklist', '/history', '/users'];
 const narrow = computed(() => {
-    const path = page.url.split('?')[0];
+    const path = page.url.split(/[?#]/)[0];
     return narrowPrefixes.some((p) => path === p || path.startsWith(p + '/'));
 });
 

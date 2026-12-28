@@ -1,7 +1,7 @@
 import { onUnmounted, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 
-const samePage = (a: string, b: string) => a.split('?')[0] === b.split('?')[0];
+const samePage = (a: string, b: string) => a.split(/[?#]/)[0] === b.split(/[?#]/)[0];
 
 /** The title of the page just opened, for a live region: a visit without a page load says nothing by itself. */
 export function usePageAnnouncement(url: () => string) {

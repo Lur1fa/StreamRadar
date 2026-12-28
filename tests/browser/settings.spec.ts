@@ -35,8 +35,11 @@ test('the section picked in the menu survives a reload and saving, and Back leav
     await pick(page, 'Player');
     await shown(page, 'Player');
     await expect(page).toHaveURL(/\/settings#section-player$/);
+    const width = async () => (await page.locator('#section-player').boundingBox())!.width;
+    const before = await width();
     await page.reload();
     await shown(page, 'Player');
+    expect(await width()).toBe(before);
 
     const control = page.locator('#section-player').getByRole('switch').first();
     for (let i = 0; i < 2; i++) {

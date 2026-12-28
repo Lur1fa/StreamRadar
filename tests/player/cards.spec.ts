@@ -68,6 +68,12 @@ for (const view of ['cards', 'rows']) {
             })).toBe(true);
         });
 
+        test('the title of a mature stream has room on a narrow phone', async ({ page }) => {
+            await page.setViewportSize({ width: 320, height: 700 });
+            const title = page.getByRole('link', { name: /^second is live/ });
+            expect((await title.boundingBox())!.width).toBeGreaterThan(60);
+        });
+
         test('nothing scrolls sideways on a phone with very large text', async ({ page }) => {
             await page.setViewportSize({ width: 390, height: 844 });
             await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });

@@ -292,7 +292,7 @@ summary {
         animation: none;
     }
     .transition-transform,
-    :is(.btn, .icon-btn, .chip, .segments > *, [role='switch'] > span) {
+    :is(.btn, .icon-btn, .chip, .thumb, .segments > *, [role='switch'] > span) {
         transition: none;
     }
 }

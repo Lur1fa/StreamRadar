@@ -58,12 +58,13 @@ const spokenBadges = computed(() => [
                 <LanguageBadge v-if="stream.language" :code="stream.language" />
                 <Link v-if="category" :href="categoryUrl(category)" class="truncate text-sm leading-6 font-medium text-primary max-sm:hidden hover:underline">{{ category }}</Link>
             </div>
-            <div class="flex items-center gap-2 overflow-x-clip text-sm">
+            <!-- The title goes below when badges and category leave it no room. -->
+            <div class="flex flex-wrap items-center gap-x-2 overflow-x-clip text-sm">
                 <span v-if="isNew" class="badge shrink-0 bg-tertiary-container text-on-tertiary-container">New</span>
                 <span v-if="stream.is_mature" class="badge shrink-0 bg-error-container text-on-error-container">Mature</span>
                 <!-- Beside the name there is no room for it on phones. -->
                 <Link v-if="category" :href="categoryUrl(category)" class="max-w-2/5 shrink-0 truncate leading-6 font-medium text-primary sm:hidden hover:underline">{{ category }}</Link>
-                <Link :href="href" class="truncate leading-6 text-on-surface-variant sm:leading-5" :title="stream.title">{{ stream.title }}</Link>
+                <Link :href="href" class="max-w-fit grow basis-16 truncate leading-6 text-on-surface-variant sm:leading-5" :title="stream.title">{{ stream.title }}</Link>
             </div>
         </div>
         <span class="ml-auto inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold tabular-nums">

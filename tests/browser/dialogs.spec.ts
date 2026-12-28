@@ -126,6 +126,19 @@ test('the panels of the filter bar stay on screen wherever their buttons wrap to
         }
     }
 
+    // Very large text.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const large = await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+    for (const button of buttons) {
+        await button.click();
+        const panel = (await button.locator('+ *').boundingBox())!;
+        expect(panel.x).toBeGreaterThanOrEqual(0);
+        expect(panel.x + panel.width).toBeLessThanOrEqual(390);
+        await button.click();
+    }
+    await large.evaluate((style) => (style as Element).remove());
+    await page.setViewportSize({ width: 1280, height: 800 });
+
     // Turning the phone moves the buttons under an open panel.
     await buttons[1].click();
     await page.setViewportSize({ width: 375, height: 800 });

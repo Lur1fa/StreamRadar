@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch, type Ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Eye, Clock, ExternalLink, Users } from '@/icons';
 import EmptyState from '@/components/EmptyState.vue';
@@ -178,10 +178,12 @@ const clipList = usePagedList<ClipItem>(
     (cursor) => fetchPage('clips', new URLSearchParams({ cursor, ...(props.clipFilters ?? {}) })),
 );
 
+// Choices the server hasn't answered yet, sent along with the next one.
 let pending: Record<string, string> = {};
+onBeforeUnmount(router.on('finish', ({ detail: { visit } }) => { if (!visit.interrupted && !visit.async) pending = {}; }));
 function setFilters(query: Record<string, string>) {
     pending = { ...pending, ...query };
-    router.get(channelUrl(props.channel.login), { tab: props.tab, ...(props.tab === 'videos' ? props.videoFilters : {}), ...pending } as RequestPayload, { replace: true, preserveScroll: true, preserveState: true, onFinish: (visit) => { if (!visit.interrupted) pending = {}; } });
+    router.get(channelUrl(props.channel.login), { tab: props.tab, ...(props.tab === 'videos' ? props.videoFilters : {}), ...pending } as RequestPayload, { replace: true, preserveScroll: true, preserveState: true });
 }
 
 function retry() {

@@ -32,6 +32,7 @@ test('the period of clips is chosen from chips', async ({ page }) => {
 });
 
 test('two choices made before the answer both count', async ({ page }) => {
+    test.slow(); // Each load first tries Twitch a few times.
     await page.goto('/channel/twitch?tab=videos');
     let answer = () => {};
     const both = new Promise<void>((resolve) => { answer = resolve; });
@@ -40,6 +41,18 @@ test('two choices made before the answer both count', async ({ page }) => {
     await page.getByRole('group', { name: 'Sort videos' }).getByRole('button', { name: 'Most viewed' }).click();
     answer();
     await expect(page).toHaveURL(/sort=views&tab=videos&type=highlight/, { timeout: 8_000 });
+    await page.unrouteAll();
+
+    // A choice that another page interrupts is gone, not sent with the next one.
+    const sections = page.getByRole('navigation', { name: 'Channel sections' });
+    await page.goto('/channel/twitch?tab=videos');
+    await page.route('**/channel/twitch?*type=highlight*', () => {});
+    await page.getByRole('group', { name: 'Video type' }).getByRole('button', { name: 'Highlights' }).click();
+    await sections.getByRole('link', { name: 'Clips' }).click();
+    await expect(page).toHaveURL(/tab=clips/, { timeout: 8_000 });
+    await sections.getByRole('link', { name: 'Videos' }).click();
+    await page.getByRole('group', { name: 'Sort videos' }).getByRole('button', { name: 'Most viewed' }).click();
+    await expect(page).toHaveURL(/sort=views&tab=videos&type=archive/, { timeout: 8_000 });
 });
 
 test('the filters of a category open beside the list, or from the bottom of a small window', async ({ page }) => {

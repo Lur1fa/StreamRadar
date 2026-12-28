@@ -355,6 +355,8 @@
 }
 
 @utility menu {
+    /* With very large text, as wide as the page's text. */
+    max-width: calc(100vw - 2rem);
     padding: 0.25rem;
     border-radius: 1rem;
     background-color: var(--md-surface-container-high);

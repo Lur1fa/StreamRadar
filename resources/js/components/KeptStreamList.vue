@@ -204,13 +204,14 @@ const sortOptions = [
         <template v-else-if="isGrouped && groupedStreams.length">
             <section v-for="group in groupedStreams" :key="group.name" class="mb-6" :aria-label="group.name">
                 <div class="card mb-3 flex w-full cursor-pointer items-center gap-3 p-3 transition-colors hover:bg-surface-container" @click="toggleGroup(group.name)">
-                    <SmartImage :src="sizedImage(group.boxArtUrl, 40, 54)" kind="category" :alt="group.name" class="h-12 w-9 rounded-lg object-cover" />
-                    <span class="min-w-0" @click.stop><Link :href="categoryUrl(group.name)" class="block truncate type-title transition-colors hover:text-primary">{{ group.name }}</Link></span>
-                    <span v-if="!group.tracked" class="tag shrink-0">Not followed</span>
-                    <span class="flex-1"></span>
-                    <span class="shrink-0 text-sm text-on-surface-variant">
-                        {{ countLabel(group.streams.length, 'stream') }} &middot; {{ countLabel(group.streams.reduce((s, x) => s + x.viewers, 0), 'viewer') }}
-                    </span>
+                    <SmartImage :src="sizedImage(group.boxArtUrl, 40, 54)" kind="category" :alt="group.name" class="h-12 w-9 shrink-0 rounded-lg object-cover" />
+                    <div class="min-w-0 flex-1 items-center gap-3 sm:flex">
+                        <span class="block min-w-0" @click.stop><Link :href="categoryUrl(group.name)" class="block truncate type-title transition-colors hover:text-primary">{{ group.name }}</Link></span>
+                        <span v-if="!group.tracked" class="tag mr-2 shrink-0 sm:mr-0">Not followed</span>
+                        <span class="text-sm text-on-surface-variant sm:ml-auto sm:shrink-0">
+                            {{ countLabel(group.streams.length, 'stream') }} &middot; {{ countLabel(group.streams.reduce((s, x) => s + x.viewers, 0), 'viewer') }}
+                        </span>
+                    </div>
                     <!-- The keyboard's way in; a click anywhere else on the bar works too. -->
                     <button type="button" class="icon-btn -my-1" :aria-label="`${group.name} streams`" :aria-expanded="!collapsed[group.name]" @click.stop="toggleGroup(group.name)">
                         <ChevronDown class="h-5 w-5 transition-transform duration-200" :class="{ 'rotate-180': collapsed[group.name] }" aria-hidden="true" />

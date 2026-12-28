@@ -105,7 +105,7 @@ function retry() {
 
             <div class="min-w-0 flex-1 basis-64">
                 <h1 class="type-section break-words">{{ video.title }}</h1>
-                <Link :href="channelUrl(video.owner.login)" class="block w-fit max-w-full type-title leading-6 break-words hover:underline">{{ video.owner.display_name }}</Link>
+                <Link :href="channelUrl(video.owner.login)" class="block w-fit max-w-full type-title break-words hover:underline">{{ video.owner.display_name }}</Link>
                 <Link v-if="video.category" :href="categoryUrl(video.category.name)" class="mt-2 inline-block text-sm leading-6 font-medium text-primary hover:underline">{{ video.category.name }}</Link>
             </div>
 

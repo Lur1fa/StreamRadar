@@ -109,7 +109,7 @@ code {
     overflow-wrap: anywhere;
 }
 
-/* Type styles. ROND rounds the letters of the large ones. */
+/* Headline medium and display small, title large and title medium of Material's type scale. ROND rounds the letters of the large ones. */
 @utility type-headline {
     font-size: 1.75rem;
     line-height: 2.25rem;
@@ -121,14 +121,14 @@ code {
     }
 }
 @utility type-section {
-    font-size: 1.25rem;
+    font-size: 1.375rem;
     line-height: 1.75rem;
     font-weight: var(--md-weight-headline);
     font-variation-settings: 'ROND' 100;
 }
 @utility type-title {
     font-size: 1rem;
-    line-height: 1.375rem;
+    line-height: 1.5rem;
     font-weight: var(--md-weight-title);
 }
 

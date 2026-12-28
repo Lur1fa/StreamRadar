@@ -78,7 +78,7 @@ onBeforeUnmount(() => {
                 <Link :href="channelUrl(message.login)" class="font-semibold break-words hover:underline">{{ message.name }}</Link>
                 <p v-if="message.name.toLowerCase() !== message.login" class="text-xs text-on-surface-variant">{{ message.login }}</p>
                 <p class="text-xs text-on-surface-variant">
-                    <template v-if="state === 'loading'">Loading…</template>
+                    <span v-if="state === 'loading'" class="flex items-center gap-2"><span class="loading h-4 w-4 text-primary" aria-hidden="true"></span>Loading…</span>
                     <template v-else-if="state === 'missing'">This account no longer exists.</template>
                     <template v-else-if="state === 'failed'">Account details are not available right now.</template>
                     <template v-else-if="created">Account created {{ created }}</template>

@@ -49,12 +49,12 @@ watch(() => props.flash, present, { immediate: true, deep: true });
         leave-from-class="translate-y-0 opacity-100"
         leave-to-class="translate-y-2 opacity-0"
     >
-        <!-- Above the bars and the miniplayer, in low windows beside the miniplayer. At the top where that has no room or a sheet takes the lower part. The miniplayer is 260 px wide, from sm on 360 px. -->
+        <!-- Above the bars, the miniplayer and a floating button, in low windows beside the miniplayer. At the top where that has no room or a sheet takes the lower part. The miniplayer is 260 px wide, from sm on 360 px. -->
         <div
             v-if="visible"
             :role="type === 'success' ? 'status' : 'alert'"
             :class="[
-                'fixed right-6 bottom-[calc(var(--above)+var(--floor))] z-50 max-w-sm [html:has([data-sheet])_&]:top-2 [html:has([data-sheet])_&]:bottom-auto',
+                'fixed right-6 bottom-[calc(var(--above)+var(--floor)+var(--fab,0rem))] z-50 max-sm:[html:has([data-fab])_&]:[--fab:4rem] max-w-sm [html:has([data-sheet])_&]:top-2 [html:has([data-sheet])_&]:bottom-auto',
                 miniHeight > 0 && 'short:max-[35rem]:top-2 short:max-[35rem]:bottom-auto short:min-[35rem]:right-[292px] short:min-[35rem]:bottom-[calc(1rem+var(--floor))] short:min-[35rem]:max-w-[calc(100vw-308px)] short:sm:right-[392px] short:sm:max-w-[min(24rem,calc(100vw-408px))]',
             ]"
             :style="{ '--above': `${miniHeight ? miniHeight + 32 : 24}px`, '--floor': floatBottom }"

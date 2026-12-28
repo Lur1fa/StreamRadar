@@ -106,6 +106,9 @@ test('the menu of the last alert rule is not behind the navigation', async ({ pa
         await expect(page.getByRole('heading', { name })).toBeVisible();
     }
 
+    const [message, add] = [await box(page, page.getByRole('status').filter({ hasText: /\S/ })), await box(page, page.getByRole('button', { name: 'New alert' }))];
+    expect(message.y + message.height).toBeLessThanOrEqual(add.y);
+
     // Without the message about the new rule.
     await page.reload();
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

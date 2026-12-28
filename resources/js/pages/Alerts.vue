@@ -195,7 +195,7 @@ const formProps = computed(() => ({
 
     <PageHeader title="Alerts">
         <!-- On a phone it floats above the navigation and the miniplayer, unless a form is open. -->
-        <button type="button" data-new :class="['btn btn-filled max-sm:fixed max-sm:right-4 max-sm:bottom-(--fab-bottom) max-sm:z-20 max-sm:min-h-14 max-sm:rounded-2xl max-sm:bg-primary-container max-sm:px-5 max-sm:text-base max-sm:text-on-primary-container max-sm:shadow-3', editing && 'max-sm:hidden']"
+        <button type="button" data-new :data-fab="!editing || undefined" :class="['btn btn-filled max-sm:fixed max-sm:right-4 max-sm:bottom-(--fab-bottom) max-sm:z-20 max-sm:min-h-14 max-sm:rounded-2xl max-sm:bg-primary-container max-sm:px-5 max-sm:text-base max-sm:text-on-primary-container max-sm:shadow-3', editing && 'max-sm:hidden']"
             :style="{ '--fab-bottom': `calc(${floatBottom} + ${miniHeight ? miniHeight + 32 : 16}px)` }" @click="tab === 'rules' ? closeForm(unsavedEdit, () => openForm()) : editingPreset !== 'new' && closeForm(unsavedPreset, () => editPreset(null))">
             <Plus class="h-5 w-5" /> {{ tab === 'rules' ? 'New alert' : 'New preset' }}
         </button>

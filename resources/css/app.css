@@ -11,6 +11,9 @@
 /* So low that the player needs all of the height, such as a phone held sideways. In px, because a larger browser font doesn't make the window lower. */
 @custom-variant short (@media (height < 500px));
 
+/* Windows with room for gaps and round corners around the player and the chat. */
+@custom-variant roomy (@media (width >= 64rem) and (height >= 500px));
+
 @source '../js/**/*.vue';
 @source '../js/**/*.ts';
 

@@ -23,6 +23,7 @@ import { openSectionOf } from '@/composables/useSettingsSection';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useChipInput } from '@/composables/useChipInput';
 import { COLOR_SCHEMES, previewColorScheme, savedColorScheme } from '@/composables/useColorScheme';
+import { DESIGNS, previewDesign, savedDesign } from '@/composables/useDesign';
 import { changedSince } from '@/utils/savedForm';
 import { parseJson, requestErrorMessage } from '@/utils';
 import { dateLocale } from '@/utils/dateLocale';
@@ -58,6 +59,7 @@ const stored = () => ({
     global_languages: parseJson<string[]>(value('global_languages'), []),
     global_keywords: parseJson<TitleWord[]>(value('global_keywords'), []),
     color_scheme: savedColorScheme.value,
+    design: savedDesign.value,
     language_display: value('language_display') === 'flag' ? 'flag' : 'code',
     // Chosen flags, default ones left out.
     language_flags: parseJson<Record<string, string>>(value('language_flags'), {}),
@@ -74,9 +76,10 @@ const { form, save } = useSavedForm('/settings', stored, (changes, saved) => Obj
     return [key, JSON_KEYS.includes(key) ? JSON.stringify(entry) : entry];
 })));
 
-// The chosen color shows at once; leaving the page brings the saved one back.
+// The chosen color and design show at once; leaving the page brings the saved ones back.
 watch(() => form.color_scheme, previewColorScheme, { immediate: true });
-onBeforeUnmount(() => previewColorScheme());
+watch(() => form.design, previewDesign, { immediate: true });
+onBeforeUnmount(() => { previewColorScheme(); previewDesign(); });
 
 function chooseFlag(language: string, country: string) {
     const next = { ...form.language_flags };
@@ -112,7 +115,7 @@ function changePrefs<K extends keyof Prefs>(kind: K, patch: Partial<Prefs[K]>) {
 const FIELD_LABELS: Record<string, string> = {
     global_min_viewers: 'Min viewers', global_min_avg_viewers: 'Min average viewers',
     global_languages: 'Languages', global_keywords: 'Keywords',
-    color_scheme: 'Color', language_display: 'Language display', language_flags: 'Flags',
+    color_scheme: 'Color', design: 'Design', language_display: 'Language display', language_flags: 'Flags',
 };
 const { errorList, scrollToFirstError } = useSettingsErrors(() => form.errors, FIELD_LABELS);
 
@@ -301,6 +304,16 @@ const rowClass = 'flex min-h-16 min-w-0 flex-wrap items-center gap-x-6 gap-y-2 p
                             <span class="size-12 rounded-[24px] border-4 border-transparent bg-clip-padding outline-2 outline-transparent forced-color-adjust-none transition-[border-radius] spatial motion-reduce:transition-none peer-checked:rounded-morph peer-checked:outline-primary forced-colors:peer-checked:outline-[HighlightText]"
                                 :style="{ backgroundColor: color.swatch }"></span>
                             {{ color.label }}
+                        </label>
+                    </div>
+                </fieldset>
+                <fieldset :class="rowClass">
+                    <legend class="float-left type-title">Design</legend>
+                    <p class="basis-full text-sm text-on-surface-variant">Expressive has rounder shapes and springy movement. Baseline is plainer and calmer.</p>
+                    <div class="segments flex-wrap">
+                        <label v-for="design in DESIGNS" :key="design.value">
+                            <input v-model="form.design" type="radio" name="design" :value="design.value" data-field="design" class="sr-only" />
+                            {{ design.label }}
                         </label>
                     </div>
                 </fieldset>

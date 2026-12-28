@@ -85,6 +85,7 @@ class UpdateSettingsRequest extends FormRequest
             'global_keywords' => ['nullable', 'json', 'max:60000', new TitleWordList],
             'theme' => ['nullable', 'in:light,dark,system'],
             'color_scheme' => ['nullable', Rule::in(Setting::COLOR_SCHEMES)],
+            'design' => ['nullable', Rule::in(Setting::DESIGNS)],
             'history_retention_days' => ['nullable', 'integer', 'in:0,7,30,90,365'],
             'language_display' => ['nullable', 'in:code,flag'],
             'language_flags' => ['nullable', 'json', 'max:500', function (string $attribute, mixed $value, Closure $fail) {

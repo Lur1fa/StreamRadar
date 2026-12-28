@@ -7,6 +7,7 @@ import FlashMessage from '@/components/FlashMessage.vue';
 import MainNav from '@/components/MainNav.vue';
 import TopBar from '@/components/TopBar.vue';
 import { useColorScheme } from '@/composables/useColorScheme';
+import { useDesign } from '@/composables/useDesign';
 import { useElementHeight } from '@/composables/useElementHeight';
 import { useKeepFocus } from '@/composables/useKeepFocus';
 import { bottomBar, miniHeight, navBarHeight } from '@/composables/usePlayerHost';
@@ -17,6 +18,7 @@ import type { PageProps } from '@/types';
 const main = ref<HTMLElement | null>(null);
 useKeepFocus(main);
 useColorScheme();
+useDesign();
 
 const page = usePage<PageProps>();
 const flash = computed(() => page.props.flash);

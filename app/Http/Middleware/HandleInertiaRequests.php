@@ -58,7 +58,8 @@ class HandleInertiaRequests extends Middleware
             'display' => Inertia::always($user ? fn () => [
                 'language' => UserSetting::get($user, 'language_display', Setting::DEFAULTS['language_display']) === 'flag' ? 'flag' : 'code',
                 'flags' => (object) LanguageFlags::resolve(UserSetting::get($user, 'language_flags')),
-                'color' => self::colorScheme($user),
+                'color' => self::offered($user, 'color_scheme', Setting::COLOR_SCHEMES),
+                'design' => self::offered($user, 'design', Setting::DESIGNS),
             ] : null),
             'flash' => [
                 'success' => $request->session()->get('success'),
@@ -68,12 +69,16 @@ class HandleInertiaRequests extends Middleware
         ];
     }
 
-    /** app.blade.php writes this into the page, so anything else that is stored counts as the default. */
-    private static function colorScheme(User $user): string
+    /**
+     * app.blade.php writes this into the page, so anything else that is stored counts as the default.
+     *
+     * @param  list<string>  $choices
+     */
+    private static function offered(User $user, string $key, array $choices): string
     {
-        $color = UserSetting::get($user, 'color_scheme');
+        $value = UserSetting::get($user, $key);
 
-        return in_array($color, Setting::COLOR_SCHEMES, true) ? $color : Setting::DEFAULTS['color_scheme'];
+        return in_array($value, $choices, true) ? $value : Setting::DEFAULTS[$key];
     }
 
     /**

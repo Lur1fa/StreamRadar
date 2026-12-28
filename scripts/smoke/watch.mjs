@@ -134,6 +134,7 @@ try {
                 return { same: video !== null && video === window.smoke?.video, time: video?.currentTime ?? 0, pauses: window.smoke?.pauses };
             }, place);
 
+            await page.click('button[aria-label="Menu"]');
             await page.click('nav[aria-label="Main"] a[href="/following"]');
             await page.waitForURL((u) => u.pathname === '/following', { timeout: 30000 });
             const from = await look('[data-miniplayer]');

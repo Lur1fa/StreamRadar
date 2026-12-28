@@ -14,6 +14,7 @@ import { bottomBar, miniHeight, navBarHeight } from '@/composables/usePlayerHost
 import { theatreLayout } from '@/composables/useTheatre';
 import { usePageAnnouncement } from '@/composables/usePageAnnouncement';
 import { fadeIn } from '@/utils/motion';
+import { isPlayerPage } from '@/utils/pages';
 import type { PageProps } from '@/types';
 
 const main = ref<HTMLElement | null>(null);
@@ -32,8 +33,7 @@ const narrow = computed(() => {
     return narrowPrefixes.some((p) => path === p || path.startsWith(p + '/'));
 });
 
-// These pages lay out their own edges, for the player and chat.
-const flush = computed(() => ['/channel/', '/videos/', '/clip/'].some((p) => page.url.startsWith(p)));
+const flush = computed(() => isPlayerPage(page.url));
 
 // Pages with the same tabs change below them, which TabRow does.
 const tabs = () => main.value?.querySelector('nav[data-tabs]')?.getAttribute('aria-label') ?? null;
@@ -56,7 +56,7 @@ watch(bottomBar, (height) => document.documentElement.style.setProperty('--botto
         <MainNav v-if="!flush && !theatreLayout" />
 
         <div class="flex min-w-0 flex-1 flex-col">
-            <TopBar v-if="!theatreLayout" :with-links="flush" />
+            <TopBar v-if="!theatreLayout" :with-menu="flush" />
 
             <FlashMessage :flash="flash" />
 

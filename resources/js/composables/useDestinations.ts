@@ -1,6 +1,7 @@
-import { computed, onUnmounted, ref, type Component } from 'vue';
+import { computed, onUnmounted, ref, watch, type Component } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 import { Bell, BellFilled, Compass, CompassFilled, Heart, HeartFilled } from '@/icons';
+import { isPlayerPage } from '@/utils/pages';
 
 const destinations: { name: string; href: string; icon: Component; activeIcon: Component; also?: string[] }[] = [
     { name: 'Following', href: '/following', icon: Heart, activeIcon: HeartFilled },
@@ -8,7 +9,10 @@ const destinations: { name: string; href: string; icon: Component; activeIcon: C
     { name: 'Alerts', href: '/alerts', icon: Bell, activeIcon: BellFilled },
 ];
 
-/** The main navigation: the rail, the bar at the bottom of phones and the top bar of channel pages show the same. The page being opened counts as the current one, so that a tap shows at once. */
+/** The destination that the last page with a rail belongs to. */
+const lastActive = ref<string | null>(null);
+
+/** The main navigation: the rail, the bar at the bottom of phones and the menu of player pages show the same. The page being opened counts as the current one, so that a tap shows at once. */
 export function useDestinations() {
     const page = usePage();
     const opening = ref<URL | null>(null);
@@ -22,11 +26,15 @@ export function useDestinations() {
     ];
     onUnmounted(() => off.forEach((stop) => stop()));
 
-    return computed(() => {
-        const path = opening.value?.pathname ?? page.url.split(/[?#]/)[0];
-        return destinations.map(({ also = [], ...destination }) => ({
-            ...destination,
-            active: [destination.href, ...also].some((base) => path === base || path.startsWith(`${base}/`)),
-        }));
-    });
+    const path = computed(() => opening.value?.pathname ?? page.url.split(/[?#]/)[0]);
+    const all = computed(() => destinations.map(({ also = [], ...destination }) => ({
+        ...destination,
+        active: [destination.href, ...also].some((base) => path.value === base || path.value.startsWith(`${base}/`)),
+        /** On a player page: where the person came from. */
+        from: isPlayerPage(path.value) && destination.href === lastActive.value,
+    })));
+    watch(all, (list) => {
+        if (!isPlayerPage(path.value)) lastActive.value = list.find((d) => d.active)?.href ?? null;
+    }, { immediate: true });
+    return all;
 }

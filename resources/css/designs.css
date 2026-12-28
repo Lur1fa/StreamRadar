@@ -63,6 +63,9 @@
     --md-nav-rail: 6rem;
     --md-nav-indicator: 3.5rem;
     --md-nav-active-weight: 600;
+    --md-drawer-width: 17.5rem;
+    --md-drawer-item: max-content;
+    --md-drawer-gap: 0.25rem;
 
     /* The sign over the video while it loads. */
     --md-loading: 2.375rem;
@@ -117,6 +120,9 @@
     --md-nav-rail: 5rem;
     --md-nav-indicator: 4rem;
     --md-nav-active-weight: 700;
+    --md-drawer-width: 20rem;
+    --md-drawer-item: 100%;
+    --md-drawer-gap: 0px;
 
     --md-loading: 3rem;
 }
@@ -133,6 +139,7 @@
     --md-on-menu-on: var(--md-on-tertiary-container);
     --md-field: var(--md-surface-container);
     --md-nav-active: var(--md-secondary);
+    --md-drawer: var(--md-surface-container);
 }
 [data-design='baseline'],
 [data-design='baseline'] .dark {
@@ -142,6 +149,7 @@
     --md-on-menu-on: var(--md-on-secondary-container);
     --md-field: transparent;
     --md-nav-active: var(--md-on-surface);
+    --md-drawer: var(--md-surface-container-low);
 }
 
 /* As Tailwind classes: rounded-card, font-semibold, and every transition without a curve of its own. */

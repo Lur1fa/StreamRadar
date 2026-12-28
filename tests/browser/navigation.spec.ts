@@ -34,13 +34,31 @@ for (const [width, height] of [[390, 844], [568, 320]]) {
 }
 
 for (const width of [1280, 390]) {
-    test(`a channel page has the navigation in the top bar, ${width} px wide`, async ({ page }) => {
+    test(`a channel page has the navigation in a menu, ${width} px wide`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
-        await page.goto('/channel/test');
+        await page.goto('/browse');
         await expect(main(page)).toHaveCount(1);
-        const bar = page.getByRole('banner');
-        await expect(bar.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Following', 'Browse', 'Alerts']);
-        expect((await box(page, bar)).height).toBe(64);
+        await page.goto('/channel/test');
+        await expect(main(page)).toHaveCount(0);
+        const button = page.getByRole('button', { name: 'Menu', exact: true });
+        const at = await box(page, button);
+        await button.click();
+        const dialog = page.getByRole('dialog', { name: 'Menu' });
+        await expect(dialog.getByRole('link')).toHaveText(['Following', 'Browse', 'Alerts']);
+        const closing = dialog.getByRole('button', { name: 'Close menu' });
+        await expect(closing).toBeFocused();
+        await expect.poll(() => box(page, closing)).toEqual(at);
+
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(button).toBeFocused();
+        await button.click();
+        await page.mouse.click(width - 10, 400);
+        await expect(dialog).toBeHidden();
+        await button.click();
+        await dialog.getByRole('link', { name: 'Alerts' }).click();
+        await expect(page.getByRole('heading', { level: 1, name: 'Alerts' })).toBeVisible();
+        await expect(dialog).toBeHidden();
     });
 }
 

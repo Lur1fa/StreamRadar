@@ -333,10 +333,12 @@ textarea {
 
 /* The sheet comes from the edge it is at: the bottom, or the side of a wide window. */
 .sheet-enter-active,
+.drawer-enter-active,
 .scrim-enter-active {
     @apply motion-enter;
 }
 .sheet-leave-active,
+.drawer-leave-active,
 .scrim-leave-active {
     @apply motion-leave;
     pointer-events: none;
@@ -348,6 +350,11 @@ textarea {
         translate: 2rem 0;
         opacity: 0;
     }
+}
+/* The menu of player pages, from the left. */
+.drawer-enter-from,
+.drawer-leave-to {
+    translate: -100% 0;
 }
 .scrim-enter-from,
 .scrim-leave-to {
@@ -446,11 +453,13 @@ summary {
         transition: none;
     }
     /* What comes and goes only fades. */
-    :is(.motion-enter, .motion-enter-small, .motion-leave, .list-enter-active, .popup-enter-active, .sheet-enter-active, .sheet-leave-active, .dialog-enter-active > [role='dialog']) {
+    :is(.motion-enter, .motion-enter-small, .motion-leave, .list-enter-active, .popup-enter-active, .sheet-enter-active, .sheet-leave-active, .drawer-enter-active, .drawer-leave-active, .dialog-enter-active > [role='dialog']) {
         translate: none !important;
     }
     .sheet-enter-from,
-    .sheet-leave-to {
+    .sheet-leave-to,
+    .drawer-enter-from,
+    .drawer-leave-to {
         opacity: 0;
     }
 }

@@ -52,8 +52,8 @@ const matchLine = computed(() => {
         <template v-if="matches !== undefined">
             <p v-if="!paused" class="text-sm text-on-surface-variant">{{ matchLine }}</p>
         </template>
-        <p v-else-if="category.viewers !== undefined" class="inline-flex items-center gap-1 text-sm text-on-surface-variant">
-            <Eye class="h-4 w-4" />{{ countLabel(category.viewers, 'viewer') }}
+        <p v-else-if="category.viewers !== undefined" class="inline-flex max-w-full items-center gap-1 text-sm text-on-surface-variant">
+            <Eye class="h-4 w-4 shrink-0" />{{ countLabel(category.viewers, 'viewer') }}
         </p>
     </Link>
 </template>

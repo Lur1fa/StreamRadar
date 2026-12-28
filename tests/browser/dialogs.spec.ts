@@ -4,7 +4,7 @@ import { signIn } from './signIn';
 test.beforeEach(({ page }) => signIn(page));
 
 test('a backup is imported after a question that says what is in it', async ({ page }) => {
-    await page.goto('/settings/admin');
+    await page.goto('/settings/admin#section-backup');
     const choose = async (backup: object | string) => page.locator('input[type=file]').setInputFiles({
         name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(typeof backup === 'string' ? backup : JSON.stringify(backup)),
     });
@@ -74,7 +74,7 @@ test('the notification of a rule takes tokens by keyboard', async ({ page }) => 
 });
 
 test('unsaved settings are not left without a question', async ({ page }) => {
-    await page.goto('/settings');
+    await page.goto('/settings#section-filters');
     await page.getByLabel('Min viewers', { exact: true }).fill('42');
     await page.getByRole('link', { name: 'Admin settings' }).click();
     const dialog = page.getByRole('dialog', { name: 'Leave without saving?' });
@@ -163,37 +163,4 @@ test('a filter on All live stays on All live', async ({ page }) => {
     // Each load first tries Twitch a few times.
     await expect(page.getByRole('button', { name: 'Remove German' })).toBeVisible({ timeout: 8_000 });
     await expect(allLive).toHaveAttribute('aria-current', 'true');
-});
-
-test('the section menu of the settings on a phone keeps the current section in view', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/settings');
-    const isCurrent = async (label: string) => {
-        const entry = page.getByRole('button', { name: label, exact: true });
-        await expect(entry).toHaveAttribute('aria-current', 'true');
-        await expect(entry).toBeInViewport({ ratio: 1 });
-    };
-
-    await isCurrent('Your streams');
-    await page.locator('#section-player').evaluate((section) => section.scrollIntoView());
-    await isCurrent('Player');
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await isCurrent('Notifications');
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await isCurrent('Your streams');
-});
-
-test('a section picked in the menu stays the current one where the page ends before it reaches the top', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.goto('/settings/admin');
-    const current = page.getByRole('navigation').locator('button[aria-current=true]');
-    await expect(current).toHaveText('Twitch connection');
-
-    await page.getByRole('button', { name: 'Access', exact: true }).click();
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-    await expect(current).toHaveText('Access');
-
-    await page.mouse.wheel(0, -5000);
-    await expect(current).toHaveText('Twitch connection');
 });

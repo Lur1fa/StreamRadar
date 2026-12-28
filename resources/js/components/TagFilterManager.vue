@@ -102,14 +102,14 @@ const field = 'field w-full';
 <template>
     <div ref="root" data-testid="tag-filters">
         <div class="flex items-center justify-between mb-2">
-            <h3 data-heading tabindex="-1" class="text-sm font-semibold text-gray-900 dark:text-white outline-none">Tag filters</h3>
+            <h3 data-heading tabindex="-1" class="type-title text-primary outline-none">Tag filters</h3>
             <button v-if="freeTags.length && !showNew" type="button" data-new-button class="btn btn-text" @click="showNew = true; focusLater('[data-new-first]')">
                 <Plus class="h-5 w-5" /> New tag filter
             </button>
         </div>
-        <p class="text-xs text-gray-500 dark:text-zinc-400 mb-3">A filter for a tag applies to the categories you follow that carry it, when they use "tag" filters. Changes to tag filters are saved right away, without Save settings.</p>
+        <p class="text-sm text-on-surface-variant mb-3">A filter for a tag applies to the categories you follow that carry it, when they use "tag" filters. Changes to tag filters are saved right away, without Save settings.</p>
 
-        <form v-if="showNew" class="space-y-2 mb-3 pb-3 border-b border-gray-100 dark:border-zinc-800" @submit.prevent="submitNew" @keydown.esc.prevent.stop="closeForm(unsavedNew, cancelNew)">
+        <form v-if="showNew" class="card mb-3 space-y-2 p-4" @submit.prevent="submitNew" @keydown.esc.prevent.stop="closeForm(unsavedNew, cancelNew)">
             <select v-model="newForm.tag" :aria-invalid="!!newForm.errors.tag" aria-describedby="new-tag-filter-tag-error" data-new-first aria-label="Tag" :class="field">
                 <option value="" disabled>Select tag</option>
                 <option v-for="tag in freeTags" :key="tag" :value="tag">{{ tag }}</option>
@@ -123,8 +123,8 @@ const field = 'field w-full';
                 <div v-if="newForm.languages.length" class="flex flex-wrap gap-1 mb-1">
                     <span v-for="l in newForm.languages" :key="l" class="chip chip-on pr-1">{{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" :class="chipButton" @click="removeNewLang(l)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
                 </div>
-                <div class="flex gap-2 [&>:first-child]:min-w-0">
-                    <LanguageSelect v-model="newLangInput" :aria-invalid="!!errorFor(newForm.errors, 'languages')" aria-describedby="new-tag-filter-languages-error" none="Choose a language" :without="newForm.languages" aria-label="Language" class="field flex-1 min-w-0" @keydown.enter.prevent="addNewLang" />
+                <div class="flex flex-wrap gap-2">
+                    <LanguageSelect v-model="newLangInput" :aria-invalid="!!errorFor(newForm.errors, 'languages')" aria-describedby="new-tag-filter-languages-error" none="Choose a language" :without="newForm.languages" aria-label="Language" class="field min-w-0 flex-1 basis-40" @keydown.enter.prevent="addNewLang" />
                     <button type="button" class="btn btn-tonal" @click="addNewLang">Add</button>
                 </div>
                 <FieldError id="new-tag-filter-languages-error" :message="errorFor(newForm.errors, 'languages')" />
@@ -136,18 +136,18 @@ const field = 'field w-full';
             </div>
         </form>
 
-        <ul v-if="tagFilters.length" class="space-y-2">
-            <li v-for="tf in tagFilters" :key="tf.id">
+        <ul v-if="tagFilters.length" class="rows">
+            <li v-for="tf in tagFilters" :key="tf.id" class="px-4 py-2 sm:px-5">
                 <div v-if="editingId !== tf.id" class="flex items-center gap-2">
                     <div class="flex-1 min-w-0">
-                        <span class="px-1.5 py-0.5 text-xs font-medium accent-soft rounded">{{ tf.tag }}</span>
-                        <p class="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">{{ describeFilters(tf, 'No filters') }}</p>
+                        <span class="tag">{{ tf.tag }}</span>
+                        <p class="text-sm text-on-surface-variant mt-0.5">{{ describeFilters(tf, 'No filters') }}</p>
                     </div>
                     <button type="button" :aria-label="`Edit filter for ${tf.tag}`" :data-edit="tf.id" class="icon-btn" @click="closeForm(unsavedEdit, () => startEdit(tf))"><Pencil class="h-5 w-5" /></button>
                     <button type="button" :aria-label="`Delete filter for ${tf.tag}`" class="icon-btn" @click="remove(tf)"><Trash2 class="h-5 w-5" /></button>
                 </div>
-                <form v-else class="space-y-2 p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/50" @submit.prevent="saveEdit(tf)" @keydown.esc.prevent.stop="closeForm(unsavedEdit, () => closeEdit(tf))">
-                    <span class="px-1.5 py-0.5 text-xs font-medium accent-soft rounded">{{ tf.tag }}</span>
+                <form v-else class="space-y-2 py-2" @submit.prevent="saveEdit(tf)" @keydown.esc.prevent.stop="closeForm(unsavedEdit, () => closeEdit(tf))">
+                    <span class="tag">{{ tf.tag }}</span>
                     <input data-edit-first v-model.number="editForm.min_viewers" :aria-invalid="!!editForm.errors.min_viewers" aria-describedby="edit-tag-filter-min-viewers-error" type="number" min="0" placeholder="Min viewers" aria-label="Min viewers" class="field w-full" />
                     <FieldError id="edit-tag-filter-min-viewers-error" :message="editForm.errors.min_viewers" />
                     <input v-model.number="editForm.min_avg_viewers" :aria-invalid="!!editForm.errors.min_avg_viewers" aria-describedby="edit-tag-filter-min-avg-viewers-error" type="number" min="0" placeholder="Min avg viewers (TwitchTracker)" aria-label="Min avg viewers" class="field w-full" />
@@ -156,8 +156,8 @@ const field = 'field w-full';
                         <div v-if="editForm.languages.length" class="flex flex-wrap gap-1 mb-1">
                             <span v-for="l in editForm.languages" :key="l" class="chip chip-on pr-1">{{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" :class="chipButton" @click="removeEditLang(l)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
                         </div>
-                        <div class="flex gap-2 [&>:first-child]:min-w-0">
-                            <LanguageSelect v-model="editLangInput" :aria-invalid="!!errorFor(editForm.errors, 'languages')" aria-describedby="edit-tag-filter-languages-error" none="Choose a language" :without="editForm.languages" aria-label="Language" class="field flex-1 min-w-0" @keydown.enter.prevent="addEditLang" />
+                        <div class="flex flex-wrap gap-2">
+                            <LanguageSelect v-model="editLangInput" :aria-invalid="!!errorFor(editForm.errors, 'languages')" aria-describedby="edit-tag-filter-languages-error" none="Choose a language" :without="editForm.languages" aria-label="Language" class="field min-w-0 flex-1 basis-40" @keydown.enter.prevent="addEditLang" />
                             <button type="button" class="btn btn-tonal" @click="addEditLang">Add</button>
                         </div>
                         <FieldError id="edit-tag-filter-languages-error" :message="errorFor(editForm.errors, 'languages')" />
@@ -170,6 +170,6 @@ const field = 'field w-full';
                 </form>
             </li>
         </ul>
-        <p v-else-if="!showNew" class="text-xs text-gray-500 dark:text-zinc-400">No tag filters yet. Follow a category with tags, then create a filter for one of them here.</p>
+        <p v-else-if="!showNew" class="text-sm text-on-surface-variant">No tag filters yet. Follow a category with tags, then create a filter for one of them here.</p>
     </div>
 </template>

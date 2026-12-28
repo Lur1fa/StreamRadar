@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
-import { AlertCircle, Bell, Plus, Send, Pencil, Trash2, X, WandSparkles, Loader2 } from '@/icons';
+import { AlertCircle, Plus, Send, Pencil, Trash2, X, WandSparkles, Loader2 } from '@/icons';
 import FormDialog from '@/components/FormDialog.vue';
+import SettingsSection from '@/components/settings/SettingsSection.vue';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import FieldError from '@/components/FieldError.vue';
 import { useAuth } from '@/composables/useAuth';
@@ -205,45 +206,38 @@ function savedSecrets(d: NotificationDestination): string {
     return names.join(', ');
 }
 
-const label = 'block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-1';
+const label = 'mb-1.5 block text-sm font-medium text-on-surface-variant';
 const input = 'field w-full';
-const hint = 'text-[11px] text-gray-500 dark:text-zinc-400 mt-1';
+const hint = 'mt-1 text-xs text-on-surface-variant';
+const undoHint = 'mt-1 text-xs text-tertiary';
 const smallButton = 'btn btn-tonal';
 </script>
 
 <template>
-    <div>
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-1">
-            <div class="flex items-center gap-2">
-                <Bell class="w-5 h-5 text-purple-500" />
-                <h2 class="text-lg font-bold text-gray-900 dark:text-white">Notifications</h2>
-            </div>
-            <button type="button" @click="openCreate"
-                class="btn btn-filled">
-                <Plus class="h-5 w-5" /> Add destination
-            </button>
-        </div>
-        <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Where your alerts go. Each alert rule picks the types it sends to; every enabled destination of that type receives it. Changes to destinations are saved right away, without Save settings.</p>
+    <SettingsSection id="notifications" label="Notifications" description="Where your alerts go. Each alert rule picks the types it sends to; every enabled destination of that type receives it. Changes to destinations are saved right away, without Save settings.">
+        <template #actions>
+            <button type="button" class="btn btn-filled" @click="openCreate"><Plus class="h-5 w-5" /> Add destination</button>
+        </template>
 
-        <div v-if="destinations.length === 0" class="py-8 text-center rounded-lg border border-dashed border-gray-200 dark:border-zinc-800">
-            <p class="text-sm text-gray-500 dark:text-zinc-400">No destinations yet.</p>
-            <p class="text-xs text-gray-500 dark:text-zinc-400 mt-1">Add ntfy, a webhook, e-mail, Telegram or Discord.</p>
+        <div v-if="destinations.length === 0" class="card px-4 py-8 text-center">
+            <p class="type-title">No destinations yet.</p>
+            <p class="mt-1 text-sm text-on-surface-variant">Add ntfy, a webhook, e-mail, Telegram or Discord.</p>
         </div>
 
-        <ul v-else class="space-y-3">
-            <li v-for="d in destinations" :key="d.id" class="rounded-lg border border-gray-200 dark:border-zinc-800 p-4">
-                <div class="flex items-start justify-between gap-3">
-                    <div class="min-w-0">
+        <ul v-else class="rows">
+            <li v-for="d in destinations" :key="d.id" class="px-4 py-3 sm:px-5">
+                <div class="flex flex-wrap items-start justify-between gap-x-3">
+                    <div class="min-w-0 flex-1 basis-40">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="font-semibold text-gray-900 dark:text-white break-all">{{ d.name }}</span>
-                            <span v-if="d.enabled" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400">Enabled</span>
-                            <span v-else class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400">Disabled</span>
-                            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-zinc-300">{{ typeLabel(d.type) }}</span>
-                            <span v-if="d.missing.length" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400">Incomplete</span>
+                            <span class="type-title break-all">{{ d.name }}</span>
+                            <span v-if="d.enabled" class="tag text-ok">Enabled</span>
+                            <span v-else class="tag">Disabled</span>
+                            <span class="tag">{{ typeLabel(d.type) }}</span>
+                            <span v-if="d.missing.length" class="tag text-tertiary">Incomplete</span>
                         </div>
-                        <p v-if="d.updated_at" class="text-xs text-gray-500 dark:text-zinc-400 mt-1.5">Updated {{ formatDate(d.updated_at) }}</p>
-                        <p v-if="savedSecrets(d)" class="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">Saved secrets: {{ savedSecrets(d) }}</p>
-                        <p v-if="d.missing.length" class="text-xs text-amber-700 dark:text-amber-400 mt-0.5">Missing: {{ d.missing.map(k => LABELS[k] ?? k).join(', ') }}</p>
+                        <p v-if="d.updated_at" class="text-xs text-on-surface-variant mt-1.5">Updated {{ formatDate(d.updated_at) }}</p>
+                        <p v-if="savedSecrets(d)" class="text-xs text-on-surface-variant mt-0.5">Saved secrets: {{ savedSecrets(d) }}</p>
+                        <p v-if="d.missing.length" class="text-xs text-tertiary mt-0.5">Missing: {{ d.missing.map(k => LABELS[k] ?? k).join(', ') }}</p>
                         <p v-if="d.failure && !results[d.id]?.success" class="mt-0.5 flex items-start gap-1 text-xs text-error">
                             <AlertCircle class="h-4 w-4 shrink-0" aria-hidden="true" /><span class="min-w-0 break-words">Last alert not delivered ({{ relativeTime(d.failure.at, now) }}): {{ d.failure.message }}</span>
                         </p>
@@ -296,10 +290,10 @@ const smallButton = 'btn btn-tonal';
 
                     <label class="inline-flex items-center gap-3 cursor-pointer select-none">
                         <ToggleSwitch v-model="form.enabled" />
-                        <span class="text-sm font-medium text-gray-700 dark:text-zinc-300">Enabled</span>
+                        <span class="text-sm font-medium text-on-surface">Enabled</span>
                     </label>
 
-                    <div class="rounded-xl border border-gray-200 dark:border-zinc-800 p-4 space-y-4">
+                    <div class="space-y-4 rounded-2xl border border-outline-variant p-4">
                         <!-- ntfy -->
                         <template v-if="form.type === 'ntfy'">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -317,8 +311,8 @@ const smallButton = 'btn btn-tonal';
                                     <label for="destination-access-token" :class="label">Access token</label>
                                     <input id="destination-access-token" aria-describedby="destination-access-token-error" v-model="form.secrets.access_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('access_token', 'tk_…')" :aria-invalid="!!err('secrets.access_token')" :class="input" />
                                     <FieldError id="destination-access-token-error" :message="err('secrets.access_token')" />
-                                    <p v-if="stored('access_token')" :class="hint"><button type="button" @click="removeSecret('access_token')" class="text-red-600 dark:text-red-400 hover:underline">Remove token</button></p>
-                                    <p v-else-if="removable('access_token')" class="text-[11px] text-amber-700 dark:text-amber-400 mt-1">Removed on save · <button type="button" @click="undoRemove('access_token')" class="hover:underline">undo</button></p>
+                                    <p v-if="stored('access_token')" :class="hint"><button type="button" @click="removeSecret('access_token')" class="text-error underline">Remove token</button></p>
+                                    <p v-else-if="removable('access_token')" :class="undoHint">Removed on save · <button type="button" @click="undoRemove('access_token')" class="underline">undo</button></p>
                                 </div>
                                 <div>
                                     <label for="destination-username" :class="label">Username</label>
@@ -329,8 +323,8 @@ const smallButton = 'btn btn-tonal';
                                     <label for="destination-password" :class="label">Password</label>
                                     <input id="destination-password" aria-describedby="destination-password-error" v-model="form.secrets.password" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('password')" :aria-invalid="!!err('secrets.password')" :class="input" />
                                     <FieldError id="destination-password-error" :message="err('secrets.password')" />
-                                    <p v-if="stored('password')" :class="hint"><button type="button" @click="removeNtfyLogin" class="text-red-600 dark:text-red-400 hover:underline">Remove username and password</button></p>
-                                    <p v-else-if="removable('password')" class="text-[11px] text-amber-700 dark:text-amber-400 mt-1">Removed on save · <button type="button" @click="undoRemoveNtfyLogin" class="hover:underline">undo</button></p>
+                                    <p v-if="stored('password')" :class="hint"><button type="button" @click="removeNtfyLogin" class="text-error underline">Remove username and password</button></p>
+                                    <p v-else-if="removable('password')" :class="undoHint">Removed on save · <button type="button" @click="undoRemoveNtfyLogin" class="underline">undo</button></p>
                                 </div>
                                 <div>
                                     <label for="destination-title-prefix" :class="label">Title prefix</label>
@@ -338,7 +332,7 @@ const smallButton = 'btn btn-tonal';
                                     <FieldError id="destination-title-prefix-error" :message="err('config.title_prefix')" />
                                 </div>
                             </div>
-                            <p class="text-xs text-gray-500 dark:text-zinc-400">For a protected topic, use an access token (sent as an <code>Authorization: Bearer</code> header) or a username and password. The token wins if both are set.</p>
+                            <p class="text-xs text-on-surface-variant">For a protected topic, use an access token (sent as an <code>Authorization: Bearer</code> header) or a username and password. The token wins if both are set.</p>
                         </template>
 
                         <!-- Webhook -->
@@ -362,12 +356,12 @@ const smallButton = 'btn btn-tonal';
 
                             <div v-for="list in (['query', 'headers'] as const)" :key="list">
                                 <div class="flex items-center justify-between mb-1.5">
-                                    <span class="text-xs font-medium text-gray-600 dark:text-zinc-400">{{ list === 'query' ? 'Query parameters' : 'Headers' }}</span>
+                                    <span class="text-xs font-medium text-on-surface-variant">{{ list === 'query' ? 'Query parameters' : 'Headers' }}</span>
                                     <button type="button" @click="form.rows[list].push({ name: '', value: '', original: null })" :disabled="form.rows[list].length >= 20" :class="smallButton">
                                         {{ list === 'query' ? 'Add query' : 'Add header' }}
                                     </button>
                                 </div>
-                                <p v-if="form.rows[list].length === 0" class="text-xs text-gray-500 dark:text-zinc-400">{{ list === 'query' ? 'No query parameters.' : 'No headers.' }}</p>
+                                <p v-if="form.rows[list].length === 0" class="text-xs text-on-surface-variant">{{ list === 'query' ? 'No query parameters.' : 'No headers.' }}</p>
                                 <div v-for="(row, i) in form.rows[list]" :key="i" class="mb-2">
                                     <div class="flex gap-2">
                                         <input v-model="row.name" type="text" autocomplete="off" :placeholder="list === 'query' ? 'Name' : 'Header'" :aria-label="list === 'query' ? 'Parameter name' : 'Header name'"
@@ -411,7 +405,7 @@ const smallButton = 'btn btn-tonal';
                                 <input id="destination-auth-token" aria-describedby="destination-auth-token-error" v-model="form.secrets.auth_token" type="password" autocomplete="new-password" :placeholder="secretPlaceholder('auth_token')" :aria-invalid="!!err('secrets.auth_token')" :class="input" />
                                 <FieldError id="destination-auth-token-error" :message="err('secrets.auth_token')" />
                             </div>
-                            <p class="text-xs text-gray-500 dark:text-zinc-400">Each batch of alerts is sent as JSON: <code>{"event": "stream.alerts.batch", "count": …, "alerts": [...]}</code>.</p>
+                            <p class="text-xs text-on-surface-variant">Each batch of alerts is sent as JSON: <code>{"event": "stream.alerts.batch", "count": …, "alerts": [...]}</code>.</p>
                         </template>
 
                         <!-- Email -->
@@ -429,10 +423,10 @@ const smallButton = 'btn btn-tonal';
                                     <FieldError id="destination-subject-prefix-error" :message="err('config.subject_prefix')" />
                                 </div>
                             </div>
-                            <p v-if="!emailAvailable" class="text-xs text-amber-700 dark:text-amber-400">
+                            <p v-if="!emailAvailable" class="text-xs text-tertiary">
                                 {{ isAdmin ? 'No mail server is set up yet. Set it up under Admin settings → Mail server.' : 'E-mail delivery is not set up on this server yet. Ask an administrator.' }}
                             </p>
-                            <p v-else class="text-xs text-gray-500 dark:text-zinc-400">Sent through the mail server {{ isAdmin ? 'under Admin settings → Mail server' : 'an administrator set up' }}.</p>
+                            <p v-else class="text-xs text-on-surface-variant">Sent through the mail server {{ isAdmin ? 'under Admin settings → Mail server' : 'an administrator set up' }}.</p>
                         </template>
 
                         <!-- Telegram -->
@@ -449,7 +443,7 @@ const smallButton = 'btn btn-tonal';
                                     <FieldError id="destination-chat-id-error" :message="err('config.chat_id')" />
                                 </div>
                             </div>
-                            <p class="text-xs text-gray-500 dark:text-zinc-400">Create a bot via <strong>@BotFather</strong>, send /start to it, then enter your numeric chat ID.</p>
+                            <p class="text-xs text-on-surface-variant">Create a bot via <strong>@BotFather</strong>, send /start to it, then enter your numeric chat ID.</p>
                         </template>
 
                         <!-- Discord -->
@@ -459,7 +453,7 @@ const smallButton = 'btn btn-tonal';
                                 <input id="destination-discord-url" aria-describedby="destination-discord-url-error" v-model="form.secrets.webhook_url" type="url" autocomplete="off" :placeholder="secretPlaceholder('webhook_url', 'https://discord.com/api/webhooks/…')" :aria-invalid="!!err('secrets.webhook_url')" :class="input" />
                                 <FieldError id="destination-discord-url-error" :message="err('secrets.webhook_url')" />
                             </div>
-                            <p class="text-xs text-gray-500 dark:text-zinc-400">In Discord: Server Settings &rarr; Integrations &rarr; Webhooks &rarr; New Webhook, then copy its URL.</p>
+                            <p class="text-xs text-on-surface-variant">In Discord: Server Settings &rarr; Integrations &rarr; Webhooks &rarr; New Webhook, then copy its URL.</p>
                         </template>
                     </div>
 
@@ -478,5 +472,5 @@ const smallButton = 'btn btn-tonal';
             </form>
         </FormDialog>
 
-    </div>
+    </SettingsSection>
 </template>

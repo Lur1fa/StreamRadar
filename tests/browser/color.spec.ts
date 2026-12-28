@@ -3,11 +3,13 @@ import { signIn } from './signIn';
 
 const html = (page: Page) => page.locator('html');
 const radio = (page: Page, name: string) => page.getByRole('group', { name: 'Color' }).getByRole('radio', { name });
+const openDisplay = (page: Page) => page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Display' }).click();
 const openMenu = (page: Page) => page.getByRole('button', { name: 'Account menu' }).click();
 
 async function openSettings(page: Page) {
     await openMenu(page);
     await page.getByRole('menuitem', { name: 'Settings' }).click();
+    await openDisplay(page);
     await expect(page.getByRole('group', { name: 'Color' })).toBeVisible();
 }
 
@@ -35,7 +37,9 @@ test.beforeEach(({ page }) => signIn(page));
 
 // The account is shared by every test.
 test.afterEach(async ({ page }) => {
+    // Without the section the page loads again.
     await page.goto('/settings');
+    await openDisplay(page);
     if (!(await radio(page, 'Violet').isChecked())) {
         await radio(page, 'Violet').check({ force: true });
         await save(page);
@@ -106,7 +110,7 @@ test('a saved color stays after leaving, a reload and signing in again, and sign
 });
 
 test('signing in on the way to Settings shows the saved color as chosen', async ({ page }) => {
-    await page.goto('/settings');
+    await page.goto('/settings#section-display');
     await page.getByText('Teal', { exact: true }).click();
     await save(page);
     await openMenu(page);
@@ -114,10 +118,11 @@ test('signing in on the way to Settings shows the saved color as chosen', async 
     await expect(page.getByLabel('E-mail')).toBeVisible();
 
     // The sign-in that was asked for on the way here returns to Settings.
-    await page.goto('/settings');
+    await page.goto('/settings#section-display');
     await page.getByLabel('E-mail').fill('alex@example.com');
     await page.getByLabel('Password').fill('correct-horse-battery');
     await page.getByRole('button', { name: 'Sign in' }).click();
+    await openDisplay(page);
 
     await expect(radio(page, 'Teal')).toBeChecked();
     await expect(html(page)).toHaveAttribute('data-color', 'teal');
@@ -128,7 +133,7 @@ test('Settings shows a color saved on another device as chosen', async ({ page, 
 
     const other = await browser.newPage();
     await signIn(other);
-    await other.goto('/settings');
+    await other.goto('/settings#section-display');
     await other.getByText('Coral', { exact: true }).click();
     await save(other);
     await other.close();
@@ -158,7 +163,7 @@ test('a partial reload after Back keeps the saved color', async ({ page }) => {
 });
 
 test('a color chosen while another is being saved stays shown', async ({ page }) => {
-    await page.goto('/settings');
+    await page.goto('/settings#section-display');
     let answer = () => {};
     const held = new Promise<void>((resolve) => { answer = resolve; });
     await page.route('**/settings', async (route) => {
@@ -173,10 +178,12 @@ test('a color chosen while another is being saved stays shown', async ({ page })
 
     await expect(radio(page, 'Coral')).toBeChecked();
     await expect(html(page)).toHaveAttribute('data-color', 'coral');
+    await page.getByText('Violet', { exact: true }).click();
+    await expect(radio(page, 'Violet')).toBeChecked();
 });
 
 test('the arrow keys choose a color', async ({ page }) => {
-    await page.goto('/settings');
+    await page.goto('/settings#section-display');
     await radio(page, 'Violet').focus();
     await page.keyboard.press('ArrowRight');
     await expect(radio(page, 'Blue')).toBeChecked();
@@ -186,7 +193,7 @@ test('the arrow keys choose a color', async ({ page }) => {
 
 test('in high contrast the swatches keep their colors and the chosen one is marked', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
-    await page.goto('/settings');
+    await page.goto('/settings#section-display');
     const look = (name: string) => radio(page, name).evaluate((input) => {
         const style = getComputedStyle(input.nextElementSibling!);
         return {

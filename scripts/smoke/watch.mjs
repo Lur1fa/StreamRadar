@@ -110,7 +110,7 @@ try {
     if (mini) {
         // Sets the option in Settings and gives what it was.
         const setMini = async (on) => {
-            await page.goto(new URL('/settings', origin).href);
+            await page.goto(new URL('/settings#section-player', origin).href);
             const toggle = page.locator('#player-miniplayer');
             const was = (await toggle.getAttribute('aria-checked')) === 'true';
             if (was !== on) {

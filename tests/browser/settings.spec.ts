@@ -1,0 +1,131 @@
+import { expect, test, type Page } from '@playwright/test';
+import { signIn } from './signIn';
+
+const menu = (page: Page) => page.getByRole('navigation', { name: 'Sections' });
+const pick = (page: Page, name: string) => menu(page).getByRole('button', { name }).click();
+const shown = (page: Page, name: string) => expect(page.locator('main section[id^=section-]:visible')).toHaveAccessibleName(name);
+
+test.beforeEach(({ page }) => signIn(page));
+
+test('one section of the settings shows, the one in the address if there is one', async ({ page }) => {
+    await page.goto('/settings');
+    await shown(page, 'Your streams');
+    // Another section in the address of the open page, and in that of a new one.
+    await page.waitForLoadState('networkidle');
+    await page.goto('/settings#section-filters');
+    await shown(page, 'Filters');
+    await page.reload();
+    await shown(page, 'Filters');
+    await page.goto('/history');
+    await page.goto('/settings#section-unknown');
+    await shown(page, 'Your streams');
+});
+
+test('a link on another page leads to its section', async ({ page }) => {
+    await page.goto('/alerts');
+    await page.getByRole('button', { name: /new alert/i }).first().click();
+    await page.getByRole('link', { name: 'Add a destination' }).click();
+    await shown(page, 'Notifications');
+    await expect(page).toHaveURL(/\/settings#section-notifications$/);
+});
+
+test('the section picked in the menu survives a reload and saving, and Back leaves Settings', async ({ page }) => {
+    await page.goto('/history');
+    await page.goto('/settings');
+    await pick(page, 'Player');
+    await shown(page, 'Player');
+    await expect(page).toHaveURL(/\/settings#section-player$/);
+    await page.reload();
+    await shown(page, 'Player');
+
+    const control = page.locator('#section-player').getByRole('switch').first();
+    for (let i = 0; i < 2; i++) {
+        await control.click();
+        await page.getByRole('button', { name: 'Save settings' }).click();
+        await expect(page.getByRole('button', { name: /^Sav/ })).toBeHidden();
+        await shown(page, 'Player');
+        await expect(page).toHaveURL(/\/settings#section-player$/);
+    }
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/history$/);
+});
+
+test('Back returns to the section that was left', async ({ page }) => {
+    await page.goto('/settings');
+    await pick(page, 'Chat');
+    await page.getByRole('link', { name: 'Browse' }).first().click();
+    await expect(page).toHaveURL(/\/browse$/);
+    await page.goBack();
+    await shown(page, 'Chat');
+});
+
+test('the section menu on a phone keeps the current section in view', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/settings');
+    for (const name of ['Notifications', 'Your streams']) {
+        await pick(page, name);
+        const entry = menu(page).getByRole('button', { name });
+        await expect(entry).toHaveAttribute('aria-current', 'true');
+        await expect(entry).toBeInViewport({ ratio: 1 });
+    }
+});
+
+test('a refused option in another section is shown, and what was typed stays', async ({ page }) => {
+    await page.route('**/settings', async (route) => {
+        if (route.request().method() !== 'PUT') return route.fallback();
+        const { component, url, version, props } = await page.evaluate(() => history.state.page);
+        await route.fulfill({
+            headers: { 'X-Inertia': 'true', 'Content-Type': 'application/json' },
+            json: { component, url, version, props: { ...props, errors: { 'chat.font_size': 'Too large.' } } },
+        });
+    });
+    await page.goto('/settings#section-filters');
+    await page.getByLabel('Min viewers', { exact: true }).fill('5');
+    await pick(page, 'Player');
+    await page.getByRole('button', { name: 'Save settings' }).click();
+
+    await shown(page, 'Chat');
+    await expect(page.locator('#chat-font-size')).toBeFocused();
+    await pick(page, 'Filters');
+    await expect(page.getByLabel('Min viewers', { exact: true })).toHaveValue('5');
+});
+
+test('saving sends only what was changed', async ({ page }) => {
+    const sent: unknown[] = [];
+    await page.route('**/settings', async (route) => {
+        if (route.request().method() === 'PUT') sent.push(route.request().postDataJSON());
+        await route.continue();
+    });
+    await page.goto('/settings#section-player');
+    const control = page.locator('#player-miniplayer');
+    const before = (await control.getAttribute('aria-checked')) === 'true';
+    for (let i = 0; i < 2; i++) {
+        await control.click();
+        await page.getByRole('button', { name: 'Save settings' }).click();
+        await expect(page.getByRole('button', { name: /^Sav/ })).toBeHidden();
+    }
+    expect(sent).toEqual([{ player: { miniplayer: !before } }, { player: { miniplayer: before } }]);
+});
+
+test('a chat rule that is typed but not added is not left without a question', async ({ page }) => {
+    await page.goto('/settings#section-chat');
+    await page.getByRole('textbox', { name: /^New .* entry$/ }).first().fill('half');
+    await page.getByRole('link', { name: 'Browse' }).first().click();
+    await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Stay' }).click();
+    await expect(page).toHaveURL(/\/settings/);
+});
+
+for (const width of [1280, 390]) {
+    test(`with text at 200% no section is wider than a window of ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        for (const path of ['/settings', '/settings/admin']) {
+            await page.goto(path);
+            await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+            for (const entry of await menu(page).getByRole('button').all()) {
+                await entry.click();
+                expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), await entry.innerText()).toBeLessThanOrEqual(0);
+            }
+        }
+    });
+}

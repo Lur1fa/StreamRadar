@@ -15,7 +15,7 @@ for (const [width, height] of [[1280, 800], [836, 376]]) {
             await expect(main(page).getByRole('link', { name, exact: true })).toBeInViewport({ ratio: 1 });
         }
 
-        await page.goto('/settings');
+        await page.goto('/settings#section-filters');
         await page.getByLabel('Min viewers', { exact: true }).fill('7');
         const save = page.getByRole('button', { name: 'Save settings' });
         await expect(save).toBeVisible();
@@ -59,7 +59,7 @@ test('next to the navigation a wide window has as many columns as before', async
 
 test('on a phone the navigation, the save bar and a message do not cover each other', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/settings');
+    await page.goto('/settings#section-filters');
     const viewers = page.getByLabel('Min viewers', { exact: true });
     const before = await viewers.inputValue();
     const save = page.getByRole('button', { name: /^Sav/ });
@@ -77,7 +77,7 @@ test('on a phone the navigation, the save bar and a message do not cover each ot
         return Math.abs(bar.y + bar.height - nav.y) < 1 && note.y + note.height <= bar.y;
     }).toBe(true);
 
-    const last = page.getByRole('button', { name: 'Add destination' });
+    const last = page.locator('#section-filters');
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const [found, bar] = [await box(page, last), await box(page, page.locator('.fixed', { has: save }))];
     expect(found.y + found.height).toBeLessThanOrEqual(bar.y);

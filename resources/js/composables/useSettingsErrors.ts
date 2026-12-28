@@ -1,4 +1,5 @@
 import { computed } from 'vue';
+import { openSectionOf } from '@/composables/useSettingsSection';
 import { scrollBehavior } from '@/utils/motion';
 
 /** `chat.font_size` as "Chat: font size". */
@@ -15,15 +16,17 @@ export function useSettingsErrors(errors: () => object, labels: Record<string, s
     const errorList = computed(() => Object.entries(errors() as Record<string, string>)
         .map(([key, message]) => ({ key, label: labels[key] ?? prefLabel(key), message })));
 
-    function scrollToFirstError() {
+    async function scrollToFirstError() {
         const first = errorList.value[0];
         if (!first) return;
         const [kind, key] = first.key.split('.');
         const el = document.querySelector<HTMLElement>(`[data-field="${first.key}"]`)
             ?? document.getElementById(`${kind}-${key?.replaceAll('_', '-')}`)
             ?? document.getElementById(`section-${kind}`);
-        el?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
-        el?.focus({ preventScroll: true });
+        if (!el) return;
+        await openSectionOf(el);
+        el.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+        el.focus({ preventScroll: true });
     }
 
     return { errorList, scrollToFirstError };

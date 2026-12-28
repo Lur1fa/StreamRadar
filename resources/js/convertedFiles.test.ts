@@ -4,6 +4,7 @@ import { test } from 'node:test';
 
 /** Files that use the color roles of schemes.css only, so they don't need old-colors.css. */
 const CONVERTED = [
+    'components/AccountMenu.vue',
     'components/ConfirmModal.vue',
     'components/DialogFrame.vue',
     'components/EmptyState.vue',
@@ -14,12 +15,17 @@ const CONVERTED = [
     'components/KeywordField.vue',
     'components/LanguageBadge.vue',
     'components/LoadMore.vue',
+    'components/LogoLink.vue',
+    'components/MainNav.vue',
+    'components/PageHeader.vue',
     'components/SaveBar.vue',
     'components/TabRow.vue',
+    'components/TopBar.vue',
     'components/UnavailableNotice.vue',
     'components/alerts/styles.ts',
     'components/settings/ColorField.vue',
     'components/settings/ToggleSwitch.vue',
+    'layouts/AppLayout.vue',
 ];
 const OLD = /-(?:gray|zinc|purple|indigo|red|green|emerald|amber|stone)-\d{2,3}\b|\bbg-white\b/g;
 

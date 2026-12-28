@@ -1,0 +1,90 @@
+import { expect, test, type Page } from '@playwright/test';
+import { signIn } from './signIn';
+
+const main = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+const box = async (page: Page, target = main(page)) => (await target.boundingBox())!;
+
+test.beforeEach(({ page }) => signIn(page));
+
+for (const [width, height] of [[1280, 800], [836, 376]]) {
+    test(`a window of ${width} × ${height} has the navigation at the side`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        expect(await box(page)).toEqual({ x: 0, y: 0, width: 88, height });
+        expect((await box(page, page.getByRole('main'))).x).toBe(88);
+        for (const name of ['Following', 'Browse', 'Alerts']) {
+            await expect(main(page).getByRole('link', { name, exact: true })).toBeInViewport({ ratio: 1 });
+        }
+    });
+}
+
+for (const [width, height] of [[390, 844], [568, 320]]) {
+    test(`a window of ${width} × ${height} has the navigation at the bottom`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await page.goto('/browse');
+        expect(await box(page)).toEqual({ x: 0, y: height - 64, width, height: 64 });
+        await expect(main(page).getByRole('link', { name: 'Browse' })).toHaveAttribute('aria-current', 'page');
+        await expect(main(page).locator('[aria-current]')).toHaveCount(1);
+    });
+}
+
+for (const width of [1280, 390]) {
+    test(`a channel page has the navigation in the top bar, ${width} px wide`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/channel/test');
+        await expect(main(page)).toHaveCount(1);
+        const bar = page.getByRole('banner');
+        await expect(bar.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Following', 'Browse', 'Alerts']);
+        expect((await box(page, bar)).height).toBe(56);
+    });
+}
+
+test('next to the navigation a wide window has as many columns as before', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const columns = (grid: string) => page.getByRole('main').evaluate((el, name) => {
+        const probe = document.createElement('div');
+        probe.className = `grid gap-4 ${name}`;
+        el.firstElementChild!.append(probe);
+        return getComputedStyle(probe).gridTemplateColumns.split(' ').length;
+    }, grid);
+    expect(await columns('grid-cards')).toBe(4);
+    expect(await columns('sm:grid-tiles')).toBe(6);
+});
+
+test('on a phone the navigation, the save bar and a message do not cover each other', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/settings');
+    const viewers = page.getByLabel('Min viewers', { exact: true });
+    const before = await viewers.inputValue();
+    const save = page.getByRole('button', { name: /^Sav/ });
+
+    await viewers.fill('7');
+    await save.click();
+    const message = page.getByRole('status').filter({ hasText: 'Settings saved.' });
+    await expect(message).toBeVisible();
+    await viewers.fill(before);
+    await expect(save).toBeVisible();
+
+    // The bar slides in and the message moves up with it.
+    await expect.poll(async () => {
+        const [nav, bar, note] = [await box(page), await box(page, page.locator('.fixed', { has: save })), await box(page, message)];
+        return Math.abs(bar.y + bar.height - nav.y) < 1 && note.y + note.height <= bar.y;
+    }).toBe(true);
+
+    const last = page.getByRole('button', { name: 'Add destination' });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const [found, bar] = [await box(page, last), await box(page, page.locator('.fixed', { has: save }))];
+    expect(found.y + found.height).toBeLessThanOrEqual(bar.y);
+
+    await save.click();
+    await expect(save).toBeHidden();
+});
+
+for (const font of [24, 32]) {
+    test(`the navigation and the account menu fit on a phone with ${font} px text`, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 800 });
+        await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}px`; }, font);
+        for (const target of [...await main(page).getByRole('link').all(), page.getByRole('button', { name: 'Account menu' })]) {
+            await expect(target).toBeInViewport({ ratio: 1 });
+        }
+    });
+}

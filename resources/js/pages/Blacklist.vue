@@ -2,6 +2,7 @@
 import { computed, ref, watch, onMounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ShieldBan, Type, Tag, Trash2, Plus } from '@/icons';
+import PageHeader from '@/components/PageHeader.vue';
 import WordSwitches from '@/components/alerts/WordSwitches.vue';
 import TabRow from '@/components/TabRow.vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -87,7 +88,7 @@ function removeRule(rule: BlacklistRule) {
 <template>
     <Head title="Blocked" />
 
-    <h1 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">Blocked</h1>
+    <PageHeader title="Blocked" class="mb-3" />
 
     <TabRow label="Blocked" :tabs="tabs" same-page class="mb-6" />
 

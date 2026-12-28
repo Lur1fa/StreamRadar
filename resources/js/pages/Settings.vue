@@ -289,7 +289,7 @@ onMounted(loadSyncStatus);
                 <Palette class="w-5 h-5 text-purple-500" />
                 <h2 class="text-lg font-bold text-gray-900 dark:text-white">Display</h2>
             </div>
-            <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">How StreamRadar looks for you.</p>
+            <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">How StreamRadar looks for you. Light or dark is in the account menu, for each device.</p>
             <fieldset class="mb-5">
                 <legend class="block text-xs font-medium text-gray-600 dark:text-zinc-400 mb-2">Color</legend>
                 <div class="flex flex-wrap gap-1">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import StreamCard from '@/components/StreamCard.vue';
@@ -60,7 +61,7 @@ const density = useDensity();
     <Head title="Browse" />
 
     <div class="space-y-4">
-        <h1 class="text-lg font-semibold text-gray-900 dark:text-white">Browse</h1>
+        <PageHeader title="Browse" />
 
         <TabRow label="Browse" :tabs="tabs" />
 

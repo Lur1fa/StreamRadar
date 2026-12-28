@@ -135,13 +135,13 @@
  * min(…, 100%) keeps a single column from overflowing a container narrower than the minimum.
  */
 @utility grid-cards {
-    grid-template-columns: repeat(auto-fill, minmax(min(17.5rem, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(16.5rem, 100%), 1fr));
 }
 @utility grid-tiles {
-    grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 100%), 1fr));
 }
 
-/* What gets focus must not end up behind the top bar, or behind the save bar in Settings (--bottom-bar). */
+/* What gets focus must not end up behind the top bar, or behind the bars at the bottom (--bottom-bar). */
 html {
     scroll-padding-block: 4rem calc(var(--bottom-bar, 0px) + 1rem);
 }

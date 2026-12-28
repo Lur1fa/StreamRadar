@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Search, Clock, Radio, WifiOff, Bell, RefreshCw, Trash2, Eye } from '@/icons';
+import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SaveBar from '@/components/SaveBar.vue';
@@ -82,8 +83,7 @@ const types = Object.keys(typeConfig);
 <template>
     <Head title="History" />
 
-    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-        <h1 class="text-lg font-semibold text-gray-900 dark:text-white">History</h1>
+    <PageHeader title="History" class="mb-6">
         <div class="flex items-center gap-3">
             <label for="history-retention" class="text-xs text-gray-500 dark:text-zinc-400">Keep history:</label>
             <select id="history-retention" v-model="retention.history_retention_days"
@@ -99,7 +99,7 @@ const types = Object.keys(typeConfig);
                 <Trash2 class="h-5 w-5" /> Clear all
             </button>
         </div>
-    </div>
+    </PageHeader>
 
     <div class="flex flex-col sm:flex-row gap-3 mb-6">
         <div class="relative flex-1">

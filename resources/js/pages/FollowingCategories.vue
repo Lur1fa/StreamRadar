@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { LayoutGrid, Plus } from '@/icons';
+import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FollowingTabs from '@/components/FollowingTabs.vue';
@@ -60,13 +61,11 @@ const sortedCategories = computed(() => {
     <Head title="Following: Categories" />
 
     <div class="space-y-6">
-        <!-- h-7: as tall as the title, so the tabs sit where they do on Live and Channels -->
-        <div class="flex h-7 items-center justify-between gap-3">
-            <h1 class="text-lg font-semibold text-gray-900 dark:text-white">Following</h1>
+        <PageHeader title="Following">
             <button type="button" class="btn btn-filled" @click="showDialog = true">
                 <Plus class="h-5 w-5" /> Follow a category
             </button>
-        </div>
+        </PageHeader>
 
         <FollowingTabs />
 

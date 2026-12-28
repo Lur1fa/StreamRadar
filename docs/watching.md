@@ -24,7 +24,7 @@ Below the player are the channel's title, category and **Follow** button, and th
 
 About and Home load after the player, so a slow answer from Twitch doesn't hold up the stream.
 
-Chat is to the right of the player in windows at least 1024 pixels wide. If the window is wider than high, such as on a phone held sideways, 640 pixels are enough. Otherwise chat is below.
+Chat is to the right of the player in windows at least 840 pixels wide. If the window is wider than high, such as on a phone held sideways, 600 pixels are enough. Otherwise chat is below.
 
 The menu button at the top left opens the navigation, which other pages have at the side or at the bottom.
 

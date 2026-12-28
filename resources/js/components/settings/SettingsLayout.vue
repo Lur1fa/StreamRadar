@@ -30,7 +30,7 @@ function afterVisit() {
     else keepInAddress();
 }
 
-// Below lg the menu is a row that can be swiped.
+// Below md the menu is a row that can be swiped.
 const menu = ref<HTMLElement | null>(null);
 function show(entry: HTMLElement | null | undefined) {
     centerInRow(menu.value, entry);
@@ -58,23 +58,23 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <TabRow v-if="isAdmin" label="Settings" :tabs="tabs" class="mb-4 lg:mb-6" />
+    <TabRow v-if="isAdmin" label="Settings" :tabs="tabs" class="mb-4 md:mb-6" />
 
-    <div class="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
-        <div class="sticky top-(--top-bar) z-20 -mx-4 mb-4 [container-type:scroll-state] short:static lg:top-[calc(var(--top-bar)+1.5rem)] lg:mx-0 lg:mb-0 lg:self-start">
-            <nav ref="menu" data-sections aria-label="Sections" class="flex gap-1 overflow-x-auto bg-surface px-4 py-2 transition-colors scrollbar-hide max-lg:stuck:bg-surface-container lg:flex-col lg:p-0" @focusin="showFocused">
+    <div class="md:grid md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8">
+        <div class="sticky top-(--top-bar) z-20 -mx-4 mb-4 [container-type:scroll-state] short:static md:top-[calc(var(--top-bar)+1.5rem)] md:mx-0 md:mb-0 md:self-start">
+            <nav ref="menu" data-sections aria-label="Sections" class="flex gap-1 overflow-x-auto bg-surface px-4 py-2 transition-colors scrollbar-hide max-md:stuck:bg-surface-container md:flex-col md:p-0" @focusin="showFocused">
                 <button
                     v-for="s in sections"
                     :key="s.id"
                     type="button"
                     :aria-current="currentSection === s.id ? 'true' : undefined"
                     :class="[
-                        'state-layer flex min-h-10 before:absolute before:inset-x-0 before:-inset-y-1 shrink-0 items-center gap-2 rounded-full px-4 text-start text-sm font-semibold whitespace-nowrap transition-colors focus-visible:-outline-offset-3 lg:min-h-12 lg:gap-3 lg:text-base lg:whitespace-normal',
+                        'state-layer flex min-h-10 before:absolute before:inset-x-0 before:-inset-y-1 shrink-0 items-center gap-2 rounded-full px-4 text-start text-sm font-semibold whitespace-nowrap transition-colors focus-visible:-outline-offset-3 md:min-h-12 md:gap-3 md:text-base md:whitespace-normal',
                         currentSection === s.id ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant',
                     ]"
                     @click="openSection(s.id)"
                 >
-                    <component :is="s.icon" class="h-5 w-5 shrink-0 lg:h-6 lg:w-6" aria-hidden="true" />{{ s.label }}
+                    <component :is="s.icon" class="h-5 w-5 shrink-0 md:h-6 md:w-6" aria-hidden="true" />{{ s.label }}
                 </button>
             </nav>
         </div>

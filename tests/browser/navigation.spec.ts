@@ -6,7 +6,7 @@ const box = async (page: Page, target = main(page)) => (await target.boundingBox
 
 test.beforeEach(({ page }) => signIn(page));
 
-for (const [width, height] of [[1280, 800], [836, 376]]) {
+for (const [width, height] of [[1280, 800], [836, 376], [600, 960]]) {
     test(`a window of ${width} × ${height} has the navigation at the side`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         expect(await box(page)).toEqual({ x: 0, y: 0, width: 96, height });

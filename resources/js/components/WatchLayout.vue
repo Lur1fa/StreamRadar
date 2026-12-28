@@ -43,7 +43,7 @@ const collapseChat = () => setCollapsed(true);
     <!--
         One grid for both layouts, so the player and chat are never remounted when theatre toggles.
         Beside (wide or landscape): player and content on the left, chat on the right (sticky below the top bar).
-        The chat takes a third, which at 33.4vw reaches its full 340 px just at lg. In roomy windows, three gaps of 8 px come out of it, not out of the player.
+        The chat takes a third, which at 33.4vw reaches its full 340 px at about 1020 px. In roomy windows, three gaps of 8 px come out of it, not out of the player.
         Otherwise: player, then chat, then content. A collapsed chat leaves its header, so its button stays in place.
         Theatre: player and chat fill the window.
     -->

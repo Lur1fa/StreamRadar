@@ -179,8 +179,8 @@ async function openFilters() {
     filtersPanel.value?.querySelector<HTMLElement>('input, select')?.focus();
 }
 
-// From the bottom it covers the page, so the keyboard stays in it. As wide as the `lg:` classes below.
-const wide = useMediaQuery('(width >= 64rem)');
+// From the bottom it covers the page, so the keyboard stays in it. As wide as the `md:` classes below.
+const wide = useMediaQuery('(width >= 52.5rem)');
 const asSheet = computed(() => filtersOpen.value && !!props.followed && props.tab === 'streams' && !wide.value);
 const fieldInUse = () => (filtersPanel.value?.contains(document.activeElement) ? document.activeElement as HTMLElement : null);
 // When the window gets wide, useModalFocus gives the focus to the button that opened the sheet. This takes it back.
@@ -242,7 +242,7 @@ function retry() {
 
         <TabRow label="Category sections" :tabs="tabs" same-page />
 
-        <div class="lg:flex lg:items-start lg:gap-4">
+        <div class="md:flex md:items-start md:gap-4">
             <Transition name="scrim">
                 <div v-if="asSheet" class="fixed inset-0 z-45 bg-black/32" @click="filtersForm?.requestClose()"></div>
             </Transition>
@@ -258,7 +258,7 @@ function retry() {
                     :aria-modal="asSheet || undefined"
                     :data-sheet="asSheet || undefined"
                     aria-label="Category filters"
-                    class="bg-surface-container-low px-6 pt-4 pb-6 outline-none lg:order-last lg:w-90 lg:shrink-0 lg:rounded-panel max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-45 max-lg:max-h-[80dvh] max-lg:overflow-y-auto max-lg:rounded-t-[1.75rem] max-lg:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] max-lg:shadow-3"
+                    class="bg-surface-container-low px-6 pt-4 pb-6 outline-none md:order-last md:w-90 md:shrink-0 md:rounded-panel max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-45 max-md:max-h-[80dvh] max-md:overflow-y-auto max-md:rounded-t-[1.75rem] max-md:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] max-md:shadow-3"
                     @keydown.esc.stop="asSheet || filtersForm?.requestClose()"
                 >
                     <CategoryFilters

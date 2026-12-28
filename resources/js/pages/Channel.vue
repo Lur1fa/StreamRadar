@@ -323,13 +323,13 @@ function removeFromBlacklist() {
                     <h2 :id="`home-${row.key}`" class="type-section">{{ row.title }}</h2>
                     <Link :href="tabHref(row.key)" preserve-state preserve-scroll class="btn btn-text">View all</Link>
                 </div>
-                <div v-if="row.items === undefined" role="status" class="grid grid-cols-2 @min-[45rem]:max-2xl:grid-cols-3 2xl:grid-cols-6 gap-x-4 gap-y-6">
+                <div v-if="row.items === undefined" role="status" class="grid grid-cols-2 @min-[45rem]:max-xl:grid-cols-3 xl:grid-cols-6 gap-x-4 gap-y-6">
                     <span class="sr-only">Loading {{ row.title.toLowerCase() }}</span>
                     <div v-for="i in 6" :key="i" class="aspect-video animate-pulse rounded-thumb bg-surface-container-highest" aria-hidden="true"></div>
                 </div>
                 <UnavailableNotice v-else-if="row.items === null" @retry="reloadHome" />
                 <p v-else-if="!row.items.length" class="text-sm text-on-surface-variant">{{ row.empty }}</p>
-                <div v-else class="grid grid-cols-2 @min-[45rem]:max-2xl:grid-cols-3 2xl:grid-cols-6 gap-x-4 gap-y-6">
+                <div v-else class="grid grid-cols-2 @min-[45rem]:max-xl:grid-cols-3 xl:grid-cols-6 gap-x-4 gap-y-6">
                     <template v-if="row.key === 'videos'">
                         <VideoTile v-for="video in (row.items as VideoItem[])" :key="video.id" :video="video" :now="now" />
                     </template>

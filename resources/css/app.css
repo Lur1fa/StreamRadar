@@ -148,6 +148,12 @@ html {
         scroll-padding-top: 8rem;
     }
 }
+/* "New alert" floats on a phone. */
+@media (width < 40rem) {
+    html:has([data-fab]) {
+        scroll-padding-bottom: calc(var(--bottom-bar, 0px) + 5.5rem);
+    }
+}
 
 /* Borderless inputs and selects */
 input[type="text"],

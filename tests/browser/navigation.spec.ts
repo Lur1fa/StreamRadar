@@ -109,8 +109,25 @@ test('the menu of the last alert rule is not behind the navigation', async ({ pa
     const [message, add] = [await box(page, page.getByRole('status').filter({ hasText: /\S/ })), await box(page, page.getByRole('button', { name: 'New alert' }))];
     expect(message.y + message.height).toBeLessThanOrEqual(add.y);
 
-    // Without the message about the new rule.
+    // Without the message about the new rule. The form opens at the top of the list.
     await page.reload();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.getByRole('button', { name: 'New alert' }).click();
+    const title = page.getByRole('heading', { name: 'New alert' });
+    await expect(title).toBeFocused();
+    await expect(title).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    // What gets the focus is not behind the button.
+    const floating = await box(page, page.getByRole('button', { name: 'New alert' }));
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.getByRole('switch').first().focus();
+    for (let i = 0; i < 8; i++) {
+        await page.keyboard.press('Tab');
+        const focused = await box(page, page.locator(':focus'));
+        expect(focused.y + focused.height <= floating.y || focused.x + focused.width <= floating.x || focused.x >= floating.x).toBe(true);
+    }
+
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.getByRole('button', { name: /^More actions for/ }).last().click();
     await expect(page.getByRole('menuitem').first()).toBeFocused();

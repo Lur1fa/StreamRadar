@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, watch } from 'vue';
+import { ref, computed, nextTick, watch, type VNode } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Plus, Bell, Bookmark } from '@/icons';
 import PageHeader from '@/components/PageHeader.vue';
@@ -92,8 +92,16 @@ const tabs = computed(() => [
 const showForm = ref(false);
 const form = useForm(blankRule());
 
+/** A form that was just opened takes the focus to its title: on a phone it can be far above the button. */
+let opening = false;
+function focusTitle({ el }: VNode) {
+    if (opening) (el as HTMLElement).focus();
+    opening = false;
+}
+
 function openForm(preset?: AlertPreset) {
     if (showForm.value && !preset) return;
+    opening = true;
     Object.assign(form, blankRule());
     if (preset) applyPreset(form, preset, categoryIds.value);
     form.clearErrors();
@@ -149,6 +157,7 @@ function editPreset(preset: AlertPreset | null) {
     if (preset) applyPreset(presetForm, preset, categoryIds.value);
     presetForm.name = preset?.name ?? '';
     presetForm.clearErrors();
+    opening = !preset;
     editingPreset.value = preset?.id ?? 'new';
 }
 
@@ -205,7 +214,7 @@ const formProps = computed(() => ({
     <div class="max-sm:pb-20">
         <template v-if="tab === 'rules'">
             <div v-if="showForm" class="card mb-4">
-                <h2 class="border-b border-outline-variant px-4 py-3.5 type-section sm:px-6">New alert</h2>
+                <h2 tabindex="-1" class="rounded-t-xl border-b border-outline-variant px-4 py-3.5 type-section sm:px-6" @vue:mounted="focusTitle">New alert</h2>
                 <AlertRuleForm :form="form" variant="create" v-bind="formProps" :presets="alertPresets" @submit="submit" @cancel="closeForm(unsavedRule, () => { showForm = false; })" @save-preset="presetSource = $event" />
             </div>
 
@@ -224,7 +233,7 @@ const formProps = computed(() => ({
 
         <template v-else>
             <div v-if="editingPreset === 'new'" class="card mb-4">
-                <h2 class="border-b border-outline-variant px-4 py-3.5 type-section sm:px-6">New preset</h2>
+                <h2 tabindex="-1" class="rounded-t-xl border-b border-outline-variant px-4 py-3.5 type-section sm:px-6" @vue:mounted="focusTitle">New preset</h2>
                 <AlertRuleForm :form="presetForm" variant="preset" v-bind="formProps" @submit="savePreset" @cancel="closeForm(unsavedPreset, () => { editingPreset = null; })" />
             </div>
 

@@ -34,7 +34,7 @@ function remove(item: ContinueItem) {
 
 <template>
     <section class="space-y-3" aria-label="Continue watching">
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-x-3">
             <h2 class="type-section">Continue watching</h2>
             <button v-if="items.length > columns" type="button" :aria-expanded="all" class="btn btn-text" @click="all = !all">{{ all ? 'Show less' : 'Show all' }}</button>
         </div>

@@ -137,7 +137,7 @@ const field = 'field w-full';
         </form>
 
         <ul v-if="tagFilters.length" class="rows">
-            <li v-for="tf in tagFilters" :key="tf.id" class="px-4 py-2 sm:px-5">
+            <li v-for="tf in tagFilters" :key="tf.id" class="flex min-h-(--md-row) flex-col justify-center px-4 py-2 sm:px-5">
                 <div v-if="editingId !== tf.id" class="flex items-center gap-2">
                     <div class="flex-1 min-w-0">
                         <span class="tag">{{ tf.tag }}</span>

@@ -132,7 +132,7 @@ async function remove(u: AuthUser) {
             </div>
         </form>
 
-        <div v-if="sso.enabled" class="card mb-6">
+        <div v-if="sso.enabled" class="rows mb-6">
             <label class="flex min-h-(--md-row) cursor-pointer flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-5">
                 <span class="min-w-0 flex-1 basis-40">
                     <span class="block type-title">Create accounts automatically on first SSO sign-in</span>

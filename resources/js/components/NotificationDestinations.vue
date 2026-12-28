@@ -224,7 +224,7 @@ const smallButton = 'btn btn-tonal';
         </div>
 
         <ul v-else class="rows">
-            <li v-for="d in destinations" :key="d.id" class="px-4 py-3 sm:px-5">
+            <li v-for="d in destinations" :key="d.id" class="flex min-h-(--md-row) flex-col justify-center px-4 py-3 sm:px-5">
                 <div class="flex flex-wrap items-start justify-between gap-x-3">
                     <div class="min-w-0 flex-1 basis-40">
                         <div class="flex flex-wrap items-center gap-2">

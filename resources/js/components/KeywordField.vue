@@ -24,7 +24,7 @@ defineExpose({ add: () => field.value?.add() ?? true });
             :model-value="modelValue.map(toPhrase)"
             :error="error"
             :whole-word="false"
-            tone="amber"
+            tone="only"
             label="Keyword"
             placeholder="any title"
             @update:model-value="emit('update:modelValue', $event.map((p) => (p.whole_word || p.case || p.regex ? p : p.text)))"

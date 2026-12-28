@@ -10,6 +10,7 @@ import SettingsLayout from '@/components/settings/SettingsLayout.vue';
 import { confirmed } from '@/composables/useConfirm';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
 import { useSettingsErrors } from '@/composables/useSettingsErrors';
+import { changedSince } from '@/utils/savedForm';
 import { describeBackup } from '@/utils/backup';
 import { requestErrorMessage } from '@/utils';
 import { getJson, postJson } from '@/utils/getJson';
@@ -47,10 +48,11 @@ const stored = () => ({
 const form = useForm(stored());
 useLeaveGuard(computed(() => form.isDirty));
 
-/** Show the stored values again, after an import changed them. */
-function reloadForm() {
+/** Show the stored values again, after a save or an import changed them. */
+function reloadForm(keep: Partial<ReturnType<typeof stored>> = {}) {
     form.defaults(stored());
     form.reset();
+    Object.assign(form, keep);
 }
 
 // Secrets are never sent to the browser. The server only tells us whether a
@@ -72,8 +74,11 @@ const FIELD_LABELS: Record<string, string> = {
 const { errorList, scrollToFirstError } = useSettingsErrors(() => form.errors, FIELD_LABELS);
 
 function saveSettings() {
+    const sent = JSON.parse(JSON.stringify(form.data()));
     form.put('/settings', {
         preserveScroll: true,
+        // The secrets are saved: neither send them again nor bring them back with Discard.
+        onSuccess: () => reloadForm(changedSince(sent, form.data())),
         onError: () => { scrollToFirstError(); },
     });
 }
@@ -165,7 +170,10 @@ const sections = [
                         class="btn btn-tonal">
                         {{ testing ? 'Testing…' : 'Test connection' }}
                     </button>
-                    <span v-if="testResult && !testResult.checks?.length" :class="testResult.success ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'" class="text-sm">{{ testResult.message }}</span>
+                    <template v-if="testResult && !testResult.checks?.length">
+                        <span v-if="testResult.success" class="text-sm text-ok">{{ testResult.message }}</span>
+                        <FieldError v-else large :message="testResult.message" />
+                    </template>
                 </div>
                 <ul v-if="testResult?.checks?.length" class="space-y-1">
                     <li v-for="c in testResult.checks" :key="c.check" class="flex items-center gap-2 text-sm">
@@ -331,7 +339,7 @@ const sections = [
                 <h2 class="text-lg font-bold text-gray-900 dark:text-white">Backup</h2>
             </div>
             <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Export or import the installation settings and your own account's settings, followed categories, channels, block list, alerts and alert destinations. Other accounts' data is not included. Secrets are never exported, so an imported destination may need its token or URL again.</p>
-            <div class="flex gap-3">
+            <div class="flex flex-wrap gap-3">
                 <button @click="exportConfig"
                     class="btn btn-tonal">
                     <Download class="h-5 w-5" /> Export
@@ -342,7 +350,7 @@ const sections = [
                 </button>
                 <input ref="importFileInput" type="file" accept=".json" class="hidden" @change="chooseImport" />
             </div>
-            <p v-if="backupError" role="alert" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ backupError }}</p>
+            <FieldError large class="mt-3" :message="backupError" />
         </div>
     </SettingsLayout>
 

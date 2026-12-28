@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { Search, Loader2, Plus, Check } from '@/icons';
+import FieldError from '@/components/FieldError.vue';
 import { followCategory } from '@/composables/useFollow';
 import { useDebouncedFn } from '@/composables/useDebouncedFn';
 import { requestErrorMessage, sizedImage } from '@/utils';
@@ -82,7 +83,7 @@ watch(() => props.show, (shown) => {
                 @input="onSearch" @keydown="onKeydown" />
             <Loader2 v-if="searching" class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-500 animate-spin" />
         </div>
-        <div v-if="searchError" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ searchError }}</div>
+        <FieldError large :message="searchError" />
         <div v-if="searchResults.length > 0" class="space-y-1 max-h-96 overflow-y-auto">
             <div v-for="(result, idx) in searchResults" :key="result.id"
                 :class="['flex items-center gap-3 p-2.5 rounded-lg transition-colors', idx === highlightedIndex ? 'bg-purple-50 dark:bg-purple-500/10' : 'hover:bg-gray-50 dark:hover:bg-zinc-800/60']"

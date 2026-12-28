@@ -54,7 +54,7 @@ function retry() {
 <template>
     <Head :title="clip?.title ?? 'Clip'" />
 
-    <div v-if="unavailable || !clip || !session" class="px-4 sm:px-6 lg:px-8 py-6 space-y-3">
+    <div v-if="unavailable || !clip || !session" class="px-4 sm:px-6 py-6 space-y-3">
         <UnavailableNotice @retry="retry" />
         <a :href="twitchUrl" target="_blank" rel="noopener noreferrer" class="btn btn-text">
             <ExternalLink class="h-5 w-5" />

@@ -14,6 +14,12 @@ for (const [width, height] of [[1280, 800], [836, 376]]) {
         for (const name of ['Following', 'Browse', 'Alerts']) {
             await expect(main(page).getByRole('link', { name, exact: true })).toBeInViewport({ ratio: 1 });
         }
+
+        await page.goto('/settings');
+        await page.getByLabel('Min viewers', { exact: true }).fill('7');
+        const save = page.getByRole('button', { name: 'Save settings' });
+        await expect(save).toBeVisible();
+        expect((await box(page, page.locator('.fixed', { has: save }))).x).toBe(88);
     });
 }
 
@@ -88,3 +94,33 @@ for (const font of [24, 32]) {
         }
     });
 }
+
+test('the menu of the last alert rule is not behind the navigation', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 420 });
+    const names = ['One', 'Two', 'Three'];
+    for (const name of names) {
+        await page.goto('/alerts');
+        await page.getByRole('button', { name: 'New alert' }).click();
+        await page.getByLabel('Name', { exact: true }).fill(name);
+        await page.getByRole('button', { name: 'Create alert' }).click();
+        await expect(page.getByRole('heading', { name })).toBeVisible();
+    }
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.getByRole('button', { name: /^More actions for/ }).last().click();
+    await expect(page.getByRole('menuitem').first()).toBeFocused();
+    for (const entry of await page.getByRole('menuitem').all()) {
+        expect(await entry.evaluate((el) => {
+            const { x, y, width, height } = el.getBoundingClientRect();
+            return [y + 2, y + height - 2].every((at) => el.contains(document.elementFromPoint(x + width / 2, at)));
+        })).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+
+    for (const name of names) {
+        await page.getByRole('button', { name: `More actions for ${name}` }).click();
+        await page.getByRole('menuitem', { name: 'Delete' }).click();
+        await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Delete' }).click();
+        await expect(page.getByRole('heading', { name, exact: true })).toBeHidden();
+    }
+});

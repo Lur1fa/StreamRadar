@@ -84,7 +84,7 @@ const types = Object.keys(typeConfig);
     <Head title="History" />
 
     <PageHeader title="History" class="mb-6">
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
             <label for="history-retention" class="text-xs text-gray-500 dark:text-zinc-400">Keep history:</label>
             <select id="history-retention" v-model="retention.history_retention_days"
                 class="field">

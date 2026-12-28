@@ -8,7 +8,7 @@ import { useMediaKeys } from '@/composables/useMediaKeys';
 import { useSavedPosition } from '@/composables/useSavedPosition';
 import { usePrefs } from '@/composables/usePrefs';
 import {
-    bottomBar, closePlayer, emitToPage, hostElement, miniHeight, playerOffline, setDock, setPlayer, usePlayerHost, type PlayerHandle,
+    closePlayer, emitToPage, floatBottom, hostElement, miniHeight, playerOffline, setDock, setPlayer, usePlayerHost, type PlayerHandle,
 } from '@/composables/usePlayerHost';
 
 /** The app's player, and the miniplayer it plays in while no page shows it. */
@@ -61,7 +61,7 @@ const buttonClass = 'grid h-10 w-10 shrink-0 place-items-center rounded-lg text-
         data-miniplayer
         aria-label="Miniplayer"
         class="fixed right-4 z-30 w-[260px] overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-black/10 sm:w-[360px] dark:bg-zinc-900 dark:ring-white/15"
-        :style="{ bottom: `calc(1rem + ${bottomBar ? `${bottomBar}px` : 'env(safe-area-inset-bottom, 0px)'})` }"
+        :style="{ bottom: `calc(1rem + ${floatBottom})` }"
     >
         <div class="relative aspect-video bg-black">
             <div ref="dock"></div>

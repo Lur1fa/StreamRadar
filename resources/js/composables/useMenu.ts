@@ -26,8 +26,24 @@ export function useMenu() {
     const button = ref<HTMLButtonElement | null>(null);
     const panel = ref<HTMLElement | null>(null);
 
+    /** The menu opens upwards, because there is no room below. */
+    const up = ref(false);
+
+    function fitsBelow() {
+        if (!button.value || !panel.value) return true;
+        const { top, bottom } = button.value.getBoundingClientRect();
+        // The page's scroll padding is what its bars at the top and bottom cover.
+        const page = getComputedStyle(document.documentElement);
+        const below = window.innerHeight - parseFloat(page.scrollPaddingBottom || '0') - bottom;
+        const above = top - parseFloat(page.scrollPaddingTop || '0');
+        return below >= panel.value.offsetHeight || below >= above;
+    }
+
     async function show() {
+        up.value = false;
         open.value = true;
+        await nextTick();
+        up.value = !fitsBelow();
         await nextTick();
         menuItems(panel.value)[0]?.focus();
     }
@@ -89,5 +105,5 @@ export function useMenu() {
         document.removeEventListener('mousedown', onDocPointer);
     });
 
-    return { open, root, button, panel, toggle, close, pick, onButtonKey, onPanelKey };
+    return { open, up, root, button, panel, toggle, close, pick, onButtonKey, onPanelKey };
 }

@@ -26,14 +26,12 @@ const props = withDefaults(defineProps<{
     compact?: boolean;
     /** Accessible name of the field. */
     label: string;
-    /** Background of the field, to sit on white or grey panels. */
-    fieldBg?: string;
     /** Links: no spell checking. */
     spellcheck?: boolean;
     invalid?: boolean;
     /** Id of the error that belongs to it. */
     describedby?: string;
-}>(), { multiline: false, placeholder: '', compact: false, fieldBg: 'bg-gray-50', spellcheck: true, describedby: undefined });
+}>(), { multiline: false, placeholder: '', compact: false, spellcheck: true, describedby: undefined });
 
 const emit = defineEmits<{ 'update:modelValue': [value: AlertTemplateBlock[]] }>();
 
@@ -62,7 +60,7 @@ function chip(field: AlertTemplateField): HTMLSpanElement {
     el.dataset.field = field;
     el.className = CHIP;
     el.title = `{${tokenName(field)}} · tap to change, drag to move`;
-    el.innerHTML = `${GRIP}<span data-label></span><button type="button" data-remove tabindex="-1" class="ml-0.5 rounded opacity-60 hover:opacity-100 hover:text-red-600 dark:hover:text-red-400">${CROSS}</button>`;
+    el.innerHTML = `${GRIP}<span data-label></span><button type="button" data-remove tabindex="-1" class="-my-0.5 -mr-1 inline-flex h-6 w-6 items-center justify-center rounded opacity-60 hover:opacity-100 hover:text-red-600 dark:hover:text-red-400">${CROSS}</button>`;
     el.querySelector('[data-label]')!.textContent = props.fields[field]?.label ?? field;
     el.querySelector('[data-remove]')!.setAttribute('aria-label', `Remove ${props.fields[field]?.label ?? field}`);
     return el;
@@ -440,7 +438,8 @@ const tokenButton = 'btn btn-tonal';
 
 <template>
     <div ref="root" class="relative">
-        <div :class="['relative flex items-start rounded-lg ring-1 ring-inset ring-field-line focus-within:ring-2 focus-within:ring-purple-500 dark:bg-zinc-800', fieldBg]">
+        <div :class="['relative flex items-start rounded-lg ring-inset',
+            invalid ? 'ring-2 ring-error outline-offset-2 outline-secondary focus-within:outline-2' : 'ring-1 ring-outline focus-within:ring-2 focus-within:ring-primary']">
             <div ref="editor" contenteditable="true" role="textbox" :aria-label="label" :aria-invalid="invalid" :aria-describedby="describedby" :aria-multiline="multiline" :spellcheck="spellcheck"
                 :class="['flex-1 min-w-0 px-2.5 py-1 text-sm leading-7 text-gray-900 dark:text-white outline-none break-words',
                     multiline ? 'whitespace-pre-wrap min-h-[4.5rem]' : 'whitespace-pre-wrap min-h-9']"
@@ -487,10 +486,10 @@ const tokenButton = 'btn btn-tonal';
         <div v-if="showText" class="mt-2 space-y-1">
             <textarea v-if="multiline" v-model="text" :rows="textRows" :aria-label="`${label} as text`" spellcheck="false"
                 @input="onText" @focus="textFocused = true" @blur="onTextBlur"
-                :class="['field w-full font-mono resize-y', fieldBg]"></textarea>
+                class="field w-full resize-y font-mono"></textarea>
             <input v-else v-model="text" type="text" :aria-label="`${label} as text`" spellcheck="false"
                 @input="onText" @focus="textFocused = true" @blur="onTextBlur"
-                :class="['field w-full font-mono', fieldBg]" />
+                class="field w-full font-mono" />
             <p v-if="unknown.length" class="text-[11px] text-amber-700 dark:text-amber-400">Not a token, sent as text: {{ unknown.join(', ') }}</p>
             <p v-else class="text-[11px] text-gray-500 dark:text-zinc-400">Write <code class="font-mono">{Token}</code> for a token, e.g. <code class="font-mono">{StreamerName}</code>.</p>
         </div>

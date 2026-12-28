@@ -59,10 +59,10 @@ defineExpose({ add });
 
 <template>
     <div class="flex flex-wrap items-center gap-1.5">
-        <span v-for="(p, i) in modelValue" :key="phraseText(p)" :class="['inline-flex max-w-full items-center gap-0.5 rounded-lg py-0.5 pl-2.5 pr-1 text-xs font-medium', chipTones[tone]]">
+        <span v-for="(p, i) in modelValue" :key="phraseText(p)" :class="['chip gap-0.5 pr-1', chipTones[tone]]">
             <span :class="['mr-1 min-w-0 break-words', p.regex && 'font-mono']">{{ phraseText(p) }}</span>
             <WordSwitches :phrase="p" @toggle="toggle(i, $event)" />
-            <button type="button" :class="chipButton" :aria-label="`Remove ${phraseText(p)}`" @click="emit('update:modelValue', modelValue.filter((_, j) => j !== i))"><X class="h-3 w-3" /></button>
+            <button type="button" :class="chipButton" :aria-label="`Remove ${phraseText(p)}`" @click="emit('update:modelValue', modelValue.filter((_, j) => j !== i))"><X class="h-4 w-4" /></button>
         </span>
         <input v-bind="$attrs" v-model="draft" type="text" maxlength="200" autocomplete="off" :aria-label="label" :aria-invalid="!!message" :aria-describedby="errorId" :placeholder="modelValue.length ? 'or…' : placeholder" :class="[field, 'w-40 max-w-full']" @keydown.enter.prevent="add" @keydown="onComma" @input="invalid = ''" @blur="onBlur" />
         <FieldError :id="errorId" class="w-full" :message="message" />

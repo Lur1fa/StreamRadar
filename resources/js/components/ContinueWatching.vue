@@ -36,7 +36,7 @@ function remove(item: ContinueItem) {
     <section class="space-y-3" aria-label="Continue watching">
         <div class="flex items-center justify-between gap-3">
             <h2 class="text-sm font-semibold text-gray-500 dark:text-zinc-400 uppercase tracking-wide">Continue watching</h2>
-            <button v-if="items.length > columns" type="button" :aria-expanded="all" class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline" @click="all = !all">{{ all ? 'Show less' : 'Show all' }}</button>
+            <button v-if="items.length > columns" type="button" :aria-expanded="all" class="btn btn-text" @click="all = !all">{{ all ? 'Show less' : 'Show all' }}</button>
         </div>
         <ul ref="grid" class="grid grid-cards gap-4">
             <li v-for="item in shown" :key="item.video_id" class="group relative min-w-0">

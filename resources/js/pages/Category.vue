@@ -246,7 +246,7 @@ function retry() {
 
         <p v-if="followed && inMatches" class="flex flex-wrap items-center gap-x-2 text-sm text-gray-600 dark:text-zinc-400">
             <span>{{ filterSummary }}</span>
-            <button type="button" class="font-medium text-purple-700 dark:text-purple-300 hover:underline" aria-label="Edit filters" @click="openFilters">Edit</button>
+            <button type="button" class="min-h-6 px-1 font-medium text-purple-700 dark:text-purple-300 hover:underline" aria-label="Edit filters" @click="openFilters">Edit</button>
         </p>
 
         <p v-if="fromRadar && inMatches" class="text-xs text-gray-600 dark:text-zinc-400">

@@ -10,7 +10,7 @@
     --shadow-3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
 }
 
-/* A veil in the text color, under the pointer and with the focus. */
+/* A veil in the text color, under the pointer and with the focus. `--veil` makes it thinner where the text would get too close to it. */
 @utility state-layer {
     position: relative;
     &::after {
@@ -25,11 +25,11 @@
     }
     @media (hover: hover) {
         &:hover::after {
-            opacity: 0.08;
+            opacity: var(--veil, 0.08);
         }
     }
     &:is(:focus-visible, :active)::after {
-        opacity: 0.1;
+        opacity: var(--veil, 0.1);
     }
     &:is(:disabled, [aria-disabled='true'])::after {
         opacity: 0;
@@ -91,6 +91,7 @@
     color: var(--md-on-surface-variant);
 }
 @utility btn-text {
+    --veil: 0.05;
     color: var(--md-primary);
 }
 /* Pale red with dark text, unlike btn-filled in every color, coral too. */
@@ -113,7 +114,8 @@
     &::before {
         content: '';
         position: absolute;
-        inset: -0.25rem;
+        /* Not at the sides, where the next button is. */
+        inset: -0.25rem 0;
     }
     &:active {
         border-radius: 0.5rem;
@@ -236,6 +238,11 @@
     }
     &[aria-invalid='true'] {
         box-shadow: inset 0 0 0 2px var(--md-error);
+        /* The ring is red with and without the focus. */
+        &:focus {
+            outline: 2px solid var(--md-secondary);
+            outline-offset: 2px;
+        }
     }
     &:disabled {
         opacity: 0.5;
@@ -339,6 +346,7 @@
 }
 @utility menu-item {
     @apply state-layer;
+    --veil: 0.05;
     display: flex;
     align-items: center;
     gap: 0.75rem;

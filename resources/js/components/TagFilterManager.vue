@@ -2,6 +2,7 @@
 import { ref, computed, nextTick, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { Pencil, Trash2, X, Plus } from '@/icons';
+import { chipButton } from '@/components/alerts/styles';
 import FieldError from '@/components/FieldError.vue';
 import KeywordField from '@/components/KeywordField.vue';
 import LanguageSelect from '@/components/LanguageSelect.vue';
@@ -120,7 +121,7 @@ const field = 'field w-full';
             <FieldError id="new-tag-filter-min-avg-viewers-error" :message="newForm.errors.min_avg_viewers" />
             <div>
                 <div v-if="newForm.languages.length" class="flex flex-wrap gap-1 mb-1">
-                    <span v-for="l in newForm.languages" :key="l" class="chip chip-on">{{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" class="-mr-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors hover:bg-current/10" @click="removeNewLang(l)"><X class="w-3 h-3" aria-hidden="true" /></button></span>
+                    <span v-for="l in newForm.languages" :key="l" class="chip chip-on pr-1">{{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" :class="chipButton" @click="removeNewLang(l)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
                 </div>
                 <div class="flex gap-2 [&>:first-child]:min-w-0">
                     <LanguageSelect v-model="newLangInput" :aria-invalid="!!errorFor(newForm.errors, 'languages')" aria-describedby="new-tag-filter-languages-error" none="Choose a language" :without="newForm.languages" aria-label="Language" class="field flex-1 min-w-0" @keydown.enter.prevent="addNewLang" />
@@ -153,7 +154,7 @@ const field = 'field w-full';
                     <FieldError id="edit-tag-filter-min-avg-viewers-error" :message="editForm.errors.min_avg_viewers" />
                     <div>
                         <div v-if="editForm.languages.length" class="flex flex-wrap gap-1 mb-1">
-                            <span v-for="l in editForm.languages" :key="l" class="chip chip-on">{{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" class="-mr-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors hover:bg-current/10" @click="removeEditLang(l)"><X class="w-3 h-3" aria-hidden="true" /></button></span>
+                            <span v-for="l in editForm.languages" :key="l" class="chip chip-on pr-1">{{ languageName(l) }} <button type="button" :aria-label="`Remove ${languageName(l)}`" :class="chipButton" @click="removeEditLang(l)"><X class="h-4 w-4" aria-hidden="true" /></button></span>
                         </div>
                         <div class="flex gap-2 [&>:first-child]:min-w-0">
                             <LanguageSelect v-model="editLangInput" :aria-invalid="!!errorFor(editForm.errors, 'languages')" aria-describedby="edit-tag-filter-languages-error" none="Choose a language" :without="editForm.languages" aria-label="Language" class="field flex-1 min-w-0" @keydown.enter.prevent="addEditLang" />

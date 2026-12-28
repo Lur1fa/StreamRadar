@@ -10,7 +10,7 @@
 
 ## Follow a category
 
-1. Open **Following** in the top bar and switch to **Categories**.
+1. Open **Following** and switch to **Categories**.
 2. Click **Follow a category** and type its name, such as "Just Chatting".
 3. Click **Follow** next to it, or press Enter for the highlighted one.
 
@@ -47,7 +47,7 @@ Your default filters are under **Settings → Filters**: viewers, average viewer
 ## Alert rules
 
 1. Add at least one [destination](#destinations) under **Settings → Notifications**.
-2. Open **Alerts** from the account menu or the bell in the top bar, and click **New alert**.
+2. Open **Alerts** and click **New alert**.
 3. Say when it should fire and choose the types of destination it goes to.
 
 A rule sends to every enabled destination of each type it has switched on.

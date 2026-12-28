@@ -12,7 +12,11 @@ test('a switch has its size and the Space key turns it', async ({ page }) => {
     await page.keyboard.press('Space');
     await expect(control).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
     await page.getByRole('button', { name: 'Discard' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
     await expect(control).toHaveAttribute('aria-checked', before!);
+    // The bar is gone with its button: the focus goes back, and the change is announced.
+    await expect(control).toBeFocused();
+    await expect(page.getByRole('status').filter({ hasText: 'Changes discarded.' })).toBeAttached();
 });
 
 test('Discard restores what was saved and empties what was half typed', async ({ page }) => {
@@ -20,16 +24,45 @@ test('Discard restores what was saved and empties what was half typed', async ({
     const viewers = page.getByLabel('Min viewers', { exact: true });
     const keyword = page.locator('#setting-keywords');
     const before = await viewers.inputValue();
-    const discard = page.getByRole('button', { name: 'Discard' });
+    const discard = page.getByRole('main').locator('..').getByRole('button', { name: 'Discard' });
     await expect(discard).toBeHidden();
 
+    const phrase = page.getByRole('textbox', { name: /^New .* entry$/ }).first();
     await viewers.fill('123');
-    await keyword.fill('half');
+    await phrase.fill('half');
+    await keyword.fill('/(/');
+    await keyword.press('Enter');
+    await expect(page.getByText('is not a valid regular expression')).toBeVisible();
     await discard.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Keep editing' }).click();
+    await expect(viewers).toHaveValue('123');
+    await discard.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
 
     await expect(viewers).toHaveValue(before);
     await expect(keyword).toHaveValue('');
+    await expect(phrase).toHaveValue('');
+    await expect(page.getByText('is not a valid regular expression')).toBeHidden();
     await expect(discard).toBeHidden();
+});
+
+test('Discard on History and Admin settings brings back what is saved', async ({ page }) => {
+    const discard = page.getByRole('button', { name: 'Discard' });
+    const confirm = () => page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
+
+    await page.goto('/history');
+    const days = page.getByLabel('Keep history:');
+    const before = await days.inputValue();
+    await days.selectOption('365');
+    await discard.click();
+    await confirm();
+    await expect(days).toHaveValue(before);
+
+    await page.goto('/settings/admin');
+    await page.getByLabel('SMTP password').fill('typed');
+    await discard.click();
+    await confirm();
+    await expect(page.getByLabel('SMTP password')).toHaveValue('');
 });
 
 test('in high contrast a switch that is on differs from one that is off', async ({ page }) => {
@@ -37,9 +70,11 @@ test('in high contrast a switch that is on differs from one that is off', async 
     await page.goto('/settings');
     const background = (checked: boolean) => page.getByRole('switch', { checked }).first().evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(await background(true)).not.toBe(await background(false));
+    await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCSS('outline-style', 'solid');
+    await expect(page.getByRole('banner')).toHaveCSS('outline-style', 'solid');
 });
 
-for (const path of ['/following/categories', '/alerts', '/blacklist', '/history', '/users', '/account', '/settings', '/settings/admin']) {
+for (const path of ['/following', '/following/categories', '/alerts', '/blacklist', '/history', '/users', '/account', '/settings', '/settings/admin']) {
     test(`${path} fits into 320 px and its controls are tall enough to press`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 800 });
         await page.goto(path);
@@ -58,3 +93,71 @@ for (const path of ['/following/categories', '/alerts', '/blacklist', '/history'
         expect(small).toEqual([]);
     });
 }
+
+test('a saved password leaves its field, and a removed one is removed only once', async ({ page }) => {
+    await page.goto('/settings/admin');
+    const password = page.getByLabel('SMTP password');
+    const save = page.getByRole('button', { name: /^Sav/ });
+
+    await password.fill('made-up');
+    await save.click();
+    await expect(save).toBeHidden();
+    await expect(password).toHaveValue('');
+
+    await page.getByRole('button', { name: 'remove', exact: true }).click();
+    await expect(page.getByText('Will be removed on save')).toBeVisible();
+    await save.click();
+    await expect(save).toBeHidden();
+    await expect(page.getByText('Will be removed on save')).toBeHidden();
+});
+
+test('what is typed while the settings are being saved stays, and stays unsaved', async ({ page }) => {
+    await page.route('**/settings', async (route) => {
+        if (route.request().method() !== 'GET') await new Promise((done) => setTimeout(done, 700));
+        await route.continue();
+    });
+    for (const [path, first, second] of [['/settings', 'Min viewers', 'Min average viewers TwitchTracker'], ['/settings/admin', 'SMTP host', 'SMTP username']]) {
+        await page.goto(path);
+        const [saved, late] = [page.getByLabel(first, { exact: true }), page.getByLabel(second, { exact: true })];
+        const before = [await saved.inputValue(), await late.inputValue()];
+
+        await saved.fill('12');
+        await page.getByRole('button', { name: 'Save settings' }).click();
+        await late.fill('34');
+        await expect(page.getByText('Settings saved.')).toBeVisible();
+
+        await expect(saved).toHaveValue('12');
+        await expect(late).toHaveValue('34');
+        await saved.fill(before[0]);
+        await late.fill(before[1]);
+        await page.getByRole('button', { name: 'Save settings' }).click();
+        await expect(page.getByRole('button', { name: /^Sav/ })).toBeHidden();
+    }
+});
+
+test('in a low window the bars do not hide the field with the focus', async ({ page }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.goto('/settings');
+    // Refused by the server: too high.
+    await page.getByLabel('Min viewers', { exact: true }).fill('99999999999');
+    await page.getByLabel('Min average viewers TwitchTracker', { exact: true }).fill('99999999999');
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.getByText('2 fields need attention')).toBeVisible();
+
+    const hidden: string[] = [];
+    for (let i = 0; i < 40; i++) {
+        await page.keyboard.press('Tab');
+        const found = await page.evaluate(() => {
+            const el = document.activeElement as HTMLElement;
+            if (el.closest('nav, header, .fixed') || !el.closest('main')) return null;
+            const { left, top, width, height } = el.getBoundingClientRect();
+            const seen = [0.1, 0.5, 0.9].some((part) => {
+                const at = document.elementFromPoint(left + Math.min(width / 2, 40), top + height * part);
+                return !!at && (el.contains(at) || at.contains(el) || !!el.closest('label')?.contains(at));
+            });
+            return seen ? null : el.outerHTML.slice(0, 120);
+        });
+        if (found) hidden.push(found);
+    }
+    expect(hidden).toEqual([]);
+});

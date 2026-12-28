@@ -25,9 +25,9 @@ function add() {
 
 <template>
     <div class="flex flex-wrap items-center gap-1.5">
-        <span v-for="word in modelValue" :key="word" :class="['inline-flex max-w-full items-center gap-1 rounded-lg py-0.5 pl-2.5 pr-1 text-xs font-medium', chipTones[tone]]">
+        <span v-for="word in modelValue" :key="word" :class="['chip pr-1', chipTones[tone]]">
             <span class="min-w-0 break-words">{{ login ? '@' : '' }}{{ word }}</span>
-            <button type="button" :class="chipButton" :aria-label="`Remove ${word}`" @click="emit('update:modelValue', modelValue.filter((w) => w !== word))"><X class="h-3 w-3" /></button>
+            <button type="button" :class="chipButton" :aria-label="`Remove ${word}`" @click="emit('update:modelValue', modelValue.filter((w) => w !== word))"><X class="h-4 w-4" /></button>
         </span>
         <input v-model="draft" type="text" autocomplete="off" :aria-label="label" :aria-invalid="!!error" :aria-describedby="errorId" :placeholder="modelValue.length ? 'or…' : placeholder" :class="[field, 'w-40']" @keydown.enter.prevent="add" @keydown="$event.key === ',' && ($event.preventDefault(), add())" @blur="add" />
         <FieldError :id="errorId" class="w-full" :message="error" />

@@ -341,7 +341,7 @@ function removeFromBlacklist() {
         <ChannelSchedule v-else-if="tab === 'schedule'" :segments="about === undefined ? undefined : (about?.schedule ?? null)" :name="channel.display_name" @retry="reloadAbout" />
 
         <template v-else>
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-4">
                 <template v-if="tab === 'videos' && videoFilters">
                     <ChoiceChips label="Video type" :model-value="videoFilters.type" :options="videoTypes" @update:model-value="setFilters({ type: $event, sort: videoFilters.sort })" />
                     <ChoiceChips label="Sort videos" :model-value="videoFilters.sort" :options="videoSorts" @update:model-value="setFilters({ type: videoFilters.type, sort: $event })" />

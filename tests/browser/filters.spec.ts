@@ -4,7 +4,9 @@ import { signIn } from './signIn';
 test.beforeEach(({ page }) => signIn(page));
 
 test('the period of clips is chosen from chips', async ({ page }) => {
+    let answer = () => {};
     await page.route('**/following/clips*', async (route) => {
+        if (route.request().url().includes('period=all')) await new Promise<void>((resolve) => { answer = resolve; });
         const response = await route.fetch();
         const { deferredProps: _, ...json } = await response.json();
         await route.fulfill({ response, json: { ...json, props: { ...json.props, hasChannels: true, clips: { items: [], cursor: null } } } });
@@ -17,6 +19,9 @@ test('the period of clips is chosen from chips', async ({ page }) => {
     await expect(chips.and(page.locator('[aria-pressed=true]'))).toHaveText('Last 7 days');
 
     await chips.getByText('All time').click();
+    // Before the server has answered.
+    await expect(chips.and(page.locator('[aria-pressed=true]'))).toHaveText('All time');
+    answer();
     await expect(page).toHaveURL(/period=all/);
     await expect(chips.and(page.locator('[aria-pressed=true]'))).toHaveText('All time');
 });
@@ -34,6 +39,8 @@ test('the filters of a category open beside the list, or from the bottom of a sm
     const tag = sheet.getByRole('textbox', { name: 'Add tag' });
     const discard = page.getByRole('dialog', { name: /unsaved|discard/i });
 
+    // nginx serves these. Here they would go to Laravel and use up the message of the refused save.
+    await page.route('**/relay/**', (route) => route.abort());
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/category/retro?name=Retro');
     await open.click();
@@ -43,12 +50,21 @@ test('the filters of a category open beside the list, or from the bottom of a sm
     expect(low.y + low.height).toBe(844);
     expect(low.height).toBeLessThanOrEqual(844 * 0.8);
 
+    // The two number fields stay side by side when one is refused.
+    await sheet.getByRole('combobox', { name: 'Filter source' }).selectOption('custom');
+    await sheet.getByRole('spinbutton', { name: 'Min viewers' }).fill('-5');
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    // Each load first tries Twitch a few times.
+    await expect(sheet.getByRole('alert')).toBeVisible({ timeout: 8_000 });
+    const [viewers, average] = await Promise.all(['Min viewers', /^Min average/].map((name) => sheet.getByRole('spinbutton', { name }).boundingBox()));
+    expect(viewers!.y).toBe(average!.y);
+
     // The same form after a change of the window and a visit to another tab.
     await tag.fill('cozy');
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(tag).toHaveValue('cozy');
     const beside = (await sheet.boundingBox())!;
-    const list = (await sheet.locator('xpath=preceding-sibling::div[1]').boundingBox())!;
+    const list = (await sheet.locator('xpath=following-sibling::div[1]').boundingBox())!;
     expect(beside.width).toBe(360);
     expect(beside.x).toBeGreaterThanOrEqual(list.x + list.width);
     const sections = page.getByRole('navigation', { name: 'Category sections' });

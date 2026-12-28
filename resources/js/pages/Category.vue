@@ -243,6 +243,32 @@ function retry() {
         <TabRow label="Category sections" :tabs="tabs" same-page />
 
         <div class="lg:flex lg:items-start lg:gap-4">
+            <template v-if="followed && filtersOpen">
+                <div v-if="asSheet" class="fixed inset-0 z-45 bg-black/40" @click="filtersForm?.requestClose()"></div>
+                <!-- Beside the list, or from the bottom of a small window. Only hidden on the other tab, so what was typed is there on the way back. -->
+                <div
+                    v-show="tab === 'streams'"
+                    id="category-filters"
+                    ref="filtersPanel"
+                    tabindex="-1"
+                    :role="asSheet ? 'dialog' : 'complementary'"
+                    :aria-modal="asSheet || undefined"
+                    aria-label="Category filters"
+                    class="bg-surface-container-low px-6 pt-4 pb-6 outline-none lg:order-last lg:w-90 lg:shrink-0 lg:rounded-3xl max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-45 max-lg:max-h-[80dvh] max-lg:overflow-y-auto max-lg:rounded-t-[1.75rem] max-lg:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] max-lg:shadow-3"
+                    @keydown.esc.stop="asSheet || filtersForm?.requestClose()"
+                >
+                    <CategoryFilters
+                        ref="filtersForm"
+                        class="mx-auto max-w-xl"
+                        :category="followed"
+                        :tag-filters="tagFilters ?? []"
+                        :global-filters="globalFilters ?? null"
+                        :available-tags="availableTags ?? []"
+                        @saved="closeFilters"
+                        @cancel="closeFilters"
+                    />
+                </div>
+            </template>
             <div class="min-w-0 flex-1 space-y-4">
                 <div v-if="followed && tab === 'streams'" role="group" aria-label="Streams to show" class="segments">
                     <Link
@@ -326,33 +352,6 @@ function retry() {
                     <LoadMore :loading="loading" :failed="failed" :done="done" @more="loadMore" />
                 </template>
             </div>
-
-            <template v-if="followed && filtersOpen">
-                <div v-if="asSheet" class="fixed inset-0 z-45 bg-black/40" @click="filtersForm?.requestClose()"></div>
-                <!-- Beside the list, or from the bottom of a small window. Only hidden on the other tab, so what was typed is there on the way back. -->
-                <aside
-                    v-show="tab === 'streams'"
-                    id="category-filters"
-                    ref="filtersPanel"
-                    tabindex="-1"
-                    :role="asSheet ? 'dialog' : undefined"
-                    :aria-modal="asSheet || undefined"
-                    aria-label="Category filters"
-                    class="bg-surface-container-low px-6 pt-4 pb-6 outline-none lg:w-90 lg:shrink-0 lg:rounded-3xl max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-45 max-lg:max-h-[80dvh] max-lg:overflow-y-auto max-lg:rounded-t-[1.75rem] max-lg:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] max-lg:shadow-3"
-                    @keydown.esc.stop="asSheet || filtersForm?.requestClose()"
-                >
-                    <CategoryFilters
-                        ref="filtersForm"
-                        class="mx-auto max-w-xl"
-                        :category="followed"
-                        :tag-filters="tagFilters ?? []"
-                        :global-filters="globalFilters ?? null"
-                        :available-tags="availableTags ?? []"
-                        @saved="closeFilters"
-                        @cancel="closeFilters"
-                    />
-                </aside>
-            </template>
         </div>
     </div>
 </template>

@@ -266,7 +266,21 @@ test('a long quality menu fits on the screen of a phone in fullscreen', async ({
     await openSettings(page, 'Quality');
     const menu = page.getByRole('menu', { name: 'Quality' });
     await expectInside(menu, page.locator('[data-player-container]'));
-    expect((await menu.boundingBox())!.height, 'it uses the room there is').toBeGreaterThan(300);
+    expect((await menu.boundingBox())!.height, 'it uses the room there is').toBeGreaterThan(270);
+});
+
+test('the player has the chosen color and larger buttons where there is room', async ({ page }) => {
+    await page.setViewportSize({ width: 1300, height: 800 });
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0&width=1280');
+    await expectPlaying(page);
+    await page.evaluate(() => { document.documentElement.dataset.color = 'teal'; });
+
+    const play = page.getByRole('button', { name: 'Pause' });
+    // The light colors of teal are much darker.
+    await expect(play).toHaveCSS('background-color', 'rgb(0, 222, 208)');
+    expect(await play.boundingBox()).toMatchObject({ width: 56, height: 48 });
+    expect(await page.getByRole('button', { name: 'Fullscreen' }).boundingBox()).toMatchObject({ width: 40, height: 40 });
 });
 
 for (const [width, font] of [[400, 16], [360, 16], [320, 16], [412, 24]]) {

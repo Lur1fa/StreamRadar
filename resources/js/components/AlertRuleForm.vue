@@ -4,7 +4,7 @@ import { AlertTriangle, BellOff, BellRing, Bookmark, Check, ListFilter, MessageS
 import { Link } from '@inertiajs/vue3';
 import AlertTemplateBuilder from '@/components/AlertTemplateBuilder.vue';
 import FieldError from '@/components/FieldError.vue';
-import LanguageSelect from '@/components/LanguageSelect.vue';
+import LanguageOptions from '@/components/LanguageOptions.vue';
 import ChipField from '@/components/alerts/ChipField.vue';
 import PhraseField from '@/components/alerts/PhraseField.vue';
 import RuleLine from '@/components/alerts/RuleLine.vue';
@@ -225,7 +225,9 @@ function submit() {
                         <FieldError :id="`alert-error-${variant}-min-avg-viewers`" class="w-full" :message="err('min_avg_viewers')" />
                     </RuleLine>
                     <RuleLine label="Language">
-                        <LanguageSelect v-model="form.language" :aria-invalid="!!err('language')" :aria-describedby="`alert-error-${variant}-language`" none="any" aria-label="Language" :class="select" />
+                        <select v-model="form.language" :aria-invalid="!!err('language')" :aria-describedby="`alert-error-${variant}-language`" aria-label="Language" :class="select">
+                            <LanguageOptions none="any" :current="form.language" />
+                        </select>
                         <FieldError :id="`alert-error-${variant}-language`" class="w-full" :message="err('language')" />
                     </RuleLine>
                     <RuleLine label="Title contains">

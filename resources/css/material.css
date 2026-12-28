@@ -374,16 +374,6 @@
     font-weight: 500;
 }
 
-/* The name above a field. */
-@utility field-label {
-    display: block;
-    margin-bottom: 0.375rem;
-    color: var(--md-on-surface-variant);
-    font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.25rem;
-}
-
 /* Text fields and selects. The outline comes from the base layer in app.css. */
 @utility field {
     min-height: 2.5rem;
@@ -480,6 +470,113 @@
         option::checkmark {
             display: none;
         }
+    }
+}
+
+/*
+ * TextField.vue: a field of 56 px with its label inside, large while the field is empty and small above what is typed.
+ * In baseline the small label lies on the outline. A fieldset draws the outline, because its legend leaves a gap for the label on any background.
+ */
+@utility text-field {
+    --line: var(--md-outline);
+    --on-label: var(--md-on-surface-variant);
+    position: relative;
+    > :is(input, select) {
+        width: 100%;
+        height: 3.5rem;
+        padding-inline: 1rem;
+        font-size: 1rem;
+        line-height: 1.5rem;
+        /* The field's own outline, which changes with its states. */
+        box-shadow: none !important;
+        @variant expressive {
+            padding-block: 1.375rem 0.375rem;
+        }
+    }
+    > input::placeholder {
+        transition: opacity var(--md-effects-time) var(--md-effects-ease);
+    }
+    > label {
+        position: absolute;
+        top: 1rem;
+        left: 1rem;
+        max-width: calc(100% - 2rem);
+        overflow: hidden;
+        color: var(--on-label);
+        font-size: 1rem;
+        line-height: 1.5rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        pointer-events: none;
+        transition:
+            top var(--md-effects-time) var(--md-effects-ease),
+            font-size var(--md-effects-time) var(--md-effects-ease),
+            line-height var(--md-effects-time) var(--md-effects-ease);
+    }
+    > fieldset {
+        position: absolute;
+        inset: 0;
+        min-width: 0;
+        margin: 0;
+        padding: 0 0.75rem;
+        border: 1px solid var(--line);
+        border-radius: var(--md-shape-field);
+        pointer-events: none;
+        > legend {
+            display: none;
+            max-width: 100%;
+            height: 0.6875rem;
+            padding-inline: 0.25rem;
+            overflow: hidden;
+            font-size: 0.75rem;
+            line-height: 1rem;
+            white-space: nowrap;
+            visibility: hidden;
+        }
+        @variant baseline {
+            /* Half of the legend, on whose middle the line runs. */
+            top: -0.3125rem;
+        }
+    }
+    &:is(.text-field-filled, :focus-within, :has(> input:is(:not(:placeholder-shown), :autofill))) {
+        > label {
+            font-size: 0.75rem;
+            line-height: 1rem;
+            @variant expressive {
+                top: 0.5rem;
+            }
+            @variant baseline {
+                top: -0.5rem;
+            }
+        }
+        > fieldset > legend {
+            @variant baseline {
+                display: block;
+            }
+        }
+    }
+    &:not(.text-field-filled, :focus-within) > input::placeholder {
+        opacity: 0;
+    }
+    @media (hover: hover) {
+        &:hover {
+            --line: var(--md-on-surface);
+        }
+    }
+    &:focus-within {
+        --line: var(--md-primary);
+        --on-label: var(--md-primary);
+        > fieldset {
+            border-width: 3px;
+        }
+    }
+    &:has(> [aria-invalid='true']) {
+        --line: var(--md-error);
+        --on-label: var(--md-error);
+    }
+    &:has(> :disabled) {
+        --line: --alpha(var(--md-on-surface) / 12%);
+        --on-label: --alpha(var(--md-on-surface) / 38%);
     }
 }
 

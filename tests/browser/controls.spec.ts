@@ -155,7 +155,7 @@ test('what is typed while the settings are being saved stays, and stays unsaved'
         if (route.request().method() !== 'GET') await new Promise((done) => setTimeout(done, 700));
         await route.continue();
     });
-    for (const [path, first, second] of [['/settings#section-filters', 'Min viewers', 'Min average viewers TwitchTracker'], ['/settings/admin#section-mail', 'SMTP host', 'SMTP username']]) {
+    for (const [path, first, second] of [['/settings#section-filters', 'Min viewers', 'Min average viewers (TwitchTracker)'], ['/settings/admin#section-mail', 'SMTP host', 'SMTP username']]) {
         await page.goto(path);
         const [saved, late] = [page.getByLabel(first, { exact: true }), page.getByLabel(second, { exact: true })];
         const before = [await saved.inputValue(), await late.inputValue()];
@@ -179,7 +179,7 @@ test('in a low window the bars do not hide the field with the focus', async ({ p
     await page.goto('/settings#section-filters');
     // Refused by the server: too high.
     await page.getByLabel('Min viewers', { exact: true }).fill('99999999999');
-    await page.getByLabel('Min average viewers TwitchTracker', { exact: true }).fill('99999999999');
+    await page.getByLabel('Min average viewers (TwitchTracker)', { exact: true }).fill('99999999999');
     await page.getByRole('button', { name: 'Save settings' }).click();
     await expect(page.getByText('2 fields need attention')).toBeVisible();
 
@@ -245,6 +245,7 @@ test('a press puts away the tooltip of the button, and the keyboard brings it ba
 
 test('what is small to see is 48 px to touch', async ({ page }) => {
     await page.goto('/settings#section-notifications');
+    await expect(page.getByRole('button', { name: 'Add destination' })).toBeVisible();
     const sizes = await page.locator('.icon-btn, a[aria-label^="StreamRadar"]').evaluateAll((all) => all.filter((el) => el.checkVisibility()).map((el) => {
         const { width, height } = getComputedStyle(el, '::before');
         return [parseFloat(width), parseFloat(height)];
@@ -267,3 +268,30 @@ test('a press shows as a ripple, which goes when it ends', async ({ page }) => {
     await page.mouse.up();
     await expect.poll(press).toBe(0);
 });
+
+for (const design of ['expressive', 'baseline']) {
+    test(`a text field in ${design} has its label inside, which makes room for what is typed`, async ({ page }) => {
+        await page.goto('/users');
+        await page.evaluate((name) => { document.documentElement.dataset.design = name; }, design);
+        await page.getByRole('button', { name: 'New user' }).click();
+        const field = page.getByLabel('Name', { exact: true });
+        const label = page.locator('label', { hasText: /^Name$/ });
+        const at = async () => {
+            const [outer, inner] = [(await field.boundingBox())!, (await label.boundingBox())!];
+            return Math.round(inner.y - outer.y);
+        };
+        expect((await field.boundingBox())!.height).toBe(56);
+        // Opening the form has focused it.
+        await field.blur();
+        await expect.poll(at).toBe(16);
+        await field.focus();
+        const above = design === 'baseline' ? -8 : 8;
+        await expect.poll(at).toBe(above);
+        await field.fill('Robin');
+        await field.blur();
+        await expect.poll(at).toBe(above);
+        await field.fill('');
+        await field.blur();
+        await expect.poll(at).toBe(16);
+    });
+}

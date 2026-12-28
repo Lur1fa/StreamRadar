@@ -10,8 +10,8 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate, channelUrl } from '@/utils';
 import { phraseText } from '@/utils/titleMatch';
 import type { BlacklistRule, TitlePhrase } from '@/types';
-import FieldError from '@/components/FieldError.vue';
 import SmartImage from '@/components/SmartImage.vue';
+import TextField from '@/components/TextField.vue';
 
 defineOptions({ layout: AppLayout });
 
@@ -24,7 +24,7 @@ const props = defineProps<{
 
 const inputValue = ref('');
 const error = ref('');
-const inputEl = ref<HTMLInputElement | null>(null);
+const inputEl = ref<InstanceType<typeof TextField> | null>(null);
 
 // Not on touch screens: focus would open the keyboard over the list.
 function focusInput() {
@@ -38,17 +38,13 @@ watch(() => props.tab, () => {
 onMounted(() => setTimeout(focusInput, 100));
 
 const tabConfig = [
-    { key: 'channels', label: 'Channels', placeholder: 'Channel name or twitch.tv link', type: 'channel' },
-    { key: 'keywords', label: 'Keywords', placeholder: 'Keyword to block…', type: 'keyword' },
-    { key: 'tags', label: 'Tags', placeholder: 'Tag to block…', type: 'tag' },
+    { key: 'channels', label: 'Channels', entry: 'Channel name or twitch.tv link', type: 'channel' },
+    { key: 'keywords', label: 'Keywords', entry: 'Keyword to block', type: 'keyword' },
+    { key: 'tags', label: 'Tags', entry: 'Tag to block', type: 'tag' },
 ];
 
 function currentType(): string {
     return tabConfig.find(t => t.key === props.tab)?.type || 'channel';
-}
-
-function currentPlaceholder(): string {
-    return tabConfig.find(t => t.key === props.tab)?.placeholder || '';
 }
 
 const tabs = computed(() => tabConfig.map(({ key, label }) => ({ label, href: `/blacklist?tab=${key}`, active: props.tab === key, count: itemsFor(key).length })));
@@ -92,31 +88,27 @@ function removeRule(rule: BlacklistRule) {
 
     <TabRow label="Blocked" :tabs="tabs" same-page class="mb-6" />
 
-    <!-- Single form, changes placeholder per tab -->
+    <!-- Single form, changes its label per tab -->
     <form @submit.prevent="addRule" class="mb-6" autocomplete="off" data-bwignore>
         <div class="flex flex-wrap gap-2">
-            <input
+            <TextField
+                :label="tabConfig.find((t) => t.key === tab)!.entry"
                 ref="inputEl"
                 v-model="inputValue"
-                type="text"
                 name="blacklist-entry"
                 autocomplete="off"
                 data-1p-ignore
                 data-lpignore="true"
                 data-bwignore
                 data-form-type="other"
-                :placeholder="currentPlaceholder()"
-                :aria-label="currentPlaceholder().replace('…', '')"
-                :aria-invalid="!!error"
-                aria-describedby="blocked-entry-error"
-                class="field min-w-0 flex-1 basis-40"
+                class="min-w-0 flex-1 basis-40"
+                :error="error"
             />
             <button type="submit" :disabled="!inputValue.trim()"
-                class="btn btn-filled">
+                class="btn btn-filled self-start mt-2">
                 <Plus class="h-5 w-5" /> Block
             </button>
         </div>
-        <FieldError id="blocked-entry-error" :message="error" />
         <p v-if="tab === 'keywords'" class="mt-2 text-sm text-on-surface-variant">Capitals are ignored, and longer words count too. In the list, <b class="font-semibold">ab</b> finds whole words only and <b class="font-semibold">Aa</b> makes capitals count. For a regular expression, write it between slashes: /^re-?run/.</p>
     </form>
 

@@ -3,6 +3,7 @@ import { Head, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FieldError from '@/components/FieldError.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import TextField from '@/components/TextField.vue';
 import { usePageErrors } from '@/composables/usePageErrors';
 import type { AuthUser } from '@/types';
 
@@ -50,23 +51,10 @@ function submit() {
             </p>
             <form v-else @submit.prevent="submit" class="card space-y-4 p-4 sm:p-5">
                 <p class="text-sm text-on-surface-variant">Changing your password signs out all other sessions. Minimum {{ passwordMinLength }} characters.</p>
-                <div>
-                    <label for="account-current-password" class="field-label">Current password</label>
-                    <input id="account-current-password" :aria-invalid="!!errors.current_password" aria-describedby="account-current-password-error" v-model="form.current_password" type="password" autocomplete="current-password" required
-                        class="field w-full" />
-                    <FieldError id="account-current-password-error" :message="errors.current_password" />
-                </div>
+                <TextField id="account-current-password" label="Current password" v-model="form.current_password" type="password" autocomplete="current-password" required :error="errors.current_password" />
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="account-password" class="field-label">New password</label>
-                        <input id="account-password" :aria-invalid="!!errors.password" aria-describedby="account-password-error" v-model="form.password" type="password" autocomplete="new-password" required
-                            class="field w-full" />
-                    </div>
-                    <div>
-                        <label for="account-password-confirmation" class="field-label">Confirm new password</label>
-                        <input id="account-password-confirmation" v-model="form.password_confirmation" type="password" autocomplete="new-password" required
-                            class="field w-full" />
-                    </div>
+                    <TextField id="account-password" label="New password" :aria-invalid="!!errors.password" aria-describedby="account-password-error" v-model="form.password" type="password" autocomplete="new-password" required />
+                    <TextField id="account-password-confirmation" label="Confirm new password" v-model="form.password_confirmation" type="password" autocomplete="new-password" required />
                 </div>
                 <FieldError id="account-password-error" :message="errors.password" />
                 <button type="submit" :disabled="form.processing"

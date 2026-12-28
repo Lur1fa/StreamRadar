@@ -108,7 +108,7 @@ const appliesTo = 'text-xs text-on-surface-variant';
 
         <div v-if="open" class="space-y-5">
             <!-- Message -->
-            <section class="space-y-3 rounded-2xl border border-outline-variant p-4">
+            <section class="space-y-3 rounded-card border border-outline-variant p-4">
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <h3 :class="sectionLabel">Message</h3>

@@ -461,7 +461,7 @@ summary {
         outline: 3px solid Highlight !important;
         outline-offset: 2px;
     }
-    :is(input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea, [contenteditable='true']) {
+    :is(input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea, [contenteditable='true']):not(.text-field > *) {
         border: 1px solid !important;
     }
     :is([aria-current]:not([aria-current='false']), [aria-pressed='true'], [role='menuitemradio'][aria-checked='true'], label:has(.sr-only:checked)) {

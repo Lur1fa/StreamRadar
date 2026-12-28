@@ -2,6 +2,7 @@
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { LogIn, KeyRound, ShieldAlert } from '@/icons';
 import FieldError from '@/components/FieldError.vue';
+import TextField from '@/components/TextField.vue';
 import { computed, ref } from 'vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import { usePageErrors } from '@/composables/usePageErrors';
@@ -22,7 +23,7 @@ const form = useForm({
     password: '',
 });
 
-const passwordInput = ref<HTMLInputElement | null>(null);
+const passwordInput = ref<InstanceType<typeof TextField> | null>(null);
 function submit() {
     form.post('/login', {
         onError: () => passwordInput.value?.focus(),
@@ -64,16 +65,8 @@ function submit() {
 
                 <form v-if="localLogin" @submit.prevent="submit" class="space-y-4">
                     <FieldError id="login-error" large class="justify-center" :message="errors.email" />
-                    <div>
-                        <label for="login-email" class="field-label">E-mail</label>
-                        <input id="login-email" :aria-invalid="!!errors.email" aria-describedby="login-error" v-model="form.email" autocomplete="username" type="email" autofocus required
-                            class="field w-full" />
-                    </div>
-                    <div>
-                        <label for="login-password" class="field-label">Password</label>
-                        <input id="login-password" ref="passwordInput" :aria-invalid="!!errors.email" aria-describedby="login-error" v-model="form.password" type="password" autocomplete="current-password" required
-                            class="field w-full" />
-                    </div>
+                    <TextField id="login-email" label="E-mail" :aria-invalid="!!errors.email" aria-describedby="login-error" v-model="form.email" autocomplete="username" type="email" autofocus required />
+                    <TextField id="login-password" label="Password" ref="passwordInput" :aria-invalid="!!errors.email" aria-describedby="login-error" v-model="form.password" type="password" autocomplete="current-password" required />
                     <button type="submit" :disabled="form.processing || !form.email || !form.password"
                         class="btn btn-lg btn-filled w-full">
                         <LogIn class="h-5 w-5" />

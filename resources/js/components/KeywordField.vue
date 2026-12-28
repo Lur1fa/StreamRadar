@@ -25,10 +25,11 @@ defineExpose({ add: () => field.value?.add() ?? true });
             :error="error"
             :whole-word="false"
             tone="only"
-            label="Keyword"
-            placeholder="any title"
+            label="Keywords"
+            labelled
+            placeholder="Any title"
             @update:model-value="emit('update:modelValue', $event.map((p) => (p.whole_word || p.case || p.regex ? p : p.text)))"
         />
-        <p class="mt-1 text-xs text-on-surface-variant"><b class="font-semibold">ab</b> finds whole words only, <b class="font-semibold">Aa</b> makes capitals count, /…/ is a regular expression.</p>
+        <p class="mt-1 px-4 text-xs text-on-surface-variant"><b class="font-semibold">ab</b> finds whole words only, <b class="font-semibold">Aa</b> makes capitals count, /…/ is a regular expression.</p>
     </div>
 </template>

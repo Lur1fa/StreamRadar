@@ -10,7 +10,7 @@ import FollowButton from '@/components/FollowButton.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import ContinueWatching from '@/components/ContinueWatching.vue';
 import SmartImage from '@/components/SmartImage.vue';
-import FieldError from '@/components/FieldError.vue';
+import TextField from '@/components/TextField.vue';
 import UnavailableNotice from '@/components/UnavailableNotice.vue';
 import { followChannel } from '@/composables/useFollow';
 import { channelUrl } from '@/utils';
@@ -114,8 +114,8 @@ const firstSteps = [
         <template v-else>
             <form @submit.prevent="submitChannel">
                 <div class="flex gap-2">
-                    <label for="follow-channel-login" class="sr-only">Channel name or twitch.tv link</label>
-                    <input
+                    <TextField
+                        label="Channel name or twitch.tv link"
                         id="follow-channel-login"
                         v-model="loginInput"
                         autocomplete="off"
@@ -123,23 +123,19 @@ const firstSteps = [
                         data-lpignore="true"
                         data-bwignore
                         data-form-type="other"
-                        type="text"
-                        :aria-invalid="!!loginError"
-                        aria-describedby="follow-channel-error"
-                        placeholder="Channel name or twitch.tv link"
-                        class="field flex-1 min-w-0 max-w-sm"
+                        class="min-w-0 max-w-sm flex-1"
+                        :error="loginError"
                     />
                     <button
                         type="submit"
                         :disabled="adding || !loginInput.trim()"
-                        class="btn btn-filled"
+                        class="btn btn-filled self-start mt-2"
                     >
                         <span v-if="adding" class="loading h-5 w-5" aria-hidden="true"></span>
                         <Plus v-else class="h-5 w-5" aria-hidden="true" />
                         Follow
                     </button>
                 </div>
-                <FieldError id="follow-channel-error" :message="loginError" />
             </form>
 
             <EmptyState v-if="!channels?.length" :icon="Users" title="You don't follow any channels yet">

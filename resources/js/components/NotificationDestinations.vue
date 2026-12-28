@@ -354,7 +354,7 @@ const smallButton = 'btn btn-tonal';
                             </div>
 
                             <div v-for="list in (['query', 'headers'] as const)" :key="list">
-                                <div class="flex items-center justify-between mb-1.5">
+                                <div class="mb-1.5 flex flex-wrap items-center justify-between gap-x-2">
                                     <span class="text-sm font-medium text-on-surface-variant">{{ list === 'query' ? 'Query parameters' : 'Headers' }}</span>
                                     <button type="button" @click="form.rows[list].push({ name: '', value: '', original: null })" :disabled="form.rows[list].length >= 20" :class="smallButton">
                                         {{ list === 'query' ? 'Add query' : 'Add header' }}

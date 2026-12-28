@@ -6,7 +6,6 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import FieldError from '@/components/FieldError.vue';
 import SaveBar from '@/components/SaveBar.vue';
-import SettingRow from '@/components/settings/SettingRow.vue';
 import ToggleSwitch from '@/components/settings/ToggleSwitch.vue';
 import { useAuth } from '@/composables/useAuth';
 import { closeForm, confirmed } from '@/composables/useConfirm';
@@ -134,9 +133,13 @@ async function remove(u: AuthUser) {
         </form>
 
         <div v-if="sso.enabled" class="card mb-6">
-            <SettingRow label="Create accounts automatically on first SSO sign-in" description="When off, only people who already have an account here can sign in with SSO. Existing accounts are not affected." for="auto-provision">
-                <ToggleSwitch id="auto-provision" v-model="ssoForm.auto_provision" aria-describedby="auto-provision-hint" />
-            </SettingRow>
+            <label class="flex min-h-16 cursor-pointer flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-5">
+                <span class="min-w-0 flex-1 basis-40">
+                    <span class="block type-title">Create accounts automatically on first SSO sign-in</span>
+                    <span class="block text-sm text-on-surface-variant">When off, only people who already have an account here can sign in with SSO. Existing accounts are not affected.</span>
+                </span>
+                <ToggleSwitch v-model="ssoForm.auto_provision" />
+            </label>
         </div>
 
         <div class="rows">

@@ -215,3 +215,16 @@ for (const width of [1280, 390]) {
         }
     });
 }
+
+test('with text at 200% the form of a webhook fits into its dialog on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/settings#section-notifications');
+    await page.getByRole('button', { name: 'Add destination' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Type').selectOption({ label: 'Webhook' });
+    await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+    const wide = await dialog.evaluate((el) => [el, ...el.querySelectorAll('*')].filter((e) => getComputedStyle(e).overflowX === 'auto' && e.scrollWidth > e.clientWidth).length);
+    expect(wide).toBe(0);
+    const add = (await dialog.getByRole('button', { name: 'Add header' }).boundingBox())!;
+    expect(add.x + add.width).toBeLessThanOrEqual(390 - 32);
+});

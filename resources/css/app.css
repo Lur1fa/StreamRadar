@@ -102,6 +102,11 @@
     accent-color: var(--md-primary);
 }
 
+/* Long names in code break rather than make a page wider than a phone. */
+code {
+    overflow-wrap: anywhere;
+}
+
 /* Type styles. ROND rounds the letters of the large ones. */
 @utility type-headline {
     font-size: 1.75rem;

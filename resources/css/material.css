@@ -145,6 +145,7 @@
  */
 @utility segments {
     display: inline-flex;
+    flex-wrap: wrap;
     gap: 2px;
     @variant baseline {
         /* One outline around all, also where they don't fit beside each other. The lines between
@@ -166,6 +167,7 @@
     > * {
         @apply state-layer shape-shift;
         display: inline-flex;
+        flex-flow: wrap;
         flex-grow: 1;
         align-items: center;
         justify-content: center;

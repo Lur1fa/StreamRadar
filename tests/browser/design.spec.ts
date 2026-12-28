@@ -135,3 +135,14 @@ test('with reduced motion nothing moves in either design', async ({ page }) => {
         else await choose(page, back);
     }
 });
+
+test('with text at 200% the choices fit into a phone in either design', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDisplay(page);
+    await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+    for (const design of ['Baseline', 'Expressive']) {
+        await choose(page, design);
+        await expect(radio(page, design)).toBeChecked();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), design).toBeLessThanOrEqual(390);
+    }
+});

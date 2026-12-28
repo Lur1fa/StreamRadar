@@ -119,7 +119,8 @@ const hint = ref('');
 const showStats = ref(readStored<boolean>('sr.videoStats', false) === true);
 
 const saved = readStored<{ volume?: number; muted?: boolean }>('sr.player.volume', {});
-const volume = ref(typeof saved.volume === 'number' ? Math.min(1, Math.max(0, saved.volume)) : 1);
+// Phones and tablets have keys for the volume and no slider here, so a low one from before could not be raised.
+const volume = ref(typeof saved.volume === 'number' && !window.matchMedia('(pointer: coarse)').matches ? Math.min(1, Math.max(0, saved.volume)) : 1);
 const muted = ref(saved.muted === true);
 const savedQuality = readStored<unknown>('sr.player.quality', null);
 const wantedQuality = shallowRef<Quality | null>(isQuality(savedQuality) ? savedQuality : null); // null is Auto
@@ -1202,8 +1203,7 @@ onBeforeUnmount(() => {
                     <Volume2 v-else class="w-5 h-5" />
                 </button>
             </PlayerTooltip>
-            <!-- Phones have keys for it, and need the room. -->
-            <PlayerTooltip v-slot="{ describedby }" class="min-w-0 pointer-coarse:@max-[40rem]:hidden" text="Volume">
+            <PlayerTooltip v-slot="{ describedby }" class="min-w-0 pointer-coarse:hidden" text="Volume">
                 <input type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" aria-label="Volume" :aria-describedby="describedby" :style="{ '--p': `${(muted ? 0 : volume) * 100}%` }" class="slider h-7 [--handle-height:1.75rem] [--track-height:0.75rem] w-24 min-w-0 @max-[28rem]:w-16" @input="onVolumeInput" />
             </PlayerTooltip>
 

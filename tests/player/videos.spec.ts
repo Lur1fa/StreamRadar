@@ -132,15 +132,13 @@ test.describe('on a touch screen', () => {
         await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
     });
 
-    test('Unmute brings the sound back after the volume was set to 0', async ({ page }) => {
-        await page.addInitScript(() => localStorage.setItem('sr.player.volume', JSON.stringify({ volume: 0, muted: true })));
+    test('a video plays at full volume, which the keys of the device then change', async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('sr.player.volume', JSON.stringify({ volume: 0.1, muted: false })));
         await new FakeRecording().serve(page);
         await page.goto('/?video=0');
         await expectPlaying(page);
-        await page.locator('video').tap({ position: { x: 40, y: 40 } });
-        await page.getByRole('button', { name: 'Unmute' }).tap();
         await expect(page.locator('video')).toHaveJSProperty('volume', 1);
-        await expect(page.locator('video')).toHaveJSProperty('muted', false);
+        await expect(page.getByRole('slider', { name: 'Volume' })).toBeHidden();
     });
 
     for (const width of [320, 390, 800]) {
@@ -164,6 +162,17 @@ test.describe('on a touch screen', () => {
             await expect(page.getByRole('button', { name: 'Theatre mode' }).or(page.getByRole('menuitemcheckbox', { name: 'Theatre mode' }))).toHaveCount(1);
         });
     }
+});
+
+test('Unmute brings the sound back after the volume was set to 0', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('sr.player.volume', JSON.stringify({ volume: 0, muted: true })));
+    await new FakeRecording().serve(page);
+    await page.goto('/?video=0');
+    await expectPlaying(page);
+    await page.locator('video').hover();
+    await page.getByRole('button', { name: 'Unmute' }).click();
+    await expect(page.locator('video')).toHaveJSProperty('volume', 1);
+    await expect(page.locator('video')).toHaveJSProperty('muted', false);
 });
 
 test('a quality menu with very large text shows at least a whole entry', async ({ page }) => {

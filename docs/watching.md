@@ -45,6 +45,8 @@ The menu button at the top left opens the navigation, which other pages have at 
 | Alt+T | Theatre mode |
 | Esc | Close the menu, then leave theatre mode |
 
+On touch screens, videos play at full volume and the device's own keys set how loud they are.
+
 Media keys, headset buttons and the system's media controls play, pause and seek too.
 
 The keys K, M, F, < and > can be turned off under **Settings → Player**.

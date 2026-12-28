@@ -488,7 +488,7 @@ test("the arrow keys go into the sleep timer's menu and back, not through the st
     await expect(page.getByRole('button', { name: 'Go live' })).toHaveCount(0);
 });
 
-for (const [width, height, bar] of [[390, 844, 150], [836, 376, 72], [568, 320, 64]]) {
+for (const [width, height, bar] of [[390, 844, 150], [836, 376, 72], [568, 320, 64], [390, 420, 64]]) {
     test(`the miniplayer and a message stay clear of the bars and of each other in a window of ${width} × ${height} px`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await open(page, new FakeChannel(), `/?app=mini&width=${width}&bar=${bar}`);

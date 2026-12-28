@@ -4,6 +4,7 @@ import { Head, router, Link } from '@inertiajs/vue3';
 import { Key, RefreshCw, Check, ChevronDown, Mail, X, Lock, Download, Upload } from '@/icons';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FieldError from '@/components/FieldError.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import SecretHint from '@/components/SecretHint.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import SettingRow from '@/components/settings/SettingRow.vue';
@@ -139,7 +140,7 @@ const sections = [
 
 <template>
     <Head title="Admin settings" />
-    <h1 class="sr-only">Admin settings</h1>
+    <PageHeader title="Settings" class="mb-3" />
 
     <SettingsLayout :sections="sections">
         <p class="mb-4 text-sm text-on-surface-variant">These settings apply to all accounts. Only administrators can see and change them.</p>

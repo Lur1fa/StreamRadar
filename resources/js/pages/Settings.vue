@@ -9,6 +9,7 @@ import KeywordField from '@/components/KeywordField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import NotificationDestinations from '@/components/NotificationDestinations.vue';
 import FieldError from '@/components/FieldError.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import TagFilterManager from '@/components/TagFilterManager.vue';
 import ChatSettings from '@/components/settings/ChatSettings.vue';
@@ -205,7 +206,7 @@ const rowClass = 'flex min-h-(--md-row) min-w-0 flex-wrap items-center gap-x-6 g
 
 <template>
     <Head title="Settings" />
-    <h1 class="sr-only">Settings</h1>
+    <PageHeader title="Settings" class="mb-3" />
 
     <SettingsLayout :sections="sections">
         <!-- The account's own streams -->

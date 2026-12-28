@@ -8,6 +8,7 @@ import CategoryTile from '@/components/CategoryTile.vue';
 import StreamCard from '@/components/StreamCard.vue';
 import StreamFilterBar from '@/components/StreamFilterBar.vue';
 import LoadMore from '@/components/LoadMore.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import { useDensity } from '@/composables/useDensity';
 import { usePagedList } from '@/composables/usePagedList';
 import { countLabel, channelUrl } from '@/utils';
@@ -72,7 +73,7 @@ function retry() {
 
 <template>
     <Head :title="q ? `Search: ${q}` : 'Search'" />
-    <h1 class="sr-only">{{ q ? `Search results for “${q}”` : 'Search' }}</h1>
+    <PageHeader :title="q ? `Search results for “${q}”` : 'Search'" class="mb-6" />
 
     <div class="space-y-8">
         <EmptyState v-if="!q">

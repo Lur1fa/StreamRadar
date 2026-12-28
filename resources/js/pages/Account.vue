@@ -2,6 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import FieldError from '@/components/FieldError.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import { usePageErrors } from '@/composables/usePageErrors';
 import type { AuthUser } from '@/types';
 
@@ -29,7 +30,7 @@ function submit() {
 
 <template>
     <Head title="Account" />
-    <h1 class="sr-only">Account</h1>
+    <PageHeader title="Account" class="mb-6" />
 
     <div class="max-w-2xl space-y-6">
         <section class="space-y-3">

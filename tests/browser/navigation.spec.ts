@@ -190,3 +190,11 @@ test('the line below a tab slides over from the one before', async ({ page }) =>
     await open('Live');
     expect(await slid()).toBe('Channels');
 });
+
+test('Settings has a title like other pages, and a low window keeps the room for the page', async ({ page }) => {
+    await page.goto('/settings');
+    const title = page.getByRole('heading', { level: 1, name: 'Settings' });
+    expect((await box(page, title)).height).toBeGreaterThan(30);
+    await page.setViewportSize({ width: 844, height: 390 });
+    expect((await box(page, title)).height).toBeLessThanOrEqual(1);
+});

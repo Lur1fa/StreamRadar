@@ -66,6 +66,9 @@
     --md-nav-rail: 6rem;
     --md-nav-indicator: 3.5rem;
     --md-nav-active-weight: 600;
+
+    /* The sign over the video while it loads. */
+    --md-loading: 2.375rem;
 }
 
 /* Easing curves without overshoot, corners that stay, regular titles. */
@@ -119,6 +122,8 @@
     --md-nav-rail: 5rem;
     --md-nav-indicator: 4rem;
     --md-nav-active-weight: 700;
+
+    --md-loading: 3rem;
 }
 
 /*

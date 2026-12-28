@@ -33,8 +33,9 @@ export function useDestinations() {
         /** On a player page: where the person came from. */
         from: isPlayerPage(path.value) && destination.href === lastActive.value,
     })));
-    watch(all, (list) => {
-        if (!isPlayerPage(path.value)) lastActive.value = (list.find((d) => d.active) ?? list[0]).href;
+    // Not the page being opened: it may never arrive.
+    watch([all, opening], ([list, url]) => {
+        if (!url && !isPlayerPage(path.value)) lastActive.value = (list.find((d) => d.active) ?? list[0]).href;
     }, { immediate: true });
     return all;
 }

@@ -57,7 +57,16 @@ for (const width of [1280, 390]) {
         await button.click();
         await page.mouse.click(width - 10, 400);
         await expect(dialog).toBeHidden();
+
+        // A page that can't be opened is not where the person came from.
+        await page.route('**/alerts', (route) => route.abort(), { times: 1 });
         await button.click();
+        const failed = page.waitForEvent('requestfailed');
+        await dialog.getByRole('link', { name: 'Alerts' }).click();
+        await failed;
+        await expect(dialog).toBeHidden();
+        await button.click();
+        await expect(dialog.getByRole('link', { name: 'Following' })).toHaveAttribute('aria-current', 'true');
         await dialog.getByRole('link', { name: 'Alerts' }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'Alerts' })).toBeVisible();
         await expect(dialog).toBeHidden();
